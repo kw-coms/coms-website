@@ -2,18 +2,25 @@
   {
     "id": "reversing-py-dis-keycheck",
     "number": 185,
-    "title": "dis가 보여 준 검사 함수",
+    "title": "파이썬 바이트코드 키 검사",
     "category": "REVERSING",
     "difficulty": "BEGINNER",
-    "tier": 4,
-    "summary": "파이썬 바이트코드 목록에서 검사 함수가 기대하는 입력을 거꾸로 계산합니다.",
-    "briefing": "check.py.dis는 키 검사 함수 check를 python3 -m dis로 풀어 낸 결과입니다. check(key)가 True를 돌려주는 key는 정확히 하나입니다. 길이 비교, 글자마다 더하는 값, 비교 대상 숫자 목록을 읽어 key를 복원하고 COMS{...} 안에 넣어 제출하세요.",
-    "hint": "ord(c) + 3 결과가 숫자 목록과 같아야 하므로, 목록의 각 값에서 3을 빼서 chr()로 바꾸면 됩니다.",
-    "flagFormat": "COMS{key} (소문자, 숫자, 밑줄)",
+    "tier": 3,
+    "summary": "컴파일된 .pyc 파일을 열어 키 검사 함수가 기대하는 입력을 알아냅니다.",
+    "briefing": "동아리 도구 모음에서 키 검사 스크립트의 컴파일본만 남아 있습니다. check.cpython-312.pyc를 파이썬 3.12로 실행하면 키를 묻고 welcome 또는 denied만 출력합니다. 소스는 없으므로 바이트코드를 직접 읽어 welcome이 나오는 키를 찾아 COMS{...} 안에 넣어 제출하세요. (이런 검사 코드는 라이선스 확인에 흔히 쓰이는데, 클라이언트에 들어 있는 검사는 언제든 읽힌다는 점이 방어의 한계입니다.)",
+    "hint": ".pyc는 16바이트 헤더 뒤에 marshal로 직렬화된 코드 객체가 이어집니다. marshal.loads로 읽어 dis.dis에 넘기거나 pycdc 같은 디컴파일러를 써 보세요. 상수 목록과 글자마다 더하는 값, 입력을 어느 방향으로 읽는지에 주목하세요.",
+    "flagFormat": "COMS{소문자단어_소문자단어_소문자단어_16진수8자리}",
     "artifacts": [
       {
-        "name": "check.py.dis",
-        "content": "  0           RESUME                   0\n\n  1           LOAD_CONST               0 (<code object check at 0x103974b30, file \"check.py\", line 1>)\n              MAKE_FUNCTION\n              STORE_NAME               0 (check)\n              LOAD_CONST               1 (None)\n              RETURN_VALUE\n\nDisassembly of <code object check at 0x103974b30, file \"check.py\", line 1>:\n   1           RESUME                   0\n\n   2           LOAD_GLOBAL              1 (len + NULL)\n               LOAD_FAST_BORROW         0 (key)\n               CALL                     1\n               LOAD_SMALL_INT          12\n               COMPARE_OP              72 (==)\n               COPY                     1\n               TO_BOOL\n               POP_JUMP_IF_FALSE       40 (to L5)\n               NOT_TAKEN\n               POP_TOP\n               LOAD_FAST_BORROW         0 (key)\n               GET_ITER\n               LOAD_FAST_AND_CLEAR      1 (c)\n               SWAP                     2\n       L1:     BUILD_LIST               0\n               SWAP                     2\n       L2:     FOR_ITER                21 (to L3)\n               STORE_FAST               1 (c)\n               LOAD_GLOBAL              3 (ord + NULL)\n               LOAD_FAST_BORROW         1 (c)\n               CALL                     1\n               LOAD_SMALL_INT           3\n               BINARY_OP                0 (+)\n               LIST_APPEND              2\n               JUMP_BACKWARD           23 (to L2)\n       L3:     END_FOR\n               POP_ITER\n       L4:     SWAP                     2\n               STORE_FAST               1 (c)\n               BUILD_LIST               0\n               LOAD_CONST               1 ((103, 108, 118, 98, 117, 104, 100, 103, 118, 98, 108, 119))\n               LIST_EXTEND              1\n               COMPARE_OP              72 (==)\n       L5:     RETURN_VALUE\n\n  --   L6:     SWAP                     2\n               POP_TOP\n\n   2           SWAP                     2\n               STORE_FAST               1 (c)\n               RERAISE                  0\nExceptionTable:\n  L1 to L4 -> L6 [2]\n"
+        "name": "case-note.txt",
+        "content": "사건 메모 (사내 도구 점검 기록)\n- 첨부: check.cpython-312.pyc (파이썬 3.12 바이트코드, 약 1 KB)\n- 실행: python3.12 check.cpython-312.pyc (표준 입력으로 키를 한 줄 넣습니다)\n- 다른 버전 파이썬으로는 열리지 않을 수 있습니다. 소스 파일은 남아 있지 않습니다.\n- 쓸 만한 도구: python3 (marshal, dis), pycdc, xxd\n"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "check.cpython-312.pyc",
+        "size": 964,
+        "sha256": "8cd106dbfdb14372739f7a1af02621a945c1f6a4fd1aec5d23ccfe3ac27108f6"
       }
     ]
   },
@@ -24,14 +31,21 @@
     "category": "REVERSING",
     "difficulty": "BEGINNER",
     "tier": 4,
-    "summary": "x86-64 어셈블리의 XOR 루프와 .byte 표에서 허용되는 입력을 계산합니다.",
-    "briefing": "check.s는 문자열 검사 함수 check(rdi = 입력 문자열)의 x86-64 어셈블리(Intel 문법)입니다. 함수가 1을 돌려주는 입력은 정확히 하나입니다. 반복 횟수, 입력 글자에 적용되는 연산, check.tbl 표의 값을 읽어 입력 문자열을 복원하고 COMS{...} 안에 넣어 제출하세요.",
-    "hint": "입력 글자와 상수를 xor한 값이 표의 값과 같아야 합니다. xor은 같은 상수로 한 번 더 하면 원래 값으로 돌아옵니다. 10진수로 적힌 상수에 주의하세요.",
-    "flagFormat": "COMS{key} (소문자, 숫자, 밑줄)",
+    "summary": "x86-64 ELF 실행 파일의 검사 함수를 디스어셈블해 허용되는 입력을 계산합니다.",
+    "briefing": "crackme는 키를 묻고 correct 또는 wrong만 출력하는 작은 리눅스 실행 파일입니다. 심볼이 남아 있어 함수 이름이 보이고, 최적화는 꺼져 있습니다. 디스어셈블러로 검사 함수를 읽고 correct가 나오는 키를 찾아 COMS{...} 안에 넣어 제출하세요. (심볼을 지우지 않은 빌드는 분석을 쉽게 만들어 주므로, 배포용 바이너리에서는 보통 strip합니다.)",
+    "hint": "검사 함수는 입력의 각 글자를 어떤 값과 섞은 뒤 .rodata의 표와 비교합니다. 같은 값으로 한 번 더 섞으면 원래 글자로 돌아옵니다. objdump -d -M intel 이나 Ghidra로 열어 보세요.",
+    "flagFormat": "COMS{소문자단어_소문자단어_소문자단어_16진수8자리}",
     "artifacts": [
       {
-        "name": "check.s",
-        "content": "    .intel_syntax noprefix\ncheck:\n    push    rbp\n    mov     rbp, rsp\n    mov     qword ptr [rbp - 16], rdi\n    mov     dword ptr [rbp - 20], 0\n.LBB0_1:\n    cmp     dword ptr [rbp - 20], 13\n    jge     .LBB0_6\n    mov     rax, qword ptr [rbp - 16]\n    movsxd  rcx, dword ptr [rbp - 20]\n    movzx   eax, byte ptr [rax + rcx]\n    xor     eax, 90\n    movsxd  rcx, dword ptr [rbp - 20]\n    movzx   ecx, byte ptr [1*rcx + check.tbl]\n    cmp     eax, ecx\n    je      .LBB0_4\n    mov     dword ptr [rbp - 4], 0\n    jmp     .LBB0_7\n.LBB0_4:\n    jmp     .LBB0_5\n.LBB0_5:\n    mov     eax, dword ptr [rbp - 20]\n    add     eax, 1\n    mov     dword ptr [rbp - 20], eax\n    jmp     .LBB0_1\n.LBB0_6:\n    mov     rax, qword ptr [rbp - 16]\n    movsx   eax, byte ptr [rax + 13]\n    cmp     eax, 0\n    sete    al\n    and     al, 1\n    movzx   eax, al\n    mov     dword ptr [rbp - 4], eax\n.LBB0_7:\n    mov     eax, dword ptr [rbp - 4]\n    pop     rbp\n    ret\n.section .rodata\ncheck.tbl:\n    .byte 0x29, 0x2e, 0x3b, 0x39, 0x31, 0x05, 0x33, 0x29, 0x05, 0x35, 0x2a, 0x3f, 0x34\n"
+        "name": "case-note.txt",
+        "content": "사건 메모 (실행 파일 점검 기록)\n- 첨부: crackme (ELF 64-bit, x86-64, 정적 링크, 심볼 있음/stripped 아님, 최적화 없음, 약 2 KB)\n- 실행: 리눅스 x86-64에서 chmod +x 후 ./crackme (표준 입력으로 한 줄)\n- 쓸 만한 도구: file, objdump, Ghidra, gdb, python3\n"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "crackme",
+        "size": 2040,
+        "sha256": "fc8f9d145c7843a49dcd000b4265e46836c998b20f5b206a72ca76b5ad86b1d9"
       }
     ]
   },
@@ -42,36 +56,46 @@
     "category": "REVERSING",
     "difficulty": "BEGINNER",
     "tier": 4,
-    "summary": "Go 스타일 심볼 목록과 호출 표(포인터 배열)를 대조해 함수 호출 순서를 읽어 냅니다.",
-    "briefing": "stripped되지 않은 Go 바이너리의 심볼 목록(symbols.txt, 주소 순)과 main.callTable 영역의 덤프(calltable.hex)가 있습니다. main.verify는 callTable에 적힌 8바이트 리틀 엔디언 주소를 처음부터 0이 나올 때까지 순서대로 호출합니다. 호출되는 main.seg_<이름> 함수들의 <이름>을 호출 순서대로 밑줄(_)로 이어 COMS{...} 안에 넣어 제출하세요.",
-    "hint": "덤프의 8바이트는 리틀 엔디언입니다. 바이트를 뒤집어 읽어 symbols.txt의 주소와 맞춰 보세요. 표에 없는 seg_ 함수는 호출되지 않습니다.",
-    "flagFormat": "COMS{이름_이름_이름_이름} (소문자)",
+    "summary": "심볼이 남은 ELF에서 함수 포인터 표가 가리키는 호출 순서를 읽어 냅니다.",
+    "briefing": "route는 verify() 함수가 전역 함수 포인터 표(callTable)를 처음부터 0이 나올 때까지 따라가며 seg_로 시작하는 함수들을 차례로 부르는 프로그램입니다. 실행해도 verify: done만 출력합니다. 실제로 호출되는 seg_ 함수의 이름(seg_ 뒤 부분)을 호출 순서대로 밑줄로 이어 COMS{...} 안에 넣어 제출하세요. 표에 없는 seg_ 함수는 호출되지 않습니다.",
+    "hint": "함수 주소는 nm -n route 로, 표의 내용은 objdump -s -j .data route 로 볼 수 있습니다. 표의 8바이트 값은 리틀 엔디언 주소입니다. 함수 정의 순서와 호출 순서는 다릅니다.",
+    "flagFormat": "COMS{소문자단어_소문자단어_소문자단어_16진수8자리}",
     "artifacts": [
       {
-        "name": "symbols.txt",
-        "content": " 401000 T runtime.main\n 4012c0 T runtime.goexit\n 4013e0 T runtime.mallocgc\n 4016a0 T runtime.morestack\n 401840 T fmt.Println\n 4019e0 T fmt.Fprintf\n 401ca0 T os.Exit\n 401f60 T strings.Compare\n 452140 T main.seg_debug\n 4521c0 T main.seg_name\n 452240 T main.seg_every\n 452280 T main.seg_wrong\n 4522c0 T main.seg_trace\n 452300 T main.seg_nm\n 452380 T main.seg_lists\n 452400 T main.main\n 4525e0 T main.verify\n 4c5100 R main.callTable\n 4c5140 R main.banner\n 4d1000 D runtime.firstmoduledata\n"
-      },
+        "name": "case-note.txt",
+        "content": "사건 메모 (실행 파일 점검 기록)\n- 첨부: route (ELF 64-bit, x86-64, 정적 링크, 심볼 있음, 약 3 KB)\n- 실행하면 verify: done 한 줄만 출력하고 끝납니다. 입력은 받지 않습니다.\n- 쓸 만한 도구: nm, objdump, readelf, Ghidra, python3\n"
+      }
+    ],
+    "attachments": [
       {
-        "name": "calltable.hex",
-        "content": "004c5100: 00 23 45 00 00 00 00 00 80 23 45 00 00 00 00 00  .#E......#E.....\n004c5110: 40 22 45 00 00 00 00 00 c0 21 45 00 00 00 00 00  @\"E......!E.....\n004c5120: 00 00 00 00 00 00 00 00                          ........\n"
+        "name": "route",
+        "size": 2784,
+        "sha256": "fd89f704050e730c53856f4a75e7f22310b85c2174e512b3c835c7bf7337a4d8"
       }
     ]
   },
   {
     "id": "reversing-smali-index-shift",
     "number": 188,
-    "title": "인덱스만큼 밀린 smali 문자열",
+    "title": "인덱스만큼 밀린 dex 문자열",
     "category": "REVERSING",
     "difficulty": "BEGINNER",
-    "tier": 4,
-    "summary": "안드로이드 smali 검사 메서드에서 글자 위치에 따라 달라지는 비교를 거꾸로 계산합니다.",
-    "briefing": "KeyCheck.smali는 앱의 라이선스 키 검사 메서드입니다. check(input)가 true를 돌려주는 input은 정확히 하나입니다. const-string에 들어 있는 문자열과 루프 안의 산술 연산(v3은 글자 위치)을 읽어 input을 복원하고 COMS{...} 안에 넣어 제출하세요.",
-    "hint": "input의 i번째 글자에서 i를 뺀 값이 const-string의 i번째 글자와 같아야 합니다. 각 글자에 i를 더하면 input이 나옵니다.",
-    "flagFormat": "COMS{input} (소문자, 숫자, 밑줄)",
+    "tier": 5,
+    "summary": "안드로이드 dex 파일의 키 검사 메서드를 읽어 허용되는 입력을 계산합니다.",
+    "briefing": "classes.dex는 안드로이드 앱에서 꺼낸 라이선스 키 검사 클래스(KeyCheck)만 담은 dex 파일입니다. check(String)이 true를 돌려주는 입력은 정확히 하나이며, 소문자·숫자·밑줄만으로 이루어져 있습니다. 코드를 읽어 그 입력을 찾아 COMS{...} 안에 넣어 제출하세요. (앱 안에 키 검사 로직을 두면 dex를 풀어 누구나 읽을 수 있으므로, 중요한 검사는 서버에서 해야 합니다.)",
+    "hint": "jadx로 열면 자바 비슷한 코드가 보입니다. 상수 문자열 K와, 글자 위치 i에 따라 달라지는 변환식을 찾으세요. 변환은 되돌릴 수 있습니다.",
+    "flagFormat": "COMS{소문자단어_소문자단어_소문자단어_16진수8자리}",
     "artifacts": [
       {
-        "name": "KeyCheck.smali",
-        "content": ".class public Lorg/example/coms/KeyCheck;\n.super Ljava/lang/Object;\n\n# static boolean check(String input)\n.method public static check(Ljava/lang/String;)Z\n    .locals 5\n\n    const-string v0, \"sl_ieZqZdbiTXXj\"\n\n    invoke-virtual {v0}, Ljava/lang/String;->length()I\n    move-result v1\n\n    invoke-virtual {p0}, Ljava/lang/String;->length()I\n    move-result v2\n\n    if-ne v1, v2, :fail\n\n    const/4 v3, 0x0\n\n    :loop\n    if-ge v3, v1, :done\n\n    invoke-virtual {p0, v3}, Ljava/lang/String;->charAt(I)C\n    move-result v2\n\n    sub-int/2addr v2, v3\n\n    invoke-virtual {v0, v3}, Ljava/lang/String;->charAt(I)C\n    move-result v4\n\n    if-ne v2, v4, :fail\n\n    add-int/lit8 v3, v3, 0x1\n    goto :loop\n\n    :done\n    const/4 v0, 0x1\n    return v0\n\n    :fail\n    const/4 v0, 0x0\n    return v0\n.end method\n"
+        "name": "case-note.txt",
+        "content": "사건 메모 (앱 조각 점검 기록)\n- 첨부: classes.dex (Dalvik dex 037, 클래스 1개, 약 1 KB). 앱 전체가 아니라 dex만 있습니다.\n- 실행할 수 없는 파일이라 읽어서 분석합니다.\n- 쓸 만한 도구: jadx, dexdump, baksmali, python3\n"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "classes.dex",
+        "size": 1228,
+        "sha256": "ddcfa48da5121ba4108f82262869bffdc1b43e4c9ab18ded141aaf4f53bf9e39"
       }
     ]
   },
@@ -96,18 +120,25 @@
   {
     "id": "reversing-javap-mul-mask",
     "number": 190,
-    "title": "javap 속 곱셈과 마스크",
+    "title": "자바 바이트코드 속 곱셈과 마스크",
     "category": "REVERSING",
     "difficulty": "INTERMEDIATE",
     "tier": 9,
-    "summary": "JVM 바이트코드에서 배열 초기화와 곱셈·마스크 연산을 읽어 허용 입력을 계산합니다.",
-    "briefing": "KeyCheck.javap은 javap -c -p로 뽑은 check(String) 메서드의 JVM 바이트코드입니다. check가 true를 돌려주는 입력은 정확히 하나이며, 소문자·숫자·밑줄만으로 이루어져 있습니다. 배열 t의 값(iastore 앞의 상수), 길이 검사, 루프 안의 산술 연산을 읽어 입력을 복원하고 COMS{...} 안에 넣어 제출하세요.",
-    "hint": "글자 코드 c와 위치 i에 대해 (c*7+i) & 255가 t[i]와 같습니다. 허용 문자가 많지 않으니 문자마다 하나씩 대입해 보는 것이 가장 빠릅니다. i는 0부터 시작합니다.",
-    "flagFormat": "COMS{input} (소문자, 숫자, 밑줄)",
+    "summary": "실행 가능한 JAR 안의 클래스를 열어 허용되는 입력을 계산합니다.",
+    "briefing": "keycheck.jar는 인자로 키를 받아 accepted 또는 rejected를 출력하는 작은 자바 프로그램입니다. JAR 안의 클래스를 디컴파일하거나 javap로 열어 accepted가 나오는 키를 찾고 COMS{...} 안에 넣어 제출하세요. 키는 소문자·숫자·밑줄로만 이루어져 있습니다. (자바 클래스는 소스에 가깝게 복원되므로 난독화 없이 키를 넣어 두면 그대로 노출됩니다.)",
+    "hint": "JAR는 zip 파일입니다. jadx, CFR, 또는 javap -c -p 로 check 메서드를 읽으세요. 글자 코드에 곱하는 수와 위치 i를 더한 뒤 하위 8비트만 남겨 비교합니다. 곱셈은 8비트 위에서 되돌릴 수 있습니다.",
+    "flagFormat": "COMS{소문자단어_소문자단어_소문자단어_16진수8자리}",
     "artifacts": [
       {
-        "name": "KeyCheck.javap",
-        "content": "public final class KeyCheck {\n  public static boolean check(java.lang.String);\n    Code:\n       0: bipush        14\n       2: newarray       int\n       4: dup\n       5: iconst_0\n       6: sipush        230\n       9: iastore\n      10: dup\n      11: iconst_1\n      12: bipush        59\n      14: iastore\n      15: dup\n      16: iconst_2\n      17: sipush        253\n      20: iastore\n      21: dup\n      22: iconst_3\n      23: sipush        156\n      26: iastore\n      27: dup\n      28: iconst_4\n      29: bipush        41\n      31: iastore\n      32: dup\n      33: iconst_5\n      34: bipush        49\n      36: iastore\n      37: dup\n      38: bipush        6\n      40: sipush        173\n      43: iastore\n      44: dup\n      45: bipush        7\n      47: sipush        188\n      50: iastore\n      51: dup\n      52: bipush        8\n      54: sipush        245\n      57: iastore\n      58: dup\n      59: bipush        9\n      61: sipush        162\n      64: iastore\n      65: dup\n      66: bipush        10\n      68: iconst_5\n      69: iastore\n      70: dup\n      71: bipush        11\n      73: sipush        178\n      76: iastore\n      77: dup\n      78: bipush        12\n      80: bipush        56\n      82: iastore\n      83: dup\n      84: bipush        13\n      86: sipush        229\n      89: iastore\n      90: astore_1\n      91: aload_0\n      92: invokevirtual #7                  // Method java/lang/String.length:()I\n      95: aload_1\n      96: arraylength\n      97: if_icmpeq     102\n     100: iconst_0\n     101: ireturn\n     102: iconst_0\n     103: istore_2\n     104: iload_2\n     105: aload_1\n     106: arraylength\n     107: if_icmpge     138\n     110: aload_0\n     111: iload_2\n     112: invokevirtual #13                 // Method java/lang/String.charAt:(I)C\n     115: bipush        7\n     117: imul\n     118: iload_2\n     119: iadd\n     120: sipush        255\n     123: iand\n     124: aload_1\n     125: iload_2\n     126: iaload\n     127: if_icmpeq     132\n     130: iconst_0\n     131: ireturn\n     132: iinc          2, 1\n     135: goto          104\n     138: iconst_1\n     139: ireturn\n}\n"
+        "name": "case-note.txt",
+        "content": "사건 메모 (자바 도구 점검 기록)\n- 첨부: keycheck.jar (실행 가능한 JAR, 클래스 1개, 약 1 KB, Java 17 대상, 디버그 정보 없음)\n- 실행: java -jar keycheck.jar <키>\n- 쓸 만한 도구: jadx, CFR, javap, unzip, python3\n"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "keycheck.jar",
+        "size": 916,
+        "sha256": "f35a6427aa043766aa70ff587a4fcaf668bb099c23d49cd3108159037a10b8b2"
       }
     ]
   },
@@ -132,18 +163,25 @@
   {
     "id": "reversing-il-reverse-xor",
     "number": 192,
-    "title": "뒤집고 XOR하는 IL 검사",
+    "title": "뒤집고 XOR하는 .NET 검사",
     "category": "REVERSING",
     "difficulty": "INTERMEDIATE",
     "tier": 9,
-    "summary": ".NET IL 목록에서 배열 뒤집기, 반복 키 XOR, 정적 데이터 표를 읽어 입력을 복원합니다.",
-    "briefing": "Verify.il은 ildasm으로 뽑은 Verify(string) 메서드와 정적 데이터 영역입니다. Verify가 true를 돌려주는 입력은 정확히 하나입니다. 입력이 어떻게 변형된 뒤 어떤 배열과 비교되는지(뒤집기, 키 문자열 사용 방식, 정수 배열 데이터의 바이트 순서)를 따라가 입력을 복원하고 COMS{...} 안에 넣어 제출하세요.",
-    "hint": "bytearray는 4바이트씩 리틀 엔디언 정수입니다. 각 정수를 키 문자열의 (인덱스 & 3)번째 글자와 xor한 뒤 이어 붙이면 뒤집힌 입력이 나옵니다. 한 번 더 뒤집으세요.",
-    "flagFormat": "COMS{input} (소문자, 숫자, 밑줄)",
+    "summary": ".NET 실행 파일의 Verify 메서드를 디컴파일해 허용되는 입력을 복원합니다.",
+    "briefing": "Verify.exe는 키를 한 줄 입력받아 verified 또는 failed를 출력하는 .NET 콘솔 프로그램입니다. 입력이 어떻게 변형된 뒤 어떤 데이터와 비교되는지 디컴파일해서 따라가고, verified가 나오는 키를 COMS{...} 안에 넣어 제출하세요. (관리형 코드는 원본에 가깝게 복원되기 때문에, 비밀을 지키려면 검사를 클라이언트에 두지 말아야 합니다.)",
+    "hint": "ILSpy나 dnSpy로 열면 C# 코드가 거의 그대로 보입니다. 정수 배열의 값과 키 문자열이 어떻게 쓰이는지, 입력을 뒤집는 단계가 어디에 있는지 보세요.",
+    "flagFormat": "COMS{소문자단어_소문자단어_소문자단어_16진수8자리}",
     "artifacts": [
       {
-        "name": "Verify.il",
-        "content": ".method public hidebysig static bool Verify(string input) cil managed\n{\n  .maxstack 4\n  .locals init (char[] V_0, int32[] V_1, int32 V_2, string V_3)\n  IL_0000: ldarg.0\n  IL_0001: callvirt instance char[] [mscorlib]System.String::ToCharArray()\n  IL_0006: stloc.0\n  IL_0007: ldloc.0\n  IL_0008: call void [mscorlib]System.Array::Reverse(class [mscorlib]System.Array)\n  IL_000d: ldc.i4.s 14\n  IL_000f: newarr [mscorlib]System.Int32\n  IL_0014: dup\n  IL_0015: ldtoken field valuetype '<PrivateImplementationDetails>'/'__StaticArrayInitTypeSize=56' '<PrivateImplementationDetails>'::'D0A93C5E'\n  IL_001a: call void [mscorlib]System.Runtime.CompilerServices.RuntimeHelpers::InitializeArray(class [mscorlib]System.Array, valuetype [mscorlib]System.RuntimeFieldHandle)\n  IL_001f: stloc.1\n  IL_0020: ldloc.0\n  IL_0021: ldlen\n  IL_0022: conv.i4\n  IL_0023: ldloc.1\n  IL_0024: ldlen\n  IL_0025: conv.i4\n  IL_0026: bne.un.s IL_0050\n  IL_0028: ldstr \"k3y!\"\n  IL_002d: stloc.3\n  IL_002e: ldc.i4.0\n  IL_002f: stloc.2\n  IL_0030: br.s IL_0048\n  IL_0032: ldloc.0\n  IL_0033: ldloc.2\n  IL_0034: ldelem.u2\n  IL_0035: ldloc.3\n  IL_0036: ldloc.2\n  IL_0037: ldc.i4.3\n  IL_0038: and\n  IL_0039: callvirt instance char [mscorlib]System.String::get_Chars(int32)\n  IL_003e: xor\n  IL_003f: ldloc.1\n  IL_0040: ldloc.2\n  IL_0041: ldelem.i4\n  IL_0042: bne.un.s IL_0050\n  IL_0044: ldloc.2\n  IL_0045: ldc.i4.1\n  IL_0046: add\n  IL_0047: stloc.2\n  IL_0048: ldloc.2\n  IL_0049: ldloc.1\n  IL_004a: ldlen\n  IL_004b: conv.i4\n  IL_004c: blt.s IL_0032\n  IL_004e: ldc.i4.1\n  IL_004f: ret\n  IL_0050: ldc.i4.0\n  IL_0051: ret\n}\n\n.class private abstract auto ansi sealed '<PrivateImplementationDetails>'\n{\n  .data cil I_00002050 = bytearray (\n    12 00 00 00 56 00 00 00 12 00 00 00 7E 00 00 00 19 00 00 00 5C 00 00 00 01 00 00 00 7E 00 00 00 1D 00 00 00 56 00 00 00 0B 00 00 00 7E 00 00 00 07 00 00 00 5A 00 00 00)\n}\n"
+        "name": "case-note.txt",
+        "content": "사건 메모 (실행 파일 점검 기록)\n- 첨부: Verify.exe (PE32, .NET 어셈블리, AnyCPU, 약 4.5 KB, 난독화 없음)\n- 실행: mono Verify.exe 또는 Windows에서 직접 실행. 표준 입력으로 한 줄.\n- 쓸 만한 도구: ILSpy, dnSpy, monodis, python3\n"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "Verify.exe",
+        "size": 4608,
+        "sha256": "7894acb9aae13310c27c429032e705f9e777013eb888961fe2201b70eaa57e20"
       }
     ]
   },
@@ -176,14 +214,21 @@
     "category": "REVERSING",
     "difficulty": "ADVANCED",
     "tier": 15,
-    "summary": "switch 상태 머신으로 평탄화된 C 함수를 상태 전이 순서대로 읽어 연쇄 조건을 풀어 냅니다.",
-    "briefing": "flat.c는 제어 흐름 평탄화(control flow flattening)가 적용된 키 검사 함수입니다. check가 1을 돌려주는 입력은 정확히 하나입니다. st 값이 어떤 순서로 바뀌는지 따라가며 실제 검사가 무엇인지 정리한 뒤, 입력 문자열을 복원해 COMS{...} 안에 넣어 제출하세요.",
-    "hint": "상태 전이를 적어 보면 실제 동작은 평범한 반복문입니다. 첫 글자는 직접 비교하고, 이후에는 인접한 두 글자의 합이 표의 값과 같아야 합니다. 앞 글자를 알면 다음 글자가 정해집니다.",
-    "flagFormat": "COMS{input} (소문자, 숫자, 밑줄)",
+    "summary": "stripped ELF에서 제어 흐름 평탄화를 풀어 연쇄 조건을 되돌립니다.",
+    "briefing": "vault는 암호문구를 묻고 access granted 또는 access denied만 출력하는 리눅스 실행 파일입니다. 심볼이 모두 지워져 있고, 검사 함수는 제어 흐름 평탄화(control flow flattening)가 적용되어 있어 상태 변수가 바뀌는 큰 반복문 하나로 보입니다. 실제 검사가 무엇인지 정리한 뒤 access granted가 나오는 문구를 COMS{...} 안에 넣어 제출하세요. (평탄화는 분석을 늦추는 난독화일 뿐이며, 상태 전이를 정리하면 원래 구조가 드러납니다.)",
+    "hint": "상태 값이 어느 상태에서 어느 상태로 가는지 표로 적어 보세요. 실제 동작은 평범한 반복문입니다. 첫 글자는 직접 비교하고, 이후에는 이웃한 글자 사이의 관계가 .rodata의 16비트 표와 같아야 합니다.",
+    "flagFormat": "COMS{소문자단어_소문자단어_소문자단어_16진수8자리}",
     "artifacts": [
       {
-        "name": "flat.c",
-        "content": "int check(const char *in) {\n    static const unsigned char s[] = {0xd2, 0xcd, 0xd5, 0xd3, 0xc1, 0xd7, 0xe9, 0xd3, 0xcb, 0xd5, 0xd7, 0xd3, 0xc6, 0xd3};\n    int i = 0, st = 0x3f1;\n    for (;;) {\n        switch (st) {\n        case 0x3f1: st = (in[0] == 0x66) ? 0x2b8 : 0x7d0; break;\n        case 0x2b8: i = 0; st = 0x15e; break;\n        case 0x15e: st = (i < 14) ? 0x6a4 : 0x4c9; break;\n        case 0x6a4: st = (in[i] + in[i + 1] == s[i]) ? 0x0d3 : 0x7d0; break;\n        case 0x0d3: i++; st = 0x15e; break;\n        case 0x9e1: st = 0x2b8 ^ 0x15e; break;\n        case 0x4c9: return in[15] == 0;\n        case 0x7d0: return 0;\n        default: return 0;\n        }\n    }\n}\n"
+        "name": "case-note.txt",
+        "content": "사건 메모 (실행 파일 점검 기록)\n- 첨부: vault (ELF 64-bit, x86-64, 정적 링크, stripped, -O1 빌드, 약 1 KB)\n- 실행: 리눅스 x86-64에서 chmod +x 후 ./vault (표준 입력으로 한 줄)\n- 쓸 만한 도구: Ghidra, objdump, gdb, python3\n"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "vault",
+        "size": 1144,
+        "sha256": "fd57f92dfc2e5baea6b7ded8a21c7c137585ab2a3dc9e4a406283c1537281b0c"
       }
     ]
   },
@@ -194,32 +239,46 @@
     "category": "REVERSING",
     "difficulty": "ADVANCED",
     "tier": 16,
-    "summary": "ptrace 결과로 비교 표를 바꿔치는 검사 함수에서 디버거 없이 실행할 때 쓰이는 진짜 표를 찾아 냅니다.",
-    "briefing": "check.s는 입력 검사 함수 check(rdi = 입력 문자열)의 x86-64 어셈블리(Intel 문법)입니다. 이 함수는 ptrace를 호출해 디버거가 붙어 있는지 확인하고 그 결과에 따라 서로 다른 비교 표를 고릅니다. 디버거 없이 정상 실행했을 때 1을 돌려주는 입력은 정확히 하나입니다. 어느 표가 쓰이는지 분기를 읽어 입력을 복원하고 COMS{...} 안에 넣어 제출하세요. 디버거를 붙여 실행했을 때 통과하는 입력은 정답이 아닙니다.",
-    "hint": "ptrace(PTRACE_TRACEME)는 이미 추적 중이면 -1을 돌려줍니다. cmp rax, -1 바로 뒤의 mov와 cmove가 어느 표의 주소를 어느 조건에서 고르는지 따져 보세요. 비교 전에 입력 글자는 위치에 따라 바뀌는 값과 xor됩니다.",
-    "flagFormat": "COMS{input} (소문자, 숫자, 밑줄)",
+    "summary": "ptrace로 디버거를 감지해 비교 표를 바꾸는 stripped ELF를 분석합니다.",
+    "briefing": "guard는 라이선스를 묻고 valid 또는 invalid만 출력하는 stripped 리눅스 실행 파일입니다. 이 프로그램은 ptrace를 호출해 자신이 디버거에 붙잡혀 있는지 확인하고, 그 결과에 따라 서로 다른 비교 표를 고릅니다. 디버거 없이 정상 실행했을 때 valid가 나오는 입력을 찾아 COMS{...} 안에 넣어 제출하세요. 디버거를 붙여서만 통과하는 입력은 정답이 아닙니다. (이것은 분석을 방해하는 anti-debug 기법입니다. 우회는 쉽지만, 검사 로직을 보호하는 방어책으로는 약하다는 점을 확인하는 문제입니다.)",
+    "hint": "PTRACE_TRACEME은 이미 누군가가 추적 중이면 실패(-1)합니다. cmp rax, -1 뒤에 어느 주소가 선택되는지 따져 보세요. 비교 전에 입력 글자는 위치에 따라 바뀌는 값과 xor됩니다. gdb로 따라가기보다 정적으로 읽는 편이 안전합니다.",
+    "flagFormat": "COMS{소문자단어_소문자단어_소문자단어_16진수8자리}",
     "artifacts": [
       {
-        "name": "check.s",
-        "content": "    .intel_syntax noprefix\ncheck:\n    push    r14\n    push    rbx\n    push    rax\n    mov     r14, rdi\n    xor     ebx, ebx\n    xor     edi, edi\n    xor     esi, esi\n    xor     edx, edx\n    xor     ecx, ecx\n    call    ptrace\n    cmp     rax, -1\n    mov     ecx, offset check.ka\n    mov     eax, offset check.kb\n    cmove   rax, rcx\n    mov     ecx, 33\n    xor     edx, edx\n.LBB0_2:\n    movzx   esi, byte ptr [r14 + rdx]\n    xor     esi, ecx\n    movzx   edi, byte ptr [rax + rdx]\n    cmp     esi, edi\n    jne     .LBB0_4\n    inc     rdx\n    add     ecx, 7\n    cmp     rdx, 17\n    jne     .LBB0_2\n    xor     ebx, ebx\n    cmp     byte ptr [r14 + 17], 0\n    sete    bl\n.LBB0_4:\n    mov     eax, ebx\n    add     rsp, 8\n    pop     rbx\n    pop     r14\n    ret\n.section .rodata\ncheck.ka:\n    .byte 0x47, 0x49, 0x44, 0x53, 0x62, 0x22, 0x27, 0x33, 0x3e, 0x3f, 0x09, 0x01, 0x01, 0x14, 0xea, 0xe4, 0xf6\ncheck.kb:\n    .byte 0x51, 0x5c, 0x5d, 0x57, 0x5e, 0x21, 0x14, 0x26, 0x2b, 0x01, 0x04, 0x0b, 0x18, 0x19, 0xdc, 0xe5, 0xfa\n"
+        "name": "case-note.txt",
+        "content": "사건 메모 (실행 파일 점검 기록)\n- 첨부: guard (ELF 64-bit, x86-64, 정적 링크, stripped, -O2 빌드, 약 1 KB)\n- 실행: 리눅스 x86-64에서 chmod +x 후 ./guard (표준 입력으로 한 줄)\n- 디버거 아래에서는 정상 실행과 다른 결과가 나올 수 있습니다.\n- 쓸 만한 도구: Ghidra, objdump, readelf, python3\n"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "guard",
+        "size": 936,
+        "sha256": "74a27f7fbce444820d045d40fc583c8becca03c956997d32646fe1b3ea539d26"
       }
     ]
   },
   {
     "id": "reversing-asm-rol-table",
     "number": 196,
-    "title": "회전과 표가 섞인 어셈블리 루프",
+    "title": "회전과 표가 섞인 최적화 루프",
     "category": "REVERSING",
     "difficulty": "ADVANCED",
     "tier": 14,
-    "summary": "컴파일러가 최적화한 x86-64 루프에서 회전, 덧셈, 표 XOR 순서를 읽어 입력을 복원합니다.",
-    "briefing": "check.s는 -O1으로 최적화된 입력 검사 함수 check(rdi = 입력 문자열)의 x86-64 어셈블리(Intel 문법)입니다. 1을 돌려주는 입력은 정확히 하나입니다. 루프 안에서 입력 글자가 어떤 순서로 변형되는지(회전, 덧셈, 표와의 xor)와 마지막 비교값을 읽어 입력을 복원하고 COMS{...} 안에 넣어 제출하세요. 변형은 모두 8비트 단위로 이루어집니다.",
-    "hint": "정방향 순서는 rol dl, n, 그 결과에 인덱스 rcx 더하기, 표 값과 xor, 마지막에 상수와 비교입니다. 비교 상수는 음수로 표시되어 있으니 8비트로 바꿔 읽으세요. 역방향으로 xor, 뺄셈, 오른쪽 회전을 적용하면 됩니다.",
-    "flagFormat": "COMS{input} (소문자, 숫자, 밑줄)",
+    "summary": "-O2로 최적화된 stripped ELF의 검사 루프를 읽어 입력을 복원합니다.",
+    "briefing": "serial은 시리얼 번호를 묻고 ok 또는 bad만 출력하는 stripped 리눅스 실행 파일입니다. -O2로 최적화되어 있어 검사 루프가 컴파일러가 만든 모양 그대로입니다. 루프 안에서 입력 글자가 어떤 순서로 변형되어 무엇과 비교되는지 읽고 ok가 나오는 시리얼을 COMS{...} 안에 넣어 제출하세요. 변형은 모두 8비트 단위입니다.",
+    "hint": "디스어셈블러로 보면 비트 회전, 위치 더하기, 표와의 xor가 차례로 이어집니다. 역방향으로 xor, 뺄셈, 반대 방향 회전을 적용하세요. 표와 비교 값은 .rodata에 있습니다.",
+    "flagFormat": "COMS{소문자단어_소문자단어_소문자단어_16진수8자리}",
     "artifacts": [
       {
-        "name": "check.s",
-        "content": "    .intel_syntax noprefix\ncheck:\n    xor     eax, eax\n    xor     ecx, ecx\n.LBB0_2:\n    movzx   edx, byte ptr [rdi + rcx]\n    rol     dl, 3\n    movzx   edx, dl\n    add     edx, ecx\n    xor     dl, byte ptr [rcx + check.t]\n    cmp     dl, -91\n    jne     .LBB0_4\n    inc     rcx\n    cmp     rcx, 14\n    jne     .LBB0_2\n    xor     eax, eax\n    cmp     byte ptr [rdi + 14], 0\n    sete    al\n.LBB0_4:\n    ret\n.section .rodata\ncheck.t:\n    .byte 0x36, 0xd9, 0xc0, 0x58, 0xaa, 0x8d, 0x8c, 0xa4, 0x06, 0x09, 0xb0, 0xf3, 0x3a, 0x0d\n"
+        "name": "case-note.txt",
+        "content": "사건 메모 (실행 파일 점검 기록)\n- 첨부: serial (ELF 64-bit, x86-64, 정적 링크, stripped, -O2 빌드, 약 1 KB)\n- 실행: 리눅스 x86-64에서 chmod +x 후 ./serial (표준 입력으로 한 줄)\n- 쓸 만한 도구: Ghidra, objdump, python3\n"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "serial",
+        "size": 872,
+        "sha256": "d23eea0ab04f3ef16f2cfe381876a2761054cd4769f26b80f9d5236dd38d4401"
       }
     ]
   }
