@@ -6,6 +6,12 @@ import { exercisePath, numberedProblemNumber } from './problemNumbers'
 import { labMissions } from './labMissions'
 import { ctfLinkFor } from './ctfLink'
 import { hasCoursePractice } from '../practice/coursePracticeIds'
+import { chapterProblemsFor } from '../chapterProblems'
+
+function problemKey(id: string): string {
+  const number = numberedProblemNumber(id)
+  return number === undefined ? `e:${id}` : `n:${number}`
+}
 
 /** Append owned DOM only: the trusted lesson HTML and its demos stay untouched. A chapter's card goes into its `.step-slot-problems` when the step reader made one, and shows at most `limit` problems. */
 export function initExerciseLinks(root: HTMLElement, studyId: string, navigate: (path: string) => void, limit = 4) {
@@ -59,17 +65,26 @@ export function initExerciseLinks(root: HTMLElement, studyId: string, navigate: 
   for (const section of root.querySelectorAll<HTMLElement>('section[id]')) {
     const matches = problems.filter((p) => chapterOf(p, studyId) === section.id)
     if (!matches.length) continue
-    const card = el('aside', 'ex-inline')
+    const slot = section.querySelector('.step-slot-problems')
+    // The curated cards are mounted by the step reader alongside this slot.
+    const curated = slot ? chapterProblemsFor(studyId, section.id) : []
+    // Compare by problem identity, not by href: curated cards build paths from the base course (web) and this
+    // list from the lesson id (web-intermediate), so the same problem can have two different hrefs.
+    const recommended = new Set(curated.flatMap(({ kind, id }) => (kind === 'algorithm' ? [`n:${Number(id)}`] : kind === 'exercise' ? [problemKey(id)] : [])))
+    const remaining = matches.filter((problem) => !recommended.has(problemKey(problem.id)))
+    if (!remaining.length) continue
+    // With curated cards this list is the "더 풀어 보기" part of their section (an h4 under its h3), not a second block.
+    const card = el(curated.length ? 'div' : 'aside', 'ex-inline')
     const head = el('div', 'ex-inline-head')
-    head.append(el('h3', undefined, '이 장의 실습 문제'))
+    head.append(curated.length ? el('h4', undefined, '더 풀어 보기') : el('h3', undefined, '이 장의 실습 문제'))
     if (matches.length > limit) {
       const more = link(`/study/${studyId}/practice?chapter=${encodeURIComponent(section.id)}`, 'ex-inline-more', `이 장 문제 전체 ${matches.length}개 보기`)
       more.textContent = `전체 ${matches.length}개 →`
       head.append(more)
-    } else head.append(el('span', 'ex-inline-count', `${matches.length}문제`))
+    } else head.append(el('span', 'ex-inline-count', `${remaining.length}문제`))
     card.append(head)
     const list = el('ul', 'ex-inline-list')
-    for (const p of selectInlineProblems(matches, progress, limit)) {
+    for (const p of selectInlineProblems(remaining, progress, limit)) {
       const status = problemStatus(progress[p.id])
       const number = numberedProblemNumber(p.id)
       const title = number === undefined ? p.title : `${number}번 · ${p.title}`
@@ -85,7 +100,7 @@ export function initExerciseLinks(root: HTMLElement, studyId: string, navigate: 
       list.append(li)
     }
     card.append(list)
-    ;(section.querySelector('.step-slot-problems') ?? section).append(card)
+    ;(section.querySelector('.chapter-problems-more') ?? slot ?? section).append(card)
     owned.push(card)
   }
   return () => { disposed = true; listeners.forEach((remove) => remove()); owned.forEach((node) => node.remove()) }

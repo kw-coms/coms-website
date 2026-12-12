@@ -13,8 +13,10 @@ import MemberLock from '../../../components/MemberLock'
 import { chapterOf, chapters, problemStatus, recommendProblem } from './navigation'
 import { exercisePath, numberedProblemNumber } from './problemNumbers'
 import { studyOutline } from '../studyOutline'
+import { CourseChapterProblems } from '../ChapterProblemCards'
 import { ctfLinkFor } from './ctfLink'
 import { hasCoursePractice } from '../practice/coursePracticeIds'
+import { hasChapterProblems } from '../chapterProblems'
 import '../study.css'
 import './exercises.css'
 
@@ -73,8 +75,9 @@ function ExerciseCatalog({ id }: { id: string }) {
       <p>{id === 'arduino' ? 'Circuit Lab에서 회로를 만들고 미션에 도전해 보세요.' : '직접 코드를 작성하고, 테스트를 통과하며 한 걸음씩 익혀 보세요.'}</p></div>
       {id !== 'arduino' && problems.length > 0 && <div className="ex-progress"><label htmlFor="exercise-progress"><b>{solved}</b> / {problems.length} 해결</label><progress id="exercise-progress" value={solved} max={problems.length || 1} /></div>}
     </header>
+    <CourseChapterProblems courseId={id} chapters={studyOutline[id] ?? []} />
     {id === 'arduino' ? <ul className="ex-list">{labMissions.map((mission) => <li key={mission.id}><a className="ex-row" href={missionUrl(mission.id)}><strong>{mission.title}</strong><Dots level={mission.level} /><span className="ex-go">Circuit Lab →</span></a></li>)}</ul> : problems.length === 0 ? <div className="ex-empty">
-      <p>이 강의에는 아직 실습 문제가 없어요.{ctf ? ` 대신 CTF 문제실의 ${ctf.label} 문제를 풀어 볼 수 있어요.` : ' 강의 자료를 읽으며 직접 해 보세요.'}</p>
+      {!hasChapterProblems(id) && <p>이 강의에는 아직 실습 문제가 없어요.{ctf ? ` 대신 CTF 문제실의 ${ctf.label} 문제를 풀어 볼 수 있어요.` : ' 강의 자료를 읽으며 직접 해 보세요.'}</p>}
       <p>{ctf && <><Link to={ctf.to}>CTF 문제 풀기 →</Link>{' · '}</>}<Link to={`/study/${id}`}>{study.title} 자료로 돌아가기 →</Link></p>
     </div> : <>
       {next && <aside className="ex-recommend"><p>다음 문제 추천</p><Link to={exercisePath(id, next.id)}><strong>{nextNumber === undefined ? next.title : `${nextNumber}번 · ${next.title}`}</strong> · 난이도 {next.level} →</Link></aside>}

@@ -1,0 +1,128 @@
+.study-page.chapter-problems-preview { padding-top: 0; }
+
+.study-page .chapter-problems,
+.study-page .chapter-problems-course {
+  min-width: 0;
+}
+
+.study-page .chapter-problems {
+  margin-bottom: 14px;
+  padding: clamp(16px, 3vw, 22px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.study-page .chapter-problems h3,
+.study-page .chapter-problems-course h2,
+.study-page .chapter-problems-group h3 {
+  margin: 0 0 12px;
+  color: var(--text);
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.study-page .chapter-problems .chapter-problems-list,
+.study-page .chapter-problems-course .chapter-problems-list {
+  display: grid;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.study-page .chapter-problems .chapter-problems-list li,
+.study-page .chapter-problems-course .chapter-problems-list li { min-width: 0; margin: 0; }
+
+.study-page .chapter-problems-list .chapter-problems-card {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  /* The theme radius token (folio 6px, terminal 0); 10px where a theme sets none. */
+  border-radius: var(--r-md, 10px);
+  background: var(--surface-2);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.study-page .chapter-problems-card:hover,
+.study-page .chapter-problems-card:focus-visible {
+  border-color: var(--accent);
+  outline-offset: 2px;
+}
+
+.study-page .chapter-problems-meta,
+.study-page .chapter-problems-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.study-page .chapter-problems-meta {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.study-page .chapter-problems-title {
+  justify-content: space-between;
+  min-width: 0;
+  font-weight: 750;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+
+.study-page .chapter-problems-title svg { flex: none; }
+
+.study-page .chapter-problems-note {
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.study-page .chapter-problems-more:empty { display: none; }
+.study-page .chapter-problems-more .ex-inline { margin: 16px 0 0; padding: 0; background: none; border: 0; border-radius: 0; }
+.study-page .chapter-problems-more .ex-inline-head h4 { margin: 0; padding: 0; color: var(--text); font-size: 0.95rem; line-height: 1.4; }
+
+.study-page .chapter-problems-all {
+  display: inline-block;
+  margin-top: 12px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-underline-offset: 3px;
+}
+
+.study-page .chapter-problems-course {
+  display: grid;
+  gap: 16px;
+  margin: 22px 0;
+}
+
+.study-page .chapter-problems-course h2 { margin-bottom: 0; font-size: 1.15rem; }
+.study-page .chapter-problems-group { min-width: 0; }
+.study-page .chapter-problems-group h3 a { text-underline-offset: 3px; }
+
+.study-page .related-chapters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-width: 0;
+  margin: 10px 0 16px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.study-page .related-chapters a {
+  overflow-wrap: anywhere;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  .study-page .chapter-problems-card { padding: 11px 12px; }
+  .study-page .chapter-problems-meta { flex-wrap: wrap; }
+}

@@ -6,6 +6,8 @@ import { useAuth } from '../../../contexts/useAuth'
 import { completeStudyPractice } from '../../../services/studyCourseProgressApi'
 import { useCourseProgress, useSaveCourseProgress } from '../progress/useCourseProgress'
 import { findStudy } from '../studies'
+import { studyOutline } from '../studyOutline'
+import { CourseChapterProblems } from '../ChapterProblemCards'
 import { isSqlCourse } from './sqlBank'
 import '../study.css'
 
@@ -48,6 +50,7 @@ export default function CoursePracticePage({ id }: { id: string }) {
   return <div className="study-page"><div className="study-practice-shell">
     <Link to={`/study/${id}`}>← {title} 강의</Link>
     <PageHeading>{title} 실습</PageHeading>
+    <CourseChapterProblems courseId={id} chapters={studyOutline[id] ?? []} />
     {loading ? <p role="status">회원 상태를 확인하는 중…</p>
       : user ? <MemberPractice key={`${user.studentId}:${id}`} id={id} studentId={String(user.studentId)} />
         : authError ? <AuthCheckFailed /> : <MembersGate title="실습은 동아리원만 할 수 있어요">로그인하면 문제를 풀고 진도를 이어갈 수 있어요.</MembersGate>}

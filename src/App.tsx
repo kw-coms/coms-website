@@ -108,7 +108,7 @@ const ClubProblemSetsPage = lazy(() => import('./pages/study/exercises/ClubProbl
 const ProblemAuthoringPage = lazy(() => import('./pages/study/exercises/ProblemAuthoringPage'))
 const UnitPage = lazy(() => import('./pages/study/units/UnitPage'))
 const PathPage = lazy(() => import('./pages/study/units/PathPage'))
-const StudyPage = lazy(() => import('./pages/study/StudyPage'))
+const StudyPage = lazy(() => import('./pages/study/ChapterProblemsStudyPage'))
 const CertificationPracticePage = lazy(() => import('./pages/study/practice/CertificationPracticePage'))
 const PracticeListPage = lazy(() => import('./pages/study/exercises/PracticeListPage'))
 const ProblemPage = lazy(() => import('./pages/study/exercises/ProblemPage'))

@@ -19,6 +19,7 @@ import ClubReviews from '../study/exercises/ClubReviews'
 import ProblemHelp from '../study/exercises/ProblemHelp'
 import { MiniMarkdown } from '../study/exercises/markdown'
 import ProblemReport from '../study/exercises/ProblemReport'
+import RelatedChapters from '../study/RelatedChapters'
 import { CTF_CATEGORIES, CTF_CATEGORY_GUIDES } from './ctfLabels'
 import { parseServerTime, relativeTime } from './ctfTime'
 import { CTF_MAX_TIER, ctfPath, ctfTierFamily, ctfVoted, filterCtf, parseCtfFilters } from './ctfFilter'
@@ -260,6 +261,7 @@ export default function CtfChallengePage() {
         {user && summary.number !== undefined && <ProblemReport key={summary.id} label={`CTF ${summary.number}번 ${summary.title}`} />}</>}
       tabs={tabs.map(([suffix, label, target]) => ({ to: `${ctfPath(summary)}${suffix}${location.search}`, label, current: target === tab }))} />
       : <div className="pj-head"><Link className="pj-back ctf-back" to={listLink}>← CTF 문제실</Link></div>}
+    {summary && <RelatedChapters kind="ctf" id={summary.id} />}
     {state && <div className="ctf-state-wrap">{state}</div>}
     {summary && user && !loading && <MemberChallenge key={`${user.studentId}:${summary.id}`} id={summary.id} studentId={String(user.studentId)} catalog={catalog.data ?? []} search={location.search} view={tab} favorites={favorites} />}
   </main>
