@@ -74,6 +74,12 @@ test('a chapter with curated problems ends in one problem section: cards first, 
       blockHeadings: block ? Array.from(block.querySelectorAll('h3')).map((h) => h.textContent) : [],
       rows: list ? list.querySelectorAll('a.ex-inline-row').length : 0,
       listTag: list?.tagName ?? null,
+      // A curated card's problem must not come back as an automatic row (compared by path, not the full href).
+      repeats: (() => {
+        if (!block || !list) return []
+        const cardPaths = new Set(Array.from(block.querySelectorAll('.chapter-problems-card')).map((card) => (card.closest('a') ?? card.querySelector('a'))?.pathname))
+        return Array.from(list.querySelectorAll('a.ex-inline-row')).map((row) => row.pathname).filter((path) => cardPaths.has(path))
+      })(),
     }
   }))
   const curated = shape.filter((chapter) => chapter.blocks > 0)
@@ -90,6 +96,7 @@ test('a chapter with curated problems ends in one problem section: cards first, 
       expect(chapter.listHeadings, chapter.id).toBe(0)
       expect(chapter.listTag, chapter.id).toBe('DIV')
       expect(chapter.rows, chapter.id).toBeGreaterThan(0)
+      expect(chapter.repeats, chapter.id).toEqual([])
     }
   }
   // At least one C chapter keeps both parts, so the merge itself is exercised.
