@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import { asMember, mockOptionalApis } from './visualSupport.js'
@@ -172,10 +172,10 @@ test('a logged-out learner sees the algorithm problem chapter link', async ({ pa
 test('cryptography chapter links to its CTF challenge and that challenge links back', async ({ page }) => {
   await ctfMember(page)
   await page.goto('/study/crypto#classic')
-  const link = page.locator('section#classic .chapter-problems').getByRole('link', { name: new RegExp(title) })
+  const link = page.locator('section#classic .chapter-problems').getByRole('link', { name: title })
   await expect(link).toHaveAttribute('href', `/study/ctf/${id}`)
   await link.click()
-  await expect(page).toHaveURL(new RegExp(`/study/ctf/${number}$`))
+  await expect.poll(() => page.url().endsWith(`/study/ctf/${number}`)).toBe(true)
   const backlink = page.locator('.related-chapters').getByRole('link', { name: /암호학 기초.*2장/ })
   await expect(backlink).toHaveAttribute('href', '/study/crypto#classic')
   const { violations } = await new AxeBuilder({ page }).include('.related-chapters').withTags(['wcag2a', 'wcag2aa']).analyze()
@@ -204,8 +204,6 @@ for (const theme of ['light', 'dark']) for (const width of [1440, 390]) {
     const { violations } = await new AxeBuilder({ page }).include('.chapter-problems').withTags(['wcag2a', 'wcag2aa']).analyze()
     expect(violations.filter(({ impact }) => ['serious', 'critical'].includes(impact))).toEqual([])
     const name = `chapter-problems-${width}-${theme}.png`
-    const directory = process.env.CHAPTER_PROBLEMS_SCREENSHOTS_DIR
-    if (directory) mkdirSync(directory, { recursive: true })
     // End the reader's automatic anchor settling the same way a learner does before framing the screenshot.
     await page.mouse.move(width / 2, 250)
     await page.mouse.wheel(0, 1)
@@ -214,7 +212,7 @@ for (const theme of ['light', 'dark']) for (const width of [1440, 390]) {
       const { top, bottom } = element.getBoundingClientRect()
       return top >= 0 && bottom <= innerHeight
     })).toBe(true)
-    await page.screenshot({ path: directory ? `${directory}/${name}` : info.outputPath(name) })
+    await page.screenshot({ path: info.outputPath(name) })
   })
 }
 
