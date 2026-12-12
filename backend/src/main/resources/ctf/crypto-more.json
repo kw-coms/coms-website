@@ -127,6 +127,18 @@
         "name": "output.txt",
         "content": "vLCyrISbipGaoJKanpuQiKCXnoWak6CezsvMyMyeyoL=\n"
       }
+    ],
+    "attachments": [
+      {
+        "name": "chal.py",
+        "size": 248,
+        "sha256": "d792bad72b97b68bf4f69295f8bf85d80f26a3ea35728e1336bba1ba4aa54099"
+      },
+      {
+        "name": "output.txt",
+        "size": 45,
+        "sha256": "e390d5c58379ce8c651549fb6fc7cadc6a13e437ae7af67cf4536c94eb89d38c"
+      }
     ]
   },
   {
@@ -149,6 +161,18 @@
         "name": "output.txt",
         "content": "[35, 25, 24, 14, 15, 28, 10, 28, 11, 32, 15, 24, 10, 22, 19, 23, 15, 10, 13, 4, 2, 14, 8, 2, 12, 0]\n"
       }
+    ],
+    "attachments": [
+      {
+        "name": "chal.py",
+        "size": 373,
+        "sha256": "343759683384f7b8b6c39b2f4298dd04c3634fd0ba85da9dcbfbe6803daeab3a"
+      },
+      {
+        "name": "output.txt",
+        "size": 100,
+        "sha256": "336be0c95bbaeaceb580b919dcfc125e5e05f0f41a31b7ec23c83275024ef5c5"
+      }
     ]
   },
   {
@@ -165,7 +189,7 @@
     "artifacts": [
       {
         "name": "chal.py",
-        "content": "import hashlib, os\nfrom font5x7 import render      # public 5x7 bitmap font (7 rows of 0/1), nothing secret\n\nFLAG = open(\"flag.txt\").read().strip()\nKEY = os.urandom(16)\n\n\ndef F(k, rnd, x):\n    return hashlib.sha256(k + bytes([rnd]) + x).digest()[:4]\n\n\ndef encrypt_block(k, b):            # 8-byte block, 4-round Feistel, no chaining (ECB)\n    L, R = b[:4], b[4:]\n    for rnd in range(4):\n        L, R = R, bytes(a ^ c for a, c in zip(L, F(k, rnd, R)))\n    return L + R\n\n\nbitmap = render(FLAG.lower())             # 7 rows x WIDTH pixels\nout = b\"\"\nfor row in bitmap:\n    for px in row:                  # one pixel = one 8-byte block: 0xFF*8 if lit, 0x00*8 if not\n        out += encrypt_block(KEY, b\"\\xff\" * 8 if px else b\"\\x00\" * 8)\nopen(\"scan.enc\", \"wb\").write(out)\nprint(\"rows=7 width=%d blocks=%d\" % (len(bitmap[0]), len(out) // 8))\n"
+        "content": "import hashlib, os\nfrom font5x7 import render      # public 5x7 bitmap font (7 rows of 0/1); not attached and not needed to solve\n\nFLAG = open(\"flag.txt\").read().strip()\nKEY = os.urandom(16)\n\n\ndef F(k, rnd, x):\n    return hashlib.sha256(k + bytes([rnd]) + x).digest()[:4]\n\n\ndef encrypt_block(k, b):            # 8-byte block, 4-round Feistel, no chaining (ECB)\n    L, R = b[:4], b[4:]\n    for rnd in range(4):\n        L, R = R, bytes(a ^ c for a, c in zip(L, F(k, rnd, R)))\n    return L + R\n\n\nbitmap = render(FLAG.lower())             # 7 rows x WIDTH pixels\nout = b\"\"\nfor row in bitmap:\n    for px in row:                  # one pixel = one 8-byte block: 0xFF*8 if lit, 0x00*8 if not\n        out += encrypt_block(KEY, b\"\\xff\" * 8 if px else b\"\\x00\" * 8)\nopen(\"scan.enc\", \"wb\").write(out)\nprint(\"rows=7 width=%d blocks=%d\" % (len(bitmap[0]), len(out) // 8))\n"
       },
       {
         "name": "output.txt",
@@ -177,6 +201,16 @@
         "name": "scan.enc",
         "size": 11424,
         "sha256": "b45fc31883f5a2c0bf953122f86619d84c6625b883e2163a56e14beb8bf2aabc"
+      },
+      {
+        "name": "chal.py",
+        "size": 858,
+        "sha256": "7787621e2e04da8ba89d1e6764cc338beccad93ebe66ca495df07b4f106d2403"
+      },
+      {
+        "name": "output.txt",
+        "size": 29,
+        "sha256": "ec71a29ebd219bbd5fe9934c03b05ffe51a1ecd5ed188e8d253773281f4c850b"
       }
     ]
   },
@@ -200,6 +234,18 @@
         "name": "output.txt",
         "content": "275625480d5001520943227321763e65045d114008533234323e3738303f3774\n"
       }
+    ],
+    "attachments": [
+      {
+        "name": "chal.py",
+        "size": 308,
+        "sha256": "f642f289ede72dd251657de94efc491b9e16b55d8b5fc4364d5510746fc6c7c3"
+      },
+      {
+        "name": "output.txt",
+        "size": 65,
+        "sha256": "957e23ebe7eed353a092decb2677b325130a9cb15cd1c0dd9e374e08fbec35ca"
+      }
     ]
   },
   {
@@ -221,6 +267,18 @@
       {
         "name": "output.txt",
         "content": "6142965d5c0e5763be514a035179846955055468843f4209116fe23a1617\n"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "chal.py",
+        "size": 201,
+        "sha256": "e0b6b285e2e05dd7a388d976816d1a1e354e50999720a8ace3abcd3bc39fdca8"
+      },
+      {
+        "name": "output.txt",
+        "size": 61,
+        "sha256": "1e492cae51f12528f00958e28cd4e078e59135d9b96fe10c9b79816bc3e0b650"
       }
     ]
   },
@@ -244,6 +302,18 @@
         "name": "output.txt",
         "content": "ifbwv_6ugckea_d3uqhzun7978m4b_\n"
       }
+    ],
+    "attachments": [
+      {
+        "name": "chal.py",
+        "size": 726,
+        "sha256": "5c7d5f73efc5ffe4e427f60709c4e0b8991a2fd9447ffd8129fcfd8c370056fb"
+      },
+      {
+        "name": "output.txt",
+        "size": 31,
+        "sha256": "0f85f40308a92227c1a80a2259672fa6d7f880fc97d8fbb9b175f87a6f844da2"
+      }
     ]
   },
   {
@@ -266,6 +336,18 @@
         "name": "output.txt",
         "content": "42t_u25wor65xuxsr50z2_wbpbc_dvp5safql08e94z92_s4ou1e4spb7_s8puurwvkd3_v8z_oi5q72tnwbpbotzv9u0i2vk8twr3p7qe99k9utw4kv7krcsz6er_zu7ts84upnvq42t_z5yz7trrycae9qtcotzr4u2ot5oiosar2d7_04kdwer9l7t_72lxt__5xzopw506t_tvr32_dz42os4rw6op95rbpm_q391erctdw_7a_j0e_ql8s__5xzos0306c__z4upnvqw37tw4kd3_aypu3lvv2u1e4spb7_s8ret_ssze8_aypuqe__kgpyr_zu7o3bpup_78zw0e4ql60_6wkdwaaqtcof04puahs_k7ptav2coi_q42ptrezeokwv0up_554zqo61kg6iavky3w5q72ptrezeot9zpyoa5ukx3mwqmvrkr_szonwd4uaew1kgxtzqz8t_5v7u5uw9433nrv6z6yr_pb1_dvk23lvqluur0vyy0yrtz88e__kgwe9vkdta49k9u_ay2zt_9rnzot6qq32i_ykvosw_k9u_ar357_s4ou8hwq732nw83uprwqlczevq49oee6wvxnr_szxrr9z69t05ycot6qpftrf5yzoe39pu8hwqph4ls4ldxo5qtcow6842om68pu8hs4kdwer623derspxpu_vkvos625dxo5qy9qoveke2dw83dpnv9k2tl79k83b6u9uxfrezeoa9vkcwyrs232grrk06iw4ouxfrezeoa9vkw9sfq4z0lra3uta929uxfrezeoa9vkc8uu1kv7krzyu8hwqn2ptrspxpu_vkc3mwszyc_zr3uqew4kc8uu1k32_wdlx8lfq42t__rxzos754uqex52zotzvkctc9v4u4h9r3zoi_q7v2dw8khtn64k63tb9kmf2sgqxp\n"
       }
+    ],
+    "attachments": [
+      {
+        "name": "chal.py",
+        "size": 459,
+        "sha256": "b282cfaaf80a259ca6e9aaa7e539375e34bb7f0e29384d30f975b9cc2c185296"
+      },
+      {
+        "name": "output.txt",
+        "size": 946,
+        "sha256": "f9a438b4df9cc105ab465509be727618725039a817f397e197be0d02f514b970"
+      }
     ]
   },
   {
@@ -287,6 +369,18 @@
       {
         "name": "output.txt",
         "content": "gny4tx194bmmh48w4m7y24ylyba46yycdoa4oigyb2mm24o2d4hyh9ybw4oby4ibyy4gm4dbm748246ny2ylyb4gnya4x8cy42y64hyh9ybw4migy24owc46nyby4gm4wgobg4o2d4gny4nm2ywg4o2w6yb48w4gnog42m9mda4wgobgw4824gny4wohy47xoty4wmhy47ym7xy49y382468gn4whoxx47bm3bohw4wmhy468gn471vvxyw4o2d4wmhy4w8h7xa4w8g4o2d4x8wgy24gm4gny4mxdyb4hyh9ybw4ob31y4o9m1g4gny49ywg46oa4gm4wmxly4o47bm9xyh4oxx4mi4gnog48w4i82y46nog4hoggybw48w4gnog4am14cyy74o42mgy9mmc46b8gy4dm6244gny4wytbyg47nbowy48w4w1hh8g4boly24xo2gyb24tiztejk0\n"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "chal.py",
+        "size": 431,
+        "sha256": "647caad708c6a20a4a26dfedf8aefe47c5ffa94cd8c60665f1ae9bbdeefff56a"
+      },
+      {
+        "name": "output.txt",
+        "size": 472,
+        "sha256": "d46cd6701dfd812f5de082945412b8debff742b9afbf93adbed6d428fbf21db8"
       }
     ]
   },
@@ -314,6 +408,23 @@
         "name": "wordlist.txt",
         "content": "amber\nanchor\napple\nbadge\nbasket\nbranch\nbridge\ncabin\ncandle\ncanyon\ncedar\ncircle\ncomet\ndelta\ndiary\ndragon\ndriver\ndune\neagle\necho\neditor\nember\nengine\nfable\nfjord\nfolder\nforest\nfrost\ngadget\ngarden\ngate\nglacier\ngrove\nguitar\nhammer\nharbor\nhazel\nheader\nhoney\nicon\ninput\ninsect\niris\nisland\njacket\njade\njelly\njungle\njuniper\nkarma\nkernel\nkettle\nkeypad\nkite\nladder\nlantern\nlaptop\nlemon\nlime\nlotus\nlunar\nmagnet\nmaple\nmeadow\nmemory\nmirror\nmist\nnapkin\nneedle\nnorth\nnotice\nnova\noasis\noffice\nolive\norange\norbit\noutput\npacket\npearl\npepper\npocket\nprism\nquartz\nqueue\nquiet\nquill\nrabbit\nraven\nreef\nriver\nrocket\nrouter\nsaddle\nsage\nserver\nsocket\nsummit\ntable\nthistle\nthread\nticket\ntulip\number\nunity\nupdate\nupload\nvector\nviolet\nviolin\nvista\nvolume\nwalnut\nwander\nwidget\nwillow\nwindow\nxenon\nyarrow\nyellow\nyogurt\nyonder\nzebra\nzephyr\nzipper\n"
       }
+    ],
+    "attachments": [
+      {
+        "name": "chal.py",
+        "size": 409,
+        "sha256": "0386cfba0e7df74011d2766d425b33e8bd42a0302fbf232a0b4bf077a9b5bb7c"
+      },
+      {
+        "name": "output.txt",
+        "size": 423,
+        "sha256": "2e2e4ef8ca1f7403081c542b26880459635137f6fad7005526e0161cdfadf1f2"
+      },
+      {
+        "name": "wordlist.txt",
+        "size": 814,
+        "sha256": "09238bf0c279d945021d4ffb6e8e4be78b70e9862988d5e2242fc4ab7d58ecc4"
+      }
     ]
   },
   {
@@ -335,6 +446,18 @@
       {
         "name": "output.txt",
         "content": "b09ae2deb28700f7f9aac7ecc66d2098012a5bd890ea3de80f889ab7115c42\n\n# run log (KST = UTC+9): job started 2026-12-12 17:36 KST, finished within the same minute\n"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "chal.py",
+        "size": 267,
+        "sha256": "7e68863fb21b9cb24514eab84386634a5ea53d22c7a15db7faf02527f4b823bb"
+      },
+      {
+        "name": "output.txt",
+        "size": 155,
+        "sha256": "e8b5bb90ca2aab9d4d0e770a1c63417fb22c91ca1d96ff917c0ba5735ec8f5c0"
       }
     ]
   }

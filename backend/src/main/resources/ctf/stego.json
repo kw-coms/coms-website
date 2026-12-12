@@ -221,7 +221,7 @@
     "artifacts": [
       {
         "name": "case-note.txt",
-        "content": "사건 메모 (이미지 점검 기록)\n- 첨부: whiteboard.bmp (Windows BMP, 32x8, 4비트 팔레트 형식, 약 250바이트)\n- 일반 이미지 뷰어에서 정상으로 열립니다. 거의 흰색으로만 보입니다.\n- 쓸 만한 도구: xxd, python3(struct), GIMP 색인 모드, ImageMagick\n"
+        "content": "사건 메모 (이미지 점검 기록)\n- 첨부: whiteboard.bmp (Windows BMP, 32x8, 4비트 팔레트 형식, 246바이트)\n- 일반 이미지 뷰어에서 정상으로 열립니다. 거의 흰색으로만 보입니다.\n- 쓸 만한 도구: xxd, python3(struct), GIMP 색인 모드, ImageMagick\n"
       }
     ],
     "attachments": [
