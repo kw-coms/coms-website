@@ -6,18 +6,26 @@
     "category": "FORENSICS",
     "difficulty": "BEGINNER",
     "tier": 1,
-    "summary": "저장된 행사 포스터 중 원본과 다른 파일을 찾습니다.",
-    "briefing": "기준표의 fingerprint와 보관 목록의 fingerprint를 이름별로 대조하세요. 값이 달라진 유일한 파일의 label과 상태 tag를 밑줄로 연결해 제출하세요. 대소문자는 자료 그대로 소문자입니다.",
-    "hint": "같은 파일 이름끼리 fingerprint를 비교하세요.",
-    "flagFormat": "COMS{소문자_식별자}",
+    "summary": "원본 해시 목록과 맞지 않는 포스터 한 장을 찾아 PNG 메타데이터를 읽습니다.",
+    "briefing": "행사 포스터 3장이 posters.zip에 담겨 있고, 원본일 때 계산해 둔 SHA-256 목록이 baseline.sha256입니다. 압축을 풀어 목록과 맞지 않는 파일 하나를 찾으세요. 누군가 그 파일을 다시 저장하면서 PNG 메타데이터에 확인 코드를 남겼습니다. 그 코드를 제출하세요.",
+    "hint": "sha256sum -c baseline.sha256 로 FAILED가 뜨는 파일에 exiftool 이나 strings 를 써 보세요.",
+    "flagFormat": "COMS{소문자 단어들_16진수 8자리}",
     "artifacts": [
       {
-        "name": "baseline.csv",
-        "content": "file,label,fingerprint\nposter_a.png,poster_a,7c2e\nposter_b.png,poster_b,903f\nposter_c.png,poster_c,ae11"
+        "name": "case-note.txt",
+        "content": "사건 메모: 포스터 원본은 3장, 해시는 baseline.sha256에 있음.\n사용할 만한 도구: unzip, sha256sum -c, exiftool, strings\n제출: 찾은 확인 코드 전체(COMS{...})"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "baseline.sha256",
+        "size": 237,
+        "sha256": "6a49316eca36bb98c5afa36edefec72550b81321bf16254c40f323e4900d905b"
       },
       {
-        "name": "archive.csv",
-        "content": "file,fingerprint,tag\nposter_a.png,7c2e,ok\nposter_b.png,90af,delta\nposter_c.png,ae11,ok"
+        "name": "posters.zip",
+        "size": 130562,
+        "sha256": "fdee3b903136e1156316f65ed0ec794fed02516b84143a37409ccbc00e4aef91"
       }
     ]
   },
@@ -28,14 +36,21 @@
     "category": "FORENSICS",
     "difficulty": "BEGINNER",
     "tier": 3,
-    "summary": "가상 백업 작업의 마지막 완료본을 식별합니다.",
-    "briefing": "시각은 모두 UTC입니다. status가 complete인 행 중 completed_at이 가장 늦은 행을 고르세요. 그 행의 bundle과 revision을 밑줄로 연결해 제출하세요. queued와 failed는 제외합니다.",
-    "hint": "시작 시각 대신 완료 시각을 비교하세요.",
-    "flagFormat": "COMS{소문자_식별자}",
+    "summary": "tar 안의 파일 수정 시각(mtime)을 정렬해 가장 마지막 완료 보고를 찾습니다.",
+    "briefing": "backup_jobs.tar에는 백업 작업 12개의 완료 보고(.done)가 들어 있습니다. 작업 번호는 끝난 순서와 무관합니다. tar 목록에 찍힌 수정 시각을 기준으로 가장 늦게 끝난 보고를 찾으세요. 그 파일의 verify-token 은 base64로 적혀 있으며, 디코딩하면 제출할 값이 나옵니다.",
+    "hint": "tar -tvf backup_jobs.tar 의 시각 열을 정렬해 보세요. 풀지 않고도 순서를 알 수 있습니다.",
+    "flagFormat": "COMS{소문자 단어들_16진수 8자리}",
     "artifacts": [
       {
-        "name": "backup.csv",
-        "content": "bundle,revision,status,completed_at_utc\nsnapshot_a,r1,complete,2026-01-08T11:20:00Z\nsnapshot_b,r2,failed,2026-01-08T12:05:00Z\nsnapshot_c,r3,complete,2026-01-08T11:59:00Z\nsnapshot_d,r4,queued,2026-01-08T12:10:00Z"
+        "name": "case-note.txt",
+        "content": "사건 메모: 번호가 아니라 시각이 순서를 정한다.\n사용할 만한 도구: tar -tvf, sort, base64 -d\n제출: 디코딩한 값 전체(COMS{...})"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "backup_jobs.tar",
+        "size": 20480,
+        "sha256": "0ae2b5df87fc061731f211f8d12e03c48f7d3f617d8d12058ae6eb9a013bd7a9"
       }
     ]
   },
@@ -46,36 +61,61 @@
     "category": "FORENSICS",
     "difficulty": "BEGINNER",
     "tier": 4,
-    "summary": "두 개의 복사본이 어떤 원본에서 왔는지 기록을 읽습니다.",
-    "briefing": "복사본 copy_07의 byte_length와 digest_prefix가 모두 일치하는 원본 한 개를 찾으세요. 해당 원본의 label과 copy_07의 보관함 zone을 밑줄로 연결하세요. digest_prefix는 이 문제 안에서 비교용으로만 사용합니다.",
-    "hint": "크기와 digest_prefix를 함께 비교하세요.",
-    "flagFormat": "COMS{소문자_식별자}",
+    "summary": "사진 파일의 XMP 메타데이터로 어느 복사본이 원본에서 나왔는지 가려냅니다.",
+    "briefing": "original.jpg 와 복사본 3장(copy_1~3.jpg)이 있습니다. 편집 프로그램은 XMP에 원본 문서 ID(DerivedFrom)를 남깁니다. original.jpg 의 DocumentID 와 글자 하나까지 같은 값을 가리키는 복사본은 한 장뿐입니다. 그 복사본의 description(base64)을 디코딩해 제출하세요.",
+    "hint": "exiftool -a -G1 -XMP:all 로 각 파일을 비교해 보세요. ID가 한 글자만 다른 복사본이 함정입니다.",
+    "flagFormat": "COMS{소문자 단어들_16진수 8자리}",
     "artifacts": [
       {
-        "name": "originals.csv",
-        "content": "label,byte_length,digest_prefix\nreport_alpha,2048,3afe\nreport_beta,2048,902d\nreport_gamma,3072,902d"
+        "name": "case-note.txt",
+        "content": "사건 메모: 시각적으로는 모두 같은 사진이다. 판단 근거는 메타데이터뿐이다.\n사용할 만한 도구: exiftool, base64 -d\n제출: 디코딩한 값 전체(COMS{...})"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "copy_1.jpg",
+        "size": 2427,
+        "sha256": "daffcffe723d60f64de793de6f2d46c7b82f5346997cf558f98518932835e80b"
       },
       {
-        "name": "copies.csv",
-        "content": "copy_id,byte_length,digest_prefix,zone\ncopy_07,2048,902d,cold\ncopy_08,3072,902d,warm"
+        "name": "copy_2.jpg",
+        "size": 2447,
+        "sha256": "bd7e8cc540841eb41024cb4521017bb8aa7edee3706b4ab0b766372edf75d0d4"
+      },
+      {
+        "name": "copy_3.jpg",
+        "size": 2427,
+        "sha256": "341e15da437e4ee93e10db5cbe788122599462d468f42ca59366c9fe8f8a0cc3"
+      },
+      {
+        "name": "original.jpg",
+        "size": 2319,
+        "sha256": "465154cd4c62e47c3894291073d1bdcd7903b88599ece8cba0828085262ae269"
       }
     ]
   },
   {
     "id": "forensics-checksum-ledger",
     "number": 92,
-    "title": "이동 중 바뀐 기록",
+    "title": "이동 중 한 바이트가 바뀐 기록",
     "category": "FORENSICS",
     "difficulty": "INTERMEDIATE",
     "tier": 6,
-    "summary": "가상 전시 파일의 간단한 검사 값을 확인합니다.",
-    "briefing": "각 행의 check는 (첫 번째 byte + 두 번째 byte + 세 번째 byte) mod 10 입니다. check가 맞지 않는 유일한 행의 asset과 phase를 밑줄로 연결하세요. 숫자는 모두 십진수입니다.",
-    "hint": "각 행의 세 숫자를 더해 일의 자리와 check를 비교하세요.",
-    "flagFormat": "COMS{소문자_식별자}",
+    "summary": "ZIP의 CRC 오류를 단서로 전송 중 손상된 한 바이트를 되찾습니다.",
+    "briefing": "전송 기록 transfer.zip 을 받았더니 unzip -t 가 transfer.log 에서 CRC 오류를 냅니다. 이 파일은 압축 없이 저장(stored)되어 있고, 전송 중 정확히 한 바이트만 바뀌었습니다. ZIP 헤더에 남은 원래 CRC-32 를 이용해 바뀐 위치와 원래 값을 찾아 복구한 뒤, recovery-key-b64 줄을 디코딩해 제출하세요.",
+    "hint": "바이트 위치 × 256가지 값을 모두 넣어 CRC-32 가 헤더 값과 같아지는 조합을 찾는 스크립트를 짜 보세요(Python zlib.crc32).",
+    "flagFormat": "COMS{소문자 단어들_16진수 8자리}",
     "artifacts": [
       {
-        "name": "transfers.csv",
-        "content": "asset,phase,byte_1,byte_2,byte_3,check\nslide_a,ingest,3,8,6,7\nslide_b,review,5,2,7,4\nslide_c,publish,4,9,1,5\nslide_d,archive,8,8,3,9"
+        "name": "case-note.txt",
+        "content": "사건 메모: unzip -t transfer.zip 이 bad CRC 를 보고함.\n사용할 만한 도구: unzip -t, zipdetails, Python zlib\n제출: 디코딩한 값 전체(COMS{...})"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "transfer.zip",
+        "size": 1302,
+        "sha256": "45b79e101e0876658d650514c378c83f0622ba151b528dcdbdda8fde2995953e"
       }
     ]
   },
@@ -86,18 +126,21 @@
     "category": "FORENSICS",
     "difficulty": "INTERMEDIATE",
     "tier": 5,
-    "summary": "파일 이름이 같아도 내용이 같은지 검사합니다.",
-    "briefing": "두 보관 목록에서 같은 path를 가진 행을 대조하세요. content_id가 다른 유일한 path의 project와 B 목록의 shelf를 밑줄로 연결해 제출하세요. path의 파일 이름은 답에 쓰지 않습니다.",
-    "hint": "A와 B에서 path가 같은 행을 먼저 찾으세요.",
-    "flagFormat": "COMS{소문자_식별자}",
+    "summary": "ZIP 안에 이름이 같은 항목이 둘 있을 때 가려진 첫 번째 항목을 읽습니다.",
+    "briefing": "reports.zip 에는 report.txt 가 두 번 들어 있습니다. 일반 도구로 풀면 나중 항목이 앞의 것을 덮어씁니다. 임시본이 확정본에 가려져 사라진 것처럼 보이는데, ZIP 안에는 둘 다 남아 있습니다. 가려진 쪽에 적힌 점검 코드(base64)를 디코딩해 제출하세요.",
+    "hint": "unzip -l 로 목록을 보고, Python zipfile 의 infolist() 처럼 항목을 하나씩 따로 읽어 보세요.",
+    "flagFormat": "COMS{소문자 단어들_16진수 8자리}",
     "artifacts": [
       {
-        "name": "store_a.csv",
-        "content": "path,project,content_id\n/g1/readme.txt,group_one,aa73\n/g2/chart.csv,group_two,bc20\n/g3/plan.md,group_three,ffa8"
-      },
+        "name": "case-note.txt",
+        "content": "사건 메모: report.txt 가 두 번 나온다.\n사용할 만한 도구: unzip -l, zipinfo, Python zipfile.infolist()\n제출: 디코딩한 값 전체(COMS{...})"
+      }
+    ],
+    "attachments": [
       {
-        "name": "store_b.csv",
-        "content": "path,content_id,shelf\n/g1/readme.txt,aa73,blue\n/g2/chart.csv,bc29,red\n/g3/plan.md,ffa8,green"
+        "name": "reports.zip",
+        "size": 684,
+        "sha256": "c641cec6e33951db06dd9f54b30d5ee83140303eef35bf793c45e67d7bad1a2a"
       }
     ]
   },
@@ -108,50 +151,71 @@
     "category": "FORENSICS",
     "difficulty": "INTERMEDIATE",
     "tier": 8,
-    "summary": "여러 조각으로 나뉜 연습용 메모를 복원합니다.",
-    "briefing": "bundle이 n7이고 state가 verified인 조각만 선택하세요. seq 오름차순으로 token을 이어 붙인 뒤 밑줄 하나로 연결해 제출하세요. 중복된 rejected 조각은 사용하지 않습니다.",
-    "hint": "bundle, state, seq 세 열을 차례로 확인하세요.",
-    "flagFormat": "COMS{소문자_식별자}",
+    "summary": "헤더가 붙은 조각 파일을 세션별로 골라 순서대로 잇고 gzip을 풉니다.",
+    "briefing": "fragments.tar 에는 복구 도구가 남긴 조각 파일이 섞여 있습니다. 각 조각은 헤더(매직 FRG1, 세션 4바이트, 순번 2바이트, 전체 개수 2바이트, 페이로드 CRC-32 4바이트, 길이 2바이트, 모두 빅엔디언)와 페이로드로 되어 있습니다. 세션 7e3a91c4 의 조각만 모아, CRC 가 맞는 것만 순번대로 이어 붙이면 gzip 데이터가 됩니다. 풀어서 나오는 메모의 확인 코드(base64)를 디코딩해 제출하세요.",
+    "hint": "같은 순번이 두 번 나오면 CRC 가 맞는 쪽을 쓰세요. 다른 세션의 조각은 버립니다.",
+    "flagFormat": "COMS{소문자 단어들_16진수 8자리}",
     "artifacts": [
       {
-        "name": "fragments.csv",
-        "content": "bundle,seq,token,state\nn7,3,ledger,verified\nn8,1,other,verified\nn7,2,quiet,verified\nn7,2,noisy,rejected\nn7,1,blue,verified"
+        "name": "case-note.txt",
+        "content": "사건 메모: 복구 대상 세션은 7e3a91c4.\n사용할 만한 도구: tar, xxd, Python struct/zlib/gzip\n제출: 디코딩한 값 전체(COMS{...})"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "fragments.tar",
+        "size": 20480,
+        "sha256": "2dcdf3c4ab501ea1ba51f4619b176225cfccb3e1187ea781a5b4df3e8d046c19"
       }
     ]
   },
   {
     "id": "forensics-review-chain",
     "number": 95,
-    "title": "검토 체인의 확정본",
+    "title": "검토 이력에 남은 삭제 흔적",
     "category": "FORENSICS",
     "difficulty": "ADVANCED",
     "tier": 12,
-    "summary": "여러 번 검토된 가상 문서의 최종 확정본을 찾습니다.",
-    "briefing": "문서별 revision에서 status가 approved이고 parent가 이전 approved revision인 체인만 인정합니다. revision v1은 parent root여야 합니다. 길이가 가장 긴 체인의 마지막 행을 고르세요. 길이가 같으면 approved_at_utc가 더 빠른 체인을 고릅니다. 마지막 행의 doc과 marker를 밑줄로 연결하세요.",
-    "hint": "승인된 행이라도 부모 관계가 끊기면 그 체인에 포함되지 않습니다.",
-    "flagFormat": "COMS{소문자_식별자}",
+    "summary": "DOCX의 변경 추적 기록에서 승인권자의 삭제 내용을 날짜순으로 이어 붙입니다.",
+    "briefing": "ops_report.docx 는 변경 추적이 켜진 채 저장된 문서입니다. 화면에는 삭제된 글이 보이지 않지만 word/document.xml 에는 w:del 로 남아 있습니다. 승인 권한자는 회원 C 한 명뿐입니다. 회원 C 가 삭제한 조각 4개를 문서 속 위치가 아니라 w:date 순서로 이어 붙인 뒤 base64 디코딩하세요.",
+    "hint": "docx 는 ZIP 입니다. unzip 후 w:del, w:author, w:date, w:delText 를 찾아 보세요. 다른 검토자의 삭제는 무시합니다.",
+    "flagFormat": "COMS{소문자 단어들_16진수 8자리}",
     "artifacts": [
       {
-        "name": "reviews.csv",
-        "content": "doc,revision,parent,status,approved_at_utc,marker\nmanual_a,v1,root,approved,2026-02-02T10:00:00Z,seed\nmanual_a,v2,v1,approved,2026-02-02T10:20:00Z,steady\nmanual_a,v3,v2,approved,2026-02-02T11:00:00Z,final\nmanual_b,v1,root,approved,2026-02-02T09:00:00Z,seed\nmanual_b,v2,v1,rejected,2026-02-02T09:20:00Z,skip\nmanual_b,v3,v2,approved,2026-02-02T10:30:00Z,wrong\nmanual_c,v1,root,approved,2026-02-02T08:00:00Z,seed\nmanual_c,v2,v1,approved,2026-02-02T08:30:00Z,close"
+        "name": "case-note.txt",
+        "content": "사건 메모: 승인권자는 회원 C.\n사용할 만한 도구: unzip, xmllint 또는 Python re/zipfile\n제출: 디코딩한 값 전체(COMS{...})"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "ops_report.docx",
+        "size": 1973,
+        "sha256": "cdc926c2ac1f8a9f4d0a4fdf72d431dc5207af69c22607c939629431b48cbdf5"
       }
     ]
   },
   {
     "id": "forensics-day-boundary",
     "number": 96,
-    "title": "자정 넘은 작업 기록",
+    "title": "자정 직후 휴지통에서 지워진 파일",
     "category": "FORENSICS",
     "difficulty": "ADVANCED",
     "tier": 10,
-    "summary": "가상 기기 기록에서 한국 날짜를 기준으로 복구 완료 파일을 찾습니다.",
-    "briefing": "모든 시각은 UTC입니다. 한국 시각은 UTC보다 9시간 빠릅니다. 한국 날짜가 2026-03-05이고 result가 restored인 행만 고르세요. 그중 elapsed_ms가 가장 작은 행의 device와 build를 밑줄로 연결하세요. 동률이면 timestamp_utc가 빠른 행을 고릅니다.",
-    "hint": "UTC 3월 4일 15시 이후가 한국 3월 5일입니다.",
-    "flagFormat": "COMS{소문자_식별자}",
+    "summary": "Windows 휴지통 $I 파일의 FILETIME을 KST로 바꿔 날짜 경계의 삭제 기록을 가려냅니다.",
+    "briefing": "recycle_bin.tar 에는 한 PC의 휴지통 폴더가 들어 있습니다. $I 파일은 삭제 정보(버전 8바이트, 원래 크기 8바이트, 삭제 시각 FILETIME 8바이트, 경로 길이 4바이트, UTF-16LE 경로)이고, 짝이 되는 $R 파일이 내용입니다. KST 기준 2026-03-15 00시대(00:00~00:59)에 삭제된 club_backup_key.txt 의 내용에서 recovery 값(base64)을 디코딩해 제출하세요. FILETIME 은 1601-01-01 UTC 기준 100ns 단위입니다.",
+    "hint": "UTC 로 3월 14일 15시대가 KST 로 3월 15일 0시대입니다. 이름이 같은 파일이 여러 번 지워졌으니 시각으로 가려내세요.",
+    "flagFormat": "COMS{소문자 단어들_16진수 8자리}",
     "artifacts": [
       {
-        "name": "restore.csv",
-        "content": "device,build,timestamp_utc,result,elapsed_ms\nunit_alpha,b1,2026-03-04T14:59:00Z,restored,40\nunit_beta,b2,2026-03-04T15:10:00Z,restored,82\nunit_gamma,b3,2026-03-04T22:20:00Z,restored,58\nunit_delta,b4,2026-03-05T03:10:00Z,failed,10\nunit_epsilon,b5,2026-03-05T15:00:00Z,restored,33"
+        "name": "case-note.txt",
+        "content": "사건 메모: 같은 이름의 파일이 여러 날에 걸쳐 삭제됨.\n사용할 만한 도구: xxd, Python struct/datetime\n제출: 디코딩한 값 전체(COMS{...})"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "recycle_bin.tar",
+        "size": 20480,
+        "sha256": "77a2ecde9c9d073fe14121261e5d32f37edda1d412a5fff02b40cbd6a8453ed3"
       }
     ]
   }
