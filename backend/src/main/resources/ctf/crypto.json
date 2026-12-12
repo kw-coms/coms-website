@@ -74,72 +74,136 @@
   {
     "id": "crypto-reverse-pairs",
     "number": 61,
-    "title": "순서가 뒤집힌 조각",
+    "title": "서명 뒤에 붙인 한 줄",
     "category": "CRYPTO",
     "difficulty": "INTERMEDIATE",
-    "tier": 7,
-    "summary": "두 단계로 재배열된 표찰을 복원합니다.",
-    "briefing": "암호문은 평문 전체를 뒤집은 뒤 앞에서부터 두 문자씩 자리를 바꿔 만들었습니다. 마지막 한 문자가 남으면 그대로 둡니다. 순서를 반대로 적용해 평문을 복원하세요. _도 일반 문자로 취급합니다.",
-    "hint": "먼저 두 문자씩 다시 자리를 바꾸고, 그 결과 전체를 뒤집으세요.",
-    "flagFormat": "COMS{소문자_식별자}",
+    "tier": 9,
+    "summary": "secret||message 형태의 해시 서명에 길이 확장 공격을 해 로그 속 응답을 복호화합니다.",
+    "briefing": "파일 서버는 secret(16바이트)을 앞에 붙인 sha256으로 요청에 서명합니다. output.txt에는 한 회원의 정상 요청과 서명, 그리고 다른 요청이 서버에서 받아들여졌다는 기록이 있습니다. 두 번째 요청의 서명 칸은 로그에서 지워졌지만, 서버의 응답은 그 서명으로 가려져 있습니다. 서명 방식의 약점을 이용해 응답을 풀고 플래그를 제출하세요. (해시를 이어 붙이는 방식 대신 HMAC을 써야 하는 이유입니다.)",
+    "hint": "sha256은 처음 해시 값을 내부 상태로 삼아 이어서 계속 계산할 수 있습니다. 두 번째 요청이 첫 요청 뒤에 무엇이 붙은 모양인지 보세요. 파이썬에는 상태를 직접 바꿀 수 있는 sha256이 없으므로 직접 구현하거나 hashpumpy 같은 도구를 쓰세요.",
+    "flagFormat": "COMS{소문자단어_소문자단어_소문자단어_16진수8자리}",
     "artifacts": [
       {
-        "name": "scramble.txt",
-        "content": "Ciphertext: errkmal_aitr"
+        "name": "chal.py",
+        "content": "import hashlib, os\n\nSECRET = os.urandom(16)\nFLAG = open(\"flag.txt\", \"rb\").read().strip()\n\n\ndef sign(msg):\n    return hashlib.sha256(SECRET + msg).digest()\n\n\ndef keystream(sig, n):\n    out, c = b\"\", 0\n    while len(out) < n:\n        out += hashlib.sha256(sig + bytes([c])).digest()\n        c += 1\n    return out[:n]\n\n\ndef handle(msg, sig):\n    if sign(msg) != sig:\n        return b\"bad signature\"\n    params = dict(p.split(b\"=\", 1) for p in msg.split(b\"&\") if b\"=\" in p)   # the last duplicate wins\n    if params.get(b\"admin\") == b\"1\":\n        # the reply is masked with the signature of the request that was accepted\n        return bytes(a ^ b for a, b in zip(FLAG, keystream(sig, len(FLAG))))\n    return b\"files: notes.txt, roster.csv\"\n"
+      },
+      {
+        "name": "output.txt",
+        "content": "# captured on the wire between a client and the file server\nrequest 1 : user=guest&cmd=list\nsignature : 9dc08707d492e79e627375b1a8d7a065c9893ace65abab5056c15c374c79b067\nreply 1   : files: notes.txt, roster.csv\n\n# a second request was accepted by the server; the log keeps its body but the signature field was cut out\nrequest 2 : 757365723d677565737426636d643d6c69737480000000000000000000000000000000000000000000000000000001182661646d696e3d31   (hex)\nreply 2   : 4f3a19522e5f6696705c6b18d2187b541f4e19c21fcaa9061c879673ef2d2fcd   (hex)\n"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "chal.py",
+        "size": 737,
+        "sha256": "22cadb7b5c04780b725684ba4d0065e1cf59c445979fbcbf27d85d8a528803e5"
+      },
+      {
+        "name": "output.txt",
+        "size": 535,
+        "sha256": "9b49dd19f1c8c924b61a05e7a094ea8754b5bf4ed035d30749e3df2276a58717"
       }
     ]
   },
   {
     "id": "crypto-number-shifts",
     "number": 62,
-    "title": "숫자 이동 표",
+    "title": "패딩 없는 작은 지수",
     "category": "CRYPTO",
     "difficulty": "INTERMEDIATE",
-    "tier": 7,
-    "summary": "자리별 이동 수를 되돌려 암호문을 읽습니다.",
-    "briefing": "평문 소문자에 아래 shift를 각 자리별로 더해 암호문을 만들었습니다. shift는 0부터 25까지이며 z 다음은 a입니다. _는 문자로 세지 않고 그대로 둡니다. 암호문 각 문자에서 shift를 빼 평문을 구하세요.",
-    "hint": "shift=1일 때 암호문 c는 평문 b입니다.",
-    "flagFormat": "COMS{소문자_식별자}",
+    "tier": 8,
+    "summary": "지수 e=3이고 패딩이 없는 RSA 암호문을 정수 세제곱근으로 복호화합니다.",
+    "briefing": "chal.py는 플래그를 정수로 바꿔 패딩 없이 RSA로 암호화합니다. output.txt는 n, e, c입니다. 소인수분해 없이 플래그를 복구하세요. (RSA는 항상 OAEP 같은 패딩과 충분히 큰 지수를 써야 합니다.)",
+    "hint": "m^3이 n보다 작다면 mod n 계산이 일어나지 않습니다. 정수 세제곱근을 이분 탐색이나 뉴턴 방법으로 구하세요. 파이썬의 부동소수점은 이 크기에서 부정확합니다.",
+    "flagFormat": "COMS{소문자단어_소문자단어_소문자단어_16진수8자리}",
     "artifacts": [
       {
-        "name": "shifts.csv",
-        "content": "cipher,shift\np,3\nb,1\nt,4\ns,1\nt,5\nx,9\no,2\nseparator_after_plain_letter=3"
+        "name": "chal.py",
+        "content": "from Crypto.Util.number import getPrime, bytes_to_long\n\nFLAG = open(\"flag.txt\", \"rb\").read().strip()\n\np, q = getPrime(512), getPrime(512)\nn = p * q\ne = 3\nm = bytes_to_long(FLAG)         # textbook RSA: no padding\nc = pow(m, e, n)\n\nprint(f\"n = {n}\")\nprint(f\"e = {e}\")\nprint(f\"c = {c}\")\n"
+      },
+      {
+        "name": "output.txt",
+        "content": "n = 84092723598773703723664707613272046547024527583134443887623145107699117099691159008869039177390191018700645306203799242814123673960353478205508894431911540198921809025798848658092395775443018017014568763292214777660498385819418586911808074121354087345850836418234251851593416999378382536486284306697575914533\ne = 3\nc = 28219620198191017293470500741363977758734252207919465262169661236884355429982162070969882962494312794977689376379561046507205774541550751890346741588894588394600825483934568991537255269024060975505647800321077644944383289163026277\n"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "chal.py",
+        "size": 285,
+        "sha256": "248a6f6082f2b905ae2cef2b346150d5fc981ef3eb5908f3539fa2fdb22af360"
+      },
+      {
+        "name": "output.txt",
+        "size": 554,
+        "sha256": "559814c939e2706a91e603220eca3df3202ea87a2b99da7eb35b6c16c4f1a704"
       }
     ]
   },
   {
     "id": "crypto-xor-card",
     "number": 63,
-    "title": "한 바이트 열쇠",
+    "title": "시드가 약한 키 스트림",
     "category": "CRYPTO",
     "difficulty": "ADVANCED",
-    "tier": 10,
-    "summary": "가상 카드의 ASCII 바이트를 복원합니다.",
-    "briefing": "각 평문 ASCII byte에 동일한 10진수 key 19를 XOR해 기록했습니다. 파일의 16진수 바이트를 복원하고 소문자 ASCII 결과를 플래그 본문으로 사용하세요.",
-    "hint": "각 암호문 byte에 같은 key를 다시 XOR하면 원래 byte가 나옵니다.",
-    "flagFormat": "COMS{소문자_식별자}",
+    "tier": 11,
+    "summary": "24비트 선형 합동 생성기로 만든 키 스트림 암호문을 알려진 평문으로 복원합니다.",
+    "briefing": "chal.py는 24비트 선형 합동 생성기(LCG)의 출력으로 플래그를 XOR 암호화합니다. 시드는 무작위지만 매우 작습니다. output.txt는 암호문입니다. 플래그를 복구해 제출하세요. (예측 가능한 난수 생성기는 키 스트림으로 쓰면 안 됩니다. 암호용 난수는 CSPRNG를 써야 합니다.)",
+    "hint": "플래그의 앞 다섯 글자를 알면 키 스트림 앞 다섯 바이트를 알 수 있습니다. 한 바이트는 상태의 위쪽 8비트입니다. 아직 모르는 하위 비트는 몇 가지뿐입니다.",
+    "flagFormat": "COMS{소문자단어_소문자단어_소문자단어_16진수8자리}",
     "artifacts": [
       {
-        "name": "card.hex",
-        "content": "key_decimal=19\ncipher_hex=70 7f 7c 70 78 4c 60 6a 7d 70"
+        "name": "chal.py",
+        "content": "import os\n\nFLAG = open(\"flag.txt\", \"rb\").read().strip()\n\n\nclass LCG:\n    M, A, C = 1 << 24, 1664525, 1013904223\n\n    def __init__(self):\n        self.s = int.from_bytes(os.urandom(3), \"big\")      # 24-bit secret seed\n\n    def next_byte(self):\n        self.s = (self.A * self.s + self.C) % self.M\n        return self.s >> 16                                # top 8 of the 24 state bits\n\n\ng = LCG()\nct = bytes(b ^ g.next_byte() for b in FLAG)\nprint(ct.hex())\n"
+      },
+      {
+        "name": "output.txt",
+        "content": "a432cd32ebe6ff567e91065ecdabb53b34590fbb8634ba261164405c29\n"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "chal.py",
+        "size": 456,
+        "sha256": "9cbc5e5a4f31a5e066cfee75669431aa1b53cfd8c3f230d4f867906bae948bb3"
+      },
+      {
+        "name": "output.txt",
+        "size": 59,
+        "sha256": "1e9fe26328b68cdf4cd7704ca3abadcffbb8757f18972049d179f5a18fa2bd19"
       }
     ]
   },
   {
     "id": "crypto-column-read",
     "number": 64,
-    "title": "열로 읽은 이름표",
+    "title": "같은 모듈러스로 두 번 보낸 메시지",
     "category": "CRYPTO",
     "difficulty": "ADVANCED",
-    "tier": 11,
-    "summary": "행으로 쓰고 열로 읽은 표찰을 복원합니다.",
-    "briefing": "평문을 왼쪽부터 폭 4칸의 행에 순서대로 쓰고, 빈칸을 채우지 않은 채 왼쪽 열부터 아래 방향으로 읽어 암호문을 만들었습니다. 총 문자 수는 자료와 같습니다. 행 길이는 4, 4, 마지막 행은 남은 문자 수입니다. 복원한 평문이 플래그 본문입니다. _도 문자 한 칸입니다.",
-    "hint": "열별 문자 수는 3, 3, 3, 2입니다.",
-    "flagFormat": "COMS{소문자_식별자}",
+    "tier": 12,
+    "summary": "같은 n과 서로소인 두 지수로 암호화한 RSA 메시지를 공통 모듈러스 공격으로 복호화합니다.",
+    "briefing": "chal.py는 같은 메시지를 같은 n을 쓰는 두 공개 지수로 각각 암호화합니다. output.txt는 n, e1, e2, c1, c2입니다. n을 소인수분해하지 않고 플래그를 복구하세요. (같은 모듈러스를 여러 키가 공유해서는 안 됩니다.)",
+    "hint": "gcd(e1, e2) = 1이면 a*e1 + b*e2 = 1인 정수 a, b가 있습니다(확장 유클리드). 그러면 c1^a * c2^b 는 무엇과 같을까요? 음수 지수는 모듈러 역원으로 바꾸세요.",
+    "flagFormat": "COMS{소문자단어_소문자단어_소문자단어_16진수8자리}",
     "artifacts": [
       {
-        "name": "columns.txt",
-        "content": "width=4\nlength=11\ncolumn_stream=seairtl_evg"
+        "name": "chal.py",
+        "content": "from Crypto.Util.number import getPrime, bytes_to_long\n\nFLAG = open(\"flag.txt\", \"rb\").read().strip()\n\nn = getPrime(512) * getPrime(512)      # one modulus for both keys\ne1, e2 = 17, 65537\nm = bytes_to_long(FLAG)\n\nprint(f\"n  = {n}\")\nprint(f\"e1 = {e1}\")\nprint(f\"e2 = {e2}\")\nprint(f\"c1 = {pow(m, e1, n)}\")        # the same message sent to two recipients\nprint(f\"c2 = {pow(m, e2, n)}\")\n"
+      },
+      {
+        "name": "output.txt",
+        "content": "n  = 169975796912203062921848202662350422148981390272731264581423450422288725848915827138663680423761796851037613660561444523921373346071622767648204921083119070066950506298252589033629789936295848339259896167175863823097131004773899739378340234404320237714991036063668758779602661595101346571879654800988555620717\ne1 = 17\ne2 = 65537\nc1 = 118332541040642963071216234642995871102437956017687524867904629888693732561506196295182666529355815414842292287261115883276438407774713588829959878429763591838228678977766395987361517684420806687108394331118390249382645890441925795371440092484905421560216452056432952418796159654042493420574057134369149970266\nc2 = 69019745625114284414016671412909685819506092786783733637484119336449622176083632852925699485444662212102743031330483815912133003746265915842593145067881939655518273768221023253065673412565815981726416826285928055029105829548627507680006523944678463788046166153924693619623463556562898820968431019067630764843\n"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "chal.py",
+        "size": 383,
+        "sha256": "cb77a1a9e5128bd5d1fe0f985e58770a6b64918844b2daa08d3536554717a300"
+      },
+      {
+        "name": "output.txt",
+        "size": 963,
+        "sha256": "50bdb9ab99c41ee7badc2522953e821ee649c213d7bbf10f0c5e41cb023aa5d5"
       }
     ]
   }
