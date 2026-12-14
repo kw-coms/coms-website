@@ -52,6 +52,18 @@ async function mockProfileApis(page, profiles, solves) {
   })
 }
 
+// Production once answered the solves with a Jackson node's getters instead of the runner's JSON; the page crashed on
+// solved.length and showed the route error. A malformed answer must fail the algorithm section only.
+test('a malformed solves answer fails the algorithm section, not the profile page', async ({ page }) => {
+  const jacksonBean = { array: false, containerNode: true, empty: false, nodeType: 'OBJECT', object: true, textual: false, valueNode: false }
+  await mockProfileApis(page, { [OTHER_PID]: otherProfile }, { [OTHER_PID]: jacksonBean })
+  await page.goto(`/members/${OTHER_PID}`)
+  await expect(page.getByRole('heading', { name: '김보안', level: 1 })).toBeVisible()
+  await expect(page.getByRole('region', { name: '알고리즘' })).toContainText('풀이 기록을 불러오지 못했습니다.')
+  await expect(page.getByRole('region', { name: 'CTF' })).toContainText('거꾸로 읽는 바이트')
+  await expect(page.getByText('페이지를 표시할 수 없습니다.')).toHaveCount(0)
+})
+
 test('the community profile address opens the site-wide profile, with links, badges and every section', async ({ page }) => {
   await mockProfileApis(page, { [OTHER_PID]: otherProfile }, { [OTHER_PID]: { solved: [1001, 1002], recent: [{ number: 1002, at: Date.now() }, { number: 1001, at: Date.now() - 86400000 }] } })
   await page.goto(`/community/members/${OTHER}`)

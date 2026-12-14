@@ -134,6 +134,15 @@ export const adminRewardsApi = {
 }
 
 /** The backend asks the judge runner and answers with its numbers; the page only knows the profile id. */
-export function getMemberSolves(profileId: string, signal?: AbortSignal): Promise<MemberSolves> {
-  return request(`/api/members/${encodeURIComponent(profileId)}/algorithm-solves`, { signal })
+export async function getMemberSolves(profileId: string, signal?: AbortSignal): Promise<MemberSolves> {
+  const body: unknown = await request(`/api/members/${encodeURIComponent(profileId)}/algorithm-solves`, { signal })
+  // A malformed answer (once {"array":false,...} from the server) fails this section only, never the whole page.
+  if (!isMemberSolves(body)) throw new Error('풀이 기록 형식이 올바르지 않습니다.')
+  return body
+}
+
+function isMemberSolves(body: unknown): body is MemberSolves {
+  const value = body as Partial<MemberSolves> | null
+  return Boolean(value) && Array.isArray(value?.solved) && value.solved.every(Number.isInteger)
+    && Array.isArray(value.recent) && value.recent.every((entry) => Number.isInteger(entry?.number) && Number.isFinite(new Date(entry?.at).getTime()))
 }
