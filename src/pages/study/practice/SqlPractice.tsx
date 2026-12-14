@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { studyOutline } from '../studyOutline'
 import { SQL_EXERCISES_BY_COURSE, type SqlCourseId } from './sqlBank'
 import { gradeSql, type SqlGrade } from './sqlRunner'
@@ -11,70 +11,47 @@ const basicChapters = [
   { id: 'practice', title: '4. 응용' }, { id: 'analysis', title: '5. 출석 분석' }, { id: 'integrity', title: '6. 데이터 무결성' },
 ]
 
-export default function SqlPractice({ courseId, draftScope, onPass, completedIds = [] }: { courseId: SqlCourseId; draftScope: string; onPass?: (exerciseId: string) => void | Promise<void>; completedIds?: string[] }) {
+type Props = {
+  courseId: SqlCourseId
+  draftScope: string
+  onPass?: (exerciseId: string) => void | Promise<void>
+  completedIds?: string[]
+}
+
+export default function SqlPractice({ courseId, draftScope, onPass, completedIds = [] }: Props) {
   const exercises = SQL_EXERCISES_BY_COURSE[courseId]
   const intermediate = courseId === 'sql-intermediate'
   const chapters = (intermediate ? studyOutline[courseId] : basicChapters)
     .filter(({ id }) => exercises.some((exercise) => exercise.chapter === id))
-  const [selectedId, setSelectedId] = useState(exercises[0].id)
-  const selected = exercises.find((exercise) => exercise.id === selectedId) ?? exercises[0]
-  const [query, setQuery] = useState(() => readSqlDraft(draftScope, selected.id, selected.starter))
-  const [grade, setGrade] = useState<SqlGrade | null>(null)
-  const [saveError, setSaveError] = useState(false)
-  const [running, setRunning] = useState(false)
+  const [search, setSearch] = useSearchParams()
+  const { hash } = useLocation()
+  const workspaceHeading = useRef<HTMLHeadingElement>(null)
+  const selected = exercises.find(({ id }) => id === search.get('problem')) ?? exercises[0]
   const [completedThisVisit, setCompletedThisVisit] = useState<string[]>([])
   const completed = new Set([...completedIds, ...completedThisVisit])
   const completedCount = exercises.filter(({ id }) => completed.has(id)).length
-  const controller = useRef<AbortController | null>(null)
 
-  useEffect(() => () => controller.current?.abort(), [])
+  useEffect(() => {
+    if (hash === '#sql-practice-title') workspaceHeading.current?.scrollIntoView({ block: 'start' })
+  }, [hash, selected.id])
 
   function choose(id: string) {
-    controller.current?.abort()
-    const exercise = exercises.find((item) => item.id === id)
-    if (!exercise) return
-    setSelectedId(id)
-    setQuery(readSqlDraft(draftScope, exercise.id, exercise.starter))
-    setGrade(null)
-    setSaveError(false)
-    setRunning(false)
+    if (id === selected.id) return
+    setSearch((current) => {
+      const next = new URLSearchParams(current)
+      next.set('problem', id)
+      return next
+    }, { replace: true, preventScrollReset: true })
   }
 
-  function edit(value: string) {
-    setQuery(value)
-    setGrade(null)
-    setSaveError(false)
-    saveSqlDraft(draftScope, selected.id, value)
-  }
-
-  async function run() {
-    if (running) return
-    const next = new AbortController()
-    controller.current = next
-    setRunning(true)
-    setGrade(null)
-    try {
-      const result = await gradeSql(selected, query, next.signal, courseId)
-      if (next.signal.aborted) return
-      setGrade(result)
-      if (result.kind === 'graded' && result.passed) {
-        try {
-          await onPass?.(selected.id)
-          if (!next.signal.aborted) setCompletedThisVisit((previous) => previous.includes(selected.id) ? previous : [...previous, selected.id])
-        } catch {
-          if (!next.signal.aborted) setSaveError(true)
-        }
-      }
-    } catch {
-      if (!next.signal.aborted) setGrade({ kind: 'unavailable', message: '실행을 마치지 못했어요. 다시 시도해 주세요.' })
-    } finally {
-      if (controller.current === next) { controller.current = null; setRunning(false) }
-    }
+  async function recordPass() {
+    await onPass?.(selected.id)
+    setCompletedThisVisit((previous) => previous.includes(selected.id) ? previous : [...previous, selected.id])
   }
 
   return <section className="sql-practice" aria-labelledby="sql-practice-title">
     <header className="sql-practice-head">
-      <div><p>SQL 직접 풀기</p><h2 id="sql-practice-title">연습용 데이터로 쿼리 실행</h2></div>
+      <div><p>SQL 직접 풀기</p><h2 id="sql-practice-title" ref={workspaceHeading}>연습용 데이터로 쿼리 실행</h2></div>
       <span aria-live="polite">{completedCount} / {exercises.length}개 통과</span>
     </header>
     <p>가상 동아리 활동과 출석 기록만 사용합니다. 코드를 실행하려면 회원 로그인이 필요합니다.</p>
@@ -102,25 +79,77 @@ export default function SqlPractice({ courseId, draftScope, onPass, completedIds
               onClick={() => choose(exercise.id)}>{exercise.title}{completed.has(exercise.id) && <span> ✓</span>}</button>)}
         </div>)}
       </nav>
-      <div className="sql-workspace">
-        <h3>{selected.title}</h3>
-        <p>{selected.task}</p>
-        <label htmlFor="sql-answer">SQL 쿼리</label>
-        <textarea id="sql-answer" value={query} onChange={(event) => edit(event.target.value)} spellCheck={false} rows={12} disabled={running} />
-        <div className="sql-actions"><button type="button" onClick={() => void run()} disabled={running}>{running ? '검사 중…' : '실행하고 채점'}</button>
-          <button type="button" onClick={() => edit(selected.starter)} disabled={running}>초기 쿼리</button></div>
-        <div role="status" aria-live="polite" className="sql-result">
-          {running && <p>연습용 데이터 두 세트에서 확인하는 중…</p>}
-          {saveError && <p>쿼리는 통과했지만 진도를 저장하지 못했어요. 다시 실행해 주세요.</p>}
-          {grade?.kind === 'login' && <p>코드를 실행하려면 <Link to="/login">로그인</Link>해 주세요.</p>}
-          {grade?.kind === 'unavailable' && <p>{grade.message}</p>}
-          {grade?.kind === 'graded' && <>
-            <p><strong>{grade.passed ? '통과했습니다.' : '결과를 다시 확인해 보세요.'}</strong> {grade.error ?? (grade.passed ? selected.explanation : `${grade.dataSet}번째 데이터 세트에서 차이가 있습니다.`)}</p>
-            {!grade.error && <><p>내 결과</p><pre>{JSON.stringify(grade.actual, null, 2)}</pre>
-              {!grade.passed && <><p>기대 결과</p><pre>{JSON.stringify(grade.expected, null, 2)}</pre></>}</>}
-          </>}
-        </div>
-      </div>
+      <SqlPracticeWorkspace key={selected.id} courseId={courseId} draftScope={draftScope} selected={selected} onPass={recordPass} />
     </div>
   </section>
+}
+
+type WorkspaceProps = Pick<Props, 'courseId' | 'draftScope'> & {
+  selected: (typeof SQL_EXERCISES_BY_COURSE)[SqlCourseId][number]
+  onPass: () => Promise<void>
+}
+
+function SqlPracticeWorkspace({ courseId, draftScope, selected, onPass }: WorkspaceProps) {
+  const [query, setQuery] = useState(() => readSqlDraft(draftScope, selected.id, selected.starter))
+  const [grade, setGrade] = useState<SqlGrade | null>(null)
+  const [saveError, setSaveError] = useState(false)
+  const [running, setRunning] = useState(false)
+  const controller = useRef<AbortController | null>(null)
+
+  useEffect(() => () => {
+    const pending = controller.current
+    controller.current = null
+    pending?.abort()
+  }, [])
+
+  function edit(value: string) {
+    setQuery(value)
+    setGrade(null)
+    setSaveError(false)
+    saveSqlDraft(draftScope, selected.id, value)
+  }
+
+  async function run() {
+    if (running) return
+    const next = new AbortController()
+    controller.current = next
+    setRunning(true)
+    setGrade(null)
+    try {
+      const result = await gradeSql(selected, query, next.signal, courseId)
+      if (next.signal.aborted) return
+      setGrade(result)
+      if (result.kind === 'graded' && result.passed) {
+        try {
+          await onPass()
+        } catch {
+          if (!next.signal.aborted) setSaveError(true)
+        }
+      }
+    } catch {
+      if (!next.signal.aborted) setGrade({ kind: 'unavailable', message: '실행을 마치지 못했어요. 다시 시도해 주세요.' })
+    } finally {
+      if (controller.current === next) { controller.current = null; setRunning(false) }
+    }
+  }
+
+  return <div className="sql-workspace">
+    <h3>{selected.title}</h3>
+    <p>{selected.task}</p>
+    <label htmlFor="sql-answer">SQL 쿼리</label>
+    <textarea id="sql-answer" value={query} onChange={(event) => edit(event.target.value)} spellCheck={false} rows={12} disabled={running} />
+    <div className="sql-actions"><button type="button" onClick={() => void run()} disabled={running}>{running ? '검사 중…' : '실행하고 채점'}</button>
+      <button type="button" onClick={() => edit(selected.starter)} disabled={running}>초기 쿼리</button></div>
+    <div role="status" aria-live="polite" className="sql-result">
+      {running && <p>연습용 데이터 두 세트에서 확인하는 중…</p>}
+      {saveError && <p>쿼리는 통과했지만 진도를 저장하지 못했어요. 다시 실행해 주세요.</p>}
+      {grade?.kind === 'login' && <p>코드를 실행하려면 <Link to="/login">로그인</Link>해 주세요.</p>}
+      {grade?.kind === 'unavailable' && <p>{grade.message}</p>}
+      {grade?.kind === 'graded' && <>
+        <p><strong>{grade.passed ? '통과했습니다.' : '결과를 다시 확인해 보세요.'}</strong> {grade.error ?? (grade.passed ? selected.explanation : `${grade.dataSet}번째 데이터 세트에서 차이가 있습니다.`)}</p>
+        {!grade.error && <><p>내 결과</p><pre>{JSON.stringify(grade.actual, null, 2)}</pre>
+          {!grade.passed && <><p>기대 결과</p><pre>{JSON.stringify(grade.expected, null, 2)}</pre></>}</>}
+      </>}
+    </div>
+  </div>
 }

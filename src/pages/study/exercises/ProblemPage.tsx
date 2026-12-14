@@ -42,6 +42,8 @@ import { JudgeVote } from './ClubVote'
 import { JudgeReviews } from './ClubReviews'
 import ProblemReport from './ProblemReport'
 import ProblemLike from './ProblemLike'
+import RelatedChapters from '../RelatedChapters'
+import { relatedChaptersFor } from '../chapterProblems'
 import ClubBattleBanner from './ClubBattleBanner'
 import { catalogStatsQuery, requestJudgeClub } from './clubApi'
 import type { TournamentDetail, TournamentMatch } from './tournamentApi'
@@ -445,7 +447,8 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, view, battleCod
     const family = judgeTier(votedProblem(problem, catalogStats?.[number])).family
     const stats = catalogStats?.[number]
     const lessonLang = [studyId, ...problem.langs].find((candidate) => chapterOf(problem, candidate))
-    const lesson = lessonLang ? { to: `/study/${lessonLang}#${chapterOf(problem, lessonLang)}`, label: '관련 강의 보기' } : undefined
+    const lesson = lessonLang && relatedChaptersFor('algorithm', number).length === 0
+      ? { to: `/study/${lessonLang}#${chapterOf(problem, lessonLang)}`, label: '관련 강의 보기' } : undefined
     const tabs: [JudgeView, string][] = [['problem', '문제'], ['submit', '제출'], ['status', '채점 현황'], ['solvers', '푼 사람'], ['reviews', '후기'], ['help', '힌트·질문']]
     const statement = <ProblemStatement problem={problem} onRunExample={(input) => { setStdin(input); if (view !== 'submit') navigate(viewTo('submit')); void run(input) }} runDisabled={busy || countdown > 0} />
     const statusNotice = <>
@@ -458,6 +461,7 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, view, battleCod
         badge={<JudgeTierBadge problem={problem} stats={stats} />} chips={problem.topics} limits={<ProblemLimits problem={problem} stats={stats} />}
         actions={<>{favorite}{report}</>} compact={view === 'submit'}
         tabs={tabs.map(([target, label]) => ({ to: `${viewTo(target).pathname}${location.search}`, label, current: target === view }))} />
+      <RelatedChapters kind="algorithm" id={number} />
       {view === 'submit' ? <SubmitScreen
         languages={langTabs}
         saveStatus={<SaveStatus at={savedAt} paused={shared && lang === sharedLang} />}
@@ -482,6 +486,7 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, view, battleCod
 
   return <main className="study-page ex-page judge-problem" data-tab-mode={tabMode || undefined}>
     <ProblemBackLink studyId={studyId} fromAlgorithms={fromAlgorithms} battleLink={battleLink} tournamentLink={tournamentLink} />
+    {number !== undefined && <RelatedChapters kind="algorithm" id={number} />}
     {battleCode && <ClubBattleBanner code={battleCode} />}
     {tournament && <TournamentBanner {...tournament} />}
     <header className="ex-head"><div><p className="ex-eyebrow">{number === undefined ? '실습 문제' : `문제 ${number}번`}</p><div className="judge-title-row"><PageHeading>{problem.title}</PageHeading>{favorite}{report}</div><div className="ex-meta"><JudgeTierBadge problem={problem} stats={number === undefined ? undefined : catalogStats?.[number]} />{number === undefined && <span>{LEVEL_NAME[problem.level - 1]}</span>}{problem.topics.map((topic) => <span key={topic}>{topic}</span>)}</div></div>
@@ -580,6 +585,7 @@ export default function ProblemPage() {
   if (!user) return <main className="study-page ex-page">
     <ProblemBackLink studyId={studyId} fromAlgorithms={fromAlgorithms} />
     <header className="ex-head"><div>{numbered && <p className="ex-eyebrow">문제 {numbered.number}번</p>}<PageHeading>{problem.title}</PageHeading></div></header>
+    {numbered && <RelatedChapters kind="algorithm" id={numbered.number} />}
     <MembersGate heading="h2" title="문제 풀이는 동아리원만 할 수 있어요">문제 설명과 코드 편집기는 로그인한 동아리원에게만 열려요.</MembersGate>
   </main>
   const props = { studyId, problem, fromAlgorithms, number: numbered?.number, view: (viewParam ?? 'problem') as JudgeView }

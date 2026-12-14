@@ -1,0 +1,282 @@
+import { numberedProblemNumber } from './exercises/problemNumbers'
+import { studyOutline } from './studyOutline'
+
+export type ChapterProblemReference = {
+  kind: 'algorithm' | 'ctf' | 'exercise' | 'sql'
+  id: string
+  note: string
+}
+
+type ChapterMapping = Readonly<Record<string, Readonly<Record<string, readonly ChapterProblemReference[]>>>>
+
+const algorithm = (id: number, note: string): ChapterProblemReference => ({ kind: 'algorithm', id: String(id), note })
+const ctf = (id: string, note: string): ChapterProblemReference => ({ kind: 'ctf', id, note })
+const exercise = (id: string, note: string): ChapterProblemReference => ({ kind: 'exercise', id, note })
+const sql = (id: string, note: string): ChapterProblemReference => ({ kind: 'sql', id, note })
+
+// Missing chapters have no curated match. After changing an entry, regenerate the public card metadata
+// with node --import tsx scripts/gen-chapter-problems.mjs.
+export const chapterProblems: ChapterMapping = {
+  web: {
+    html: [
+      exercise('web-html-headings', '페이지 제목과 소제목에 맞는 태그와 제목 순서를 정해 보세요.'),
+      exercise('web-html-link', '링크 태그에 이동 주소와 화면에 보일 문구를 넣어 보세요.'),
+      exercise('web-html-list', '목록 전체와 각 항목에 서로 다른 태그를 사용해 보세요.'),
+      exercise('web-html-form', '입력칸을 레이블과 연결하고 양식에 제출 버튼을 넣어 보세요.'),
+    ],
+    css: [
+      exercise('web-css-accent', '클래스를 선택해 글자색과 배경색을 따로 지정해 보세요.'),
+      exercise('web-css-selector', '완료 상태를 뜻하는 클래스가 붙은 항목에만 취소선을 적용해 보세요.'),
+      exercise('web-css-box', '박스 모델의 안쪽 여백과 테두리를 직접 지정해 보세요.'),
+      exercise('web-css-flex', 'Flexbox로 링크를 나란히 놓고 항목 사이의 간격을 설정해 보세요.'),
+    ],
+    js: [
+      exercise('web-js-console', '페이지를 불러올 때 개발자 도구 콘솔에 값을 출력해 보세요.'),
+      exercise('web-js-dom-list', 'DOM 요소를 만들고 기존 목록의 마지막에 붙여 보세요.'),
+      exercise('web-js-counter', '버튼의 클릭 이벤트로 값을 갱신해 화면에 표시해 보세요.'),
+    ],
+    project: [
+      exercise('web-js-todo', '강의에서 만든 할 일 목록처럼 새 항목을 추가하고 버튼으로 지워 보세요.'),
+      exercise('web-js-greeting', '입력값의 빈칸을 검사하고 클릭 결과를 화면에 표시해 보세요.'),
+    ],
+  },
+  'web-intermediate': {
+    quality: [
+      exercise('web-html-headings', '제목의 단계와 순서를 맞춰 화면 읽기 프로그램이 탐색하기 쉬운 구조를 만들어 보세요.'),
+      exercise('web-html-form', '레이블을 입력칸에 연결해 입력칸의 목적을 전달해 보세요.'),
+    ],
+  },
+  c: {
+    start: [exercise('c-start-badge', '첫 프로그램에서 printf로 문구와 숫자를 출력해 보세요.')],
+    anatomy: [exercise('c-anatomy-main', 'main에 쓴 문장이 어떤 순서로 출력되는지 확인해 보세요.')],
+    types: [
+      algorithm(11001, '정수 변수 두 개를 입력받아 계산한 값을 출력해 보세요.'),
+      exercise('core-sum-difference', '정수 두 개로 합과 차를 계산하고 출력 형식에 맞춰 보세요.'),
+    ],
+    branch: [exercise('core-even-odd', '나머지를 조건으로 사용해 짝수와 홀수를 구분해 보세요.')],
+    loop: [exercise('core-times-table', 'for 문으로 같은 계산을 1배부터 9배까지 반복해 보세요.')],
+    array: [
+      exercise('c-array-first-last', '배열의 첫 인덱스와 마지막 인덱스를 직접 사용해 보세요.'),
+      exercise('core-palindrome-word', '문자 배열의 양쪽에서 같은 위치의 문자를 비교해 보세요.'),
+    ],
+    func: [exercise('core-clamp-temperature', '매개변수로 받은 값을 검사하고 함수에서 값을 반환해 보세요.')],
+    pointer: [exercise('c-pointer-swap', '주소를 전달받은 함수에서 역참조로 원본 값을 바꿔 보세요.')],
+    struct: [exercise('c-struct-name-score', '구조체 멤버에 이름과 점수를 저장하고 다시 읽어 보세요.')],
+    project: [exercise('core-inventory-ledger', '게임에서 입력을 반복해서 판정했듯, 주문을 하나씩 읽고 조건에 맞을 때만 재고를 바꿔 보세요.')],
+  },
+  'c-intermediate': {
+    ptrmore: [exercise('c-pointer-array-sum', '포인터를 이동하며 배열을 순회하고 값을 합쳐 보세요.')],
+    heap: [exercise('c-malloc-reverse', '입력 크기만큼 배열을 동적으로 할당하고 사용 후 해제해 보세요.')],
+    design: [exercise('c-student-report', '구조체 배열에 기록을 저장하고 조건에 맞는 구조체를 찾아 보세요.')],
+  },
+  java: {
+    start: [exercise('java-start-name', '첫 main에서 이름을 받아 인사 문구를 출력해 보세요.')],
+    anatomy: [exercise('java-anatomy-two-lines', 'main에 놓인 두 출력문의 실행 순서를 확인해 보세요.')],
+    vars: [exercise('java-vars-score', '정수 변수에 점수와 보너스를 담아 더해 보세요.')],
+    input: [exercise('core-sum-difference', 'Scanner로 정수 두 개를 읽고 각각 계산에 사용해 보세요.')],
+    flow: [
+      exercise('core-even-odd', '나머지에 따라 if 문으로 서로 다른 결과를 출력해 보세요.'),
+      exercise('core-times-table', '반복문으로 구구단 한 단을 순서대로 출력해 보세요.'),
+    ],
+    array: [exercise('java-array-first', '배열에 입력한 값 중 첫 번째 값을 인덱스로 읽어 보세요.')],
+    method: [exercise('core-clamp-temperature', '매개변수와 반환값을 가진 메서드로 입력 범위를 제한해 보세요.')],
+    class: [exercise('java-class-name-card', '생성자로 필드를 채우고 객체의 메서드에서 사용해 보세요.')],
+    inherit: [exercise('java-inherit-greeting', '부모 클래스를 상속하고 인사 메서드를 재정의해 보세요.')],
+    exception: [exercise('java-exception-fallback', '범위 밖 배열 접근에서 발생한 예외를 처리해 보세요.')],
+    project: [exercise('core-above-average', '성적 관리 프로그램의 집계처럼 점수 목록의 평균을 구하고 각 점수와 비교해 보세요.')],
+  },
+  'java-intermediate': {
+    collect: [exercise('java-word-hashmap', 'HashMap의 키와 값으로 같은 단어의 등장 횟수를 관리해 보세요.')],
+    abstract: [exercise('java-delivery-interface', '인터페이스가 약속한 동작을 구현 클래스에 작성해 보세요.')],
+    clubapp: [exercise('java-unique-list', '출석 기록을 요약하기 전에 같은 번호를 한 번씩만 남겨 보세요.')],
+  },
+  python: {
+    start: [exercise('py-start-greeting', 'input과 print를 이어 첫 인사 프로그램을 완성해 보세요.')],
+    values: [exercise('core-sum-difference', '입력 문자열을 정수로 바꾸고 변수에 담아 계산해 보세요.')],
+    cond: [exercise('core-even-odd', '홀수와 짝수의 조건을 세우고 다른 결과를 출력해 보세요.')],
+    loop: [exercise('core-times-table', 'range로 반복 범위를 정해 구구단 한 단을 만들어 보세요.')],
+    data: [exercise('py-word-count', '딕셔너리로 단어마다 등장 횟수를 기록해 보세요.')],
+    str: [exercise('py-clean-tags', '문자열을 나누고 공백을 정리한 뒤 다시 합쳐 보세요.')],
+    func: [exercise('core-clamp-temperature', '입력을 매개변수로 받고 계산 결과를 반환하는 함수를 작성해 보세요.')],
+    module: [exercise('py-module-ceiling', '표준 라이브러리에서 올림 함수를 불러와 사용해 보세요.')],
+    error: [exercise('py-error-number', '문자열이 정수로 변환되지 않을 때의 예외를 처리해 보세요.')],
+    class: [exercise('py-class-label', '초기화 메서드가 저장한 값을 인스턴스 메서드에서 읽어 보세요.')],
+    project: [exercise('py-project-stock', '퀴즈의 여러 응답을 처리했듯, 입력을 반복해서 읽고 조건에 따라 결과를 갱신해 보세요.')],
+  },
+  'python-intermediate': {
+    comp: [
+      exercise('py-even-squares', '리스트 컴프리헨션에서 조건을 걸고 남은 값을 변환해 보세요.'),
+      exercise('py-tuple-midpoint', '튜플의 좌표를 변수로 언패킹해 계산해 보세요.'),
+    ],
+    oop: [exercise('py-counter-class', '객체마다 상태를 따로 보관하고 메서드로 변경해 보세요.')],
+    exc: [exercise('py-safe-division', '입력 오류와 나눗셈 오류를 구별해 처리해 보세요.')],
+    proj: [exercise('py-project-stock', '출석 기록 도구에서처럼 명령들을 읽어 내부 상태를 차례대로 갱신해 보세요.')],
+  },
+  sql: {
+    start: [
+      sql('sql-start-activities', '테이블에서 읽을 열을 고르고 활동 번호순으로 정렬해 보세요.'),
+      sql('sql-start-count', '테이블의 전체 행 수를 한 값으로 계산해 보세요.'),
+    ],
+    read: [
+      sql('sql-read-seminars', '조건에 맞는 행을 고르고 날짜와 번호로 정렬해 보세요.'),
+      sql('sql-read-kinds', '활동 종류로 행을 묶고 그룹마다 개수를 세어 보세요.'),
+    ],
+    join: [
+      sql('sql-join-attendance', '기록이 없는 활동도 남겨 활동별 출석 수를 계산해 보세요.'),
+      sql('sql-join-people', '공통 키로 두 표를 연결해 세미나에 대응하는 출석 행을 찾아 보세요.'),
+    ],
+    practice: [
+      sql('sql-practice-latest', '날짜가 같은 경우까지 포함해 가장 최근 활동을 고르는 기준을 정해 보세요.'),
+      sql('sql-practice-empty', '출석 기록과 연결되지 않는 활동만 골라 보세요.'),
+    ],
+    analysis: [
+      sql('sql-analysis-unique', '한 사람이 여러 행에 있을 때와 출석 기록이 없을 때의 집계 결과를 확인해 보세요.'),
+      sql('sql-analysis-cte', 'CTE로 출석을 먼저 요약하고 그 결과에서 조건에 맞는 활동을 골라 보세요.'),
+    ],
+    integrity: [
+      sql('sql-integrity-duplicates', '유일 제약을 두기 전에 활동과 참가 코드 조합이 중복되는 행을 찾아 보세요.'),
+      sql('sql-integrity-status', '상태 열에서 허용 목록에 없거나 값이 비어 있는 행을 찾아 보세요.'),
+    ],
+  },
+  'sql-intermediate': {
+    subq: [sql('sql-intermediate-above-avg', '활동별 기록 수를 구한 뒤 서브쿼리에서 계산한 평균과 비교해 보세요.')],
+    joins2: [
+      sql('sql-intermediate-signup-vs-attend', '신청과 출석을 각각 먼저 집계해 조인으로 행이 불어나는 것을 막아 보세요.'),
+      sql('sql-intermediate-noshow-codes', '출석 행이 없는 신청자를 찾아 조인에서 빠진 관계를 확인해 보세요.'),
+    ],
+    sets: [
+      sql('sql-intermediate-both-activities', '두 조회 결과의 교집합으로 두 활동에 모두 참석한 회원을 찾아 보세요.'),
+      sql('sql-intermediate-status-counts', '조건부 집계로 출석 상태별 개수를 한 행에 나란히 표시해 보세요.'),
+    ],
+    winmore: [
+      sql('sql-intermediate-weekly-change', '윈도 함수로 바로 앞 회차를 읽어 출석 수의 증감을 계산해 보세요.'),
+      sql('sql-intermediate-best-streak-a', '회차와 행 번호의 관계를 이용해 연속으로 출석한 구간을 묶어 보세요.'),
+    ],
+    recurse: [sql('sql-intermediate-mentor-subtree', '재귀 CTE로 멘토 트리를 따라가며 깊이를 계산해 보세요.')],
+    design: [sql('sql-intermediate-venue-manager', '장소와 담당자 정보가 분리된 표를 조인해 집계에 필요한 열을 복원해 보세요.')],
+    report: [sql('sql-intermediate-attend-rate', '출석 수와 비율을 계산하고 동률을 고려한 순위를 보고서에 추가해 보세요.')],
+  },
+  'cs-basics': {
+    cs_bits: [ctf('crypto-binary-label', '8비트씩 나눈 이진 값을 바이트로 읽어 보세요.')],
+    cs_hex: [ctf('crypto-hex-note', '16진수 두 자리씩을 한 바이트로 읽어 보세요.')],
+    cs_bitop: [ctf('crypto-toy-xor', '간단한 비트 퍼즐에 XOR의 역연산 성질을 적용해 보세요.')],
+    cs_endian: [ctf('misc-byte-order', '같은 바이트열을 서로 다른 바이트 순서로 읽어 결과를 비교해 보세요.')],
+    cs_text: [ctf('crypto-base64-notebook', 'Base64로 표현된 데이터를 디코딩해 텍스트와 바이트의 관계를 확인해 보세요.')],
+    cs_next: [ctf('crypto-layer-peel', '여러 겹으로 표현된 데이터를 한 단계씩 읽어 보세요.')],
+  },
+  security: {
+    web: [ctf('web-cookie-attributes', '응답 기록에서 세션 쿠키에 적용된 보호 속성을 확인해 보세요.')],
+    access: [ctf('web-role-visibility', '역할별 정책표와 실제 문서 공개 범위를 대조해 보세요.')],
+    operate: [ctf('logs-first-unsigned-release', '배포 이벤트와 승인·서명 기록을 대조해 보세요.')],
+    account: [ctf('web-session-expiry', '세션의 만료 조건과 접근 기록이 일치하는지 확인해 보세요.')],
+    incident: [ctf('forensics-handoff-chain', '증거 인수인계 기록을 읽고 사건 조사 과정의 누락을 확인해 보세요.')],
+    web_hacking: [ctf('web-role-visibility', '서버가 적용한 문서 공개 범위가 정책상 허용되는지 점검해 보세요.')],
+    app_hacking: [ctf('app-backup-visibility', '앱 백업 정책을 읽고 민감한 항목에 적용되는지 점검해 보세요.')],
+    log_analysis: [ctf('logs-utc-kst-review', 'UTC 로그와 KST 운영 기록을 같은 시간축에 맞춰 보세요.')],
+    network_records: [ctf('network-flow-no-response', '흐름 기록에서 응답이 보이지 않는 요청을 찾아 보세요.')],
+    forensics: [ctf('forensics-stable-copy', '원본과 복사본의 기록을 비교해 증거의 무결성을 판단해 보세요.')],
+    crypto_basics: [ctf('crypto-toy-checksum', '간단한 검사값을 통해 변조 확인이라는 목적을 짚어 보세요.')],
+    misc: [ctf('misc-percent-path', '퍼센트 인코딩된 경로를 되돌려 원래 문자열을 읽어 보세요.')],
+  },
+  network: {
+    layers: [ctf('network-dns-identity-flow', '이름 해석과 연결에 남은 단서를 계층별로 읽어 보세요.')],
+    transport: [ctf('network-flow-retry-join', '흐름 기록에서 재시도와 기존 연결을 구분해 보세요.')],
+    dns: [ctf('network-dns-record-chain', 'DNS의 CNAME 레코드를 이어 실제 서비스 이름을 찾아 보세요.')],
+    httptls: [ctf('network-tls-san-coverage', '접속 주소가 인증서의 이름 범위에 포함되는지 판단해 보세요.')],
+    firewall: [ctf('network-health-port-label', '관찰된 포트와 서비스 명세의 포트를 대조해 보세요.')],
+    project: [ctf('forensics-pcap-notes', '패킷 캡처에서 HTTP 요청을 찾아 실습 노트와 대조해 보세요.')],
+  },
+  'secure-coding': {
+    authn: [ctf('web-cookie-attributes', '세션 쿠키가 강의에서 소개한 보호 조건을 만족하는지 점검해 보세요.')],
+    authz: [ctf('web-role-visibility', '객체의 접근 결과가 역할별 정책과 맞는지 검토해 보세요.')],
+    files: [ctf('forensics-signature-extension', '파일 머리말을 읽어 확장자와 실제 파일 형식이 맞는지 확인해 보세요.')],
+    secrets: [ctf('app-local-secret-check', '로컬에 저장된 값 중 민감한 값을 분류해 보세요.')],
+    review: [ctf('web-multi-cache-audit', '개인 응답의 공개 범위와 캐시 정책을 함께 검토해 보세요.')],
+  },
+  crypto: {
+    goals: [ctf('crypto-toy-checksum', '검사값을 계산해 데이터가 바뀌었는지 확인하는 목적을 살펴보세요.')],
+    classic: [ctf('crypto-caesar-five', '카이사르 치환의 순환 이동을 짧은 문구에 적용해 보세요.')],
+    hash: [ctf('crypto-digest-candidates', '공개된 예제의 SHA-256을 계산해 주어진 해시와 비교해 보세요.')],
+  },
+  'web-hacking': {
+    wh_http: [ctf('web-response-type', 'HTTP 응답의 Content-Type이 API 명세와 일치하는지 확인해 보세요.')],
+    wh_auth: [ctf('web-cookie-attributes', '세션을 담는 쿠키의 보안 속성을 읽어 보세요.')],
+    wh_access: [ctf('web-role-visibility', '문서의 역할별 공개 범위를 정책에 따라 판정해 보세요.')],
+    wh_defense: [ctf('web-multi-cache-audit', '비공개 응답의 보안 설정을 여러 기록에서 검토해 보세요.')],
+  },
+  'app-hacking': {
+    apk: [ctf('app-manifest-component', 'AndroidManifest에서 구성 요소의 공개 범위를 확인해 보세요.')],
+    storage: [ctf('app-backup-visibility', '앱 백업에 민감한 정보가 포함되지 않는지 점검해 보세요.')],
+    network: [ctf('app-cleartext-release-domain', '릴리스 설정의 평문 통신 허용 범위를 읽어 보세요.')],
+    ios: [ctf('app-ios-ats-weakest-domain', 'Info.plist의 전송 보안 예외 설정을 검토해 보세요.')],
+  },
+  'system-hacking': {
+    sh_detect: [ctf('logs-timezone-audit-order', '서로 다른 시간대의 감사 이벤트를 발생 순서대로 정렬해 보세요.')],
+    sh_harden: [ctf('logs-first-unsigned-release', '배포 기록을 검토하고 승인 절차에서 빠진 항목을 찾아 보세요.')],
+  },
+  'log-analysis': {
+    formats: [ctf('logs-session-order', '구조화된 세션 기록을 읽고 순서를 복원해 보세요.')],
+    cli: [ctf('logs-dedupe-client-events', '텍스트 기록을 정렬하고 중복을 제거해 실제 이벤트 수를 세어 보세요.')],
+    timeline: [ctf('logs-utc-kst-review', 'UTC와 KST 기록을 같은 시간대로 바꿔 시각을 비교해 보세요.')],
+    authattack: [ctf('logs-ssh-bruteforce-success', '인증 실패와 뒤이은 성공의 시각과 계정을 대조해 보세요.')],
+    webattack: [ctf('logs-request-id-error-cause', '요청 ID로 접근 로그와 앱 로그를 연결해 오류 원인을 찾아 보세요.')],
+    pyagg: [ctf('logs-windowed-failure-rate', '정해진 시간 구간에서 중복을 제외한 실패율을 계산해 보세요.')],
+    detect: [ctf('logs-reviewed-unobserved', '승인, 배포, 관측 기록을 교차 확인해 빠진 사건을 찾아 보세요.')],
+  },
+  forensics: {
+    principles: [ctf('forensics-stable-copy', '원본과 복사본의 무결성 기록을 비교해 보세요.')],
+    signatures: [ctf('forensics-magic-mismatch', '확장자와 매직 바이트가 서로 다를 때 파일 형식을 판별해 보세요.')],
+    metadata: [ctf('forensics-exif-gps', 'EXIF의 좌표 정보를 읽고 메타데이터를 해석해 보세요.')],
+    timeline: [ctf('forensics-mactime-deleted', '생성과 삭제의 시각을 기준으로 파일 사건을 정렬해 보세요.')],
+    artifacts: [ctf('forensics-chrome-webkit', '브라우저 기록의 시각 형식을 변환해 방문 흔적을 찾아 보세요.')],
+    network: [ctf('forensics-pcap-notes', '패킷 캡처에서 HTTP 통신 기록을 찾아 보세요.')],
+    stego: [ctf('stego-lsb-pixel-table', '픽셀 값의 하위 비트를 모아 숨겨진 정보를 읽어 보세요.')],
+    wireshark: [ctf('forensics-pcap-notes', '패킷 캡처를 열고 원하는 HTTP 요청만 찾아 보세요.')],
+  },
+  misc: {
+    encoding: [ctf('crypto-base-zoo', 'Base 계열의 표기 특징을 비교하고 각각을 디코딩해 보세요.')],
+    cipher: [ctf('crypto-rot13-banner', '짧은 문구에서 알파벳의 순환 치환을 되돌려 보세요.')],
+    fileformat: [ctf('misc-byte-order', '바이트 순서가 16비트 값의 읽기에 어떤 차이를 만드는지 확인해 보세요.')],
+    automate: [ctf('crypto-layer-peel', '여러 겹의 인코딩을 한 단계씩 처리하는 작업을 자동화해 보세요.')],
+    regex_tables: [ctf('misc-regex-hunt', '정규식으로 조건을 충족하는 행만 골라 보세요.')],
+    vm_esolang: [ctf('misc-tiny-vm', '간단한 명령 집합의 동작을 따라 가상 기계의 상태를 추적해 보세요.')],
+    symbols: [ctf('misc-morse-words', '점과 선의 조합과 단어 경계를 읽어 문구로 옮겨 보세요.')],
+  },
+}
+
+export function chapterProblemsFor(courseId: string, chapterId: string): readonly ChapterProblemReference[] {
+  return Object.hasOwn(chapterProblems, courseId) && Object.hasOwn(chapterProblems[courseId], chapterId)
+    ? chapterProblems[courseId][chapterId]
+    : []
+}
+
+export function hasChapterProblems(courseId: string): boolean {
+  return Object.hasOwn(chapterProblems, courseId) && Object.values(chapterProblems[courseId]).some((problems) => problems.length > 0)
+}
+
+type RelatedChapter = { courseId: string; chapterId: string; chapterNumber: number }
+const relatedChapters = new Map<string, RelatedChapter[]>()
+
+for (const [courseId, chapters] of Object.entries(studyOutline)) {
+  chapters.forEach(({ id: chapterId, title }, index) => {
+    const labelNumber = /^(\d+)\./.exec(title)?.[1]
+    const chapterNumber = labelNumber === undefined ? index + 1 : Number(labelNumber)
+    for (const problem of chapterProblemsFor(courseId, chapterId)) {
+      const kind = problem.kind === 'exercise' ? 'algorithm' : problem.kind
+      const id = problem.kind === 'exercise' ? numberedProblemNumber(problem.id) : problem.id
+      if (id === undefined || (kind !== 'algorithm' && kind !== 'ctf')) continue
+
+      // A chapter may recommend a problem by either its exercise ID or its permanent judge number.
+      const key = `${kind}:${id}`
+      const links = relatedChapters.get(key) ?? []
+      if (!links.some((link) => link.courseId === courseId && link.chapterId === chapterId)) {
+        links.push({ courseId, chapterId, chapterNumber })
+      }
+      relatedChapters.set(key, links)
+    }
+  })
+}
+
+export function relatedChaptersFor(kind: 'algorithm' | 'ctf', id: string | number): RelatedChapter[] {
+  return relatedChapters.get(`${kind}:${id}`) ?? []
+}
