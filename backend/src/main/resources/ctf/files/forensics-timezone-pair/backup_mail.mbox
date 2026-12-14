@@ -1,0 +1,72 @@
+From backup@nyc.club.test Thu Mar 12 00:00:00 2026
+From: backup@nyc.club.test
+To: admin@club.test
+Subject: [DONE] nightly backup
+Date: Thu, 12 Mar 2026 07:20:00 -0500
+Message-ID: <18007d2018ad@nyc.club.test>
+Content-Type: text/plain; charset=UTF-8
+
+host: nyc.club.test
+status: done
+verify code (base64): ZGVjb3ktN2ViZjAzNDU=
+
+From backup@sydney.club.test Thu Mar 12 00:00:00 2026
+From: backup@sydney.club.test
+To: admin@club.test
+Subject: [DONE] nightly backup
+Date: Fri, 13 Mar 2026 00:05:00 +1100
+Message-ID: <8c0d76cdaea1@sydney.club.test>
+Content-Type: text/plain; charset=UTF-8
+
+host: sydney.club.test
+status: done
+verify code (base64): ZGVjb3ktMjE5OGIxNDY=
+
+From backup@london.club.test Thu Mar 12 00:00:00 2026
+From: backup@london.club.test
+To: admin@club.test
+Subject: [DONE] nightly backup
+Date: Thu, 12 Mar 2026 13:30:00 +0000
+Message-ID: <c53d99cd0aeb@london.club.test>
+Content-Type: text/plain; charset=UTF-8
+
+host: london.club.test
+status: done
+verify code (base64): ZGVjb3ktMTE2ZWU1OTM=
+
+From backup@la.club.test Thu Mar 12 00:00:00 2026
+From: backup@la.club.test
+To: admin@club.test
+Subject: [RUNNING] nightly backup
+Date: Thu, 12 Mar 2026 04:50:00 -0800
+Message-ID: <9a7435ab65d7@la.club.test>
+Content-Type: text/plain; charset=UTF-8
+
+host: la.club.test
+status: running
+verify code (base64): ZGVjb3ktYjQxNzhjZTk=
+
+From backup@seoul.club.test Thu Mar 12 00:00:00 2026
+From: backup@seoul.club.test
+To: admin@club.test
+Subject: [DONE] nightly backup
+Date: Thu, 12 Mar 2026 21:40:00 +0900
+Message-ID: <59c0eb0310fb@seoul.club.test>
+Content-Type: text/plain; charset=UTF-8
+
+host: seoul.club.test
+status: done
+verify code (base64): ZGVjb3ktM2VmMDMwMWQ=
+
+From backup@berlin.club.test Thu Mar 12 00:00:00 2026
+From: backup@berlin.club.test
+To: admin@club.test
+Subject: [DONE] nightly backup
+Date: Thu, 12 Mar 2026 12:55:00 +0100
+Message-ID: <e01eb1a9727c@berlin.club.test>
+Content-Type: text/plain; charset=UTF-8
+
+host: berlin.club.test
+status: done
+verify code (base64): Q09NU3t1dGNfZmlyc3RfbWFpbF9jNTdlM2I4OX0=
+

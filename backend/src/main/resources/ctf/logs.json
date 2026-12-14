@@ -5,19 +5,22 @@
     "title": "검토 시각 찾기",
     "category": "LOGS",
     "difficulty": "BEGINNER",
-    "tier": 3,
-    "summary": "가상 서비스의 정상 변경 기록에서 첫 미승인 변경을 찾습니다.",
-    "briefing": "모든 시각은 한국 표준시(KST)입니다. 변경 기록과 승인 목록을 비교하세요. 승인 번호가 없는 변경 행의 event_id를 소문자로 그대로 가져와 COMS{event_id} 형식으로 제출하세요. 해당 행은 하나뿐입니다.",
-    "hint": "변경 행의 approval_id가 승인 목록에 있는지 먼저 확인해 보세요.",
-    "flagFormat": "COMS{event_id}",
+    "tier": 4,
+    "summary": "변경 감사 로그 9천 줄에서 승인 번호가 비어 있는 변경만 골라 꼬리표를 이어 붙입니다.",
+    "briefing": "가상 서비스의 변경 감사 로그 audit.jsonl(줄마다 JSON, 압축되어 있습니다)입니다. 로그인·조회·다운로드 사이에 config_change 이벤트가 섞여 있고, 정상 변경에는 approval_id가 있습니다. approval_id가 null인(승인 없이 이뤄진) config_change가 여러 건 있습니다. 그 이벤트들의 note 값을 시간 순서대로 이어 붙이면 Base64 문자열이 되고, 디코딩하면 플래그입니다. 정상 변경의 note는 의미 없는 값입니다. 방어: 승인 번호가 없는 변경은 배포 단계에서 거부하고 알림을 보내세요.",
+    "hint": "jq로 select(.event==\"config_change\" and .approval_id==null) 처럼 null 조건을 걸어 보세요. 이어 붙이기 전에 시간 순서를 확인하세요.",
+    "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
     "artifacts": [
       {
-        "name": "changes.csv",
-        "content": "time_kst,event_id,approval_id,action\n09:10,evt_201,apr_10,theme_update\n09:14,evt_202,apr_11,menu_update\n09:16,evt_203,apr_99,footer_update\n09:19,evt_204,apr_12,image_update"
-      },
+        "name": "case-note.txt",
+        "content": "사건 메모\n자료: 가상 서비스의 변경 감사 로그\n기간: 2026-12-01 ~ 12-08 (UTC)\n형식: 줄마다 JSON(JSON Lines)\n첨부 파일:\n- audit.jsonl.gz: 9,000줄, gzip 압축(풀면 0.9 MB)\n"
+      }
+    ],
+    "attachments": [
       {
-        "name": "approvals.csv",
-        "content": "approval_id,reviewer\napr_10,reviewer_a\napr_11,reviewer_b\napr_12,reviewer_a"
+        "name": "audit.jsonl.gz",
+        "size": 80956,
+        "sha256": "d6957dedeb6a2e71bec6c07c7f2633225dd9aa881a2f07b6325e6ecdff2e8103"
       }
     ]
   },
@@ -27,15 +30,22 @@
     "title": "누락된 상태 보고",
     "category": "LOGS",
     "difficulty": "BEGINNER",
-    "tier": 2,
-    "summary": "세 서비스의 정기 상태 보고 기록을 비교합니다.",
-    "briefing": "모든 시각은 KST입니다. 각 서비스는 10:00, 10:05, 10:10에 상태를 보고해야 합니다. 10:10 보고가 없는 서비스 id를 소문자로 가져와 COMS{id}로 제출하세요. 정확히 한 서비스만 누락됐습니다.",
-    "hint": "10:10에 표시된 서비스와 서비스 전체 목록을 비교하세요.",
-    "flagFormat": "COMS{service_id}",
+    "tier": 3,
+    "summary": "12대 서버의 5분 주기 하트비트 1만 2천 줄에서 오래 끊겼던 서버를 찾습니다.",
+    "briefing": "syslog.log는 서버 12대(app01~app12)의 syslog를 합친 파일입니다. 각 서버는 5분마다 heartbeat[pid]: ok 줄을 남깁니다. 그중 한 서버는 몇 시간 동안 하트비트가 끊겼다가 돌아오면서 resumed after … resume_token=… 줄을 남겼습니다. 짧게 끊겼다 돌아온 서버들의 resume_token은 미끼입니다. 가장 오래 끊긴 서버의 resume_token을 16진수로 읽어 디코딩하면 플래그입니다. 방어: 하트비트 누락을 5분 단위로 감시하고 임계치를 넘으면 알리세요.",
+    "hint": "서버별 heartbeat ... ok 줄 수를 세어 보면(awk, sort | uniq -c) 한 서버만 눈에 띄게 적습니다.",
+    "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
     "artifacts": [
       {
-        "name": "heartbeat.csv",
-        "content": "time_kst,service_id,status\n10:00,svc_amber,ok\n10:00,svc_blue,ok\n10:00,svc_green,ok\n10:05,svc_amber,ok\n10:05,svc_blue,ok\n10:05,svc_green,ok\n10:10,svc_amber,ok\n10:10,svc_green,ok"
+        "name": "case-note.txt",
+        "content": "사건 메모\n자료: 서버 12대(app01~app12)의 syslog를 합친 파일\n기간: 2026-12-06 ~ 12-08 (서버 시계)\n형식: syslog 텍스트\n첨부 파일:\n- syslog.log.gz: 12,076줄, gzip 압축(풀면 0.9 MB)\n"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "syslog.log.gz",
+        "size": 119988,
+        "sha256": "a2ff1e8bc073209a2f99331813cfdee0a6d4cb68e32f8d6a65a99c251e2be843"
       }
     ]
   },
@@ -46,18 +56,26 @@
     "category": "LOGS",
     "difficulty": "BEGINNER",
     "tier": 3,
-    "summary": "배포 전후의 파일 검증 목록을 대조합니다.",
-    "briefing": "이 자료의 digest 값은 교육용 식별자이며 실제 암호학적 해시가 아닙니다. 두 목록에서 같은 file_id의 digest가 달라진 행을 찾으세요. 달라진 file_id 하나를 소문자로 가져와 COMS{file_id}로 제출하세요.",
-    "hint": "파일 이름 순서보다 file_id를 기준으로 표를 연결하세요.",
-    "flagFormat": "COMS{file_id}",
+    "summary": "배포 전후의 sha256sum 목록 5천 줄씩을 비교해 새로 생긴 수상한 파일을 찾습니다.",
+    "briefing": "before.sha256과 after.sha256은 같은 웹 루트에서 배포 전과 후에 sha256sum으로 만든 파일 목록입니다(압축되어 있습니다). 배포 중 일부 파일이 바뀌고 지워지고 새로 생겼습니다. 대부분은 정상 배포입니다. 그런데 uploads 바로 아래에 번호_문자열.dat 꼴의 새 파일이 몇 개 생겼습니다. 번호 순서대로 파일 이름의 문자열 부분을 이어 붙여 16진수로 디코딩하면 플래그입니다. 방어: 배포 직후 해시 목록을 비교하고 업로드 디렉터리의 새 파일을 점검하세요.",
+    "hint": "diff before.sha256 after.sha256 나 comm/sort로 차이를 뽑은 뒤, 정상 배포와 이름 규칙이 다른 줄을 골라 보세요.",
+    "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
     "artifacts": [
       {
-        "name": "before.csv",
-        "content": "file_id,digest\nasset_a,aa12\nasset_b,bb23\nasset_c,cc34\nasset_d,dd45"
+        "name": "case-note.txt",
+        "content": "사건 메모\n자료: 같은 웹 루트에서 배포 전·후에 만든 파일 목록\n기간: 배포 전/후 두 시점\n형식: sha256sum 출력(해시, 공백 두 칸, 경로)\n첨부 파일:\n- after.sha256.gz: 5,106줄, gzip 압축(풀면 0.5 MB)\n- before.sha256.gz: 5,100줄, gzip 압축(풀면 0.5 MB)\n"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "after.sha256.gz",
+        "size": 236523,
+        "sha256": "9e1ea68950f3ed155afa9b9e6689a85161d5c97d91fbea31c644b58909716de8"
       },
       {
-        "name": "after.csv",
-        "content": "file_id,digest\nasset_d,dd45\nasset_b,bb23\nasset_a,aa12\nasset_c,cc39"
+        "name": "before.sha256.gz",
+        "size": 236206,
+        "sha256": "9022f8949d27cf1883bd8be9302deb88824b928ceb43deb0e636dc6c51dbaa37"
       }
     ]
   },
@@ -68,18 +86,31 @@
     "category": "LOGS",
     "difficulty": "INTERMEDIATE",
     "tier": 7,
-    "summary": "UTC 기록과 한국 시간으로 표시한 운영 기록을 연결합니다.",
-    "briefing": "server.csv의 시각은 UTC이고 operator.csv는 KST(UTC+9)입니다. 운영자가 2026-12-07 00:12 KST에 확인한 request_id와 server.csv에서 같은 UTC 시각의 request_id를 대조하세요. 일치하는 server.csv의 event_id를 소문자로 COMS{event_id}로 제출하세요. 초 단위까지 정확히 일치하는 행이 하나 있습니다.",
-    "hint": "KST 00:12는 전날 UTC 15:12입니다.",
-    "flagFormat": "COMS{event_id}",
+    "summary": "CloudTrail 이벤트 1만 2천 건과 KST 운영 메모를 시각 변환으로 맞춰 봅니다.",
+    "briefing": "cloudtrail-20261206.json과 cloudtrail-20261207.json은 AWS CloudTrail 형식({\"Records\":[...]})의 UTC 기록입니다(압축). ops-notes.txt는 당직자가 한국 표준시(KST=UTC+9)로 적은 경보 접수 시각 다섯 개입니다. 각 경보는 ci-bot 계정의 AssumeRole 호출이며, 접수 시각은 초 단위로 정확합니다. 해당 시각(UTC로 변환)에 일어난 ci-bot의 AssumeRole 호출에서 requestParameters.roleSessionName의 sess- 뒤 문자열을 경보 순서대로 이어 16진수로 디코딩하면 플래그입니다. 같은 숫자의 UTC 시각이나 1초 차이 나는 호출은 미끼입니다. 방어: 로그 시각은 항상 UTC로 보관하고 표시할 때만 변환하세요.",
+    "hint": "날짜가 바뀌는 시각이 있습니다. KST에서 9시간을 빼면 파일 날짜도 달라집니다. jq select와 date 변환(또는 Python)을 쓰세요.",
+    "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
     "artifacts": [
       {
-        "name": "server.csv",
-        "content": "time_utc,event_id,request_id,status\n2026-12-06T15:11:00Z,ev_401,req_a,200\n2026-12-06T15:12:00Z,ev_402,req_b,503\n2026-12-07T00:12:00Z,ev_403,req_c,200\n2026-12-06T15:13:00Z,ev_404,req_d,200"
+        "name": "case-note.txt",
+        "content": "사건 메모\n자료: AWS 계정의 CloudTrail 기록(UTC)과 당직자 메모(KST)\n기간: 2026-12-06 ~ 12-07\n형식: CloudTrail JSON({\"Records\":[...]})와 텍스트 메모\n첨부 파일:\n- cloudtrail-20261206.json.gz: 0줄, gzip 압축(풀면 3.4 MB)\n- cloudtrail-20261207.json.gz: 0줄, gzip 압축(풀면 3.5 MB)\n- ops-notes.txt: 7줄\n"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "cloudtrail-20261206.json.gz",
+        "size": 284981,
+        "sha256": "9edfa43688f6600772264192bb4e336ff87e652c26ed38631a7c7e682cc65fd7"
       },
       {
-        "name": "operator.csv",
-        "content": "time_kst,request_id,note\n2026-12-07 00:12:00,req_b,review"
+        "name": "cloudtrail-20261207.json.gz",
+        "size": 293486,
+        "sha256": "6dd5ecd6ce13c25177d8a65a159799e1d947d8fe4f566f6be6d9238c7dedd265"
+      },
+      {
+        "name": "ops-notes.txt",
+        "size": 691,
+        "sha256": "0ef3350b9a60fb25808d9e54e06fc43c2798ff8366383d3ca1b69b653f7df821"
       }
     ]
   },
@@ -90,18 +121,26 @@
     "category": "LOGS",
     "difficulty": "INTERMEDIATE",
     "tier": 7,
-    "summary": "두 서비스의 가상 추적 기록을 연결합니다.",
-    "briefing": "모든 시각은 KST입니다. gateway.csv에서 결과가 502인 요청 중, worker.csv에 같은 trace_id로 'retry_ok'가 기록된 유일한 행을 찾으세요. 해당 gateway 행의 request_id를 소문자로 COMS{request_id}로 제출하세요.",
-    "hint": "gateway의 상태만 보지 말고 trace_id로 worker 기록을 연결하세요.",
-    "flagFormat": "COMS{request_id}",
+    "summary": "게이트웨이 로그와 작업자 로그를 trace_id로 이어 502 뒤에 재시도로 살아난 요청만 모읍니다.",
+    "briefing": "gateway.jsonl(1만 1천 줄)은 게이트웨이의 요청 기록, worker.jsonl(2만 2천 줄)은 작업자의 처리 기록입니다. 두 파일은 trace_id로 연결됩니다. 게이트웨이가 502를 돌려줬지만 작업자는 재시도로 성공(result가 retry_ok)한 요청이 일곱 건 있고, 그 retry_ok 줄의 shard 값이 조각입니다. 게이트웨이 시각 순서대로 shard를 이어 붙이면 Base64 문자열이 되고 디코딩하면 플래그입니다. 502 뒤에 failed로 끝난 요청이나 200인데 retry_ok인 요청은 미끼입니다. 방어: 요청 ID를 모든 계층에 전달하고 재시도 횟수를 지표로 관찰하세요.",
+    "hint": "jq -s 로 두 파일을 한꺼번에 읽어 trace_id로 묶거나, 짧은 Python으로 딕셔너리를 만드세요.",
+    "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
     "artifacts": [
       {
-        "name": "gateway.csv",
-        "content": "time_kst,request_id,trace_id,status\n14:03,rq_301,tr_a,200\n14:04,rq_302,tr_b,502\n14:06,rq_303,tr_c,502\n14:08,rq_304,tr_d,503"
+        "name": "case-note.txt",
+        "content": "사건 메모\n자료: API 게이트웨이와 작업자 서비스의 JSON 로그\n기간: 2026-12-07 00:00 ~ 06:00 (UTC)\n형식: JSON Lines 두 파일\n첨부 파일:\n- gateway.jsonl.gz: 11,000줄, gzip 압축(풀면 1.4 MB)\n- worker.jsonl.gz: 22,000줄, gzip 압축(풀면 1.9 MB)\n"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "gateway.jsonl.gz",
+        "size": 137745,
+        "sha256": "55e9e5e7aed434ccdc21006dd5f3b87ac8a9afb00e25150c8e2b5f0d38d7ed44"
       },
       {
-        "name": "worker.csv",
-        "content": "time_kst,trace_id,result\n14:04,tr_b,stopped\n14:06,tr_c,retry_ok\n14:08,tr_d,retry_ok"
+        "name": "worker.jsonl.gz",
+        "size": 192429,
+        "sha256": "eedf6820397c1ecbedbb19fc721bd130cbf552502f5ff8284a283f52c944f478"
       }
     ]
   },
@@ -112,18 +151,26 @@
     "category": "LOGS",
     "difficulty": "INTERMEDIATE",
     "tier": 8,
-    "summary": "승인 범위와 변경 시각을 함께 점검합니다.",
-    "briefing": "모든 시각은 KST입니다. 승인 범위의 시작·종료 시각은 포함합니다. changes.csv에서 승인 번호는 맞지만 변경 시각이 해당 승인 범위를 벗어난 행을 찾으세요. 유일한 event_id를 소문자로 COMS{event_id}로 제출하세요.",
-    "hint": "승인 번호가 존재하는 것만으로 충분하지 않습니다. 유효 시간도 확인하세요.",
-    "flagFormat": "COMS{event_id}",
+    "summary": "캘린더(.ics)의 승인 구간 밖에서 일어난 배포 요청을 웹 접근 로그에서 찾습니다.",
+    "briefing": "maintenance.ics는 정기 배포가 허용된 승인 구간 여섯 개(UTC, 시작·종료 시각 모두 포함)를 담은 캘린더 파일이고, access.log는 같은 기간의 웹 접근 로그입니다(압축, 약 4만 4천 줄). POST /admin/deploy?build=… 요청 중 승인 구간 밖에서 일어난 것이 여섯 건 있습니다. 구간 안의 정상 배포는 build 값이 무의미합니다. 구간 밖 요청의 build 값을 시간순으로 이어 16진수로 디코딩하면 플래그입니다. 구간 시작·종료와 정확히 같은 초의 요청은 구간 안으로 칩니다. 방어: 승인 구간 밖의 배포 API는 서버에서 거부하세요.",
+    "hint": ".ics의 DTSTART/DTEND를 먼저 뽑아 두고, 배포 요청 시각이 어느 구간에도 들지 않는지 판단하는 짧은 스크립트가 편합니다.",
+    "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
     "artifacts": [
       {
-        "name": "windows.csv",
-        "content": "approval_id,start_kst,end_kst\nap_1,09:00,09:30\nap_2,10:00,10:15\nap_3,11:00,11:30"
+        "name": "case-note.txt",
+        "content": "사건 메모\n자료: 관리 페이지가 있는 웹 서버 접근 로그와 정기 배포 캘린더\n기간: 2026-12-01 ~ 12-08 (UTC)\n형식: nginx 접근 로그, iCalendar(.ics)\n첨부 파일:\n- access.log.gz: 44,224줄, gzip 압축(풀면 6.7 MB)\n- maintenance.ics: 46줄\n"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "access.log.gz",
+        "size": 347525,
+        "sha256": "1ac1a60fc2724aef1549b4be483dd4e77122afcf15e29f9ff8df97e99918e409"
       },
       {
-        "name": "changes.csv",
-        "content": "event_id,time_kst,approval_id\nlog_701,09:30,ap_1\nlog_702,10:16,ap_2\nlog_703,11:05,ap_3\nlog_704,10:00,ap_2"
+        "name": "maintenance.ics",
+        "size": 1332,
+        "sha256": "119ad2744d28a181e2b2ecb838e9620762619c4dd8875cf091ed9f9886289bc3"
       }
     ]
   },
@@ -134,18 +181,21 @@
     "category": "LOGS",
     "difficulty": "ADVANCED",
     "tier": 11,
-    "summary": "다른 로그에 흩어진 세션 이벤트의 시간 순서를 복원합니다.",
-    "briefing": "모든 시각은 UTC이고 같은 초에는 순서 번호(seq)가 작은 행이 먼저입니다. sessions.csv에서 종료(revoked)된 뒤 activity.csv에 같은 session_id로 완료(completed)가 기록된 유일한 activity 행을 찾으세요. activity_id를 소문자로 COMS{activity_id}로 제출하세요. 두 로그는 함께 시간과 seq 오름차순으로 정렬합니다.",
-    "hint": "session_id만 맞추지 말고 종료와 완료의 순서를 비교하세요.",
-    "flagFormat": "COMS{activity_id}",
+    "summary": "Windows 보안 이벤트 JSON에서 로그오프된 세션 번호로 다시 만들어진 프로세스를 찾습니다.",
+    "briefing": "Windows 보안 이벤트의 .evtx 원본은 이 문제 범위 밖이라, 실제 이벤트 뷰어에서 내보낸 것과 같은 필드 구성의 JSON Lines(security.jsonl, 압축)입니다. 4624(로그온), 4634(로그오프), 4688(프로세스 생성) 이벤트가 섞여 있습니다. 로그온 ID(LogonId)는 컴퓨터마다 따로 부여되므로 서로 다른 컴퓨터에서 같은 값이 나올 수 있습니다. 어떤 세션이 4634로 끝난 뒤에도 같은 컴퓨터의 같은 LogonId로 nslookup.exe가 실행된 경우가 여섯 건 있습니다. 그 명령행의 첫 번째 레이블(.sync.example.test 앞)을 시간 순서대로 이어 16진수로 디코딩하면 플래그입니다. 방어: 로그오프 뒤의 토큰 재사용을 탐지 규칙으로 두세요.",
+    "hint": "(Computer, LogonId) 쌍을 키로 4634 시각을 저장해 두고, 이후의 4688을 대조하세요.",
+    "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
     "artifacts": [
       {
-        "name": "sessions.csv",
-        "content": "time_utc,seq,session_id,event\n2026-12-06T12:00:00Z,1,s_1,revoked\n2026-12-06T12:04:00Z,3,s_2,revoked\n2026-12-06T12:08:00Z,1,s_3,revoked"
-      },
+        "name": "case-note.txt",
+        "content": "사건 메모\n자료: Windows 서버·PC 8대의 보안 이벤트(JSON 내보내기, .evtx 원본 아님)\n기간: 2026-12-07 하루 (UTC)\n형식: JSON Lines, 이벤트 4624/4634/4688\n첨부 파일:\n- security.jsonl.gz: 6,238줄, gzip 압축(풀면 1.6 MB)\n"
+      }
+    ],
+    "attachments": [
       {
-        "name": "activity.csv",
-        "content": "time_utc,seq,activity_id,session_id,result\n2026-12-06T11:59:59Z,1,ac_21,s_1,completed\n2026-12-06T12:04:00Z,2,ac_22,s_2,completed\n2026-12-06T12:08:00Z,2,ac_23,s_3,completed\n2026-12-06T12:09:00Z,1,ac_24,s_2,rejected"
+        "name": "security.jsonl.gz",
+        "size": 71399,
+        "sha256": "bdacb54e55dc2b59b7d4b53ef2fe1571322b37844a62a5c1d674ad632d69a760"
       }
     ]
   },
@@ -156,14 +206,21 @@
     "category": "LOGS",
     "difficulty": "ADVANCED",
     "tier": 10,
-    "summary": "중복 알림을 제거하고 실제 확인 대상을 고릅니다.",
-    "briefing": "모든 시각은 KST입니다. 같은 incident_id의 가장 이른 알림 한 건만 남기세요. 남긴 알림 중 severity=high이고 status=open인 행을 골라 time_kst가 가장 이른 incident_id를 소문자로 COMS{incident_id}로 제출하세요. 같은 시각이면 incident_id 사전순 앞쪽을 택합니다.",
-    "hint": "나중에 온 같은 incident_id의 open 상태가 처음 상태를 바꾸지는 않습니다.",
-    "flagFormat": "COMS{incident_id}",
+    "summary": "Suricata eve.json 1만 7천 줄에서 중복 알림을 접고 한 서버를 향한 심각도 1 알림의 페이로드를 모읍니다.",
+    "briefing": "eve.json은 Suricata가 남기는 EVE JSON 형식의 로그입니다(압축). flow, dns, http, tls 이벤트 사이에 alert가 섞여 있고, 하나의 흐름(flow_id)이 같은 시그니처로 여러 번 알림을 냅니다. 10.0.0.20을 향한 severity 1 알림만 남기고, flow_id와 signature_id가 같은 것은 처음 한 건만 센 뒤, 시간순으로 payload(Base64)를 디코딩하면 GET /search?q=조각 모양입니다. q 값을 이어 다시 Base64 디코딩하면 플래그입니다. 방어: WAF/IDS 알림은 흐름 단위로 묶어 처리하세요.",
+    "hint": "jq의 select와 unique_by, 또는 Python 집합으로 (flow_id, signature_id)를 한 번만 세세요.",
+    "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
     "artifacts": [
       {
-        "name": "alerts.csv",
-        "content": "time_kst,incident_id,severity,status\n08:05,inc_c,high,closed\n08:07,inc_a,high,open\n08:08,inc_b,medium,open\n08:10,inc_c,high,open\n08:11,inc_d,high,open\n08:12,inc_a,high,closed"
+        "name": "case-note.txt",
+        "content": "사건 메모\n자료: 침입 탐지 센서(Suricata)의 EVE 로그\n기간: 2026-12-07 00:00 ~ 12:00 (UTC)\n형식: EVE JSON Lines\n첨부 파일:\n- eve.json.gz: 16,698줄, gzip 압축(풀면 4.9 MB)\n"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "eve.json.gz",
+        "size": 532246,
+        "sha256": "1e9c0433de13e9c4299339453845bbabf90e1154d054cd2d31736047c2e0ab5e"
       }
     ]
   }

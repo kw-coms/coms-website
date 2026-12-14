@@ -36,6 +36,8 @@ uploads/
 *.csv
 !*sample*.csv
 !*sample*.xlsx
+# CTF challenge attachments are evidence files whatever their extension (xlsx, csv, ...).
+!backend/src/main/resources/ctf/files/**
 # Local AI-assistant settings and memories (machine-specific paths; not project code)
 .codex/
 .serena/

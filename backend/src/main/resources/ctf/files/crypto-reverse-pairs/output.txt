@@ -1,0 +1,8 @@
+# captured on the wire between a client and the file server
+request 1 : user=guest&cmd=list
+signature : 9dc08707d492e79e627375b1a8d7a065c9893ace65abab5056c15c374c79b067
+reply 1   : files: notes.txt, roster.csv
+
+# a second request was accepted by the server; the log keeps its body but the signature field was cut out
+request 2 : 757365723d677565737426636d643d6c69737480000000000000000000000000000000000000000000000000000001182661646d696e3d31   (hex)
+reply 2   : 4f3a19522e5f6696705c6b18d2187b541f4e19c21fcaa9061c879673ef2d2fcd   (hex)
