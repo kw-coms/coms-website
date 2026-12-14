@@ -1,7 +1,11 @@
 import { p, q } from './helpers'
 import type { CertificationSection, CertificationTrack } from '../certificationTypes'
+import { securityEngineerSectionsA } from './security-engineer-sec-a'
+import { securityEngineerSectionsB } from './security-engineer-sec-b'
+import { securityEngineerSectionsC } from './security-engineer-sec-c'
+import { securityEngineerSectionsD } from './security-engineer-sec-d'
 
-const sections: CertificationSection[] = [
+const baseSections: CertificationSection[] = [
   {
     id: 'system-account',
     title: '시스템 보안: 계정·권한·로그',
@@ -733,12 +737,24 @@ const practicals = [
   p('se-sqli-fix', 'SQL 삽입 코드 수정', 'String sql = "SELECT * FROM member WHERE id=\'" + id + "\'";\nStatement st = conn.createStatement();\n사용자 입력 id를 쿼리 구조와 분리해 SQL 삽입을 막으려 합니다.', '입력값을 바인딩하여 실행하는 JDBC 인터페이스 이름을 입력하세요.', 'PreparedStatement', 'PreparedStatement는 SQL 구문을 먼저 컴파일하고 입력값을 ?에 바인딩하므로 입력이 쿼리 구조를 바꾸지 못합니다. 문자열 연결 방식과 달리 따옴표나 OR 조건이 코드가 아니라 값으로만 취급되며, 최소 권한 DB 계정과 입력 검증을 함께 둡니다.', ['Prepared Statement', 'PreparedStatement 사용']),
 ]
 
+const unordered: CertificationSection[] = [...baseSections, ...securityEngineerSectionsA, ...securityEngineerSectionsB, ...securityEngineerSectionsC, ...securityEngineerSectionsD]
+// Study order follows the five written subjects, then the practical; ids never change, only their place in the list.
+const order = [
+  'sys-scope-cloud', 'system-account', 'sys-hardening', 'sys-threat-social', 'system-attack', 'sys-tools-solutions',
+  'net-osi-tcpip', 'net-addressing', 'net-devices-tools', 'net-dos-scan', 'net-spoof-sniff-remote', 'network-attack', 'net-tls-ipsec-vpn', 'network-defense', 'net-nextgen-log',
+  'app-ftp-mail', 'app-dns', 'app-db', 'app-service', 'app-web-api', 'app-web', 'app-ecommerce', 'app-secure-dev',
+  'gen-auth-kerberos', 'auth', 'gen-access-models', 'gen-pki-signature', 'crypto', 'gen-symmetric', 'gen-pubkey', 'gen-hash-blockchain', 'gen-trends',
+  'mgmt-basics-risk', 'risk', 'mgmt-controls', 'incident', 'mgmt-cert', 'law-ethics-network', 'law-pipa', 'law',
+  'prac-os-service-check', 'prac-net-device-config', 'prac-log-incident', 'prac-risk-plan', 'practical',
+]
+const sections: CertificationSection[] = order.map((id) => unordered.find((section) => section.id === id) as CertificationSection)
+
 export const securityEngineer: CertificationTrack = {
   id: 'security-engineer',
   title: '정보보안기사',
   provider: '한국방송통신전파진흥원',
   officialUrl: 'https://www.cq.or.kr/qh_quagm01_020.do',
-  examNote: '필기는 시스템 보안·네트워크 보안·애플리케이션 보안·정보보안 일반·정보보안 관리 및 법규의 5과목입니다(과목당 20문항, 100문항 150분, 시행: 한국방송통신전파진흥원 KCA). 합격 기준은 과목별 40점 이상이면서 평균 60점 이상입니다(과락 주의). 실기는 단답형·서술형·실무형(Snort 룰, iptables 규칙, sshd·Apache 설정 지시어, 코드 취약점 수정 등)이며 100점 만점에 60점 이상이 합격 기준입니다. 2027년 1월 1일부터 클라우드·REST API·양자내성암호 등을 더한 개정 출제기준이 적용되므로 응시 연도의 기준을 KCA 공지에서 확인하세요. 법령의 숫자와 기한은 개정될 수 있어 시험 전에 법제처 현행 조문을 확인하세요. 문제는 방어 중심의 COM’s 원본입니다.',
+  examNote: '출처: 한국방송통신전파진흥원(KCA) 정보보안기사 안내(cq.or.kr/qh_quagm01_020.do)와 KCA 자료실 출제기준 게시글 「정보보안 종목 출제기준(2027.1.1. ~ 2029.12.31.)」(2026-07-23 등록, 2026-12 조회). 세세항목은 첨부 원문을 받지 못해 IT위키의 2027년 출제기준 미러로 확인했으니 응시 전 KCA 원문과 대조하세요. 필기는 시스템 보안·네트워크 보안·어플리케이션 보안·정보보안 일반·정보보안 관리 및 법규의 5과목, 객관식 4지선다 100문항(과목당 20문항), 2시간 30분이며 합격 기준은 과목당 40점 이상, 전과목 평균 60점 이상입니다(과락 주의). 실기는 정보보안 실무 필답형 3시간, 100점 만점에 60점 이상이고 단답·서술·설정 판독 문항이 나옵니다. 2027년 개정에서 클라우드·컨테이너, SDN·SASE·ZTNA·XDR, 블록체인(작업증명), 양자내성암호·딥페이크, 클라우드 보안인증·주요정보통신기반시설, 정보보호산업법·클라우드컴퓨팅법·전자서명법, 실기의 REST API 보안(OWASP API Security Top 10)·EDR/EPP·개인정보 유출사고 대응이 더해지고 Kali Linux는 빠졌습니다. 이 코스의 자료는 그 구조에 맞춰 45개 단원으로 나뉘며, 법령의 숫자·기한·시행일은 개정될 수 있어 시험 전에 법제처 현행 조문을 확인하세요. 문제는 방어 중심의 COM’s 원본입니다.',
   sections,
   questions,
   practicals,

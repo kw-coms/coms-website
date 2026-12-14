@@ -31,7 +31,7 @@ export const certificationCards: CertificationCard[] = [
   { id: 'it-industrial', title: '정보처리산업기사', provider: '한국산업인력공단', mark: '산기', focus: '정보시스템 기반 기술, 프로그래밍 언어 활용, 데이터베이스 활용', field: 'dev', topics: 11, written: 86, practical: 26 },
   { id: 'it-technician', title: '프로그래밍기능사', provider: '한국산업인력공단', mark: '기능', focus: '프로그래밍 언어, 응용SW기초기술, SQL 활용, 작업형 실기', field: 'dev', topics: 13, written: 75, practical: 20 },
   { id: 'sqld', title: 'SQLD', provider: '한국데이터산업진흥원', mark: 'SQL', focus: '데이터 모델링과 SQL 기본·활용', field: 'dev', topics: 11, written: 97, practical: 17 },
-  { id: 'security-engineer', title: '정보보안기사', provider: '한국방송통신전파진흥원', mark: '보안', focus: '시스템·네트워크·애플리케이션 보안, 정보보안 일반, 관리 및 법규', field: 'security', topics: 12, written: 91, practical: 27 },
+  { id: 'security-engineer', title: '정보보안기사', provider: '한국방송통신전파진흥원', mark: '보안', focus: '시스템·네트워크·애플리케이션 보안, 정보보안 일반, 관리 및 법규', field: 'security', topics: 45, written: 91, practical: 27 },
   { id: 'security-industrial', title: '정보보안산업기사', provider: '한국방송통신전파진흥원', mark: '보안', focus: '시스템·네트워크·애플리케이션 보안, 암호와 무결성, 탐지와 대응', field: 'security', topics: 12, written: 83, practical: 21 },
   { id: 'network-2', title: '네트워크관리사 2급', provider: '한국정보통신자격협회', mark: 'Net', focus: '네트워크 일반, TCP/IP 서브넷·라우팅, NOS 서비스, 운용기기', field: 'network', topics: 11, written: 86, practical: 27 },
   { id: 'linux-2', title: '리눅스마스터 2급', provider: '한국정보통신진흥협회', mark: '$_', focus: '리눅스 일반, 파일 시스템·권한·Shell, 프로세스·패키지, 인터넷 서비스', field: 'network', topics: 15, written: 117, practical: 24 },

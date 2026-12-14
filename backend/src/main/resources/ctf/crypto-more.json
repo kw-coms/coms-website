@@ -110,184 +110,354 @@
   {
     "id": "crypto-alphabet-mirror",
     "number": 39,
-    "title": "거울 알파벳",
+    "title": "거울에 비친 base64",
     "category": "CRYPTO",
     "difficulty": "INTERMEDIATE",
     "tier": 6,
-    "summary": "a와 z를 서로 대응시킵니다.",
-    "briefing": "a↔z, b↔y처럼 서로 거울 짝을 찾으세요. 밑줄은 그대로 둡니다.",
-    "hint": "z는 a가 됩니다.",
-    "flagFormat": "COMS{소문자_식별자}",
+    "summary": "글자표가 뒤집힌 base64 변형을 코드에서 알아채고 풉니다.",
+    "briefing": "chal.py는 플래그를 base64로 인코딩한 뒤 글자표를 바꿔 출력합니다. output.txt는 그 결과입니다. 코드를 읽고 원래 플래그를 복구해 제출하세요. (표준이 아닌 글자표는 암호가 아니라 난독화일 뿐입니다.)",
+    "hint": "str.maketrans에 넘기는 두 문자열의 관계를 보세요. 되돌린 뒤 표준 base64로 디코딩하면 됩니다.",
+    "flagFormat": "COMS{소문자단어_소문자단어_소문자단어_16진수8자리}",
     "artifacts": [
       {
-        "name": "mirror.txt",
-        "content": "xzon_mrtsg"
+        "name": "chal.py",
+        "content": "import base64\n\nSTD = \"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/\"\nCUSTOM = STD[::-1]\nFLAG = open(\"flag.txt\", \"rb\").read().strip()\n\nencoded = base64.b64encode(FLAG).decode()\nprint(encoded.translate(str.maketrans(STD, CUSTOM)))\n"
+      },
+      {
+        "name": "output.txt",
+        "content": "vLCyrISbipGaoJKanpuQiKCXnoWak6CezsvMyMyeyoL=\n"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "chal.py",
+        "size": 248,
+        "sha256": "d792bad72b97b68bf4f69295f8bf85d80f26a3ea35728e1336bba1ba4aa54099"
+      },
+      {
+        "name": "output.txt",
+        "size": 45,
+        "sha256": "e390d5c58379ce8c651549fb6fc7cadc6a13e437ae7af67cf4536c94eb89d38c"
       }
     ]
   },
   {
     "id": "crypto-numbered-letters",
     "number": 40,
-    "title": "알파벳 자리값",
+    "title": "밀려난 알파벳 번호",
     "category": "CRYPTO",
     "difficulty": "INTERMEDIATE",
     "tier": 5,
-    "summary": "숫자를 문자에 대응시킵니다.",
-    "briefing": "a=1부터 z=26까지 대응시킵니다. 0은 밑줄로 읽으세요. 자료의 숫자를 순서대로 이어 답을 만듭니다.",
-    "hint": "13,15,15,14는 moon입니다.",
-    "flagFormat": "COMS{소문자_식별자}",
+    "summary": "짧은 키스페이스를 가진 숫자 암호를 코드를 읽고 풀어 냅니다.",
+    "briefing": "chal.py는 플래그 안쪽을 숫자 목록으로 바꿔 출력하는 프로그램이고, output.txt는 한 번 실행한 결과입니다. 키는 출력되지 않았습니다. 코드를 읽고 숫자 목록에서 원래 문자열을 복구해 COMS{...} 안에 넣어 제출하세요. (키가 너무 작으면 모든 경우를 시도해 볼 수 있다는 것이 이 암호의 약점입니다.)",
+    "hint": "키가 가질 수 있는 값이 몇 가지인지 세어 보세요. 모두 시도하고 결과가 플래그 모양(단어_단어_..._16진수 8자리)인 것을 고르면 됩니다.",
+    "flagFormat": "COMS{소문자단어_소문자단어_소문자단어_16진수8자리}",
     "artifacts": [
       {
-        "name": "letters.txt",
-        "content": "13 15 15 14 0 4 15 15 18"
+        "name": "chal.py",
+        "content": "import random\n\nALPHABET = \"abcdefghijklmnopqrstuvwxyz0123456789_\"\nFLAG = open(\"flag.txt\").read().strip()          # COMS{...}\nbody = FLAG[5:-1]                               # only what is inside the braces\n\nSHIFT = random.randrange(1, 37)                 # new every run, never printed\n\nnumbers = [(ALPHABET.index(c) + SHIFT) % len(ALPHABET) for c in body]\nprint(numbers)\n"
+      },
+      {
+        "name": "output.txt",
+        "content": "[35, 25, 24, 14, 15, 28, 10, 28, 11, 32, 15, 24, 10, 22, 19, 23, 15, 10, 13, 4, 2, 14, 8, 2, 12, 0]\n"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "chal.py",
+        "size": 373,
+        "sha256": "343759683384f7b8b6c39b2f4298dd04c3634fd0ba85da9dcbfbe6803daeab3a"
+      },
+      {
+        "name": "output.txt",
+        "size": 100,
+        "sha256": "336be0c95bbaeaceb580b919dcfc125e5e05f0f41a31b7ec23c83275024ef5c5"
       }
     ]
   },
   {
     "id": "crypto-reversed-lines",
     "number": 41,
-    "title": "거꾸로 놓인 두 줄",
+    "title": "ECB가 남긴 그림자",
     "category": "CRYPTO",
     "difficulty": "INTERMEDIATE",
-    "tier": 6,
-    "summary": "문자와 줄 순서를 되돌립니다.",
-    "briefing": "각 줄의 문자 순서를 뒤집고, 둘째 줄을 먼저 이어 쓰세요. 두 줄 사이에는 밑줄 하나를 넣으세요.",
-    "hint": "문자 순서와 줄 순서는 서로 다른 단계입니다.",
-    "flagFormat": "COMS{소문자_식별자}",
+    "tier": 7,
+    "summary": "블록 암호를 ECB로 쓴 비트맵 암호문에서 같은 블록 패턴을 읽어 글자를 복원합니다.",
+    "briefing": "chal.py는 플래그를 5x7 점 글꼴 그림으로 만들고, 점 하나를 8바이트 블록 하나로 암호화해 scan.enc에 저장합니다. 키는 알 수 없지만 암호화 방식에 약점이 있습니다. scan.enc와 output.txt를 보고 그림 속 글자를 읽어 플래그를 제출하세요. (같은 평문 블록이 같은 암호문 블록이 되는 ECB 모드는 데이터의 모양을 그대로 드러냅니다. 블록 암호는 CBC/CTR/GCM처럼 블록 간에 영향을 주는 모드로 써야 합니다.)",
+    "hint": "암호문 블록이 몇 종류인지 세어 보세요. 두 종류뿐이라면 한쪽은 켜진 점, 다른 쪽은 꺼진 점입니다. output.txt의 너비로 줄을 나눠 문자로 찍어 보세요.",
+    "flagFormat": "COMS{소문자단어_소문자단어_소문자단어_16진수8자리}",
     "artifacts": [
       {
-        "name": "lines.txt",
-        "content": "enots\nrevir"
+        "name": "chal.py",
+        "content": "import hashlib, os\nfrom font5x7 import render      # public 5x7 bitmap font (7 rows of 0/1); not attached and not needed to solve\n\nFLAG = open(\"flag.txt\").read().strip()\nKEY = os.urandom(16)\n\n\ndef F(k, rnd, x):\n    return hashlib.sha256(k + bytes([rnd]) + x).digest()[:4]\n\n\ndef encrypt_block(k, b):            # 8-byte block, 4-round Feistel, no chaining (ECB)\n    L, R = b[:4], b[4:]\n    for rnd in range(4):\n        L, R = R, bytes(a ^ c for a, c in zip(L, F(k, rnd, R)))\n    return L + R\n\n\nbitmap = render(FLAG.lower())             # 7 rows x WIDTH pixels\nout = b\"\"\nfor row in bitmap:\n    for px in row:                  # one pixel = one 8-byte block: 0xFF*8 if lit, 0x00*8 if not\n        out += encrypt_block(KEY, b\"\\xff\" * 8 if px else b\"\\x00\" * 8)\nopen(\"scan.enc\", \"wb\").write(out)\nprint(\"rows=7 width=%d blocks=%d\" % (len(bitmap[0]), len(out) // 8))\n"
+      },
+      {
+        "name": "output.txt",
+        "content": "rows=7 width=204 blocks=1428\n"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "scan.enc",
+        "size": 11424,
+        "sha256": "b45fc31883f5a2c0bf953122f86619d84c6625b883e2163a56e14beb8bf2aabc"
+      },
+      {
+        "name": "chal.py",
+        "size": 858,
+        "sha256": "7787621e2e04da8ba89d1e6764cc338beccad93ebe66ca495df07b4f106d2403"
+      },
+      {
+        "name": "output.txt",
+        "size": 29,
+        "sha256": "ec71a29ebd219bbd5fe9934c03b05ffe51a1ecd5ed188e8d253773281f4c850b"
       }
     ]
   },
   {
     "id": "crypto-paired-swap",
     "number": 42,
-    "title": "두 글자씩 바꾼 조각",
+    "title": "이전 암호문과 섞이는 바이트",
     "category": "CRYPTO",
     "difficulty": "INTERMEDIATE",
-    "tier": 5,
-    "summary": "문자 쌍의 순서를 복원합니다.",
-    "briefing": "각 문자열에서 왼쪽부터 두 글자씩 자리를 바꿨습니다. 마지막 한 글자가 남으면 그대로 둡니다. 바꾼 결과를 플래그 본문으로 쓰세요.",
-    "hint": "두 번 같은 변환을 하면 원문이 됩니다.",
-    "flagFormat": "COMS{소문자_식별자}",
+    "tier": 6,
+    "summary": "앞 암호문 바이트와 섞는 방식과 한 바이트 키의 약점을 이용해 복호화합니다.",
+    "briefing": "chal.py는 플래그를 한 바이트씩 앞 암호문 바이트와 키 한 바이트에 섞어 암호화합니다. output.txt는 그 결과 16진수입니다. 키가 출력되지 않았어도 복호화할 수 있는 이유를 찾아 COMS{...} 전체 플래그를 복구하세요. (키 공간이 작고 평문 앞부분을 알고 있으면 이런 암호는 바로 깨집니다.)",
+    "hint": "플래그는 항상 COMS{ 로 시작합니다. 첫 바이트만으로 키를 확인할 수 있는지 생각해 보세요.",
+    "flagFormat": "COMS{소문자단어_소문자단어_소문자단어_16진수8자리}",
     "artifacts": [
       {
-        "name": "pairs.txt",
-        "content": "arnib_wo"
+        "name": "chal.py",
+        "content": "import os\n\nFLAG = open(\"flag.txt\", \"rb\").read().strip()\nKEY = os.urandom(1)[0]          # one secret byte, new every run\nIV = 0x5A\n\nprev, out = IV, []\nfor b in FLAG:\n    c = b ^ prev ^ KEY          # each byte is mixed with the previous ciphertext byte\n    out.append(c)\n    prev = c\nprint(bytes(out).hex())\n"
+      },
+      {
+        "name": "output.txt",
+        "content": "275625480d5001520943227321763e65045d114008533234323e3738303f3774\n"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "chal.py",
+        "size": 308,
+        "sha256": "f642f289ede72dd251657de94efc491b9e16b55d8b5fc4364d5510746fc6c7c3"
+      },
+      {
+        "name": "output.txt",
+        "size": 65,
+        "sha256": "957e23ebe7eed353a092decb2677b325130a9cb15cd1c0dd9e374e08fbec35ca"
       }
     ]
   },
   {
     "id": "crypto-toy-xor",
     "number": 43,
-    "title": "장난감 XOR 표",
+    "title": "반복 키 XOR",
     "category": "CRYPTO",
     "difficulty": "INTERMEDIATE",
     "tier": 8,
-    "summary": "공개된 작은 키로 바이트를 되돌립니다.",
-    "briefing": "모든 값은 16진수입니다. 각 encoded byte에 공개 key=0x12를 XOR 해 ASCII로 읽으세요. 이 키는 연습용입니다.",
-    "hint": "XOR를 같은 값으로 두 번 하면 원래 값입니다.",
-    "flagFormat": "COMS{소문자_식별자}",
+    "summary": "여섯 바이트 키를 반복하는 XOR 암호문을 알려진 평문 일부로 풉니다.",
+    "briefing": "chal.py는 플래그를 여섯 바이트 키를 반복해서 XOR한 뒤 16진수로 출력합니다. output.txt가 그 결과입니다. 키를 몰라도 플래그의 모양을 알면 풀 수 있습니다. COMS{...} 전체를 복구해 제출하세요. (키가 평문보다 짧아 반복되면 알려진 평문 하나만으로도 키가 새어 나갑니다.)",
+    "hint": "플래그는 COMS{ 로 시작하고 } 로 끝납니다. 알려진 평문과 암호문을 XOR하면 키의 일부가 나옵니다. 남는 한 바이트는 결과가 읽히는지로 고르세요.",
+    "flagFormat": "COMS{소문자단어_소문자단어_소문자단어_16진수8자리}",
     "artifacts": [
       {
-        "name": "xor.txt",
-        "content": "key=12\nbytes=62,7b,7c,77,4d,62,73,66,7a"
+        "name": "chal.py",
+        "content": "import os\nfrom itertools import cycle\n\nFLAG = open(\"flag.txt\", \"rb\").read().strip()\nKEY = os.urandom(6)             # never printed\n\nct = bytes(a ^ b for a, b in zip(FLAG, cycle(KEY)))\nprint(ct.hex())\n"
+      },
+      {
+        "name": "output.txt",
+        "content": "6142965d5c0e5763be514a035179846955055468843f4209116fe23a1617\n"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "chal.py",
+        "size": 201,
+        "sha256": "e0b6b285e2e05dd7a388d976816d1a1e354e50999720a8ace3abcd3bc39fdca8"
+      },
+      {
+        "name": "output.txt",
+        "size": 61,
+        "sha256": "1e492cae51f12528f00958e28cd4e078e59135d9b96fe10c9b79816bc3e0b650"
       }
     ]
   },
   {
     "id": "crypto-position-shift",
     "number": 44,
-    "title": "자리별 이동값",
+    "title": "두 글자씩 곱해지는 행렬",
     "category": "CRYPTO",
     "difficulty": "ADVANCED",
-    "tier": 11,
-    "summary": "알파벳마다 다른 이동을 되돌립니다.",
-    "briefing": "문자 자리 1부터 shift 1,2,3,1,2,3...을 오른쪽으로 적용했습니다. 밑줄은 자리 수에서 제외합니다. 모든 문자에서 해당 값을 빼서 복원하세요.",
-    "hint": "z 다음은 a로 돌아갑니다.",
-    "flagFormat": "COMS{소문자_식별자}",
+    "tier": 12,
+    "summary": "2x2 힐 암호를 알려진 평문 조각으로 키 행렬을 복원해 풉니다.",
+    "briefing": "chal.py는 37글자 알파벳 위에서 2x2 행렬 키로 글자 두 개씩 암호화합니다. 메시지는 항상 동아리 이름 coms_ 로 시작한 뒤 비밀이 이어집니다. output.txt가 암호문입니다. 키 없이 플래그를 복구하세요. (선형 암호는 알려진 평문이 조금만 있어도 키가 드러납니다.)",
+    "hint": "평문 두 쌍과 암호문 두 쌍으로 행렬 방정식 C = K P 를 세우세요. P의 역행렬은 모듈러 37에서 구합니다. 37은 소수라서 행렬식이 0이 아니면 역원이 있습니다.",
+    "flagFormat": "COMS{소문자단어_소문자단어_소문자단어_16진수8자리}",
     "artifacts": [
       {
-        "name": "shifts.txt",
-        "content": "cipher=oquuj_vucu"
+        "name": "chal.py",
+        "content": "import random\n\nALPHABET = \"abcdefghijklmnopqrstuvwxyz0123456789_\"\nN = len(ALPHABET)                      # 37\nFLAG = open(\"flag.txt\").read().strip()\nmsg = \"coms_\" + FLAG[5:-1]             # a message about the club, then the secret\nif len(msg) % 2:\n    msg += \"_\"\n\nwhile True:                            # random invertible 2x2 key\n    K = [[random.randrange(N) for _ in range(2)] for _ in range(2)]\n    if (K[0][0] * K[1][1] - K[0][1] * K[1][0]) % N:\n        break\n\nout = \"\"\nfor i in range(0, len(msg), 2):        # encrypt two letters at a time\n    x, y = ALPHABET.index(msg[i]), ALPHABET.index(msg[i + 1])\n    out += ALPHABET[(K[0][0] * x + K[0][1] * y) % N]\n    out += ALPHABET[(K[1][0] * x + K[1][1] * y) % N]\nprint(out)\n"
+      },
+      {
+        "name": "output.txt",
+        "content": "ifbwv_6ugckea_d3uqhzun7978m4b_\n"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "chal.py",
+        "size": 726,
+        "sha256": "5c7d5f73efc5ffe4e427f60709c4e0b8991a2fd9447ffd8129fcfd8c370056fb"
+      },
+      {
+        "name": "output.txt",
+        "size": 31,
+        "sha256": "0f85f40308a92227c1a80a2259672fa6d7f880fc97d8fbb9b175f87a6f844da2"
       }
     ]
   },
   {
     "id": "crypto-vigenere-demo",
     "number": 45,
-    "title": "반복 키 표",
+    "title": "짧은 키가 반복되는 긴 글",
     "category": "CRYPTO",
     "difficulty": "ADVANCED",
     "tier": 12,
-    "summary": "장난감 반복 키를 되돌립니다.",
-    "briefing": "문자 a=0..z=25로 봅니다. 평문 글자마다 키 cat의 이동량 2,0,19를 반복하여 더했습니다. 밑줄은 자리에서 제외합니다. 암호문을 복원하세요.",
-    "hint": "첫 문자에서는 2를 빼세요.",
-    "flagFormat": "COMS{소문자_식별자}",
+    "summary": "키 길이를 모르는 비즈네르 암호문을 일치 지수와 빈도 분석으로 풉니다.",
+    "briefing": "chal.py는 영어 안내문 끝에 비밀 문구를 붙여 짧은 키로 비즈네르 암호화합니다. 알파벳은 소문자, 숫자, 밑줄(공백) 37개입니다. output.txt가 암호문이고 키와 키 길이는 알려지지 않았습니다. 비밀 문구를 복구해 COMS{...} 안에 넣어 제출하세요. (키가 짧고 반복되면 통계로 풀립니다.)",
+    "hint": "먼저 키 길이를 추정하세요. 길이 L로 나눈 각 열의 일치 지수가 영어에 가까울 때가 후보입니다. 각 열은 시저 암호이므로 영어 글자 빈도와 가장 잘 맞는 이동량을 고르면 됩니다. 밑줄이 가장 흔한 글자입니다.",
+    "flagFormat": "COMS{소문자단어_소문자단어_소문자단어_16진수8자리}",
     "artifacts": [
       {
-        "name": "cipher.txt",
-        "content": "key=cat\ncipher=uoyvlxcf"
+        "name": "chal.py",
+        "content": "import os\n\nALPHABET = \"abcdefghijklmnopqrstuvwxyz0123456789_\"     # space is written as \"_\"\nFLAG = open(\"flag.txt\").read().strip()\nmessage = open(\"message.txt\").read().strip() + \"_the_secret_phrase_is_\" + FLAG[5:-1]\n\nkey = \"\".join(ALPHABET[b % 26] for b in os.urandom(6))     # a short word, never printed\nout = \"\".join(ALPHABET[(ALPHABET.index(c) + ALPHABET.index(key[i % len(key)])) % len(ALPHABET)]\n              for i, c in enumerate(message))\nprint(out)\n"
+      },
+      {
+        "name": "output.txt",
+        "content": "42t_u25wor65xuxsr50z2_wbpbc_dvp5safql08e94z92_s4ou1e4spb7_s8puurwvkd3_v8z_oi5q72tnwbpbotzv9u0i2vk8twr3p7qe99k9utw4kv7krcsz6er_zu7ts84upnvq42t_z5yz7trrycae9qtcotzr4u2ot5oiosar2d7_04kdwer9l7t_72lxt__5xzopw506t_tvr32_dz42os4rw6op95rbpm_q391erctdw_7a_j0e_ql8s__5xzos0306c__z4upnvqw37tw4kd3_aypu3lvv2u1e4spb7_s8ret_ssze8_aypuqe__kgpyr_zu7o3bpup_78zw0e4ql60_6wkdwaaqtcof04puahs_k7ptav2coi_q42ptrezeokwv0up_554zqo61kg6iavky3w5q72ptrezeot9zpyoa5ukx3mwqmvrkr_szonwd4uaew1kgxtzqz8t_5v7u5uw9433nrv6z6yr_pb1_dvk23lvqluur0vyy0yrtz88e__kgwe9vkdta49k9u_ay2zt_9rnzot6qq32i_ykvosw_k9u_ar357_s4ou8hwq732nw83uprwqlczevq49oee6wvxnr_szxrr9z69t05ycot6qpftrf5yzoe39pu8hwqph4ls4ldxo5qtcow6842om68pu8hs4kdwer623derspxpu_vkvos625dxo5qy9qoveke2dw83dpnv9k2tl79k83b6u9uxfrezeoa9vkcwyrs232grrk06iw4ouxfrezeoa9vkw9sfq4z0lra3uta929uxfrezeoa9vkc8uu1kv7krzyu8hwqn2ptrspxpu_vkc3mwszyc_zr3uqew4kc8uu1k32_wdlx8lfq42t__rxzos754uqex52zotzvkctc9v4u4h9r3zoi_q7v2dw8khtn64k63tb9kmf2sgqxp\n"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "chal.py",
+        "size": 459,
+        "sha256": "b282cfaaf80a259ca6e9aaa7e539375e34bb7f0e29384d30f975b9cc2c185296"
+      },
+      {
+        "name": "output.txt",
+        "size": 946,
+        "sha256": "f9a438b4df9cc105ab465509be727618725039a817f397e197be0d02f514b970"
       }
     ]
   },
   {
     "id": "crypto-affine-demo",
     "number": 46,
-    "title": "일차식 표찰",
+    "title": "일차식으로 섞인 글",
     "category": "CRYPTO",
     "difficulty": "ADVANCED",
-    "tier": 13,
-    "summary": "역함수로 알파벳을 되돌립니다.",
-    "briefing": "알파벳 a=0..z=25에 대해 암호문은 (5*평문+8) mod 26입니다. 밑줄은 그대로입니다. 역연산으로 결과를 얻으세요.",
-    "hint": "5의 mod 26 역원은 21입니다.",
-    "flagFormat": "COMS{소문자_식별자}",
+    "tier": 11,
+    "summary": "키를 모르는 아핀 암호문을 빈도 분석으로 풉니다.",
+    "briefing": "chal.py는 영어 안내문 끝에 비밀 문구를 붙여 37글자 알파벳 위에서 아핀 암호(c = a*x + b mod 37)로 암호화합니다. a와 b는 출력되지 않았습니다. output.txt가 암호문입니다. 비밀 문구를 복구해 COMS{...} 안에 넣어 제출하세요. (키 공간이 작은 치환 암호는 모든 키를 시도해 보면 풀립니다.)",
+    "hint": "가능한 (a, b) 쌍은 37*36개뿐입니다. 복호화한 글이 영어처럼 보이는지는 글자 빈도로 점수를 매겨 고르세요. 밑줄(공백)이 가장 많은 글자입니다.",
+    "flagFormat": "COMS{소문자단어_소문자단어_소문자단어_16진수8자리}",
     "artifacts": [
       {
-        "name": "affine.txt",
-        "content": "cipher=kewcz_niy"
+        "name": "chal.py",
+        "content": "import random\n\nALPHABET = \"abcdefghijklmnopqrstuvwxyz0123456789_\"     # space is written as \"_\"\nN = len(ALPHABET)\nFLAG = open(\"flag.txt\").read().strip()\nmessage = open(\"message.txt\").read().strip()[:420] + \"_the_secret_phrase_is_\" + FLAG[5:-1]\n\na = random.randrange(2, N)             # N is prime, so every a != 0 has an inverse\nb = random.randrange(1, N)\nprint(\"\".join(ALPHABET[(a * ALPHABET.index(c) + b) % N] for c in message))\n"
+      },
+      {
+        "name": "output.txt",
+        "content": "gny4tx194bmmh48w4m7y24ylyba46yycdoa4oigyb2mm24o2d4hyh9ybw4oby4ibyy4gm4dbm748246ny2ylyb4gnya4x8cy42y64hyh9ybw4migy24owc46nyby4gm4wgobg4o2d4gny4nm2ywg4o2w6yb48w4gnog42m9mda4wgobgw4824gny4wohy47xoty4wmhy47ym7xy49y382468gn4whoxx47bm3bohw4wmhy468gn471vvxyw4o2d4wmhy4w8h7xa4w8g4o2d4x8wgy24gm4gny4mxdyb4hyh9ybw4ob31y4o9m1g4gny49ywg46oa4gm4wmxly4o47bm9xyh4oxx4mi4gnog48w4i82y46nog4hoggybw48w4gnog4am14cyy74o42mgy9mmc46b8gy4dm6244gny4wytbyg47nbowy48w4w1hh8g4boly24xo2gyb24tiztejk0\n"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "chal.py",
+        "size": 431,
+        "sha256": "647caad708c6a20a4a26dfedf8aefe47c5ffa94cd8c60665f1ae9bbdeefff56a"
+      },
+      {
+        "name": "output.txt",
+        "size": 472,
+        "sha256": "d46cd6701dfd812f5de082945412b8debff742b9afbf93adbed6d428fbf21db8"
       }
     ]
   },
   {
     "id": "crypto-digest-candidates",
     "number": 47,
-    "title": "후보 해시 맞추기",
+    "title": "솔트가 보이는 해시 파일",
     "category": "CRYPTO",
     "difficulty": "ADVANCED",
     "tier": 12,
-    "summary": "공개된 후보 중 SHA-256 일치를 찾습니다.",
-    "briefing": "후보 각각의 문자열을 UTF-8로 SHA-256 해시하세요. 목표 digest와 일치하는 후보 label을 플래그 본문으로 쓰세요.",
-    "hint": "해시는 후보 전체 문자열에 적용합니다.",
-    "flagFormat": "COMS{소문자_식별자}",
+    "summary": "솔트가 공개된 sha256 계정 해시를 단어 목록으로 크랙합니다.",
+    "briefing": "유출된 계정 해시 파일 output.txt가 있습니다. 각 줄은 사용자:해시:솔트이며, 해시는 sha256(솔트 + 비밀번호)입니다. 비밀번호는 wordlist.txt의 단어 두 개를 밑줄로 이은 것입니다. admin.test의 비밀번호와 그 솔트를 이어 COMS{비밀번호_솔트} 형태로 제출하세요. (솔트는 같은 비밀번호의 해시를 다르게 하지만 느린 해시가 아니면 무차별 대입을 막지 못합니다. 비밀번호 저장에는 bcrypt, argon2 같은 느린 해시를 써야 합니다.)",
+    "hint": "hashcat 모드 1420(sha256($salt.$pass))과 조합 공격, 또는 이중 반복문 파이썬 스크립트로 충분합니다. 후보는 단어 수의 제곱 정도입니다.",
+    "flagFormat": "COMS{소문자단어_소문자단어_16진수8자리}",
     "artifacts": [
       {
-        "name": "candidates.csv",
-        "content": "label,text\nblue_leaf,alpha_note\nred_moon,beta_note\ngreen_path,gamma_note"
+        "name": "chal.py",
+        "content": "import hashlib, os\n\n# account database export: user:digest:salt\n# digest = sha256(salt + password), password = two words from the club wordlist joined by \"_\"\nfor user, password in accounts.items():\n    salt = os.urandom(4).hex()\n    print(f\"{user}:{hashlib.sha256((salt + password).encode()).hexdigest()}:{salt}\")\n\n# the flag is the admin password followed by \"_\" and the admin salt:  COMS{<password>_<salt>}\n"
       },
       {
-        "name": "target.sha256",
-        "content": "adb7be0ffc1c28728423b4cd8fe7d914a9f28ec738bd651def84458685bfd24e"
+        "name": "output.txt",
+        "content": "admin.test:a26ce8b0d29e304628f3d8bb3d7cd93d14d482d172f9899e60bc41f708079dba:48facedb\nkim.test:c64a8f51f1b480b20ba62a9c0aec9a802c8d4554785ab1943290b7fac4ce0e4c:5b818cac\nlee.test:a025f6ad07c0e0ad3e5a20bb193e21a968f9012f770ddc0bb368090545c05b20:857983cf\npark.test:7a8452afc902d97eb1e62a8426aee1e31fae75e79ec338a04e1b0b2f563894c1:50a18a07\nmember-a.test:297845a620fe979862fdb9c6a8a43262507ebc6cf32dce56503bfc4905d31043:f29f0432\n"
+      },
+      {
+        "name": "wordlist.txt",
+        "content": "amber\nanchor\napple\nbadge\nbasket\nbranch\nbridge\ncabin\ncandle\ncanyon\ncedar\ncircle\ncomet\ndelta\ndiary\ndragon\ndriver\ndune\neagle\necho\neditor\nember\nengine\nfable\nfjord\nfolder\nforest\nfrost\ngadget\ngarden\ngate\nglacier\ngrove\nguitar\nhammer\nharbor\nhazel\nheader\nhoney\nicon\ninput\ninsect\niris\nisland\njacket\njade\njelly\njungle\njuniper\nkarma\nkernel\nkettle\nkeypad\nkite\nladder\nlantern\nlaptop\nlemon\nlime\nlotus\nlunar\nmagnet\nmaple\nmeadow\nmemory\nmirror\nmist\nnapkin\nneedle\nnorth\nnotice\nnova\noasis\noffice\nolive\norange\norbit\noutput\npacket\npearl\npepper\npocket\nprism\nquartz\nqueue\nquiet\nquill\nrabbit\nraven\nreef\nriver\nrocket\nrouter\nsaddle\nsage\nserver\nsocket\nsummit\ntable\nthistle\nthread\nticket\ntulip\number\nunity\nupdate\nupload\nvector\nviolet\nviolin\nvista\nvolume\nwalnut\nwander\nwidget\nwillow\nwindow\nxenon\nyarrow\nyellow\nyogurt\nyonder\nzebra\nzephyr\nzipper\n"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "chal.py",
+        "size": 409,
+        "sha256": "0386cfba0e7df74011d2766d425b33e8bd42a0302fbf232a0b4bf077a9b5bb7c"
+      },
+      {
+        "name": "output.txt",
+        "size": 423,
+        "sha256": "2e2e4ef8ca1f7403081c542b26880459635137f6fad7005526e0161cdfadf1f2"
+      },
+      {
+        "name": "wordlist.txt",
+        "size": 814,
+        "sha256": "09238bf0c279d945021d4ffb6e8e4be78b70e9862988d5e2242fc4ab7d58ecc4"
       }
     ]
   },
   {
     "id": "crypto-toy-checksum",
     "number": 48,
-    "title": "간단한 검사식",
+    "title": "시각으로 만든 열쇠",
     "category": "CRYPTO",
     "difficulty": "ADVANCED",
     "tier": 10,
-    "summary": "10진 검사값을 비교합니다.",
-    "briefing": "check=(code*7 + salt) mod 97 입니다. 표에서 계산값이 올바른 유일한 label을 찾아 zone과 밑줄로 잇습니다. 암호학적 보안 해시가 아니라 연습용 산식입니다.",
-    "hint": "가장 최근 행을 고르지 말고 식을 계산하세요.",
-    "flagFormat": "COMS{소문자_식별자}",
+    "summary": "현재 시각으로 시드한 난수 키 스트림을 시각 범위를 시도해 복원합니다.",
+    "briefing": "chal.py는 현재 시각(초)을 난수 생성기의 시드로 써서 키 스트림을 만들고 플래그를 XOR 암호화합니다. output.txt에는 암호문과 작업이 시작된 시각이 분 단위로 적힌 로그가 있습니다. 플래그를 복구해 제출하세요. (시각처럼 추측 가능한 값을 시드로 쓰면 키를 짐작할 수 있습니다.)",
+    "hint": "로그의 시각은 KST(UTC+9)입니다. 같은 분 안에서 시드가 될 수 있는 초는 60개뿐입니다. 시드마다 같은 난수 순서를 만들어 복호화해 보세요.",
+    "flagFormat": "COMS{소문자단어_소문자단어_소문자단어_16진수8자리}",
     "artifacts": [
       {
-        "name": "checks.csv",
-        "content": "label,zone,code,salt,check\nslate,cold,19,4,41\nmarble,warm,21,3,53\nclay,hot,17,8,31"
+        "name": "chal.py",
+        "content": "import random, time\n\nFLAG = open(\"flag.txt\", \"rb\").read().strip()\n\nrandom.seed(int(time.time()))                       # the key stream starts from the current time\nkey = bytes(random.getrandbits(8) for _ in FLAG)\nprint(bytes(a ^ b for a, b in zip(FLAG, key)).hex())\n"
+      },
+      {
+        "name": "output.txt",
+        "content": "b09ae2deb28700f7f9aac7ecc66d2098012a5bd890ea3de80f889ab7115c42\n\n# run log (KST = UTC+9): job started 2026-12-12 17:36 KST, finished within the same minute\n"
+      }
+    ],
+    "attachments": [
+      {
+        "name": "chal.py",
+        "size": 267,
+        "sha256": "7e68863fb21b9cb24514eab84386634a5ea53d22c7a15db7faf02527f4b823bb"
+      },
+      {
+        "name": "output.txt",
+        "size": 155,
+        "sha256": "e8b5bb90ca2aab9d4d0e770a1c63417fb22c91ca1d96ff917c0ba5735ec8f5c0"
       }
     ]
   }

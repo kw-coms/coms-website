@@ -140,6 +140,9 @@ jobs:
             printf '%s\tpriority:1\n%s\tpriority:2\n' 'https://mirrors.edge.kernel.org/ubuntu/' 'https://archive.ubuntu.com/ubuntu/' | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
           fi
           fc-match :lang=ko
+          # The runner image's packages.microsoft.com source stopped being signed (2026-12-12), so every apt-get update
+          # exited 100. Playwright's system packages come from the Ubuntu archive; drop the unused Microsoft source.
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
           # A stalled apt mirror once hung this step until the 30-minute job timeout. Bound each attempt and retry.
           for attempt in 1 2 3; do
             timeout -k 10 240 npx playwright install --with-deps chromium && break
@@ -187,6 +190,9 @@ jobs:
             printf '%s\tpriority:1\n%s\tpriority:2\n' 'https://mirrors.edge.kernel.org/ubuntu/' 'https://archive.ubuntu.com/ubuntu/' | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
           fi
           fc-match :lang=ko
+          # The runner image's packages.microsoft.com source stopped being signed (2026-12-12), so every apt-get update
+          # exited 100. Playwright's system packages come from the Ubuntu archive; drop the unused Microsoft source.
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
           # A stalled apt mirror once hung this step until the 30-minute job timeout. Bound each attempt and retry.
           for attempt in 1 2 3; do
             timeout -k 10 240 npx playwright install --with-deps chromium && break
@@ -663,6 +669,9 @@ jobs:
           if [ -f /etc/apt/apt-mirrors.txt ]; then
             printf '%s\tpriority:1\n%s\tpriority:2\n' 'https://mirrors.edge.kernel.org/ubuntu/' 'https://archive.ubuntu.com/ubuntu/' | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
           fi
+          # The runner image's packages.microsoft.com source stopped being signed (2026-12-12), so every apt-get update
+          # exited 100. Playwright's system packages come from the Ubuntu archive; drop the unused Microsoft source.
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
           # A stalled apt mirror once hung this step until the 30-minute job timeout. Bound each attempt and retry.
           for attempt in 1 2 3; do
             timeout -k 10 240 npx playwright install --with-deps chromium && break
@@ -780,6 +789,9 @@ jobs:
           if [ -f /etc/apt/apt-mirrors.txt ]; then
             printf '%s\tpriority:1\n%s\tpriority:2\n' 'https://mirrors.edge.kernel.org/ubuntu/' 'https://archive.ubuntu.com/ubuntu/' | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
           fi
+          # The runner image's packages.microsoft.com source stopped being signed (2026-12-12), so every apt-get update
+          # exited 100. Playwright's system packages come from the Ubuntu archive; drop the unused Microsoft source.
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
           # A stalled apt mirror once hung this step until the 30-minute job timeout. Bound each attempt and retry.
           for attempt in 1 2 3; do
             timeout -k 10 240 npx playwright install --with-deps chromium && break
