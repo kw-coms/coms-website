@@ -638,4 +638,23 @@ class MemberRewardIntegrationTest {
         mvc.perform(get("/api/members/2099999998/profile").cookie(owner)).andExpect(status().isNotFound());
         verify(judge, never()).solvedCount("2099999998");
     }
+
+    @Test void algorithmSolvesGoOutAsTheRunnerWroteThemNotAsAJsonNodeBean() throws Exception {
+        // The runner answer is a Jackson 2 tree; Spring MVC (Jackson 3) once wrote its getters instead ({"array":false,...}).
+        com.fasterxml.jackson.databind.JsonNode runner = new com.fasterxml.jackson.databind.ObjectMapper().readTree(
+                "{\"solved\":[1000,1001,\"x\"],\"recent\":[{\"number\":1001,\"at\":1765000000000},{\"number\":\"bad\",\"at\":1}]}");
+        when(judge.memberSolves(OWNER, OTHER)).thenReturn(java.util.Optional.of(runner));
+        mvc.perform(get("/api/members/{id}/algorithm-solves", pid(OTHER)).cookie(owner))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.solved.length()").value(2))
+                .andExpect(jsonPath("$.solved[0]").value(1000))
+                .andExpect(jsonPath("$.solved[1]").value(1001))
+                .andExpect(jsonPath("$.recent.length()").value(1))
+                .andExpect(jsonPath("$.recent[0].number").value(1001))
+                .andExpect(jsonPath("$.recent[0].at").value(1765000000000L))
+                .andExpect(jsonPath("$.nodeType").doesNotExist())
+                .andExpect(jsonPath("$.array").doesNotExist());
+        when(judge.memberSolves(OWNER, OTHER)).thenReturn(java.util.Optional.empty());
+        mvc.perform(get("/api/members/{id}/algorithm-solves", pid(OTHER)).cookie(owner)).andExpect(status().isServiceUnavailable());
+    }
 }

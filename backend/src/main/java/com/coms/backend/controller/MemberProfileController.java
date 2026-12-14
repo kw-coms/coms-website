@@ -67,12 +67,35 @@ public class MemberProfileController {
     /** A member's practice solves from the judge, asked through the profile id; the runner is reached the way the reward counts reach it. */
     @PreAuthorize("hasRole('ASSOCIATE')")
     @GetMapping("/api/members/{profileId}/algorithm-solves")
-    public ResponseEntity<com.fasterxml.jackson.databind.JsonNode> algorithmSolves(@PathVariable String profileId, Authentication auth) {
+    public ResponseEntity<AlgorithmSolves> algorithmSolves(@PathVariable String profileId, Authentication auth) {
         String studentId = profiles.studentIdOf(profileId);
         if (studentId == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다.");
         return judge.memberSolves(auth.getName(), studentId)
-                .map(body -> ResponseEntity.ok().cacheControl(CacheControl.noStore().cachePrivate()).body(body))
+                .map(body -> ResponseEntity.ok().cacheControl(CacheControl.noStore().cachePrivate()).body(AlgorithmSolves.of(body)))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "풀이 기록을 잠시 이용할 수 없어요."));
+    }
+
+    /**
+     * The runner's answer copied into fields of our own. Spring MVC writes with Jackson 3, so the runner's Jackson 2 tree
+     * went out as its getters ({"array":false,"nodeType":"OBJECT",...}) and the profile page crashed on solved.length.
+     */
+    public record AlgorithmSolves(java.util.List<Integer> solved, java.util.List<RecentSolve> recent) {
+        public record RecentSolve(int number, long at) {}
+
+        static AlgorithmSolves of(com.fasterxml.jackson.databind.JsonNode body) {
+            java.util.List<Integer> solved = new java.util.ArrayList<>();
+            for (com.fasterxml.jackson.databind.JsonNode number : body.path("solved")) {
+                if (number.isIntegralNumber() && number.canConvertToInt()) solved.add(number.intValue());
+            }
+            java.util.List<RecentSolve> recent = new java.util.ArrayList<>();
+            for (com.fasterxml.jackson.databind.JsonNode entry : body.path("recent")) {
+                com.fasterxml.jackson.databind.JsonNode number = entry.path("number"), at = entry.path("at");
+                if (number.isIntegralNumber() && number.canConvertToInt() && at.isIntegralNumber() && at.canConvertToLong()) {
+                    recent.add(new RecentSolve(number.intValue(), at.longValue()));
+                }
+            }
+            return new AlgorithmSolves(java.util.List.copyOf(solved), java.util.List.copyOf(recent));
+        }
     }
 
     private final com.coms.backend.security.SlidingWindowRateLimiter resolveLimit =
