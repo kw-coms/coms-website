@@ -27,7 +27,7 @@ export const certificationFields: { id: CertificationField; label: string; note:
 ]
 
 export const certificationCards: CertificationCard[] = [
-  { id: 'engineer', title: '정보처리기사', provider: '한국산업인력공단', mark: '정처', focus: '소프트웨어 설계·개발, 데이터베이스 구축, 프로그래밍 언어 활용, 정보시스템 구축관리', field: 'dev', topics: 16, written: 98, practical: 32 },
+  { id: 'engineer', title: '정보처리기사', provider: '한국산업인력공단', mark: '정처', focus: '소프트웨어 설계·개발, 데이터베이스 구축, 프로그래밍 언어 활용, 정보시스템 구축관리', field: 'dev', topics: 49, written: 98, practical: 32 },
   { id: 'it-industrial', title: '정보처리산업기사', provider: '한국산업인력공단', mark: '산기', focus: '정보시스템 기반 기술, 프로그래밍 언어 활용, 데이터베이스 활용', field: 'dev', topics: 11, written: 86, practical: 26 },
   { id: 'it-technician', title: '프로그래밍기능사', provider: '한국산업인력공단', mark: '기능', focus: '프로그래밍 언어, 응용SW기초기술, SQL 활용, 작업형 실기', field: 'dev', topics: 13, written: 75, practical: 20 },
   { id: 'sqld', title: 'SQLD', provider: '한국데이터산업진흥원', mark: 'SQL', focus: '데이터 모델링과 SQL 기본·활용', field: 'dev', topics: 11, written: 97, practical: 17 },
