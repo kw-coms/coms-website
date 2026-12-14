@@ -40,7 +40,7 @@
     "difficulty": "중급"
   },
   "ctf:crypto-digest-candidates": {
-    "title": "후보 해시 맞추기",
+    "title": "솔트가 보이는 해시 파일",
     "difficulty": "고급"
   },
   "ctf:crypto-hex-note": {
@@ -56,11 +56,11 @@
     "difficulty": "입문"
   },
   "ctf:crypto-toy-checksum": {
-    "title": "간단한 검사식",
+    "title": "시각으로 만든 열쇠",
     "difficulty": "고급"
   },
   "ctf:crypto-toy-xor": {
-    "title": "장난감 XOR 표",
+    "title": "반복 키 XOR",
     "difficulty": "중급"
   },
   "ctf:forensics-chrome-webkit": {
@@ -72,7 +72,7 @@
     "difficulty": "중급"
   },
   "ctf:forensics-handoff-chain": {
-    "title": "연결된 인수인계",
+    "title": "겹겹이 담긴 인수인계",
     "difficulty": "고급"
   },
   "ctf:forensics-mactime-deleted": {
@@ -100,7 +100,7 @@
     "difficulty": "중급"
   },
   "ctf:logs-first-unsigned-release": {
-    "title": "서명 없는 배포 기록",
+    "title": "서명 없이 적용된 배포",
     "difficulty": "입문"
   },
   "ctf:logs-request-id-error-cause": {
@@ -112,7 +112,7 @@
     "difficulty": "고급"
   },
   "ctf:logs-session-order": {
-    "title": "세션 이벤트의 순서",
+    "title": "느리게 새어 나간 내려받기",
     "difficulty": "입문"
   },
   "ctf:logs-ssh-bruteforce-success": {
@@ -120,15 +120,15 @@
     "difficulty": "입문"
   },
   "ctf:logs-timezone-audit-order": {
-    "title": "시간대가 다른 두 로그의 순서",
+    "title": "형식이 다른 세 로그의 순서",
     "difficulty": "중급"
   },
   "ctf:logs-utc-kst-review": {
-    "title": "한국 시간으로 이어 보기",
+    "title": "DNS 질의 로그와 UTC 경보 맞춰 보기",
     "difficulty": "중급"
   },
   "ctf:logs-windowed-failure-rate": {
-    "title": "시간창의 실패 비율",
+    "title": "스캔 뒤에 이어진 내려받기",
     "difficulty": "고급"
   },
   "ctf:misc-byte-order": {
@@ -176,7 +176,7 @@
     "difficulty": "중급"
   },
   "ctf:stego-lsb-pixel-table": {
-    "title": "픽셀 값의 가장 낮은 비트",
+    "title": "파란 채널의 가장 낮은 비트",
     "difficulty": "중급"
   },
   "ctf:web-cookie-attributes": {
