@@ -295,7 +295,7 @@ public class CommunityService {
         post.setAuthorStudentId(member.getStudentId());
         post.setAuthorName(member.getName());
         applyAnonymousPostFields(post, sanitized.category(), request.anonymousName(), clientIp);
-        mediaService.attachImage(post, image);
+        mediaService.attachImage(member, post, image);
         CommunityPost saved = communityPostRepository.save(post);
         auditLogService.record(member.getStudentId(), "COMMUNITY_POST_CREATE", "COMMUNITY_POST", String.valueOf(saved.getId()), textService.safeTitle(saved.getTitle()), null);
         return toResponse(saved, member, member, voteStats(List.of(saved)), commentCounts(List.of(saved)), pollResults(List.of(saved), member.getStudentId()), true);
@@ -334,7 +334,7 @@ public class CommunityService {
         if (Boolean.TRUE.equals(request.removeImage())) {
             mediaService.clearImage(post);
         }
-        mediaService.attachImage(post, image);
+        mediaService.attachImage(member, post, image);
         if (titleChanged || !isInitialFinalization) {
             post.markEdited(LocalDateTime.now(clock));
         }

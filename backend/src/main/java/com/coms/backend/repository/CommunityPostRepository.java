@@ -69,6 +69,10 @@ public interface CommunityPostRepository extends JpaRepository<CommunityPost, Lo
     List<AuthorCount> countByAuthorStudentIdsExcludingCategory(@Param("studentIds") Collection<String> studentIds,
                                                                @Param("excluded") CommunityPost.Category excluded);
 
+    /** Bytes of this author's live cover images (extra attachments are summed by their own repositories). */
+    @Query("select coalesce(sum(p.imageFileSize), 0) from CommunityPost p where p.authorStudentId = :studentId")
+    long sumCoverSizeByAuthor(@Param("studentId") String studentId);
+
     interface AuthorCount {
         String getStudentId();
         long getCount();

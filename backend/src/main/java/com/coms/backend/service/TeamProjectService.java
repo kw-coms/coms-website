@@ -36,8 +36,6 @@ import org.springframework.web.server.ResponseStatusException;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.util.unit.DataSize;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -61,6 +59,10 @@ import java.util.stream.Collectors;
 public class TeamProjectService {
     static final int MAX_BODY = 20_000;
     static final int MAX_LINK = 2_000;
+    /** 제출 하나에 붙는 파일 수, 파일 하나의 크기, 한 번에 올리는 전체 크기. 업로드 필터의 한도(101MB)와 맞춘다. */
+    static final int MAX_FILES = 10;
+    static final long MAX_FILE_BYTES = 25L * 1024 * 1024;
+    static final long MAX_REQUEST_BYTES = 100L * 1024 * 1024;
     private static final String STORED_EXTENSION = "bin";
 
     private final TeamProjectRepository programs;
@@ -74,16 +76,12 @@ public class TeamProjectService {
     private final StorageService storage;
     private final Clock clock;
     private final TransactionTemplate transactions;
-    private final long maxFileBytes;
-    private final long maxRequestBytes;
 
     public TeamProjectService(TeamProjectRepository programs, TeamProjectMilestoneRepository milestones,
                               TeamProjectTeamRepository teams, TeamProjectMemberRepository teamMembers,
                               TeamProjectSubmissionRepository submissions, TeamProjectSubmissionLinkRepository links,
                               TeamProjectSubmissionFileRepository files, MemberRepository members,
-                              StorageService storage, Clock clock, PlatformTransactionManager transactionManager,
-                              @Value("${spring.servlet.multipart.max-file-size:310MB}") DataSize maxFile,
-                              @Value("${spring.servlet.multipart.max-request-size:320MB}") DataSize maxRequest) {
+                              StorageService storage, Clock clock, PlatformTransactionManager transactionManager) {
         this.programs = programs;
         this.milestones = milestones;
         this.teams = teams;
@@ -95,8 +93,6 @@ public class TeamProjectService {
         this.storage = storage;
         this.clock = clock;
         this.transactions = new TransactionTemplate(transactionManager);
-        this.maxFileBytes = maxFile.toBytes();
-        this.maxRequestBytes = maxRequest.toBytes();
     }
 
     /** 모든 시각은 한국 시간(서버 시간대와 무관)의 벽시계 값으로 저장하고 비교한다. */
@@ -141,7 +137,7 @@ public class TeamProjectService {
         return new TeamProjectDetail(program.getId(), program.getTitle(), program.getDescription(), program.isOpen(),
                 program.isAllowLateSubmissions(),
                 milestones.findByProgramIdOrderByPositionAscIdAsc(programId).stream().map(TeamProjectService::view).toList(),
-                teamViews, myTeamId, maxFileBytes, maxRequestBytes);
+                teamViews, myTeamId, MAX_FILE_BYTES, MAX_REQUEST_BYTES, MAX_FILES);
     }
 
     @Transactional
@@ -378,6 +374,11 @@ public class TeamProjectService {
         for (MultipartFile file : incoming) {
             if (file.isEmpty()) throw bad("빈 파일은 올릴 수 없습니다.");
         }
+        if (incoming.size() > MAX_FILES) throw bad("파일은 한 번에 " + MAX_FILES + "개까지 올릴 수 있습니다.");
+        if (incoming.stream().anyMatch(file -> file.getSize() > MAX_FILE_BYTES))
+            throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "파일 하나는 " + MAX_FILE_BYTES / (1024 * 1024) + "MB까지 올릴 수 있습니다.");
+        if (incoming.stream().mapToLong(MultipartFile::getSize).sum() > MAX_REQUEST_BYTES)
+            throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "한 번에 올릴 수 있는 전체 크기는 " + MAX_REQUEST_BYTES / (1024 * 1024) + "MB입니다.");
 
         List<StoredUpload> stored = new ArrayList<>();
         try {
@@ -423,6 +424,10 @@ public class TeamProjectService {
         if (text.isEmpty() && urls.isEmpty() && incoming.isEmpty() && current.size() == removed.size()) {
             throw bad("본문, 링크, 파일 중 하나는 입력해 주세요.");
         }
+
+        // Only when files are being added: a text-only edit or a removal on an older over-limit submission must still work.
+        if (!incoming.isEmpty() && current.size() - removed.size() + incoming.size() > MAX_FILES)
+            throw bad("제출 하나에 붙일 수 있는 파일은 " + MAX_FILES + "개까지입니다. 쓰지 않는 파일을 빼 주세요.");
 
         LocalDateTime now = now();
         if (submission == null) {

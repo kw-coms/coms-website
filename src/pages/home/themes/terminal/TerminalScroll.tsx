@@ -153,6 +153,9 @@ export default function TerminalScroll({ member, settings, activity, recentActiv
   const history = useRef<string[]>([])
   const cursor = useRef(-1)
   const serial = useRef(0)
+  // While a jump's smooth scroll is still travelling, the scroll measurement must not report the screens it passes through:
+  // each report changes the step, which clears the prompt's replies (a Tab typed right after a jump lost its answer).
+  const jumping = useRef<{ to: number; timer: number } | null>(null)
   const { blocks, ctf, projects, rollGo, latestNotice, summary, allProjects, mix, ctfList, tracks, problemCount } = useHomeData()
   const { albums, records, cohorts, hackathon, sponsors, notices } = blocks
   const user = member ? 'member' : 'guest'
@@ -223,6 +226,15 @@ export default function TerminalScroll({ member, settings, activity, recentActiv
     const el = root.current
     if (!el) return
     let frame = 0
+    const report = (next: number) => {
+      const flight = jumping.current
+      if (flight) {
+        if (next !== flight.to) return
+        window.clearTimeout(flight.timer)
+        jumping.current = null
+      }
+      setStep(next)
+    }
     const measure = () => {
       frame = 0
       const vh = window.innerHeight
@@ -234,14 +246,14 @@ export default function TerminalScroll({ member, settings, activity, recentActiv
         const range = rect.height - lead - stageEl.offsetHeight
         const p = range > 0 ? Math.min(1, Math.max(0, -rect.top / range)) : 0
         el.style.setProperty('--tp', p.toFixed(4))
-        setStep(Math.min(N - 1, Math.floor(p * N)))
+        report(Math.min(N - 1, Math.floor(p * N)))
       } else {
         const rect = el.getBoundingClientRect()
         const total = el.scrollHeight - vh
         el.style.setProperty('--tp', String(total > 0 ? Math.min(1, Math.max(0, -rect.top / total)) : 0))
         let current = 0
         STEPS.forEach((s, i) => { const node = document.getElementById(s.id); if (node && node.getBoundingClientRect().top <= vh * 0.4) current = i })
-        setStep(current)
+        report(current)
       }
     }
     const on = () => { if (!frame) frame = requestAnimationFrame(measure) }
@@ -281,6 +293,9 @@ export default function TerminalScroll({ member, settings, activity, recentActiv
 
   const jump = useCallback((to: number) => {
     setStep(to)
+    if (jumping.current) window.clearTimeout(jumping.current.timer)
+    // Released when the scroll arrives, or after a second in case it never does (the page cannot scroll that far, or the user scrolled away); then it measures again.
+    jumping.current = { to, timer: window.setTimeout(() => { jumping.current = null; window.dispatchEvent(new Event('scroll')) }, 1000) }
     setTreeOpen(false)
     const behavior: ScrollBehavior = calm ? 'auto' : 'smooth'
     const trackEl = track.current

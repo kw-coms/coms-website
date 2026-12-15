@@ -274,6 +274,9 @@ class WeeklyDigestTest {
         activity("이번 주 정기 회의");
         studyGroup("내 스터디", StudyGroup.Status.ACTIVE, true, "오늘의 주제");
         studyGroup("남이 연 모집", StudyGroup.Status.RECRUITING, false, "안 보임");
+        StudyGroup hidden = studyGroup("숨긴 모집", StudyGroup.Status.RECRUITING, false, "숨김");
+        hidden.setHidden(true);
+        groups.saveAndFlush(hidden);
 
         WeeklyDigestResponse digest = digests.digestFor(ON, now);
         WeeklyDigestItem study = digest.sections().stream().filter(s -> s.key().equals("study")).findFirst().orElseThrow().items().getFirst();
@@ -366,7 +369,7 @@ class WeeklyDigestTest {
         activities.saveAndFlush(a);
     }
 
-    private void studyGroup(String name, StudyGroup.Status status, boolean mine, String topic) {
+    private StudyGroup studyGroup(String name, StudyGroup.Status status, boolean mine, String topic) {
         StudyGroup g = new StudyGroup();
         g.setName(name);
         g.setTerm("2026 2학기");
@@ -385,6 +388,7 @@ class WeeklyDigestTest {
         s.setDate(monday.plusDays(6));
         s.setTopic(topic);
         sessions.saveAndFlush(s);
+        return g;
     }
 
     private void preference(String studentId, boolean weekly) {

@@ -198,6 +198,45 @@ class TeamProjectIntegrationTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.name").value("B팀 개명"));
     }
 
+    @Test
+    void submissionFileCountAndSizeAreLimited() throws Exception {
+        Fixture f = fixture();
+        List<MockMultipartFile> eleven = new java.util.ArrayList<>();
+        for (int i = 0; i < 11; i++) eleven.add(new MockMultipartFile("files", "f" + i + ".txt", "text/plain", "x".getBytes()));
+        submitRaw(alice, f.program, f.teamA, f.proposal, "많음", eleven, "https://a.example").andExpect(status().isBadRequest());
+        MockMultipartFile big = new MockMultipartFile("files", "big.bin", "application/octet-stream", new byte[26 * 1024 * 1024]);
+        submitRaw(alice, f.program, f.teamA, f.proposal, "큼", List.of(big), "https://a.example")
+                .andExpect(status().isPayloadTooLarge());
+        List<MockMultipartFile> tenFine = eleven.subList(0, 10);
+        submitRaw(alice, f.program, f.teamA, f.proposal, "열 개", tenFine, "https://a.example").andExpect(status().isOk());
+        // the ten already attached leave no room for an eleventh
+        submitRaw(alice, f.program, f.teamA, f.proposal, "열한 개", List.of(eleven.get(10)), "https://a.example")
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void aTextOnlyEditOfAnOverLimitSubmissionStillWorks() throws Exception {
+        Fixture f = fixture();
+        List<MockMultipartFile> ten = new java.util.ArrayList<>();
+        for (int i = 0; i < 10; i++) ten.add(new MockMultipartFile("files", "f" + i + ".txt", "text/plain", "x".getBytes()));
+        submitRaw(alice, f.program, f.teamA, f.proposal, "열 개", ten, "https://a.example").andExpect(status().isOk());
+        // an older submission can hold more than the current limit
+        JdbcTemplate jdbc = new JdbcTemplate(dataSource);
+        Long submissionId = jdbc.queryForObject("SELECT submission_id FROM team_project_submission_files WHERE original_name = 'f0.txt' "
+                + "AND submission_id IN (SELECT id FROM team_project_submissions WHERE team_id = ?)", Long.class, f.teamA);
+        int inserted = jdbc.update("INSERT INTO team_project_submission_files "
+                + "(submission_id, original_name, mime_type, file_size, stored_name, uploaded_by, uploaded_at) "
+                + "SELECT submission_id, 'old.txt', mime_type, file_size, 'old-stored', uploaded_by, uploaded_at "
+                + "FROM team_project_submission_files WHERE submission_id = ? AND original_name = 'f0.txt'", submissionId);
+        assertThat(inserted).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM team_project_submission_files WHERE submission_id = ?", Integer.class, submissionId))
+                .isEqualTo(11);
+        submitRaw(alice, f.program, f.teamA, f.proposal, "본문만 고침", List.of(), "https://a.example").andExpect(status().isOk());
+        // adding one more is still refused
+        submitRaw(alice, f.program, f.teamA, f.proposal, "하나 더", List.of(ten.get(0)), "https://a.example")
+                .andExpect(status().isBadRequest());
+    }
+
     // ---- 제출 ------------------------------------------------------------------------------
 
     @Test
@@ -395,8 +434,9 @@ class TeamProjectIntegrationTest {
         mvc.perform(post(ADMIN_API + "/" + f.program + "/milestones").cookie(admin).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"title\":\"역전\",\"allDay\":true,\"startsAt\":\"2030-12-21T00:00:00\",\"dueAt\":\"2030-12-08T00:00:00\"}"))
                 .andExpect(status().isBadRequest());
-        mvc.perform(get(API + "/" + f.program).cookie(alice)).andExpect(jsonPath("$.maxFileBytes").value(310L * 1024 * 1024))
-                .andExpect(jsonPath("$.maxRequestBytes").value(320L * 1024 * 1024));
+        mvc.perform(get(API + "/" + f.program).cookie(alice)).andExpect(jsonPath("$.maxFileBytes").value(25L * 1024 * 1024))
+                .andExpect(jsonPath("$.maxRequestBytes").value(100L * 1024 * 1024))
+                .andExpect(jsonPath("$.maxFiles").value(10));
     }
 
     @Test

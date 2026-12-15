@@ -39,6 +39,9 @@ public class CommunityPost {
     private String imageMimeType;
 
     @Column(nullable = false)
+    private long imageFileSize = 0;
+
+    @Column(nullable = false)
     private long viewCount = 0;
 
     @Column(nullable = false)
@@ -93,6 +96,8 @@ public class CommunityPost {
     public void setImageOriginalName(String imageOriginalName) { this.imageOriginalName = imageOriginalName; }
     public String getImageMimeType() { return imageMimeType; }
     public void setImageMimeType(String imageMimeType) { this.imageMimeType = imageMimeType; }
+    public long getImageFileSize() { return imageFileSize; }
+    public void setImageFileSize(long imageFileSize) { this.imageFileSize = imageFileSize; }
     public long getViewCount() { return viewCount; }
     public void setViewCount(long viewCount) { this.viewCount = viewCount; }
     public void incrementViewCount() { this.viewCount++; }

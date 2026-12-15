@@ -9,8 +9,12 @@ import com.coms.backend.repository.CommunityPostFileRepository;
 import com.coms.backend.repository.CommunityPostImageRepository;
 import com.coms.backend.repository.CommunityPostRepository;
 import com.coms.backend.repository.CommunityPostVideoRepository;
+import com.coms.backend.repository.DeletedCommunityPostImageRepository;
+import com.coms.backend.repository.DeletedCommunityPostMediaRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.coms.backend.security.SlidingWindowRateLimiter;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -19,6 +23,8 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
+import java.time.Clock;
+import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -56,6 +62,10 @@ class CommunityMediaService {
     private final CommunityDeletionArchiveService deletionArchiveService;
     private final CommunityAccess access;
     private final MediaUploadValidator uploadValidator;
+    private final DeletedCommunityPostImageRepository deletedImages;
+    private final DeletedCommunityPostMediaRepository deletedMedia;
+    private final long memberStorageMaxBytes;
+    private final SlidingWindowRateLimiter uploadsByMember;
 
     CommunityMediaService(CommunityPostRepository communityPostRepository,
                           CommunityPostImageRepository imageRepository,
@@ -64,7 +74,12 @@ class CommunityMediaService {
                           StorageService storageService,
                           CommunityDeletionArchiveService deletionArchiveService,
                           CommunityAccess access,
-                          MediaUploadValidator uploadValidator) {
+                          MediaUploadValidator uploadValidator,
+                          DeletedCommunityPostImageRepository deletedImages,
+                          DeletedCommunityPostMediaRepository deletedMedia,
+                          Clock clock,
+                          @Value("${coms.community.member-storage-max-bytes:1073741824}") long memberStorageMaxBytes,
+                          @Value("${coms.community.uploads-per-day:30}") int uploadsPerDay) {
         this.communityPostRepository = communityPostRepository;
         this.imageRepository = imageRepository;
         this.fileRepository = fileRepository;
@@ -73,6 +88,10 @@ class CommunityMediaService {
         this.deletionArchiveService = deletionArchiveService;
         this.access = access;
         this.uploadValidator = uploadValidator;
+        this.deletedImages = deletedImages;
+        this.deletedMedia = deletedMedia;
+        this.memberStorageMaxBytes = memberStorageMaxBytes;
+        this.uploadsByMember = new SlidingWindowRateLimiter(uploadsPerDay, Duration.ofDays(1), clock);
     }
 
     // ---- Extra image attachments -------------------------------------------------------------
@@ -87,20 +106,28 @@ class CommunityMediaService {
         if (existing.size() + uploadCount > MAX_EXTRA_IMAGES_PER_POST) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "게시글 이미지는 최대 5개까지 업로드할 수 있습니다.");
         }
+        List<MultipartFile> batch = images.stream().filter(image -> image != null && !image.isEmpty()).toList();
+        // Check every image before anything is counted or stored: one bad file must not burn the day's count.
+        List<String> contentTypes = batch.stream().map(uploadValidator::validateImage).toList();
+        requireStorageRoom(member, post, batch.stream().mapToLong(MultipartFile::getSize).sum());
+        requireDailyRoom(member, batch.size());
         int startPos = existing.size();
         List<Long> createdIds = new java.util.ArrayList<>();
-        for (int i = 0; i < images.size(); i++) {
-            MultipartFile image = images.get(i);
-            if (image == null || image.isEmpty()) continue;
-            String contentType = uploadValidator.validateImage(image);
+        for (int i = 0; i < batch.size(); i++) {
+            MultipartFile image = batch.get(i);
+            String contentType = contentTypes.get(i);
             try {
                 String stored = storageService.storeImage(image, contentType);
-                CommunityPostImage saved = imageRepository.save(new CommunityPostImage(postId, stored, image.getOriginalFilename(), contentType, startPos + i));
+                RecordFiles.deleteOnRollback(storageService, List.of(stored));
+                CommunityPostImage row = new CommunityPostImage(postId, stored, image.getOriginalFilename(), contentType, startPos + i);
+                row.setFileSize(image.getSize());
+                CommunityPostImage saved = imageRepository.save(row);
                 createdIds.add(saved.getId());
             } catch (IOException e) {
                 throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "이미지 저장에 실패했습니다.");
             }
         }
+        spendDailyCount(member, batch.size());
         return createdIds;
     }
 
@@ -141,10 +168,12 @@ class CommunityMediaService {
         if (existing >= MAX_VIDEOS_PER_POST) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "게시글 영상은 최대 3개까지 업로드할 수 있습니다.");
         }
+        requireUploadRoom(member, post, 1, video.getSize());
         try {
             String stored = storageService.store(video);
-            CommunityPostVideo saved = videoRepository.save(
-                    new CommunityPostVideo(postId, stored, video.getOriginalFilename(), contentType, (int) existing));
+            CommunityPostVideo row = new CommunityPostVideo(postId, stored, video.getOriginalFilename(), contentType, (int) existing);
+            row.setFileSize(video.getSize());
+            CommunityPostVideo saved = videoRepository.save(row);
             return saved.getId();
         } catch (IOException e) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "영상 저장에 실패했습니다.");
@@ -194,10 +223,12 @@ class CommunityMediaService {
         if (existing >= MAX_FILES_PER_POST) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "첨부파일은 최대 5개까지 업로드할 수 있습니다.");
         }
+        requireUploadRoom(member, post, 1, file.getSize());
         try {
             String stored = storageService.store(file);
-            CommunityPostFile saved = fileRepository.save(
-                    new CommunityPostFile(postId, stored, originalName, normalizeArchiveMime(contentType), (int) existing));
+            CommunityPostFile row = new CommunityPostFile(postId, stored, originalName, normalizeArchiveMime(contentType), (int) existing);
+            row.setFileSize(file.getSize());
+            CommunityPostFile saved = fileRepository.save(row);
             return saved.getId();
         } catch (IOException e) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "첨부파일 저장에 실패했습니다.");
@@ -228,11 +259,14 @@ class CommunityMediaService {
 
     // ---- Cover image on the post entity ------------------------------------------------------
 
-    void attachImage(CommunityPost post, MultipartFile image) {
+    void attachImage(Member actor, CommunityPost post, MultipartFile image) {
         if (image == null || image.isEmpty()) {
             return;
         }
         String contentType = uploadValidator.validateImage(image);
+        // A replaced cover is deleted, so its bytes do not count against the new one.
+        requireStorageRoom(actor, post, image.getSize() - post.getImageFileSize());
+        requireDailyRoom(actor, 1);
         // Store the new picture before letting go of the old one: the header check above does not
         // decode the body, so a corrupt upload fails here and must leave the current cover intact.
         String stored;
@@ -242,10 +276,12 @@ class CommunityMediaService {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "이미지 저장에 실패했습니다.");
         }
         RecordFiles.deleteOnRollback(storageService, List.of(stored));
+        spendDailyCount(actor, 1);
         clearImage(post);
         post.setImageStoredName(stored);
         post.setImageOriginalName(image.getOriginalFilename());
         post.setImageMimeType(contentType);
+        post.setImageFileSize(image.getSize());
     }
 
     void clearImage(CommunityPost post) {
@@ -259,6 +295,7 @@ class CommunityMediaService {
         post.setImageStoredName(null);
         post.setImageOriginalName(null);
         post.setImageMimeType(null);
+        post.setImageFileSize(0);
     }
 
     void clearExtraMedia(Long postId, Set<String> preservedStoredNames) {
@@ -373,6 +410,46 @@ class CommunityMediaService {
     }
 
     // ---- Internals ---------------------------------------------------------------------------
+
+    /**
+     * The same two limits as the archive: uploads per day (one per file, all or none, 429) and the bytes a member's
+     * posts may hold in total (413). Admins are exempt.
+     */
+    private void requireUploadRoom(Member actor, CommunityPost post, int incomingCount, long incomingBytes) {
+        requireStorageRoom(actor, post, incomingBytes);
+        spendDailyCount(actor, incomingCount);
+    }
+
+    private void requireStorageRoom(Member actor, CommunityPost post, long incomingBytes) {
+        if (actor.getRole() == Member.Role.ADMIN) return;
+        String owner = post.getAuthorStudentId();
+        long used = imageRepository.sumFileSizeByAuthor(owner) + videoRepository.sumFileSizeByAuthor(owner)
+                + fileRepository.sumFileSizeByAuthor(owner) + communityPostRepository.sumCoverSizeByAuthor(owner)
+                // A deleted post's files stay on disk in the deletion archive until it is purged or restored.
+                + deletedImages.sumFileSizeByAuthor(owner) + deletedMedia.sumFileSizeByAuthor(owner);
+        // ponytail: check-then-store without a row lock, so concurrent uploads can overshoot by about one in-flight
+        // upload (100MB) because the upload filter caps a caller at 2. Upgrade: a per-member row lock around sum + insert.
+        if (used + incomingBytes > memberStorageMaxBytes) {
+            throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE,
+                    "게시글 첨부 저장 한도(회원당 " + memberStorageMaxBytes / (1024 * 1024) + "MB)를 넘습니다. 삭제한 게시글의 첨부도 보관 중에는 포함됩니다. 쓰지 않는 첨부를 지운 뒤 다시 올려주세요.");
+        }
+    }
+
+    /** Looks only: a member with no room left is refused before any file is written. */
+    private void requireDailyRoom(Member actor, int incomingCount) {
+        if (actor.getRole() == Member.Role.ADMIN) return;
+        if (!uploadsByMember.hasRoom(actor.getStudentId(), incomingCount)) throw tooManyUploads();
+    }
+
+    /** Spent only after the files are stored: a body that fails to decode must not cost the day's count. A parallel request can win the race between the look and this, then the rollback deletes the files. */
+    private void spendDailyCount(Member actor, int incomingCount) {
+        if (actor.getRole() == Member.Role.ADMIN) return;
+        if (!uploadsByMember.tryAcquire(actor.getStudentId(), incomingCount)) throw tooManyUploads();
+    }
+
+    private static ResponseStatusException tooManyUploads() {
+        return new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "오늘 올릴 수 있는 첨부 수를 넘었습니다. 내일 다시 시도해주세요.");
+    }
 
     private CommunityPost requirePost(Long postId) {
         return communityPostRepository.findById(postId)
