@@ -2,6 +2,10 @@ package com.coms.backend.security;
 
 import jakarta.servlet.FilterChain;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+import java.util.List;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
@@ -13,7 +17,7 @@ import static org.mockito.Mockito.verify;
 
 class MultipartUploadLimitFilterTest {
     private static final long MB = 1024L * 1024;
-    private final MultipartUploadLimitFilter filter = new MultipartUploadLimitFilter();
+    private final MultipartUploadLimitFilter filter = new MultipartUploadLimitFilter(new ClientIpResolver("127.0.0.1"));
     private final FilterChain chain = mock(FilterChain.class);
 
     private static MockHttpServletRequest upload(String method, String servletPath, long declared) {
@@ -71,7 +75,7 @@ class MultipartUploadLimitFilterTest {
 
     @Test
     void moreUploadsInFlightThanTheLimitGet503() throws Exception {
-        MultipartUploadLimitFilter one = new MultipartUploadLimitFilter(1);
+        MultipartUploadLimitFilter one = new MultipartUploadLimitFilter(1, new ClientIpResolver("127.0.0.1"));
         MockHttpServletResponse second = new MockHttpServletResponse();
         FilterChain inner = (req, res) -> one.doFilter(upload("POST", "/api/community/posts/5/files", MB), second, chain);
         MockHttpServletResponse first = new MockHttpServletResponse();
@@ -83,5 +87,35 @@ class MultipartUploadLimitFilterTest {
         MockHttpServletResponse third = new MockHttpServletResponse();
         one.doFilter(upload("POST", "/api/community/posts/5/files", MB), third, chain);
         assertThat(third.getStatus()).isEqualTo(200);
+    }
+
+    private static void signIn(String id) {
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
+                id, null, List.of(new SimpleGrantedAuthority("ROLE_USER"))));
+    }
+
+    @Test
+    void aMemberCannotHoldMoreThanTwoSlotsWhileAnotherMemberStillGetsThrough() throws Exception {
+        MockHttpServletResponse third = new MockHttpServletResponse();
+        MockHttpServletResponse other = new MockHttpServletResponse();
+        FilterChain innermost = (req, res) -> {
+            // alice holds three at once: the third is refused, bob is not
+            filter.doFilter(upload("POST", "/api/community/posts/5/files", MB), third, chain);
+            signIn("bob");
+            filter.doFilter(upload("POST", "/api/community/posts/5/files", MB), other, chain);
+            signIn("alice");
+        };
+        FilterChain second = (req, res) -> filter.doFilter(upload("POST", "/api/community/posts/5/files", MB), new MockHttpServletResponse(), innermost);
+        signIn("alice");
+
+        filter.doFilter(upload("POST", "/api/community/posts/5/files", MB), new MockHttpServletResponse(), second);
+
+        assertThat(third.getStatus()).isEqualTo(429);
+        assertThat(other.getStatus()).isEqualTo(200);
+        // everything was released
+        MockHttpServletResponse later = new MockHttpServletResponse();
+        filter.doFilter(upload("POST", "/api/community/posts/5/files", MB), later, chain);
+        assertThat(later.getStatus()).isEqualTo(200);
+        SecurityContextHolder.clearContext();
     }
 }

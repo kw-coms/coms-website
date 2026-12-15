@@ -4,7 +4,10 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -13,6 +16,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Semaphore;
 import java.util.regex.Pattern;
 
@@ -28,6 +32,8 @@ import java.util.regex.Pattern;
 public class MultipartUploadLimitFilter extends OncePerRequestFilter {
 
     static final int MAX_CONCURRENT_UPLOADS = 8;
+    /** One member (or one anonymous address) may not hold more than this many of the slots, so the rest stay free. */
+    static final int MAX_CONCURRENT_UPLOADS_PER_CALLER = 2;
     private static final long MB = 1024L * 1024;
     private static final Set<String> METHODS = Set.of("POST", "PUT", "PATCH");
 
@@ -57,13 +63,41 @@ public class MultipartUploadLimitFilter extends OncePerRequestFilter {
             new Rule("^/api/cohorts/[^/]+/cover/?$", 16));
 
     private final Semaphore slots;
+    private final ClientIpResolver clientIps;
+    private final ConcurrentHashMap<String, Integer> inFlightByCaller = new ConcurrentHashMap<>();
 
-    public MultipartUploadLimitFilter() {
-        this(MAX_CONCURRENT_UPLOADS);
+    @Autowired
+    public MultipartUploadLimitFilter(ClientIpResolver clientIps) {
+        this(MAX_CONCURRENT_UPLOADS, clientIps);
     }
 
-    MultipartUploadLimitFilter(int concurrentUploads) {
+    MultipartUploadLimitFilter(int concurrentUploads, ClientIpResolver clientIps) {
         this.slots = new Semaphore(concurrentUploads);
+        this.clientIps = clientIps;
+    }
+
+    private String caller(HttpServletRequest request) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.isAuthenticated() && authentication.getName() != null
+                && !"anonymousUser".equals(authentication.getName())) {
+            return "m:" + authentication.getName();
+        }
+        return "ip:" + ClientIpResolver.bucket(clientIps.resolve(request));
+    }
+
+    private boolean acquireCaller(String caller) {
+        boolean[] granted = {false};
+        inFlightByCaller.compute(caller, (key, current) -> {
+            int now = current == null ? 0 : current;
+            if (now >= MAX_CONCURRENT_UPLOADS_PER_CALLER) return current;
+            granted[0] = true;
+            return now + 1;
+        });
+        return granted[0];
+    }
+
+    private void releaseCaller(String caller) {
+        inFlightByCaller.compute(caller, (key, current) -> current == null || current <= 1 ? null : current - 1);
     }
 
     private static String path(HttpServletRequest request) {
@@ -104,14 +138,23 @@ public class MultipartUploadLimitFilter extends OncePerRequestFilter {
                     "한 번에 올릴 수 있는 크기(" + (rule.ceilingBytes() / MB - 1) + "MB)를 넘었습니다.");
             return;
         }
-        if (!slots.tryAcquire()) {
-            reject(response, HttpServletResponse.SC_SERVICE_UNAVAILABLE, "지금 올리는 파일이 많습니다. 잠시 뒤 다시 시도해 주세요.");
+        String caller = caller(request);
+        if (!acquireCaller(caller)) {
+            reject(response, 429, "동시에 올릴 수 있는 파일은 " + MAX_CONCURRENT_UPLOADS_PER_CALLER + "개입니다. 하나가 끝난 뒤 다시 시도해 주세요.");
             return;
         }
         try {
-            chain.doFilter(request, response);
+            if (!slots.tryAcquire()) {
+                reject(response, HttpServletResponse.SC_SERVICE_UNAVAILABLE, "지금 올리는 파일이 많습니다. 잠시 뒤 다시 시도해 주세요.");
+                return;
+            }
+            try {
+                chain.doFilter(request, response);
+            } finally {
+                slots.release();
+            }
         } finally {
-            slots.release();
+            releaseCaller(caller);
         }
     }
 
