@@ -40,6 +40,12 @@ public interface RefreshSessionRepository extends JpaRepository<RefreshSession, 
     @Query("UPDATE RefreshSession s SET s.revokedAt = :now WHERE s.family = :family AND s.revokedAt IS NULL")
     int revokeFamily(@Param("family") String family, @Param("now") LocalDateTime now);
 
+    /** Like {@link #revokeFamily}, recording why in {@code replaced_by} (see the session cap). */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE RefreshSession s SET s.revokedAt = :now, s.replacedBy = :reason "
+            + "WHERE s.family = :family AND s.revokedAt IS NULL")
+    int revokeFamilyAs(@Param("family") String family, @Param("reason") String reason, @Param("now") LocalDateTime now);
+
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE RefreshSession s SET s.revokedAt = :now WHERE s.studentId = :studentId AND s.revokedAt IS NULL")
     int revokeAllForStudent(@Param("studentId") String studentId, @Param("now") LocalDateTime now);

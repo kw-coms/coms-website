@@ -48,6 +48,7 @@ class AuthAbuseLimitIntegrationTest {
     @Autowired private BannedStudentRepository bannedStudentRepository;
     @Autowired private RefreshSessionService refreshSessionService;
     @Autowired private RefreshSessionRepository refreshSessionRepository;
+    @Autowired private com.coms.backend.security.JwtTokenProvider jwtTokenProvider;
 
     @BeforeEach
     void setUp() {
@@ -127,7 +128,7 @@ class AuthAbuseLimitIntegrationTest {
     }
 
     @Test
-    void anEleventhSessionRevokesTheOneUsedLongestAgo() {
+    void anEleventhSessionRevokesTheOneUsedLongestAgo() throws Exception {
         refreshSessionRepository.deleteAll();
         List<RefreshSessionService.Result> sessions = new java.util.ArrayList<>();
         for (int i = 0; i < 10; i++) {
@@ -143,6 +144,21 @@ class AuthAbuseLimitIntegrationTest {
         assertThat(refreshSessionRepository.existsByFamilyAndRevokedAtIsNull(sessions.get(1).family())).isFalse();
         assertThat(refreshSessionRepository.existsByFamilyAndRevokedAtIsNull(first.family())).isTrue();
         assertThat(refreshSessionRepository.existsByFamilyAndRevokedAtIsNull(eleventh.family())).isTrue();
+        assertThat(refreshSessionRepository.findByStudentIdAndRevokedAtIsNullAndExpiresAtAfterOrderByIdAsc(
+                STUDENT_ID, LocalDateTime.now(clock))).hasSize(10);
+
+        // The evicted device comes back: refused with 401, not treated as a replay, and the other
+        // ten sessions stay alive.
+        RefreshSessionService.Result evicted = sessions.get(1);
+        assertThat(refreshSessionRepository.findByJti(evicted.jti()).orElseThrow().getReplacedBy())
+                .isEqualTo(RefreshSessionService.EVICTED_BY_SESSION_CAP);
+        String evictedToken = jwtTokenProvider.generateRefreshToken(STUDENT_ID, false, 0, evicted.jti(), evicted.family());
+        mockMvc.perform(post("/api/auth/refresh")
+                        .header(HttpHeaders.ORIGIN, "https://coms.kw.ac.kr")
+                        .cookie(new jakarta.servlet.http.Cookie("refreshToken", evictedToken)))
+                .andExpect(status().isUnauthorized());
+        assertThat(refreshSessionService.rotate(STUDENT_ID, evicted.jti(), evicted.family(), false).outcome())
+                .isEqualTo(RefreshSessionService.Outcome.REJECTED);
         assertThat(refreshSessionRepository.findByStudentIdAndRevokedAtIsNullAndExpiresAtAfterOrderByIdAsc(
                 STUDENT_ID, LocalDateTime.now(clock))).hasSize(10);
         refreshSessionRepository.deleteAll();
