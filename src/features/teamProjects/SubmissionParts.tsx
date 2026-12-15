@@ -36,7 +36,7 @@ type EditorProps = {
   busy: boolean
   /** 0..1 while the request body is being sent, null otherwise. */
   progress: number | null
-  limits: { maxFileBytes: number; maxRequestBytes: number }
+  limits: { maxFileBytes: number; maxRequestBytes: number; maxFiles: number }
   onSave: (draft: SubmissionDraft) => Promise<boolean>
   onCancelUpload: () => void
   onDelete?: () => void
@@ -44,7 +44,7 @@ type EditorProps = {
 
 const fileKey = (file: File) => `${file.name}\u0000${file.size}\u0000${file.lastModified}`
 
-/** Text, any number of links, any number of files of any type. New files are added; existing ones can be taken off. */
+/** Text, any number of links, up to `maxFiles` files of any type. New files are added; existing ones can be taken off. */
 export function SubmissionEditor({ title, submission, busy, progress, limits, onSave, onCancelUpload, onDelete }: EditorProps) {
   const [body, setBody] = useState(submission?.body ?? '')
   const [links, setLinks] = useState<string[]>(submission?.links.length ? submission.links : [''])
@@ -61,6 +61,7 @@ export function SubmissionEditor({ title, submission, busy, progress, limits, on
     let total = next.reduce((sum, file) => sum + file.size, 0)
     for (const file of picked) {
       if (next.some(existing => fileKey(existing) === fileKey(file))) { notices.push(`${file.name}은(는) 이미 선택했습니다.`); continue }
+      if (keptFiles.length + next.length >= limits.maxFiles) { notices.push(`${file.name}을(를) 더하면 파일이 ${limits.maxFiles}개를 넘습니다.`); continue }
       if (file.size > limits.maxFileBytes) { notices.push(`${file.name}(${formatBytes(file.size)})은(는) 파일 하나당 최대 ${megabytes(limits.maxFileBytes)}MB를 넘어 올릴 수 없습니다.`); continue }
       if (total + file.size > limits.maxRequestBytes) { notices.push(`${file.name}을(를) 더하면 한 번에 올릴 수 있는 전체 크기(${megabytes(limits.maxRequestBytes)}MB)를 넘습니다. 나눠서 저장해 주세요.`); continue }
       next.push(file)
@@ -101,7 +102,7 @@ export function SubmissionEditor({ title, submission, busy, progress, limits, on
         {newFiles.map(file => <li key={fileKey(file)} className="tp-file-row"><Paperclip size={14} aria-hidden="true" /><span className="min-w-0 flex-1 truncate">{file.name} <small className="text-[var(--app-muted)]">{formatBytes(file.size)} · 새 파일</small></span>
           <button type="button" className="tp-text-button" aria-label={`${file.name} 선택 취소`} onClick={() => setNewFiles(newFiles.filter(item => item !== file))}>취소</button></li>)}
       </ul>}
-      <p className="text-xs text-[var(--app-muted)]">형식과 개수는 제한이 없습니다. 파일 하나는 최대 {megabytes(limits.maxFileBytes)}MB, 한 번에 저장하는 전체는 {megabytes(limits.maxRequestBytes)}MB까지입니다.</p>
+      <p className="text-xs text-[var(--app-muted)]">형식은 제한이 없고 제출 하나에 파일 {limits.maxFiles}개까지 붙일 수 있습니다. 파일 하나는 최대 {megabytes(limits.maxFileBytes)}MB, 한 번에 저장하는 전체는 {megabytes(limits.maxRequestBytes)}MB까지입니다.</p>
     </div>
     {busy && progress !== null && newFiles.length > 0 && <div className="flex items-center gap-3" role="status">
       <progress className="tp-progress" max={1} value={progress} aria-label="업로드 진행률" />

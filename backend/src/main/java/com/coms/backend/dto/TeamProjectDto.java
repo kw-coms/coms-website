@@ -37,7 +37,7 @@ public final class TeamProjectDto {
 
     public record TeamProjectDetail(Long id, String title, String description, boolean open, boolean allowLateSubmissions,
                                     List<TeamProjectMilestoneView> milestones, List<TeamProjectTeamView> teams,
-                                    Long myTeamId, long maxFileBytes, long maxRequestBytes) {}
+                                    Long myTeamId, long maxFileBytes, long maxRequestBytes, int maxFiles) {}
 
     public record TeamProjectFileView(Long id, String originalName, String mimeType, Long fileSize, String downloadUrl) {}
 

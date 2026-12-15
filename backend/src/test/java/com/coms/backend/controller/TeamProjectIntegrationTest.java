@@ -198,6 +198,22 @@ class TeamProjectIntegrationTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.name").value("B팀 개명"));
     }
 
+    @Test
+    void submissionFileCountAndSizeAreLimited() throws Exception {
+        Fixture f = fixture();
+        List<MockMultipartFile> eleven = new java.util.ArrayList<>();
+        for (int i = 0; i < 11; i++) eleven.add(new MockMultipartFile("files", "f" + i + ".txt", "text/plain", "x".getBytes()));
+        submitRaw(alice, f.program, f.teamA, f.proposal, "많음", eleven, "https://a.example").andExpect(status().isBadRequest());
+        MockMultipartFile big = new MockMultipartFile("files", "big.bin", "application/octet-stream", new byte[26 * 1024 * 1024]);
+        submitRaw(alice, f.program, f.teamA, f.proposal, "큼", List.of(big), "https://a.example")
+                .andExpect(status().isPayloadTooLarge());
+        List<MockMultipartFile> tenFine = eleven.subList(0, 10);
+        submitRaw(alice, f.program, f.teamA, f.proposal, "열 개", tenFine, "https://a.example").andExpect(status().isOk());
+        // the ten already attached leave no room for an eleventh
+        submitRaw(alice, f.program, f.teamA, f.proposal, "열한 개", List.of(eleven.get(10)), "https://a.example")
+                .andExpect(status().isBadRequest());
+    }
+
     // ---- 제출 ------------------------------------------------------------------------------
 
     @Test
@@ -395,8 +411,9 @@ class TeamProjectIntegrationTest {
         mvc.perform(post(ADMIN_API + "/" + f.program + "/milestones").cookie(admin).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"title\":\"역전\",\"allDay\":true,\"startsAt\":\"2030-12-21T00:00:00\",\"dueAt\":\"2030-12-08T00:00:00\"}"))
                 .andExpect(status().isBadRequest());
-        mvc.perform(get(API + "/" + f.program).cookie(alice)).andExpect(jsonPath("$.maxFileBytes").value(310L * 1024 * 1024))
-                .andExpect(jsonPath("$.maxRequestBytes").value(320L * 1024 * 1024));
+        mvc.perform(get(API + "/" + f.program).cookie(alice)).andExpect(jsonPath("$.maxFileBytes").value(25L * 1024 * 1024))
+                .andExpect(jsonPath("$.maxRequestBytes").value(100L * 1024 * 1024))
+                .andExpect(jsonPath("$.maxFiles").value(10));
     }
 
     @Test

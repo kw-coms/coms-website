@@ -12,7 +12,7 @@ export type TeamWrite = { name: string; topic: string; intro: string }
 export type TeamProjectDetail = {
   id: number; title: string; description: string; open: boolean; allowLateSubmissions: boolean
   milestones: Milestone[]; teams: Team[]; myTeamId: number | null
-  maxFileBytes: number; maxRequestBytes: number
+  maxFileBytes: number; maxRequestBytes: number; maxFiles: number
 }
 export type SubmissionFile = { id: number; originalName: string; mimeType: string; fileSize: number; downloadUrl: string }
 export type SubmissionTiming = 'AUTOMATIC' | 'ON_TIME' | 'LATE'
