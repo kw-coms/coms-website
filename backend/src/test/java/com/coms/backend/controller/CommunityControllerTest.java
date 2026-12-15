@@ -197,6 +197,19 @@ class CommunityControllerTest {
     }
 
     @Test
+    void listResponsesCarryAPreviewNotTheWholeBodyWhileDetailKeepsIt() throws Exception {
+        String body = "가".repeat(5000);
+        Long postId = communityService.create(AUTHOR,
+                new CommunityPostRequest("긴 글", body, "GENERAL", false), null).id();
+        mockMvc.perform(get("/api/community/posts").cookie(authCookie))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].content").value(body.substring(0, 160)));
+        mockMvc.perform(get("/api/community/posts?page=0&size=20").cookie(authCookie))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].content").value(body.substring(0, 160)));
+        mockMvc.perform(get("/api/community/posts/{id}", postId).cookie(authCookie))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.content").value(body));
+    }
+
+    @Test
     void attachmentWithKoreanNameGetsAnAsciiEtagThatRevalidates() throws Exception {
         Long postId = communityService.create(AUTHOR,
                 new CommunityPostRequest("첨부 글", "본문", "GENERAL", false), null).id();
