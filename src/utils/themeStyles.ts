@@ -33,23 +33,26 @@ function addLink(href: string): Promise<boolean> {
   })
 }
 
-const loaded = new Map<AppearanceTheme, Promise<boolean>>()
+// One <link> per preset. A load that is still running when the 3 s wait gives up stays here, so the next pick
+// waits on the same <link> instead of adding a second one; a failed load is dropped so the next pick retries.
+const linkLoads = new Map<AppearanceTheme, Promise<boolean>>()
 
 /** Resolves true once the preset's CSS is in the page; false when it failed or took longer than 3 s. Never rejects. */
 export function loadThemeStyles(theme: AppearanceTheme): Promise<boolean> {
   const load = urls[theme]
   if (!load) return Promise.resolve(true)
-  let pending = loaded.get(theme)
-  if (!pending) {
-    pending = Promise.race([
-      // The dev server answers a bare .css URL with a JS module; ?direct is the stylesheet itself.
-      load().then((module) => addLink(import.meta.env.DEV ? `${module.default}?direct` : module.default), () => false),
-      new Promise<boolean>((resolve) => setTimeout(() => resolve(false), LOAD_TIMEOUT_MS)),
-    ]).then((ok) => {
-      if (!ok) loaded.delete(theme)
-      return ok
-    })
-    loaded.set(theme, pending)
+  let linkLoad = linkLoads.get(theme)
+  if (!linkLoad) {
+    // The dev server answers a bare .css URL with a JS module; ?direct is the stylesheet itself.
+    linkLoad = load()
+      .then((module) => addLink(import.meta.env.DEV ? `${module.default}?direct` : module.default), () => false)
+      .then((ok) => {
+        if (!ok) linkLoads.delete(theme)
+        return ok
+      })
+    linkLoads.set(theme, linkLoad)
   }
-  return pending
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<boolean>((resolve) => { timer = setTimeout(() => resolve(false), LOAD_TIMEOUT_MS) })
+  return Promise.race([linkLoad, timeout]).finally(() => clearTimeout(timer))
 }

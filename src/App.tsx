@@ -152,7 +152,10 @@ function App() {
     void loadThemeStyles(next).then((ok) => {
       // Without its CSS the preset is not applied or stored; the current look stays.
       if (!ok || pick !== themePick.current) return
+      // A pick is the member's choice even when it equals the stand-in on screen (standard after a failed load),
+      // so store it here: setting the same state would not re-run the effect that stores it.
       startupTheme.degraded = false
+      storeValue(APPEARANCE_THEME_KEY, next)
       setAppearanceThemeNow(next)
     })
   }, [])
