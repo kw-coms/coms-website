@@ -98,8 +98,13 @@ backend ──unix 소켓+공유 비밀──> coms-labd (인스턴스 시작/�
 - **id 생성:** `SecureRandom` 8바이트 = 16hex(64비트). DB에 `member_id`와 함께 저장합니다. id만 알아서는 소유자가 될 수 없습니다.
 - **접근 검사 (요청마다):** nginx의 `auth_request /ctf-lab/_authz`가 backend `GET /api/ctf/labs/authz`를 호출합니다.
   - 전달: 쿠키(이 서브요청에만), `X-Lab-Id: $1`(nginx가 URI에서 캡처한 값).
-  - backend는 세션을 확인하고 `instance.member_id == 로그인 멤버`이고 `state=running`이며 만료 전인지 확인합니다. 아니면 401, 403, 404입니다. 이때 `last_seen_at`도 갱신합니다.
-  - 소유자가 아니면 404로 답합니다(존재 여부를 알리지 않음).
+  - backend는 세션을 확인하고 `instance.member_id == 로그인 멤버`이고 `state=running`이며 만료 전인지 확인합니다. 통과하면 204이고, 이때 `last_seen_at`도 갱신합니다(같은 인스턴스는 30초에 한 번만 씁니다).
+  - 답은 이렇게 나뉩니다(PR 4).
+    - 비로그인: 401(다른 회원 API와 같음). 준회원 미만: 403.
+    - 소유자가 아님, 모르는 id, 형식이 틀린 id(16자리 소문자 hex가 아님, 너무 김, 헤더 없음): 모두 404. 형식은 DB 조회 전에 거르고, 소유자 판정은 회원 조건을 건 조회 한 번으로 하므로 id의 존재 여부를 알리지 않습니다.
+    - 소유자의 인스턴스가 멈췄거나 끝남(60분 수명 또는 15분 유휴): 401.
+    - `CTF_LABS_ENABLED=false`: 로그인한 회원에게도 404.
+  - **nginx 주의(PR 6):** `auth_request`는 2xx만 통과시키고 401·403은 그대로 돌려주지만, 그 밖의 코드(404 포함)는 오류로 보고 500을 냅니다. 랩 location에서 `auth_request_set $lab_authz $upstream_status;`와 `error_page 500 =404 ...`처럼 404를 404로 바꿔 돌려줘야 합니다.
   - 랩 location의 `limit_req`는 `auth_request`보다 먼저 돕니다(`nginx.frontend.conf:11`).
 - **로그인한 멤버 전용:** 비로그인이나 비멤버는 시작도 접근도 안 됩니다. `/lab/_auth`(`:338`)와 같은 backend 판정을 재사용합니다.
 - **WebSocket(네트워크 랩):** 같은 location에서 `Upgrade`를 허용하고, 업그레이드 요청에도 `auth_request`가 걸립니다. 연결이 열려 있는 동안은 재검사하지 않으므로 절대 수명 만료 때 labd가 컨테이너를 끊습니다.
