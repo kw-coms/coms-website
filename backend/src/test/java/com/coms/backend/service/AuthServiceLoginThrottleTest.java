@@ -6,6 +6,7 @@ import com.coms.backend.dto.LoginRequest;
 import com.coms.backend.repository.LoginFailureRepository;
 import com.coms.backend.repository.MemberRepository;
 import com.coms.backend.security.JwtTokenProvider;
+import com.coms.backend.security.LoginDeviceTokens;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
@@ -51,6 +52,88 @@ class AuthServiceLoginThrottleTest {
             mock(PendingSignupService.class),
             SEOUL_BOUNDARY
     );
+    private final LoginDeviceTokens deviceTokens =
+            new LoginDeviceTokens("login-throttle-test-secret-with-32-chars", SEOUL_BOUNDARY);
+
+    {
+        authService.setLoginDeviceTokens(deviceTokens);
+    }
+
+    @Test
+    void deviceCookieOfTheOwnerLiftsOnlyTheAccountWideLock() {
+        // Twenty failures spread over other addresses lock the account; the owner's browser that
+        // signed in before still reaches the password check, and its wrong password still counts.
+        Member owner = member("2026123483", "owner83@example.com");
+        when(memberRepository.findById(7L)).thenReturn(Optional.of(owner));
+        when(memberRepository.findByStudentId("2026123483")).thenReturn(Optional.of(owner));
+        when(loginFailureRepository.countByStudentIdAndAttemptedAtAfter(eq("2026123483"), any(LocalDateTime.class)))
+                .thenReturn(20L);
+        String device = deviceTokens.issue(7L, owner.getTokenVersion());
+
+        assertThatThrownBy(() -> authService.login(new LoginRequest("2026123483", "wrong", false), "203.0.113.40"))
+                .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
+                        assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS));
+        assertThatThrownBy(() -> authService.login(new LoginRequest("2026123483", "wrong", false), "203.0.113.40", device))
+                .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
+                        assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED));
+        // The same cookie works with the account's e-mail as the identifier.
+        when(memberRepository.findByStudentId("owner83@example.com")).thenReturn(Optional.empty());
+        when(memberRepository.findByEmailIgnoreCase("owner83@example.com")).thenReturn(Optional.of(owner));
+        when(loginFailureRepository.countByStudentIdAndAttemptedAtAfter(eq("owner83@example.com"), any(LocalDateTime.class)))
+                .thenReturn(20L);
+        assertThatThrownBy(() -> authService.login(new LoginRequest("OWNER83@example.com", "wrong", false), "203.0.113.40", device))
+                .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
+                        assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED));
+        verify(loginFailureRepository, org.mockito.Mockito.times(2)).save(any(LoginFailure.class));
+
+        // The per-address limits still hold for that browser.
+        when(loginFailureRepository.countByStudentIdAndIpAndAttemptedAtAfter(eq("2026123483"), eq("203.0.113.41"), any(LocalDateTime.class)))
+                .thenReturn(5L);
+        assertThatThrownBy(() -> authService.login(new LoginRequest("2026123483", "wrong", false), "203.0.113.41", device))
+                .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
+                        assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS));
+        when(loginFailureRepository.countByIpAndAttemptedAtAfter(eq("203.0.113.42"), any(LocalDateTime.class)))
+                .thenReturn(30L);
+        assertThatThrownBy(() -> authService.login(new LoginRequest("2026123483", "wrong", false), "203.0.113.42", device))
+                .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
+                        assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS));
+    }
+
+    @Test
+    void revokedForgedOrSomeoneElsesDeviceCookieLeavesTheAccountLocked() {
+        Member owner = member("2026123484", "owner84@example.com");
+        Member other = member("2026123485", "other85@example.com");
+        when(memberRepository.findById(8L)).thenReturn(Optional.of(owner));
+        when(memberRepository.findById(9L)).thenReturn(Optional.of(other));
+        when(loginFailureRepository.countByStudentIdAndAttemptedAtAfter(eq("2026123484"), any(LocalDateTime.class)))
+                .thenReturn(20L);
+        String revoked = deviceTokens.issue(8L, owner.getTokenVersion());
+        owner.incrementTokenVersion();
+        String forged = revoked.substring(0, revoked.indexOf('.') + 1) + "AAAAAAAAAAAAAAAAAAAAAA";
+        String expired = new LoginDeviceTokens("login-throttle-test-secret-with-32-chars",
+                Clock.offset(SEOUL_BOUNDARY, LoginDeviceTokens.TTL.negated())).issue(8L, owner.getTokenVersion());
+        String someoneElses = deviceTokens.issue(9L, other.getTokenVersion());
+
+        for (String cookie : new String[] {revoked, forged, expired, someoneElses, null}) {
+            assertThatThrownBy(() -> authService.login(new LoginRequest("2026123484", "Password1!", false), "203.0.113.43", cookie))
+                    .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
+                            assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS));
+        }
+        verify(passwordEncoder, never()).matches(any(), any());
+    }
+
+    @Test
+    void withoutAClientAddressTheAccountLockHoldsEvenForADeviceCookie() {
+        Member owner = member("2026123486", "owner86@example.com");
+        when(memberRepository.findById(10L)).thenReturn(Optional.of(owner));
+        when(loginFailureRepository.countByStudentIdAndAttemptedAtAfter(eq("2026123486"), any(LocalDateTime.class)))
+                .thenReturn(5L);
+
+        assertThatThrownBy(() -> authService.login(new LoginRequest("2026123486", "Password1!", false), null,
+                deviceTokens.issue(10L, owner.getTokenVersion())))
+                .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
+                        assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS));
+    }
 
     @Test
     void unknownIdentifierStillSpendsPasswordHashWork() {

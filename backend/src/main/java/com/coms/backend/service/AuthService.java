@@ -12,9 +12,11 @@ import com.coms.backend.repository.LoginFailureRepository;
 import com.coms.backend.repository.MemberRepository;
 import com.coms.backend.security.ClientIpResolver;
 import com.coms.backend.security.JwtTokenProvider;
+import com.coms.backend.security.LoginDeviceTokens;
 import com.coms.backend.security.SlidingWindowRateLimiter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -90,6 +92,14 @@ public class AuthService implements UserDetailsService {
     private final SlidingWindowRateLimiter currentPasswordFailuresByAccount;
     /** A real BCrypt hash nobody knows the password to; see {@link #login}. */
     private final String timingEqualizerHash;
+    // Setter injection keeps the constructor stable; null (hand-built in tests) means no device
+    // cookies: none is issued and the account-wide lock holds for everyone.
+    private LoginDeviceTokens loginDeviceTokens;
+
+    @Autowired(required = false)
+    public void setLoginDeviceTokens(LoginDeviceTokens loginDeviceTokens) {
+        this.loginDeviceTokens = loginDeviceTokens;
+    }
 
     public AuthService(MemberRepository memberRepository,
                        LoginFailureRepository loginFailureRepository,
@@ -132,11 +142,20 @@ public class AuthService implements UserDetailsService {
     // A rejected login still needs to commit its failure row for the lockout window.
     @Transactional(noRollbackFor = ResponseStatusException.class)
     public AuthResponse login(LoginRequest request, String clientIp) {
+        return login(request, clientIp, null);
+    }
+
+    /**
+     * @param deviceToken the browser's device cookie ({@link LoginDeviceTokens}), or null. A valid
+     *                    one for this account lifts only the account-wide failure lock.
+     */
+    @Transactional(noRollbackFor = ResponseStatusException.class)
+    public AuthResponse login(LoginRequest request, String clientIp, String deviceToken) {
         String normalizedIdentifier = normalizeLoginIdentifier(request.identifier());
         // The lockout counts an IPv6 client per /64, like every other limiter: one subscriber can
         // rotate the rest of the address freely. The audit log and last-login keep the full address.
         String ipKey = ClientIpResolver.bucket(clientIp);
-        checkLoginLockout(normalizedIdentifier, ipKey);
+        checkLoginLockout(normalizedIdentifier, ipKey, deviceToken);
 
         Member member = findMemberByIdentifier(normalizedIdentifier)
                 .orElseGet(() -> {
@@ -187,10 +206,12 @@ public class AuthService implements UserDetailsService {
         String token = jwtTokenProvider.generateToken(member.getStudentId(), member.getTokenVersion(), session.family());
         String refreshToken = jwtTokenProvider.generateRefreshToken(
                 member.getStudentId(), request.rememberMe(), member.getTokenVersion(), session.jti(), session.family());
-        return new AuthResponse(token, member.getStudentId(), member.getName(), "로그인 성공", refreshToken);
+        String newDeviceToken = loginDeviceTokens == null ? null
+                : loginDeviceTokens.issue(member.getId(), member.getTokenVersion());
+        return new AuthResponse(token, member.getStudentId(), member.getName(), "로그인 성공", refreshToken, newDeviceToken);
     }
 
-    private void checkLoginLockout(String identifier, String clientIp) {
+    private void checkLoginLockout(String identifier, String clientIp, String deviceToken) {
         LocalDateTime windowStart = LocalDateTime.now(clock).minusMinutes(LOCKOUT_WINDOW_MINUTES);
         boolean hasIp = normalizeNullable(clientIp) != null;
         long pairFailures = identifier == null || !hasIp ? 0
@@ -201,6 +222,14 @@ public class AuthService implements UserDetailsService {
         // tight limit.
         boolean accountLocked = hasIp ? identifierFailures >= MAX_FAILURES_PER_ID
                 : identifierFailures >= MAX_FAILURES_PER_ID_AND_IP;
+        // Anyone can reach the account-wide count with a few addresses, and the lock is checked
+        // before the password, so it also shut out the real owner (the 회장 included) for as long
+        // as the attacker kept going. A browser the owner has signed in from before is not held by
+        // it; that browser still has the per-address limits and its wrong passwords still count.
+        // Without an address the account count is the only limit there is, so it holds for everyone.
+        if (accountLocked && hasIp && isRecognizedDevice(deviceToken, identifier)) {
+            accountLocked = false;
+        }
         if (pairFailures >= MAX_FAILURES_PER_ID_AND_IP || accountLocked || ipFailures >= MAX_FAILURES_PER_IP) {
             if (pairFailures >= MAX_FAILURES_PER_ID_AND_IP) {
                 log.warn("Rate limit rejected: limiter=login-lockout-identifier-ip key={} ip={}",
@@ -215,6 +244,18 @@ public class AuthService implements UserDetailsService {
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
                     "로그인 시도 횟수가 초과되었습니다. " + LOCKOUT_WINDOW_MINUTES + "분 후 다시 시도해주세요.");
         }
+    }
+
+    /** True when the device cookie is ours, unexpired, of the member's current token version, and for this identifier. */
+    private boolean isRecognizedDevice(String deviceToken, String identifier) {
+        LoginDeviceTokens.Claims claims = loginDeviceTokens == null ? null : loginDeviceTokens.verify(deviceToken);
+        if (claims == null || identifier == null) {
+            return false;
+        }
+        return memberRepository.findById(claims.memberId())
+                .filter(member -> member.getTokenVersion() == claims.tokenVersion())
+                .filter(member -> identifier.equals(member.getStudentId()) || identifier.equalsIgnoreCase(member.getEmail()))
+                .isPresent();
     }
 
     private void recordLoginFailure(String identifier, String clientIp) {

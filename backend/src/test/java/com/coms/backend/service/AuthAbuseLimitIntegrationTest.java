@@ -101,6 +101,53 @@ class AuthAbuseLimitIntegrationTest {
     }
 
     @Test
+    void attackerCannotLockTheOwnerOutOfABrowserTheyHaveSignedInFrom() throws Exception {
+        MvcResult first = login("Password1!", "203.0.113.50", null).andExpect(status().isOk()).andReturn();
+        String device = deviceCookie(first);
+        assertThat(device).isNotBlank();
+
+        // Four addresses, five wrong passwords each: the account-wide limit of twenty is reached.
+        for (int address = 1; address <= 4; address++) {
+            for (int attempt = 0; attempt < 5; attempt++) {
+                login("WrongPassword1!", "198.51.100.7" + address, null).andExpect(status().isUnauthorized());
+            }
+        }
+
+        // A browser that never signed in is held by the lock, as before.
+        login("Password1!", "203.0.113.60", null).andExpect(status().isTooManyRequests());
+        // The owner's browser is not, and gets a fresh device cookie.
+        MvcResult owner = login("Password1!", "203.0.113.60", device).andExpect(status().isOk()).andReturn();
+        String renewed = deviceCookie(owner);
+        assertThat(renewed).isNotBlank();
+
+        // "Log out everywhere" (like a password change) bumps the token version and revokes the cookie.
+        authService.revokeAllSessions(STUDENT_ID);
+        login("Password1!", "203.0.113.60", renewed).andExpect(status().isTooManyRequests());
+        refreshSessionRepository.deleteAll();
+    }
+
+    private org.springframework.test.web.servlet.ResultActions login(String password, String ip, String device)
+            throws Exception {
+        var request = post("/api/auth/login")
+                .header(HttpHeaders.ORIGIN, "https://coms.kw.ac.kr")
+                .header("X-Real-IP", ip)
+                .with(r -> { r.setRemoteAddr("172.18.0.1"); return r; })
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"identifier\":\"" + STUDENT_ID + "\",\"password\":\"" + password + "\"}");
+        if (device != null) {
+            request.cookie(new jakarta.servlet.http.Cookie("comsDevice", device));
+        }
+        return mockMvc.perform(request);
+    }
+
+    private static String deviceCookie(MvcResult result) {
+        return result.getResponse().getHeaders(HttpHeaders.SET_COOKIE).stream()
+                .filter(cookie -> cookie.startsWith("comsDevice="))
+                .map(cookie -> cookie.substring("comsDevice=".length(), cookie.indexOf(';')))
+                .findFirst().orElse(null);
+    }
+
+    @Test
     void wrongPasswordResetCodePersistsAttempt() {
         Member member = memberRepository.findByStudentId(STUDENT_ID).orElseThrow();
         member.setPasswordResetCodeHash(passwordEncoder.encode("123456"));

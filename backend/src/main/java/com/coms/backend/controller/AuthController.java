@@ -17,6 +17,7 @@ import com.coms.backend.dto.UpdateProfileRequest;
 import com.coms.backend.dto.WithdrawAccountRequest;
 import com.coms.backend.security.JwtTokenProvider;
 import com.coms.backend.security.ClientIpResolver;
+import com.coms.backend.security.LoginDeviceTokens;
 import com.coms.backend.service.AuthService;
 import com.coms.backend.service.CommunityDisplayNames;
 import com.coms.backend.service.PendingSignupService;
@@ -42,6 +43,7 @@ import java.util.Base64;
 public class AuthController {
 
     private static final Duration REMEMBERED_REFRESH_COOKIE_AGE = Duration.ofDays(30);
+    private static final String DEVICE_COOKIE = "comsDevice";
 
     private static final java.util.Set<String> VALID_SAME_SITE = java.util.Set.of("Lax", "Strict", "None");
 
@@ -96,11 +98,18 @@ public class AuthController {
                                               HttpServletRequest servletRequest,
                                               HttpServletResponse response) {
         String clientIp = clientIpResolver.resolve(servletRequest);
-        AuthResponse auth = authService.login(request, clientIp);
+        AuthResponse auth = authService.login(request, clientIp, readCookie(servletRequest, DEVICE_COOKIE));
 
         response.addHeader(HttpHeaders.SET_COOKIE, accessCookie(auth.token()).toString());
         response.addHeader(HttpHeaders.SET_COOKIE, refreshCookie(auth.refreshToken(), request.rememberMe()).toString());
         response.addHeader(HttpHeaders.SET_COOKIE, sessionHintCookie(request.rememberMe()).toString());
+        if (auth.deviceToken() != null) {
+            // Kept across logouts on purpose: it only tells the login lockout that this browser has
+            // signed in to the account before (see LoginDeviceTokens), and is sent to login alone.
+            response.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from(DEVICE_COOKIE, auth.deviceToken())
+                    .httpOnly(true).secure(cookieSecure).sameSite(cookieSameSite)
+                    .path("/api/auth/login").maxAge(LoginDeviceTokens.TTL).build().toString());
+        }
 
         return ResponseEntity.ok(new AuthResponse(null, auth.studentId(), auth.name(), auth.message()));
     }
