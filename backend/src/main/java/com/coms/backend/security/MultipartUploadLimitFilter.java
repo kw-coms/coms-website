@@ -60,7 +60,7 @@ public class MultipartUploadLimitFilter extends OncePerRequestFilter {
             new Rule("^/api/club-projects(/[^/]+)?/?$", 1),                    // text fields only, sent as FormData
             new Rule("^/api/club-projects/[^/]+/files/?$", 202),               // 200MB
             new Rule("^/api/club-projects/[^/]+/images/?$", 61),               // 6 images x 10MB
-            new Rule("^/api/club-events/[^/]+/entries/?$", 251),               // 5 files x 50MB
+            new Rule("^/api/club-events/[^/]+/entries/?$", 321),               // no file-count limit: bounded by the 320MB request cap
             new Rule("^/api/team-projects/[^/]+/teams/[^/]+/milestones/[^/]+/submission/?$", 101), // TeamProjectService
             new Rule("^/api/admin/hackathon/events/[^/]+/materials/?$", 101),  // video 100MB
             new Rule("^/api/admin/fonts/?$", 3),

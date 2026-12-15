@@ -137,7 +137,7 @@ class MultipartUploadLimitFilterTest {
                 {"POST", "/api/albums/7/photos", "301"}, {"POST", "/api/records/8/photo", "16"},
                 {"POST", "/api/cohorts/2026/cover", "16"}, {"POST", "/api/club-projects", "1"},
                 {"PATCH", "/api/club-projects/4", "1"}, {"POST", "/api/club-projects/4/files", "202"},
-                {"POST", "/api/club-projects/4/images", "61"}, {"POST", "/api/club-events/5/entries", "251"},
+                {"POST", "/api/club-projects/4/images", "61"}, {"POST", "/api/club-events/5/entries", "321"},
                 {"POST", "/api/rich-media/notice/images", "101"}, {"POST", "/api/admin/eligible-members/import", "6"},
                 {"POST", "/api/admin/sponsors/images", "6"}, {"POST", "/api/files", "302"}};
         for (String[] c : paths) {
