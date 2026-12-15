@@ -170,12 +170,8 @@ public class AuthService implements UserDetailsService {
         // The lockout counts an IPv6 client per /64, like every other limiter: one subscriber can
         // rotate the rest of the address freely. The audit log and last-login keep the full address.
         String ipKey = ClientIpResolver.bucket(clientIp);
-        // A valid device cookie takes one of its wrong-password slots before anything else, in one
-        // atomic step: checking first and counting after the BCrypt let parallel guesses with one
-        // cookie all pass the check. A right password gives the slot back below.
         LoginDeviceTokens.Claims device = loginDeviceTokens == null ? null : loginDeviceTokens.verify(deviceToken);
-        LoginDeviceTokens.Claims deviceWithSlot = device != null && failuresByDevice.tryAcquire(device.id()) ? device : null;
-        checkLoginLockout(normalizedIdentifier, ipKey, deviceWithSlot);
+        LoginDeviceTokens.Claims deviceWithSlot = checkLoginLockout(normalizedIdentifier, ipKey, device);
 
         Member member = findMemberByIdentifier(normalizedIdentifier)
                 .orElseGet(() -> {
@@ -244,13 +240,40 @@ public class AuthService implements UserDetailsService {
         return new AuthResponse(token, member.getStudentId(), member.getName(), "로그인 성공", refreshToken, newDeviceToken);
     }
 
-    private void checkLoginLockout(String identifier, String clientIp, LoginDeviceTokens.Claims device) {
+    /**
+     * Throws 429 while the identifier, the address or both are locked out. Returns the device cookie
+     * when it holds one of its wrong-password slots for this attempt (see {@link #login}), else null.
+     */
+    private LoginDeviceTokens.Claims checkLoginLockout(String identifier, String clientIp, LoginDeviceTokens.Claims device) {
         LocalDateTime windowStart = LocalDateTime.now(clock).minusMinutes(LOCKOUT_WINDOW_MINUTES);
         boolean hasIp = normalizeNullable(clientIp) != null;
         long pairFailures = identifier == null || !hasIp ? 0
                 : loginFailureRepository.countByStudentIdAndIpAndAttemptedAtAfter(identifier, clientIp, windowStart);
         long identifierFailures = identifier == null ? 0 : loginFailureRepository.countByStudentIdAndAttemptedAtAfter(identifier, windowStart);
         long ipFailures = !hasIp ? 0 : loginFailureRepository.countByIpAndAttemptedAtAfter(clientIp, windowStart);
+
+        // The address limits come first and hold for every browser. A request they refuse spends
+        // none of the cookie's slots, so someone tripping the limit on a shared network (a campus
+        // NAT) cannot use up the owner's cookie while the owner retries there.
+        boolean pairLocked = pairFailures >= MAX_FAILURES_PER_ID_AND_IP;
+        boolean ipLocked = ipFailures >= MAX_FAILURES_PER_IP;
+        if (pairLocked || ipLocked) {
+            if (pairLocked) {
+                log.warn("Rate limit rejected: limiter=login-lockout-identifier-ip key={} ip={}",
+                        maskAccountKey(identifier), maskIp(clientIp));
+            }
+            if (ipLocked) {
+                log.warn("Rate limit rejected: limiter=login-lockout-ip key={}", maskIp(clientIp));
+            }
+            throw loginLockedOut();
+        }
+
+        // A valid device cookie then takes one of its wrong-password slots, in one atomic step before
+        // the BCrypt: checking first and counting after it let parallel guesses with one cookie all
+        // pass the check. The owner's right password gives the slot back (see login).
+        LoginDeviceTokens.Claims deviceWithSlot =
+                device != null && failuresByDevice.tryAcquire(device.id()) ? device : null;
+
         // Without a client address the account-only count is the only signal, so it keeps the
         // tight limit.
         boolean accountLocked = hasIp ? identifierFailures >= MAX_FAILURES_PER_ID
@@ -258,27 +281,22 @@ public class AuthService implements UserDetailsService {
         // Anyone can reach the account-wide count with a few addresses, and the lock is checked
         // before the password, so it also shut out the real owner (the 회장 included) for as long
         // as the attacker kept going. A browser the owner has signed in from before is not held by
-        // it; that browser still has the per-address limits and its wrong passwords still count.
-        // Without an address the account count is the only limit there is, so it holds for everyone.
-        // The cookie is only looked up when it would change the answer.
-        if (accountLocked && hasIp && pairFailures < MAX_FAILURES_PER_ID_AND_IP && ipFailures < MAX_FAILURES_PER_IP
-                && isRecognizedDevice(device, identifier)) {
+        // it; that browser still has the per-address limits above and its wrong passwords still
+        // count. Without an address the account count is the only limit there is, so it holds for
+        // everyone.
+        if (accountLocked && hasIp && isRecognizedDevice(deviceWithSlot, identifier)) {
             accountLocked = false;
         }
-        if (pairFailures >= MAX_FAILURES_PER_ID_AND_IP || accountLocked || ipFailures >= MAX_FAILURES_PER_IP) {
-            if (pairFailures >= MAX_FAILURES_PER_ID_AND_IP) {
-                log.warn("Rate limit rejected: limiter=login-lockout-identifier-ip key={} ip={}",
-                        maskAccountKey(identifier), maskIp(clientIp));
-            }
-            if (accountLocked) {
-                log.warn("Rate limit rejected: limiter=login-lockout-identifier key={}", maskAccountKey(identifier));
-            }
-            if (ipFailures >= MAX_FAILURES_PER_IP) {
-                log.warn("Rate limit rejected: limiter=login-lockout-ip key={}", maskIp(clientIp));
-            }
-            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
-                    "로그인 시도 횟수가 초과되었습니다. " + LOCKOUT_WINDOW_MINUTES + "분 후 다시 시도해주세요.");
+        if (accountLocked) {
+            log.warn("Rate limit rejected: limiter=login-lockout-identifier key={}", maskAccountKey(identifier));
+            throw loginLockedOut();
         }
+        return deviceWithSlot;
+    }
+
+    private static ResponseStatusException loginLockedOut() {
+        return new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
+                "로그인 시도 횟수가 초과되었습니다. " + LOCKOUT_WINDOW_MINUTES + "분 후 다시 시도해주세요.");
     }
 
     /**

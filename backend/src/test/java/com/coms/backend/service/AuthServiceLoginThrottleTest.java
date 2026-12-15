@@ -228,6 +228,34 @@ class AuthServiceLoginThrottleTest {
     }
 
     @Test
+    void requestsRefusedByAnAddressLimitSpendNoneOfTheCookiesSlots() {
+        // Someone on the owner's campus NAT has tripped the address limit; the owner retries there.
+        Member owner = member("2026123499", "owner99@example.com");
+        org.springframework.test.util.ReflectionTestUtils.setField(owner, "id", 21L);
+        when(memberRepository.findById(21L)).thenReturn(Optional.of(owner));
+        when(memberRepository.findByStudentId("2026123499")).thenReturn(Optional.of(owner));
+        when(loginFailureRepository.countByStudentIdAndAttemptedAtAfter(eq("2026123499"), any(LocalDateTime.class)))
+                .thenReturn(20L);
+        when(loginFailureRepository.countByIpAndAttemptedAtAfter(eq("203.0.113.60"), any(LocalDateTime.class)))
+                .thenReturn(30L);
+        when(passwordEncoder.matches("Password1!", "encoded")).thenReturn(true);
+        when(refreshSessionService.openSession(any(), org.mockito.ArgumentMatchers.anyBoolean()))
+                .thenReturn(new RefreshSessionService.Result(RefreshSessionService.Outcome.ROTATED, "jti", "family"));
+        String cookie = deviceTokens.issue(21L, owner.getTokenVersion());
+
+        for (int i = 0; i < 5; i++) {
+            assertThatThrownBy(() -> authService.login(new LoginRequest("2026123499", "Password1!", false), "203.0.113.60", cookie))
+                    .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
+                            assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS));
+        }
+        verify(passwordEncoder, never()).matches(any(), any());
+
+        // From another address the same cookie still lifts the account lock.
+        assertThat(authService.login(new LoginRequest("2026123499", "Password1!", false), "203.0.113.61", cookie)
+                .deviceToken()).isNotBlank();
+    }
+
+    @Test
     void revokedForgedOrSomeoneElsesDeviceCookieLeavesTheAccountLocked() {
         Member owner = member("2026123484", "owner84@example.com");
         Member other = member("2026123485", "other85@example.com");
