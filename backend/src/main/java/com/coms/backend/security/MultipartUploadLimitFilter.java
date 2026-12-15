@@ -30,7 +30,7 @@ import java.util.regex.Pattern;
  * no declared length 411, over its ceiling 413, more than {@link #MAX_CONCURRENT_UPLOADS} such uploads in flight 503.
  * A multipart request to a path with no rule gets {@link #DEFAULT_RULE} (1MB): nothing else takes a body that
  * large, and lazy multipart parsing would otherwise spool up to 320MB to disk for any handler that reads a
- * parameter. Avatar, reward art, album and record photo uploads also keep their own, stricter filters; they are
+ * parameter. Those requests take no upload slots, so anonymous callers cannot fill the slots with tiny requests. Avatar, reward art, album and record photo uploads also keep their own, stricter filters; they are
  * listed here too so they get the concurrency slots and are not mistaken for unlisted paths.
  */
 @Component
@@ -147,6 +147,11 @@ public class MultipartUploadLimitFilter extends OncePerRequestFilter {
             reject(response, HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE,
                     rule == DEFAULT_RULE ? "이 주소는 파일을 받지 않습니다."
                             : "한 번에 올릴 수 있는 크기(" + (rule.ceilingBytes() / MB - 1) + "MB)를 넘었습니다.");
+            return;
+        }
+        // Unlisted paths take no upload slots: anonymous callers could otherwise fill the shared slots with tiny requests.
+        if (rule == DEFAULT_RULE) {
+            chain.doFilter(request, response);
             return;
         }
         String caller = caller(request);

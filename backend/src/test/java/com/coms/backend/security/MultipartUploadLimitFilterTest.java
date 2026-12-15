@@ -178,4 +178,19 @@ class MultipartUploadLimitFilterTest {
         filter.doFilter(parsed, response, chain);
         assertThat(response.getStatus()).isEqualTo(200);
     }
+
+    @Test
+    void anUnlistedPathTakesNoSlotsSoItCannotStarveRealUploads() throws Exception {
+        MultipartUploadLimitFilter one = new MultipartUploadLimitFilter(1, new ClientIpResolver("127.0.0.1"));
+        MockHttpServletResponse unlisted = new MockHttpServletResponse();
+        MockHttpServletResponse listed = new MockHttpServletResponse();
+        // the only global slot is held by a listed upload
+        FilterChain inner = (req, res) -> {
+            one.doFilter(upload("POST", "/api/notifications/email/unsubscribe", 1000), unlisted, chain);
+            one.doFilter(upload("POST", "/api/community/posts/5/files", MB), listed, chain);
+        };
+        one.doFilter(upload("POST", "/api/community/posts/5/files", MB), new MockHttpServletResponse(), inner);
+        assertThat(unlisted.getStatus()).isEqualTo(200);
+        assertThat(listed.getStatus()).isEqualTo(503);
+    }
 }
