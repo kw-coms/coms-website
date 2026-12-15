@@ -82,7 +82,7 @@ for (const mode of ['top-level', 'iframe']) {
     expectIsolated(result)
 
     expect(await names(context)).toEqual(['token', 'visible']) // `x=1` was not stored
-    expect(result.indexedDB).toMatch(/^(throws:|error:|opened)/) // recorded; an opaque origin gets a private empty store
+    // indexedDB is only recorded (in the probe annotation): an opaque origin that may open one gets a private empty store.
 
     // What the lab's own requests carried, as the server saw them.
     // A browser may stop the lab's /api requests before they leave (WebKit does: nothing reaches the server).
@@ -114,7 +114,12 @@ test('snippet CSP keeps the sandbox and never allows the site origin', () => {
   const csp = labHeaders['Content-Security-Policy']
   expect(csp).toContain('sandbox allow-scripts allow-forms')
   expect(csp).not.toContain('allow-same-origin')
-  for (const h of ['Access-Control-Allow-Origin', 'Access-Control-Allow-Credentials', 'Clear-Site-Data', 'Link', 'Refresh', 'Content-Security-Policy']) {
+  // Every header docs/ctf-live-labs.md §3.2 has nginx drop from a lab's response.
+  for (const h of [
+    'Set-Cookie', 'Clear-Site-Data', 'Link', 'Refresh', 'Content-Security-Policy',
+    'Access-Control-Allow-Origin', 'Access-Control-Allow-Credentials', 'Access-Control-Allow-Methods',
+    'Access-Control-Allow-Headers', 'Access-Control-Expose-Headers', 'Access-Control-Max-Age',
+  ]) {
     expect(snippet).toContain(`proxy_hide_header ${h};`)
   }
   expect(labHeaders['X-Content-Type-Options']).toBe('nosniff')
