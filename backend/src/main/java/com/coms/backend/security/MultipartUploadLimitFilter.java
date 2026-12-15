@@ -26,7 +26,10 @@ import java.util.regex.Pattern;
  * limit, so each path gets a Content-Length ceiling that matches what its service accepts (largest file times file
  * count, plus 1MB of multipart framing). Runs after the security chain and before the body is read: a chunked request with
  * no declared length 411, over its ceiling 413, more than {@link #MAX_CONCURRENT_UPLOADS} such uploads in flight 503.
- * Avatar, reward art, album and record photo uploads keep their own filters.
+ * A multipart request to a path with no rule gets {@link #DEFAULT_RULE} (1MB): nothing else takes a body that
+ * large, and lazy multipart parsing would otherwise spool up to 320MB to disk for any handler that reads a
+ * parameter. Avatar, reward art, album and record photo uploads also keep their own, stricter filters; they are
+ * listed here too so they get the concurrency slots and are not mistaken for unlisted paths.
  */
 @Component
 public class MultipartUploadLimitFilter extends OncePerRequestFilter {
@@ -52,6 +55,7 @@ public class MultipartUploadLimitFilter extends OncePerRequestFilter {
             new Rule("^/api/club-activities(/[^/]+)?/?$", 21),                 // cover image 20MB
             new Rule("^/api/club-activities/[^/]+/images/?$", 241),            // 12 images x 20MB
             new Rule("^/api/club-activities/[^/]+/files/?$", 51),              // 50MB
+            new Rule("^/api/club-projects(/[^/]+)?/?$", 1),                    // text fields only, sent as FormData
             new Rule("^/api/club-projects/[^/]+/files/?$", 202),               // 200MB
             new Rule("^/api/club-projects/[^/]+/images/?$", 61),               // 6 images x 10MB
             new Rule("^/api/club-events/[^/]+/entries/?$", 251),               // 5 files x 50MB
@@ -60,7 +64,13 @@ public class MultipartUploadLimitFilter extends OncePerRequestFilter {
             new Rule("^/api/admin/fonts/?$", 3),
             new Rule("^/api/admin/sponsors/images/?$", 6),
             new Rule("^/api/admin/eligible-members/import/?$", 6),
-            new Rule("^/api/cohorts/[^/]+/cover/?$", 16));
+            new Rule("^/api/cohorts/[^/]+/cover/?$", 16),
+            new Rule("^/api/members/me/avatar/?$", 6),                         // ProfileUploadSizeFilter: 5MB
+            new Rule("^/api/admin/rewards/[^/]+/image/?$", 6),                 // ProfileUploadSizeFilter: 5MB
+            new Rule("^/api/albums/[^/]+/photos/?$", 301),                     // AlbumUploadSizeFilter: 20 x 15MB
+            new Rule("^/api/records/[^/]+/photo/?$", 16));                     // RecordUploadSizeFilter: 15MB
+
+    private static final Rule DEFAULT_RULE = new Rule(Pattern.compile(".*"), 1 * MB);
 
     private final Semaphore slots;
     private final ClientIpResolver clientIps;
@@ -109,15 +119,14 @@ public class MultipartUploadLimitFilter extends OncePerRequestFilter {
         for (Rule rule : RULES) {
             if (rule.path().matcher(path).matches()) return rule;
         }
-        return null;
+        return DEFAULT_RULE;
     }
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String type = request.getContentType();
         return !METHODS.contains(request.getMethod())
-                || type == null || !type.toLowerCase(Locale.ROOT).startsWith("multipart/")
-                || ruleFor(request) == null;
+                || type == null || !type.toLowerCase(Locale.ROOT).startsWith("multipart/");
     }
 
     @Override
@@ -135,7 +144,8 @@ public class MultipartUploadLimitFilter extends OncePerRequestFilter {
         }
         if (declared > rule.ceilingBytes()) {
             reject(response, HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE,
-                    "한 번에 올릴 수 있는 크기(" + (rule.ceilingBytes() / MB - 1) + "MB)를 넘었습니다.");
+                    rule == DEFAULT_RULE ? "이 주소는 파일을 받지 않습니다."
+                            : "한 번에 올릴 수 있는 크기(" + (rule.ceilingBytes() / MB - 1) + "MB)를 넘었습니다.");
             return;
         }
         String caller = caller(request);

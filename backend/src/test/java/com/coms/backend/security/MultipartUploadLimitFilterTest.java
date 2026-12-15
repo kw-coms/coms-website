@@ -66,7 +66,6 @@ class MultipartUploadLimitFilterTest {
 
     @Test
     void otherPathsAndNonMultipartBodiesAreLeftAlone() throws Exception {
-        assertThat(filter.shouldNotFilter(upload("POST", "/api/auth/login", 999 * MB))).isTrue();
         assertThat(filter.shouldNotFilter(upload("GET", "/api/community/posts/5/files", 999 * MB))).isTrue();
         MockHttpServletRequest json = upload("POST", "/api/community/posts/5/files", 999 * MB);
         json.setContentType("application/json");
@@ -117,5 +116,38 @@ class MultipartUploadLimitFilterTest {
         filter.doFilter(upload("POST", "/api/community/posts/5/files", MB), later, chain);
         assertThat(later.getStatus()).isEqualTo(200);
         SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void aMultipartRequestToAnUnlistedPathIsHeldToOneMegabyte() throws Exception {
+        assertThat(filter.shouldNotFilter(upload("POST", "/api/notifications/email/unsubscribe", 999 * MB))).isFalse();
+        MockHttpServletResponse over = new MockHttpServletResponse();
+        filter.doFilter(upload("POST", "/api/notifications/email/unsubscribe", 2 * MB), over, chain);
+        assertThat(over.getStatus()).isEqualTo(413);
+        MockHttpServletResponse within = new MockHttpServletResponse();
+        filter.doFilter(upload("POST", "/api/notifications/email/unsubscribe", MB), within, chain);
+        assertThat(within.getStatus()).isEqualTo(200);
+    }
+
+    @Test
+    void everyUploadPathAcceptsItsServiceLimitPlusFraming() throws Exception {
+        // path, ceiling in MB (largest file x count + 1MB framing)
+        String[][] paths = {
+                {"POST", "/api/members/me/avatar", "6"}, {"POST", "/api/admin/rewards/3/image", "6"},
+                {"POST", "/api/albums/7/photos", "301"}, {"POST", "/api/records/8/photo", "16"},
+                {"POST", "/api/cohorts/2026/cover", "16"}, {"POST", "/api/club-projects", "1"},
+                {"PATCH", "/api/club-projects/4", "1"}, {"POST", "/api/club-projects/4/files", "202"},
+                {"POST", "/api/club-projects/4/images", "61"}, {"POST", "/api/club-events/5/entries", "251"},
+                {"POST", "/api/rich-media/notice/images", "101"}, {"POST", "/api/admin/eligible-members/import", "6"},
+                {"POST", "/api/admin/sponsors/images", "6"}, {"POST", "/api/files", "302"}};
+        for (String[] c : paths) {
+            long ceiling = Long.parseLong(c[2]) * MB;
+            MockHttpServletResponse ok = new MockHttpServletResponse();
+            filter.doFilter(upload(c[0], c[1], ceiling), ok, chain);
+            assertThat(ok.getStatus()).as(c[1] + " at its ceiling").isEqualTo(200);
+            MockHttpServletResponse over = new MockHttpServletResponse();
+            filter.doFilter(upload(c[0], c[1], ceiling + 1), over, chain);
+            assertThat(over.getStatus()).as(c[1] + " over its ceiling").isEqualTo(413);
+        }
     }
 }
