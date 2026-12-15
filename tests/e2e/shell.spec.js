@@ -63,6 +63,10 @@ test.describe('mobile tap targets', () => {
     await expect(top).not.toHaveAttribute('tabindex', '-1')
     await top.focus()
     await expect(top).toBeFocused()
+    // Pressing it scrolls up and hides it: focus must not stay on the now transparent, aria-hidden button.
+    await page.keyboard.press('Enter')
+    await expect(top).toHaveAttribute('tabindex', '-1')
+    await expect(top).not.toBeFocused()
   })
 
   test('the last activities card can scroll above both floating buttons', async ({ page }) => {

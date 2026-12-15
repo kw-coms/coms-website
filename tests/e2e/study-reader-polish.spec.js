@@ -128,19 +128,24 @@ test('on a phone the floating buttons stay away from the text until the chapter 
   const look = (node) => node.evaluate((el) => ({ opacity: getComputedStyle(el).opacity, pointer: getComputedStyle(el).pointerEvents }))
   for (const node of await floating.all()) await expect.poll(() => look(node)).toEqual({ opacity: '0', pointer: 'none' })
   const ask = page.locator('.coms-ask-trigger')
-  await page.keyboard.press('Tab')
-  await ask.focus()
-  await page.keyboard.press('Shift+Tab')
-  await page.keyboard.press('Tab')
-  await expect(ask).toBeFocused()
-  await expect.poll(() => look(ask)).toEqual({ opacity: '1', pointer: 'auto' })
-  await ask.blur()
+  const top = page.locator('.coms-to-top.is-visible')
+  // Each is reached with the Tab key (a round trip through its neighbour) and shows while focused.
+  for (const button of [ask, top]) {
+    await button.focus()
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Tab')
+    await expect(button).toBeFocused()
+    await expect.poll(() => look(button)).toEqual({ opacity: '1', pointer: 'auto' })
+    await button.blur()
+    await expect.poll(() => look(button)).toEqual({ opacity: '0', pointer: 'none' })
+  }
   await current(page).locator('.step-end').evaluate((el) => el.scrollIntoView({ block: 'end', behavior: 'instant' }))
-  await expect(ask).toBeVisible()
+  // toBeVisible() counts opacity 0 as visible: check that they really come back at the chapter end.
+  for (const button of [ask, top]) await expect.poll(() => look(button)).toEqual({ opacity: '1', pointer: 'auto' })
   await page.waitForTimeout(400)
   const overlaps = await page.evaluate(() => {
     const hits = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
-    const floats = [...document.querySelectorAll('.coms-ask-trigger, .coms-to-top.is-visible')].filter((n) => getComputedStyle(n).visibility !== 'hidden').map((n) => n.getBoundingClientRect())
+    const floats = [...document.querySelectorAll('.coms-ask-trigger, .coms-to-top.is-visible')].filter((n) => getComputedStyle(n).visibility !== 'hidden' && getComputedStyle(n).opacity !== '0').map((n) => n.getBoundingClientRect())
     const covered = [...document.querySelectorAll('section.is-current :is(p, li, h2, h3, h4, summary, button, a, pre)')].filter((n) => n.getClientRects().length && floats.some((f) => hits(f, n.getBoundingClientRect()))).map((n) => `${n.tagName}.${n.className}`)
     return { floats: floats.length, covered }
   })

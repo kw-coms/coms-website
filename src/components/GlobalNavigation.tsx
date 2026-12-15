@@ -321,7 +321,8 @@ export default function GlobalNavigation() {
     <div ref={progressRef} className="coms-scroll-progress" aria-hidden="true" />
     <button
       type="button"
-      onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+      // Leave the button before it hides at the top: focus would otherwise stay on a transparent, aria-hidden button.
+      onClick={(event) => { event.currentTarget.blur(); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
       className={`coms-to-top ${showTop ? 'is-visible' : ''}`}
       aria-label="맨 위로"
       // At the top of the page the button is transparent: keep it out of the Tab order there, or focus vanishes.
