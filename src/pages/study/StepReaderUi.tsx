@@ -43,7 +43,8 @@ const ACHIEVE_CALM_MS = 900
 
 function Segments({ chapters, index, done, onPick, fresh }: { chapters: StepChapter[]; index: number; done: ReadonlySet<string>; onPick?: (i: number) => void; fresh?: string }) {
   // WCAG 1.4.13: Escape hides the chapter-name tooltip without moving the pointer or focus. It comes back on the next
-  // hover or focus of the bar. The tooltip itself can be hovered (study.css), so it stays while the pointer reads it.
+  // hover of a segment (pointerover bubbles from each button; its own tooltip is part of the button, so reading it does
+  // not count) or focus. The tooltip itself can be hovered (study.css), so it stays while the pointer reads it.
   const [quiet, setQuiet] = useState(false)
   useEffect(() => {
     if (!onPick) return
@@ -52,7 +53,7 @@ function Segments({ chapters, index, done, onPick, fresh }: { chapters: StepChap
     return () => window.removeEventListener('keydown', onKey)
   }, [onPick])
   const wake = () => setQuiet(false)
-  return <ol className="step-segs" data-tip-off={quiet || undefined} onPointerEnter={wake} onPointerLeave={wake} onFocus={wake}>
+  return <ol className="step-segs" data-tip-off={quiet || undefined} onPointerOver={wake} onFocus={wake}>
     {chapters.map((chapter, i) => {
       const isDone = done.has(chapter.id)
       const label = `${chapter.title}${isDone ? ', 완료' : ''}`

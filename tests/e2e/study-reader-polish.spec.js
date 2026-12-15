@@ -114,16 +114,23 @@ test('the stepper tells done, current and todo apart by shape and names the chap
   // WCAG 1.4.13: the pointer can move onto the tooltip without losing it, and Escape hides it without moving pointer or focus.
   const tipOpacity = () => seg.evaluate((el) => getComputedStyle(el, '::after').opacity)
   const box = await seg.boundingBox()
+  // A spot on the page, away from the bar and its tooltip.
+  const away = [box.x + box.width / 2, box.y + box.height + 300]
+  // Inside the tooltip, just under the segment: the segment stays hovered, so the tooltip stays.
   await page.mouse.move(box.x + box.width / 2, box.y + box.height + 10)
-  await page.waitForTimeout(250)
-  expect(await tipOpacity()).toBe('1')
+  expect(await seg.evaluate((el) => el.matches(':hover'))).toBe(true)
+  await expect.poll(tipOpacity).toBe('1')
   await page.keyboard.press('Escape')
   await expect.poll(tipOpacity).toBe('0')
-  await page.mouse.move(box.x + box.width / 2, box.y - 200)
+  // A new hover brings it back, also on the next segment without leaving the bar.
+  const next = page.locator('.step-nav .step-seg').nth(3)
+  await next.hover()
+  await expect.poll(() => next.evaluate((el) => getComputedStyle(el, '::after').opacity)).toBe('1')
+  await page.mouse.move(...away)
   await seg.hover()
   await expect.poll(tipOpacity).toBe('1')
   // Keyboard: the focused segment's tooltip also closes on Escape, and focus stays where it was.
-  await page.mouse.move(box.x + box.width / 2, box.y - 200)
+  await page.mouse.move(...away)
   await seg.focus()
   await page.keyboard.press('Shift+Tab')
   await page.keyboard.press('Tab')

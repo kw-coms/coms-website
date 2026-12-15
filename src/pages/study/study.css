@@ -874,7 +874,9 @@
 }
 .study-page .step-segs li:first-child button.step-seg::after { left: 0; transform: translate(0, -2px); }
 .study-page .step-segs li:last-child button.step-seg::after { left: auto; right: 0; transform: translate(0, -2px); }
-.study-page button.step-seg:is(:hover, :focus-visible)::after { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.study-page button.step-seg:is(:hover, :focus-visible)::after { opacity: 1; transform: translate(-50%, 0); }
+/* WCAG 1.4.13: the pointer can move onto a hover tooltip. Only on hover: a tooltip shown by keyboard focus must not take clicks meant for the text under it. */
+.study-page button.step-seg:hover::after { pointer-events: auto; }
 /* WCAG 1.4.13: Escape dismisses the tooltip (StepReaderUi Segments) until the bar is hovered or focused again. */
 .study-page .step-segs[data-tip-off] button.step-seg::after { opacity: 0; pointer-events: none; }
 .study-page .step-segs li:first-child button.step-seg:is(:hover, :focus-visible)::after,
