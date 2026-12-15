@@ -16,10 +16,11 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HexFormat;
+import java.util.regex.Pattern;
 
 /**
- * Live-lab instances and their quotas (docs/ctf-live-labs.md sections 2 and 6). Everything here answers 404 while
- * {@code CTF_LABS_ENABLED} is off, so no lab is reachable until it is turned on.
+ * Live-lab instances and their quotas (docs/ctf-live-labs.md sections 2 and 6). Starting, stopping and the access
+ * check answer 404 while {@code CTF_LABS_ENABLED} is off, so no lab is reachable until it is turned on.
  */
 @Service
 public class CtfLabService {
@@ -29,6 +30,10 @@ public class CtfLabService {
     /** A flag still counts this long after its instance ended, so a stop or expiry just before submitting costs nothing. */
     static final Duration FLAG_GRACE = Duration.ofMinutes(10);
     static final String RUNNING = "running";
+    /** Exactly what nginx captures from /ctf-lab/i/<id>/ and what {@link #newId} makes. */
+    static final Pattern INSTANCE_ID = Pattern.compile("[0-9a-f]{16}");
+    /** last_seen_at is written at most this often per instance: lab pages fetch many files, and the idle limit is minutes. */
+    static final Duration SEEN_EVERY = Duration.ofSeconds(30);
 
     private final boolean enabled;
     private final int maxRunning;
@@ -118,6 +123,37 @@ public class CtfLabService {
                 .param("id", instance.id()).param("memberId", memberId).param("labId", labId)
                 .param("createdAt", Timestamp.from(now)).param("expiresAt", Timestamp.from(instance.expiresAt())).update();
         return instance;
+    }
+
+    /**
+     * nginx {@code auth_request} for one lab request (docs/ctf-live-labs.md section 4). A malformed id, an unknown id
+     * and another member's instance are all 404, decided before or by one owner-scoped query, so an id's existence is
+     * never told. The owner's instance that has stopped or ended is 401. Otherwise the request is recorded for the
+     * idle limit.
+     */
+    @Transactional
+    public void authorize(String studentId, String instanceId) {
+        if (!enabled || instanceId == null || !INSTANCE_ID.matcher(instanceId).matches()) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        var instance = jdbc.sql("SELECT i.* FROM ctf_lab_instance i JOIN members m ON m.id = i.member_id WHERE i.id = :id AND m.student_id = :studentId")
+                .param("id", instanceId).param("studentId", studentId).query(INSTANCE).optional()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        Instant now = clock.instant();
+        if (!instance.usableAt(now)) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        if (instance.lastSeenAt().isAfter(now.minus(SEEN_EVERY))) return;
+        jdbc.sql("UPDATE ctf_lab_instance SET last_seen_at = :now WHERE id = :id AND last_seen_at < :now")
+                .param("now", Timestamp.from(now)).param("id", instanceId).update();
+    }
+
+    /** Stops the member's own running instance; anything else (another member's, unknown, already stopped) is 404. */
+    @Transactional
+    public void stop(String studentId, String labId, String instanceId) {
+        if (!enabled || catalog.get(labId) == null || instanceId == null || !INSTANCE_ID.matcher(instanceId).matches())
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        int stopped = jdbc.sql("""
+                UPDATE ctf_lab_instance SET state = 'stopped', running_member_id = NULL, expires_at = LEAST(expires_at, :now)
+                WHERE id = :id AND lab_id = :labId AND state = 'running' AND member_id = (SELECT id FROM members WHERE student_id = :studentId)""")
+                .param("now", Timestamp.from(clock.instant())).param("id", instanceId).param("labId", labId).param("studentId", studentId).update();
+        if (stopped == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
     }
 
     /** 8 random bytes as 16 lowercase hex: the id is the lab's address, so it must not be guessable. */

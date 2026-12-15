@@ -31,12 +31,18 @@ class CtfLabServiceTest {
         assertThat(stopped.usableAt(START)).isFalse();
     }
 
-    @Test void whileLabsAreOffOrTheLabIsUnknownAStartIsNotFoundBeforeAnyQuery() {
+    @Test void offUnknownLabsAndMalformedOrOverlongIdsAreNotFoundBeforeAnyQuery() {
         JdbcClient jdbc = mock(JdbcClient.class);
         var off = new CtfLabService(false, 8, new CtfLabCatalog(), new CtfLabFlags(Path.of("missing-ctf-lab-key")), jdbc, Clock.systemUTC());
         var on = new CtfLabService(true, 8, new CtfLabCatalog(), new CtfLabFlags(Path.of("missing-ctf-lab-key")), jdbc, Clock.systemUTC());
+        String tooLong = "0123456789abcdef".repeat(1000);
         for (Runnable start : new Runnable[]{() -> off.start("2099000001", "sample"), () -> on.start("2099000001", "missing"),
-                () -> on.start("2099000001", null)})
+                () -> on.start("2099000001", null),
+                () -> off.authorize("2099000001", "0123456789abcdef"), () -> off.stop("2099000001", "sample", "0123456789abcdef"),
+                () -> on.authorize("2099000001", null), () -> on.authorize("2099000001", "0123456789ABCDEF"),
+                () -> on.authorize("2099000001", "../0123456789abc"), () -> on.authorize("2099000001", tooLong),
+                () -> on.stop("2099000001", "sample", "0123456789abcde"), () -> on.stop("2099000001", "sample", tooLong),
+                () -> on.stop("2099000001", "missing", "0123456789abcdef")})
             assertThatThrownBy(start::run).isInstanceOfSatisfying(ResponseStatusException.class,
                     refused -> assertThat(refused.getStatusCode().value()).isEqualTo(404));
         verifyNoInteractions(jdbc);
