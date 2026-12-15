@@ -23,6 +23,7 @@ class OpportunityApprovalMarkMigrationTest {
             insert(connection, 2, changed, approved, "PENDING");
             insert(connection, 3, collected, collected, "PUBLISHED");
             insert(connection, 4, collected, null, "PENDING");
+            insert(connection, 5, approved, null, "IGNORED");
 
             for (int run = 0; run < 2; run++) {
                 ScriptUtils.executeSqlScript(connection, new ClassPathResource(MIGRATION));
@@ -30,6 +31,7 @@ class OpportunityApprovalMarkMigrationTest {
                 assertRow(connection, 2, changed, unmarked, "PENDING");
                 assertRow(connection, 3, collected, collected, "PUBLISHED");
                 assertRow(connection, 4, collected, null, "PENDING");
+                assertRow(connection, 5, unmarked, null, "IGNORED");
             }
         }
     }

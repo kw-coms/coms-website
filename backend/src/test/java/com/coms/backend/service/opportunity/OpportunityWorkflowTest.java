@@ -339,6 +339,69 @@ class OpportunityWorkflowTest {
     }
 
     @Test
+    void onlyAnApprovalThatChangesAShownFieldMarksTheCopyAsHandEdited() {
+        String day = LocalDate.now(ZoneId.of("Asia/Seoul")).plusDays(14).toString();
+        String other = LocalDate.now(ZoneId.of("Asia/Seoul")).plusDays(15).toString();
+        // Wevity drafts carry no region; the queue shows the source's DOMESTIC default, and approving that is no edit.
+        assertThat(handEdited(publishAsShown("wevity", "shown", "그대로 승인한 공고", day))).isFalse();
+        assertThat(handEdited(publishReviewed("wevity", "category", "분야를 바꾼 공고", day, draft -> new Review(draft.version(),
+                Action.PUBLISH, draft.title(), Category.HACKATHON, draft.applicationStart(), draft.applicationEnd(),
+                draft.eventStart(), draft.eventEnd(), draft.region(), draft.mode())))).isTrue();
+        assertThat(handEdited(publishReviewed("wevity", "deadline", "마감을 바꾼 공고", day, draft -> new Review(draft.version(),
+                Action.PUBLISH, draft.title(), draft.category(), draft.applicationStart(), other,
+                draft.eventStart(), draft.eventEnd(), draft.region(), draft.mode())))).isTrue();
+        assertThat(handEdited(publishReviewed("wevity", "region", "지역을 바꾼 공고", day, draft -> new Review(draft.version(),
+                Action.PUBLISH, draft.title(), draft.category(), draft.applicationStart(), draft.applicationEnd(),
+                draft.eventStart(), draft.eventEnd(), Region.OVERSEAS, draft.mode())))).isTrue();
+        assertThat(handEdited(publishReviewed("wevity", "mode", "방식을 바꾼 공고", day, draft -> new Review(draft.version(),
+                Action.PUBLISH, draft.title(), draft.category(), draft.applicationStart(), draft.applicationEnd(),
+                draft.eventStart(), draft.eventEnd(), draft.region(), Mode.ONLINE)))).isTrue();
+    }
+
+    @Test
+    void reviewQueueLeavesAIDatedPastVerifiedAndDuplicateSourceChangesForReview() throws Exception {
+        String day = LocalDate.now(ZoneId.of("Asia/Seoul")).plusDays(14).toString();
+        String later = LocalDate.now(ZoneId.of("Asia/Seoul")).plusDays(21).toString();
+        publishAsShown("dev-event", "ai", "AI가 날짜를 바꾼 공고", day);
+        var aiChange = store.prepare(new OpportunityNotice("dev-event", "ai", "dev-event", "https://example.com/dev-event/ai",
+                "CONTEST", "AI가 날짜를 바꾼 공고", null, null, null, null, null), "").orElseThrow();
+        store.saveCollected(aiChange, OpportunityStore.fillDates(aiChange.content(),
+                new OpportunityDateExtraction.Dates(null, later, null, null)));
+        publishAsShown("dev-event", "past", "날짜가 지난 공고", day);
+        saveNotice("dev-event", "past", "날짜가 지난 공고", "2020-01-01");
+        // A dev-event copy of a public wevity event: a waiting change must not be ignored as a duplicate either.
+        publishAsShown("wevity", "original", "예제 대국민 AI 경진대회", day);
+        publishAsShown("dev-event", "copy", "예제 대국민 AI 경진대회", day);
+        store.saveCollected(store.prepare(new OpportunityNotice("dev-event", "copy", "dev-event",
+                "https://example.com/dev-event/copy", "CONTEST", "예제 대국민 AI 경진대회", null, day, later, null, null), "")
+                .orElseThrow(), store.prepare(new OpportunityNotice("dev-event", "copy", "dev-event",
+                "https://example.com/dev-event/copy", "CONTEST", "예제 대국민 AI 경진대회", null, day, later, null, null), "")
+                .orElseThrow().content());
+        // V138's verified schedule (row 96) keeps its public copy whatever the source says later.
+        String verified = "{\"category\":\"CONFERENCE\",\"title\":\"모두콘 2026: Deeper in AI\",\"sourceName\":\"Dev-Event\","
+                + "\"sourceUrl\":\"https://service.modulabs.co.kr/r/moducon-github\",\"applicationStart\":null,"
+                + "\"applicationEnd\":null,\"eventStart\":\"2026-12-12T10:00\",\"eventEnd\":\"2026-12-12T18:00\"}";
+        jdbc.sql("""
+                INSERT INTO external_opportunities (id, source_key, external_id, source_fingerprint, draft_json, published_json,
+                    published_at, collected_at, status)
+                VALUES (96, 'dev-event', 'moducon', :fingerprint, :draft, :published, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 'PENDING')
+                """).param("fingerprint", "0".repeat(64)).param("published", verified)
+                .param("draft", verified.replace("2026-12-12T10:00", later).replace("2026-12-12T18:00", later)).update();
+        assertThat(store.candidates(Status.PENDING, 0).total()).isEqualTo(4);
+
+        var chair = account("opportunity-chair", Member.Role.ADMIN);
+        mvc.perform(queueReview(chair, "EXCLUDE_DUPLICATES"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.changed").value(0));
+        mvc.perform(queueReview(chair, "AUTO_APPROVE"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.changed").value(1));
+
+        assertThat(store.candidates(Status.PENDING, 0).items()).extracting(Candidate::title)
+                .containsExactlyInAnyOrder("AI가 날짜를 바꾼 공고", "날짜가 지난 공고", "모두콘 2026: Deeper in AI");
+        assertThat(jdbc.sql("SELECT published_json FROM external_opportunities WHERE id = 96").query(String.class).single())
+                .isEqualTo(verified);
+    }
+
+    @Test
     void reviewQueueAppliesWaitingSourceChangesToUneditedPublicCopiesOnly() throws Exception {
         String day = LocalDate.now(ZoneId.of("Asia/Seoul")).plusDays(14).toString();
         String later = LocalDate.now(ZoneId.of("Asia/Seoul")).plusDays(21).toString();
@@ -671,12 +734,22 @@ class OpportunityWorkflowTest {
     }
 
     private Candidate publishEdited(String source, String id, String title, String publicTitle, String end) {
+        return publishReviewed(source, id, title, end, draft -> new Review(draft.version(), Action.PUBLISH, publicTitle,
+                draft.category(), draft.applicationStart(), draft.applicationEnd(), draft.eventStart(), draft.eventEnd(),
+                draft.region(), draft.mode()));
+    }
+
+    private Candidate publishReviewed(String source, String id, String title, String end,
+                                      java.util.function.Function<Candidate, Review> review) {
         saveNotice(source, id, title, end);
         var draft = store.candidates(Status.PENDING, 0).items().stream()
                 .filter(item -> item.sourceUrl().endsWith("/" + id)).findFirst().orElseThrow();
-        return store.review(draft.id(), new Review(draft.version(), Action.PUBLISH, publicTitle, draft.category(),
-                draft.applicationStart(), draft.applicationEnd(), draft.eventStart(), draft.eventEnd(),
-                draft.region(), draft.mode()));
+        return store.review(draft.id(), review.apply(draft));
+    }
+
+    private boolean handEdited(Candidate published) {
+        return jdbc.sql("SELECT published_json FROM external_opportunities WHERE id = :id").param("id", published.id())
+                .query(String.class).single().contains("\"manual\":true");
     }
 
     private void saveNotice(String source, String id, String title, String end) {
