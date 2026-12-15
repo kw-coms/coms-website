@@ -18,6 +18,10 @@ public class CommunityPostFile {
     @Column(nullable = false)
     private int position;
 
+    /** Bytes on disk, kept for the per-member upload quota. Rows from before the quota count as 0. */
+    @Column(name = "file_size", nullable = false)
+    private long fileSize;
+
     public CommunityPostFile() {}
 
     public CommunityPostFile(Long postId, String storedName, String originalName, String mimeType, int position) {
@@ -34,4 +38,6 @@ public class CommunityPostFile {
     public String getOriginalName() { return originalName; }
     public String getMimeType() { return mimeType; }
     public int getPosition() { return position; }
+    public long getFileSize() { return fileSize; }
+    public void setFileSize(long fileSize) { this.fileSize = fileSize; }
 }
