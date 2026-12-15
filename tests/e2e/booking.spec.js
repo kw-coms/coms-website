@@ -24,6 +24,10 @@ const equipment = [
 ]
 
 test.beforeEach(async ({ page }) => {
+  // The page offers only slots after now and refuses a pick that has begun by the time it is sent. On the real
+  // clock a test started seconds before a :00/:30 edge picked that slot and was refused after it (CI, 09:00:05 KST).
+  // Freezing the page clock at the real now keeps the fixtures' Seoul dates and stops the edge from passing mid-test.
+  await page.clock.setFixedTime(new Date())
   await mockOptionalApis(page)
   await page.route('**/api/club-activities/**', (route) => route.fulfill({ status: 200, json: [] }))
   await page.addInitScript(() => window.sessionStorage.setItem('coms.intro.played:v1', '1'))
