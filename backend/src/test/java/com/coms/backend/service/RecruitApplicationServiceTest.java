@@ -182,6 +182,33 @@ class RecruitApplicationServiceTest {
     }
 
     @Test
+    void sendApplicationCountsIpv6ClientsPerSlash64() {
+        RecruitApplicationRepository repository = mock(RecruitApplicationRepository.class);
+        when(repository.save(any(RecruitApplication.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        RecruitApplicationService service = new RecruitApplicationService(
+                mock(JavaMailSender.class),
+                repository,
+                mock(NotificationService.class),
+                mock(EligibleMemberService.class),
+                mock(RecruitPromotionLogRepository.class),
+                java.time.Clock.systemDefaultZone(),
+                false,
+                "no-reply@coms.kw.ac.kr",
+                "recruit@coms.kw.ac.kr"
+        );
+
+        for (int i = 1; i <= 5; i++) {
+            service.sendApplication(sampleRequest(), "2001:db8:7:1::" + i);
+        }
+
+        assertThatThrownBy(() -> service.sendApplication(sampleRequest(), "2001:db8:7:1:ffff::1"))
+                .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
+                        assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS));
+        // Another /64 is unaffected.
+        service.sendApplication(sampleRequest(), "2001:db8:7:2::1");
+    }
+
+    @Test
     void sendApplicationPersistsReceivedApplicationForAdminReview() {
         JavaMailSender mailSender = mock(JavaMailSender.class);
         RecruitApplicationRepository repository = mock(RecruitApplicationRepository.class);

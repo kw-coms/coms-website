@@ -139,16 +139,17 @@ class RefreshSessionRotationTest {
     }
 
     @Test
-    void legacyRefreshTokenWithoutAFamilyIsAcceptedOnceAndAdopted() {
+    void refreshTokenWithoutAFamilyIsRejected() {
+        // Every refresh token issued since V86 carries a family and lives at most 30 days, so a
+        // family-less one cannot be genuine any more; it must not open a session (and, past the
+        // session cap, end a live one).
         String legacy = legacyRefreshToken(STUDENT_ID, 0);
         assertThat(jwtTokenProvider.getFamily(legacy)).isNull();
 
         MockHttpServletResponse response = new MockHttpServletResponse();
-        assertThat(refresh(legacy, response).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
-
-        String adopted = cookieValue(response, "refreshToken");
-        assertThat(jwtTokenProvider.getFamily(adopted)).isNotNull();
-        assertThat(refreshSessionRepository.findByJti(jwtTokenProvider.getSessionId(adopted))).isPresent();
+        assertThat(refresh(legacy, response).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(response.getHeaders(HttpHeaders.SET_COOKIE)).isEmpty();
+        assertThat(refreshSessionRepository.count()).isZero();
     }
 
     @Test

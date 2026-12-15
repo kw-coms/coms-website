@@ -14,8 +14,14 @@ const FRONTEND = process.env.E2E_STACK_URL || 'http://127.0.0.1:3000'
 const BACKEND = process.env.E2E_STACK_BACKEND || 'http://127.0.0.1:8080'
 const ADMIN = { identifier: process.env.E2E_STACK_ADMIN_ID, password: process.env.E2E_STACK_ADMIN_PASSWORD }
 
-async function signIn(context, request) {
+// One login per worker, shared by every test. A login per test opened a session each time: past the
+// backend's ten live sessions per account the oldest is revoked, and that was the session CI's later
+// curl steps hold, and ten logins a minute is also the per-account login limit.
+let sessionCookies
+
+async function signIn(playwright) {
   expect(ADMIN.identifier && ADMIN.password, 'E2E_STACK_ADMIN_ID / E2E_STACK_ADMIN_PASSWORD').toBeTruthy()
+  const request = await playwright.request.newContext()
   const login = await request.post(`${BACKEND}/api/auth/login`, {
     headers: { Origin: 'https://coms.kw.ac.kr' },
     data: { identifier: ADMIN.identifier, password: ADMIN.password, rememberMe: false },
@@ -26,8 +32,13 @@ async function signIn(context, request) {
     .map((header) => header.value.split(';')[0])
     .map((pair) => ({ name: pair.slice(0, pair.indexOf('=')), value: pair.slice(pair.indexOf('=') + 1), url: FRONTEND }))
   expect(cookies.map((cookie) => cookie.name)).toContain('token')
-  await context.addCookies(cookies)
+  await request.dispose()
+  return cookies
 }
+
+test.beforeAll(async ({ playwright }) => {
+  sessionCookies = await signIn(playwright)
+})
 
 async function forwardApi(page) {
   // Only the site's own /api/ (not /study/api/run, which the frontend container serves itself).
@@ -37,8 +48,8 @@ async function forwardApi(page) {
   })
 }
 
-test.beforeEach(async ({ page, context, request }) => {
-  await signIn(context, request)
+test.beforeEach(async ({ page, context }) => {
+  await context.addCookies(sessionCookies)
   await forwardApi(page)
 })
 

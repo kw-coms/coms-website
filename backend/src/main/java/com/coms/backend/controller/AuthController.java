@@ -17,6 +17,7 @@ import com.coms.backend.dto.UpdateProfileRequest;
 import com.coms.backend.dto.WithdrawAccountRequest;
 import com.coms.backend.security.JwtTokenProvider;
 import com.coms.backend.security.ClientIpResolver;
+import com.coms.backend.security.LoginDeviceTokens;
 import com.coms.backend.service.AuthService;
 import com.coms.backend.service.CommunityDisplayNames;
 import com.coms.backend.service.PendingSignupService;
@@ -42,6 +43,7 @@ import java.util.Base64;
 public class AuthController {
 
     private static final Duration REMEMBERED_REFRESH_COOKIE_AGE = Duration.ofDays(30);
+    private static final String DEVICE_COOKIE = "comsDevice";
 
     private static final java.util.Set<String> VALID_SAME_SITE = java.util.Set.of("Lax", "Strict", "None");
 
@@ -96,11 +98,18 @@ public class AuthController {
                                               HttpServletRequest servletRequest,
                                               HttpServletResponse response) {
         String clientIp = clientIpResolver.resolve(servletRequest);
-        AuthResponse auth = authService.login(request, clientIp);
+        AuthResponse auth = authService.login(request, clientIp, readCookie(servletRequest, DEVICE_COOKIE));
 
         response.addHeader(HttpHeaders.SET_COOKIE, accessCookie(auth.token()).toString());
         response.addHeader(HttpHeaders.SET_COOKIE, refreshCookie(auth.refreshToken(), request.rememberMe()).toString());
         response.addHeader(HttpHeaders.SET_COOKIE, sessionHintCookie(request.rememberMe()).toString());
+        if (auth.deviceToken() != null) {
+            // Kept across logouts on purpose: it only tells the login lockout that this browser has
+            // signed in to the account before (see LoginDeviceTokens), and is sent to login alone.
+            response.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from(DEVICE_COOKIE, auth.deviceToken())
+                    .httpOnly(true).secure(cookieSecure).sameSite(cookieSameSite)
+                    .path("/api/auth/login").maxAge(LoginDeviceTokens.TTL).build().toString());
+        }
 
         return ResponseEntity.ok(new AuthResponse(null, auth.studentId(), auth.name(), auth.message()));
     }
@@ -125,17 +134,11 @@ public class AuthController {
         boolean rememberMe = jwtTokenProvider.isRememberedRefreshToken(refreshToken);
         String family = jwtTokenProvider.getFamily(refreshToken);
 
-        RefreshSessionService.Result session;
-        if (family == null) {
-            // Legacy token issued before refresh sessions existed: it has no row and never will.
-            // Accepting it once (the JWT itself is valid and the token version matches) is what
-            // keeps the deploy from logging every signed-in member out; the replacement token
-            // carries a family, so this branch is unreachable for it from here on.
-            session = refreshSessionService.openSession(studentId, rememberMe);
-        } else {
-            session = refreshSessionService.rotate(
-                    studentId, jwtTokenProvider.getSessionId(refreshToken), family, rememberMe);
-        }
+        // A token without a family is rejected by rotate. Every refresh token issued since refresh
+        // sessions arrived (V86, 2026-09-03) carries one and lives at most 30 days, so a family-less
+        // token can no longer be genuine; accepting it once used to open a fresh session.
+        RefreshSessionService.Result session = refreshSessionService.rotate(
+                studentId, jwtTokenProvider.getSessionId(refreshToken), family, rememberMe);
         if (session.outcome() == RefreshSessionService.Outcome.RACE_LOSER) {
             // A parallel refresh from the SAME client already rotated this token and its Set-Cookie
             // landed in the same cookie jar. Answer 204 with no cookies so the loser's retry rides
