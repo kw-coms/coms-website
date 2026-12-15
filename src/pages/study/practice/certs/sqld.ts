@@ -5,6 +5,7 @@ import { sqldSectionsA } from './sqld-sec-a'
 import { sqldSectionsB } from './sqld-sec-b'
 import { sqldSectionsC } from './sqld-sec-c'
 import { sqldSectionsD } from './sqld-sec-d'
+import { sqldQuestionsB } from './sqld-questions-b'
 
 
 export const sqldStarterQuestions: ChoiceQuestion[] = [
@@ -127,6 +128,7 @@ export const sqld: CertificationTrack = {
     q('sqld-acid-atomic', '모델이 표현하는 트랜잭션의 이해', '트랜잭션 도중 오류가 나면 지금까지의 변경을 모두 취소하는 성질은?', ['지속성', '원자성', '고립성'], 1, '원자성은 전부 반영되거나 전부 취소되게 합니다. 지속성은 커밋된 결과의 영구 보존, 고립성은 동시 실행 트랜잭션 간 간섭 차단이라 취소 성질과 다릅니다.'),
     q('sqld-func-index', '뷰·인덱스·시퀀스', '인덱스 사용을 어렵게 만드는 조건절은?', ['WHERE meeting_id + 0 = 3', 'WHERE meeting_id = 3', 'WHERE meeting_id IN (3)'], 0, '인덱스 열을 연산이나 함수로 가공하면 일반 인덱스를 직접 탐색하기 어렵습니다. meeting_id = 3과 IN (3)은 열을 그대로 두어 인덱스를 쓸 수 있습니다.'),
     q('sqld-outer-where', '표준 조인', "meeting LEFT JOIN attendance 뒤에 WHERE attendance.status = '참석'을 두면 결과는?", ['참석 기록이 없는 모임이 NULL 행으로 그대로 남는다', '문법 오류가 난다', '참석 기록이 없는 모임이 빠져 INNER JOIN처럼 동작한다'], 2, 'NULL 행은 조건 비교가 UNKNOWN이라 제거되어 INNER JOIN처럼 동작합니다. NULL 행이 그대로 남는 것도 아니고 문법 오류도 아니며, 조건을 ON 절로 옮겨야 참석 기록이 없는 모임이 남습니다.'),
+    ...sqldQuestionsB,
   ],
   practicals: [
     p('sqld-count-practice', '집계 결과 계산', 'meeting_id=1에 참석 2건, 취소 1건이 있습니다.', '참석 상태 건수만 숫자로 입력하세요.', '2', '취소는 조건으로 제외하고 참석 두 건만 셉니다. WHERE status = \'참석\'을 적용한 뒤 COUNT(*)를 하면 2입니다.'),

@@ -4,7 +4,8 @@ export interface ChoiceQuestion {
   id: string
   chapter: string
   prompt: string
-  choices: [string, string, string]
+  /** Lesson quizzes keep three choices; certification written questions written from 2026-12 have four, like the exam. */
+  choices: [string, string, string] | [string, string, string, string]
   answer: number
   explanation: string
 }
