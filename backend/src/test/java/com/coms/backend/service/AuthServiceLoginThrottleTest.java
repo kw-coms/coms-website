@@ -149,6 +149,52 @@ class AuthServiceLoginThrottleTest {
         assertThat(failure.getValue().getAttemptedAt()).isEqualTo(LocalDateTime.of(2026, 12, 1, 0, 30));
     }
 
+    @Test
+    void ipv6AddressesInOneSlash64ShareTheLoginLockout() {
+        // Thirty failures recorded from one /64: a new address inside it is still locked out.
+        when(loginFailureRepository.countByIpAndAttemptedAtAfter(eq("20010db800010002/64"), any(LocalDateTime.class)))
+                .thenReturn(30L);
+
+        assertThatThrownBy(() -> authService.login(new LoginRequest("2026123481", "Password1!", false), "2001:db8:1:2::beef"))
+                .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
+                        assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS));
+        verify(passwordEncoder, never()).matches(any(), any());
+    }
+
+    @Test
+    void ipv6LoginFailureIsRecordedUnderItsSlash64() {
+        when(memberRepository.findByStudentId("2026123482")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> authService.login(new LoginRequest("2026123482", "wrong", false), "2001:db8:1:2::1"))
+                .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
+                        assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED));
+
+        ArgumentCaptor<LoginFailure> failure = ArgumentCaptor.forClass(LoginFailure.class);
+        verify(loginFailureRepository).save(failure.capture());
+        assertThat(failure.getValue().getIp()).isEqualTo("20010db800010002/64");
+    }
+
+    @Test
+    void passwordResetLimitsCountIpv6ClientsPerSlash64() {
+        for (int i = 1; i <= 20; i++) {
+            authService.requestPasswordReset(null, null, "2001:db8:1:3::" + Integer.toHexString(i));
+        }
+        assertThatThrownBy(() -> authService.requestPasswordReset(null, null, "2001:db8:1:3::ffff"))
+                .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
+                        assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS));
+        authService.requestPasswordReset(null, null, "2001:db8:1:4::1");
+
+        for (int i = 1; i <= 30; i++) {
+            String address = "2001:db8:1:5::" + Integer.toHexString(i);
+            assertThatThrownBy(() -> authService.confirmPasswordReset(null, null, "000000", "Password1!", address))
+                    .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
+                            assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+        }
+        assertThatThrownBy(() -> authService.confirmPasswordReset(null, null, "000000", "Password1!", "2001:db8:1:5::ffff"))
+                .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
+                        assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS));
+    }
+
     private static Member member(String studentId, String email) {
         Member member = new Member();
         member.setStudentId(studentId);

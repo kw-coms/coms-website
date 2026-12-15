@@ -709,7 +709,8 @@ public class PendingSignupService {
                                     String clientIp,
                                     int maxPerWindow,
                                     java.time.Duration window) {
-        String key = clientIp == null || clientIp.isBlank() ? "unknown" : clientIp;
+        // Per /64 for IPv6, like every other limiter: one subscriber can rotate the rest of the address.
+        String key = clientIp == null || clientIp.isBlank() ? "unknown" : ClientIpResolver.bucket(clientIp);
         LocalDateTime now = now();
         LocalDateTime cutoff = now.minus(window);
         java.util.Deque<LocalDateTime> attempts = attemptsByClient.computeIfAbsent(key, ignored -> new java.util.ArrayDeque<>());

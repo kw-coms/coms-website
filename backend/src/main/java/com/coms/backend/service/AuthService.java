@@ -10,6 +10,7 @@ import com.coms.backend.dto.SignupStartResponse;
 import com.coms.backend.dto.UpdateProfileRequest;
 import com.coms.backend.repository.LoginFailureRepository;
 import com.coms.backend.repository.MemberRepository;
+import com.coms.backend.security.ClientIpResolver;
 import com.coms.backend.security.JwtTokenProvider;
 import com.coms.backend.security.SlidingWindowRateLimiter;
 import org.slf4j.Logger;
@@ -132,7 +133,10 @@ public class AuthService implements UserDetailsService {
     @Transactional(noRollbackFor = ResponseStatusException.class)
     public AuthResponse login(LoginRequest request, String clientIp) {
         String normalizedIdentifier = normalizeLoginIdentifier(request.identifier());
-        checkLoginLockout(normalizedIdentifier, clientIp);
+        // The lockout counts an IPv6 client per /64, like every other limiter: one subscriber can
+        // rotate the rest of the address freely. The audit log and last-login keep the full address.
+        String ipKey = ClientIpResolver.bucket(clientIp);
+        checkLoginLockout(normalizedIdentifier, ipKey);
 
         Member member = findMemberByIdentifier(normalizedIdentifier)
                 .orElseGet(() -> {
@@ -148,13 +152,13 @@ public class AuthService implements UserDetailsService {
                     } else if (awaitingHashes.stream().anyMatch(hash -> passwordEncoder.matches(request.password(), hash))) {
                         throw new ResponseStatusException(HttpStatus.FORBIDDEN, SIGNUP_AWAITING_APPROVAL_MESSAGE);
                     }
-                    recordLoginFailure(normalizedIdentifier, clientIp);
+                    recordLoginFailure(normalizedIdentifier, ipKey);
                     auditLogService.record(null, "LOGIN_FAILURE", "AUTH", null, "identifier=" + maskIdentifier(normalizedIdentifier), clientIp);
                     throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "아이디 또는 비밀번호가 올바르지 않습니다.");
                 });
 
         if (!passwordEncoder.matches(request.password(), member.getPassword())) {
-            recordLoginFailure(normalizedIdentifier, clientIp);
+            recordLoginFailure(normalizedIdentifier, ipKey);
             auditLogService.record(member.getStudentId(), "LOGIN_FAILURE", "AUTH", null, "bad_credentials", clientIp);
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "아이디 또는 비밀번호가 올바르지 않습니다.");
         }
@@ -301,7 +305,7 @@ public class AuthService implements UserDetailsService {
 
     public void requestPasswordReset(String studentId, String email, String clientIp) {
         // Checked before anything account-specific so the 429 says nothing about the account.
-        if (!passwordResetRequestsByIp.tryAcquire(clientIp)) {
+        if (!passwordResetRequestsByIp.tryAcquire(ClientIpResolver.bucket(clientIp))) {
             log.warn("Rate limit rejected: limiter=password-reset-request-ip key={}", maskIp(clientIp));
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "잠시 후 다시 시도해주세요.");
         }
@@ -344,7 +348,7 @@ public class AuthService implements UserDetailsService {
     // Invalid-code attempts and expiry cleanup must survive the 400 response.
     @Transactional(noRollbackFor = ResponseStatusException.class)
     public void confirmPasswordReset(String studentId, String email, String code, String newPassword, String clientIp) {
-        if (!passwordResetConfirmsByIp.tryAcquire(clientIp)) {
+        if (!passwordResetConfirmsByIp.tryAcquire(ClientIpResolver.bucket(clientIp))) {
             log.warn("Rate limit rejected: limiter=password-reset-confirm-ip key={}", maskIp(clientIp));
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "잠시 후 다시 시도해주세요.");
         }
