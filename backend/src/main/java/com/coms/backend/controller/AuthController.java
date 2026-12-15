@@ -134,17 +134,11 @@ public class AuthController {
         boolean rememberMe = jwtTokenProvider.isRememberedRefreshToken(refreshToken);
         String family = jwtTokenProvider.getFamily(refreshToken);
 
-        RefreshSessionService.Result session;
-        if (family == null) {
-            // Legacy token issued before refresh sessions existed: it has no row and never will.
-            // Accepting it once (the JWT itself is valid and the token version matches) is what
-            // keeps the deploy from logging every signed-in member out; the replacement token
-            // carries a family, so this branch is unreachable for it from here on.
-            session = refreshSessionService.openSession(studentId, rememberMe);
-        } else {
-            session = refreshSessionService.rotate(
-                    studentId, jwtTokenProvider.getSessionId(refreshToken), family, rememberMe);
-        }
+        // A token without a family is rejected by rotate. Every refresh token issued since refresh
+        // sessions arrived (V86, 2026-09-03) carries one and lives at most 30 days, so a family-less
+        // token can no longer be genuine; accepting it once used to open a fresh session.
+        RefreshSessionService.Result session = refreshSessionService.rotate(
+                studentId, jwtTokenProvider.getSessionId(refreshToken), family, rememberMe);
         if (session.outcome() == RefreshSessionService.Outcome.RACE_LOSER) {
             // A parallel refresh from the SAME client already rotated this token and its Set-Cookie
             // landed in the same cookie jar. Answer 204 with no cookies so the loser's retry rides
