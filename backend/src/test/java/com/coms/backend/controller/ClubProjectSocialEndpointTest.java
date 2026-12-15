@@ -72,18 +72,23 @@ class ClubProjectSocialEndpointTest {
     }
 
     @Test
-    void detailCountsEachRequestWithoutRewritingWorkAndLikesAreIdempotent() throws Exception {
+    void detailCountsSignedInRequestsOnlyWithoutRewritingWorkAndLikesAreIdempotent() throws Exception {
         long id = work();
         Cookie one = member("2099000101");
         Cookie two = member("2099000102");
         var before = projects.get(id).getUpdatedAt();
 
         mvc.perform(get("/api/club-projects/{id}", id))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.viewCount").value(1))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.viewCount").value(0))
                 .andExpect(jsonPath("$.likeCount").value(0)).andExpect(jsonPath("$.commentCount").value(0))
                 .andExpect(jsonPath("$.likedByMe").value(false))
                 .andExpect(jsonPath("$.ownerStudentId").doesNotExist());
         mvc.perform(get("/api/club-projects/{id}", id))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.viewCount").value(0));
+        // Only a signed-in member's request is counted.
+        mvc.perform(get("/api/club-projects/{id}", id).cookie(one))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.viewCount").value(1));
+        mvc.perform(get("/api/club-projects/{id}", id).cookie(two))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.viewCount").value(2));
         assertThat(projects.get(id).getUpdatedAt()).isEqualTo(before);
 

@@ -98,7 +98,8 @@ public class ClubProjectService {
 
     public ClubProjectResponse detail(Long id, String viewerStudentId, boolean manager) {
         requireVisible(id, viewerStudentId, manager);
-        if (repository.incrementViewCount(id) == 0) {
+        // Only signed-in members count, as on notices: an anonymous GET must not turn into a database write.
+        if (viewerStudentId != null && repository.incrementViewCount(id) == 0) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
         ClubProject project = get(id);

@@ -23,7 +23,7 @@ class ClubProjectDetailVisibilityTest {
         ClubProjectService service = new ClubProjectService(projects, null, null, null, null,
                 null, null, null, null);
 
-        assertThatThrownBy(() -> service.detail(1L, null, false))
+        assertThatThrownBy(() -> service.detail(1L, "2099000101", false))
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(error -> assertThat(((ResponseStatusException) error).getStatusCode().value()).isEqualTo(404));
         verify(projects).incrementViewCount(1L);

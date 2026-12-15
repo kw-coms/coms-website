@@ -31,7 +31,7 @@ class ClubProjectViewConcurrencyTest {
                 var stale = repository.findById(id).orElseThrow();
                 assertThat(stale.getViewCount()).isZero();
                 long viewed = CompletableFuture.supplyAsync(
-                        () -> projects.detail(id, null, false).viewCount(), worker)
+                        () -> projects.detail(id, "2099000101", false).viewCount(), worker)
                         .orTimeout(10, TimeUnit.SECONDS).join();
                 assertThat(viewed).isEqualTo(1L);
                 projects.update(id, null, "수정된 작품", null, null, null, null, null, null);
