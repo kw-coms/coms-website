@@ -31,7 +31,10 @@ backend ──unix 소켓+공유 비밀──> coms-labd (인스턴스 시작/�
   - 허용 동작은 `start(labId, instanceId, flag)`, `stop(instanceId)`, `list`, `pressure`, 네 가지입니다.
   - labd는 이미지 화이트리스트(`coms-ctflab-<labId>:<tag>`, 로컬 빌드만)만 실행합니다. 임의 이미지나 옵션은 받지 않습니다. 그래서 backend가 뚫려도 호스트 권한까지 가려면 labd의 화이트리스트 API를 한 번 더 넘어야 합니다.
 - **인스턴스 레지스트리는 Postgres 테이블 `ctf_lab_instance`입니다.**
-  - 컬럼은 `id`(16hex), `member_id`, `lab_id`, `started_at`, `expires_at`, `last_seen_at`, `state`입니다.
+  - 컬럼은 `id`(16hex), `member_id`, `lab_id`, `created_at`, `expires_at`, `last_seen_at`, `state`(`running`/`stopped`), `running_member_id`입니다(V170).
+  - 회원당 실행 1개는 DB가 강제합니다. H2에는 부분 유니크 인덱스가 없어서, 실행 중일 때만 `member_id`를 담는 `running_member_id`에 `UNIQUE`와 `CHECK`를 겁니다.
+  - 시작은 `ctf_lab_start_lock`의 한 행(V171)을 `FOR UPDATE`로 먼저 잡습니다. 그래서 시간당 횟수와 전역 개수를 세고 넣는 일이 한 번에 하나씩 일어나고, 동시에 시작해도 상한을 넘지 않습니다.
+  - 멈춘 인스턴스는 `expires_at`을 멈춘 시각으로 당깁니다. 끝난 시각은 `min(expires_at, last_seen_at + 15분)`입니다.
   - 상태를 한곳(DB)에만 두고, labd는 컨테이너 라벨로 실제 상태를 맞춥니다. 재시작 때 DB에 없는 컨테이너는 정리합니다.
 - **프록시 경로는 `/ctf-lab/i/<16hex>/...`입니다.** 소켓은 `/run/coms-ctflab/<id>.sock`입니다. nginx location은 `^~ /ctf-lab/i/([0-9a-f]{16})/`로 제한하고, 캡처한 id만 소켓 경로에 넣습니다. `..`나 `/`가 소켓 경로에 들어갈 수 없습니다. 이 규칙은 nginx 설정 테스트로 고정합니다.
 
@@ -48,6 +51,7 @@ backend ──unix 소켓+공유 비밀──> coms-labd (인스턴스 시작/�
 | 시작당 이미지 | 랩당 이미지 1개, 읽기 전용 |
 
 - **수명주기:** `요청 → authz/쿼터 검사 → DB 행 INSERT(state=starting) → labd start → 헬스 확인(소켓 응답) → running → 만료 또는 중지 → labd stop → 행 state=stopped`.
+  - PR 2~4에는 labd가 없어서 행을 바로 `running`으로 넣습니다. `starting` 상태는 PR 5가 labd와 함께 더합니다.
 - **청소:** backend 스케줄러가 1분마다 만료분을 중지합니다. labd 자체에도 같은 일을 하는 안전망을 둡니다(backend가 죽어도 컨테이너가 남지 않게).
 - **자원 한도(컨테이너당)**
 
@@ -121,7 +125,7 @@ backend ──unix 소켓+공유 비밀──> coms-labd (인스턴스 시작/�
 
 | 항목 | 기본값 | 구현 위치 |
 |---|---|---|
-| 멤버당 시작 횟수 | 6회/시간, 20회/일 | backend (DB 카운트, 계정 잠금으로 직렬화) |
+| 멤버당 시작 횟수 | 6회/시간 (20회/일은 아직 없음) | backend (DB 카운트, 시작 잠금 행으로 직렬화) |
 | 멤버당 동시 인스턴스 | 1 | backend |
 | 전역 동시 인스턴스 | 8 (`CTF_LAB_MAX_GLOBAL`) | backend + labd 이중 검사 |
 | 랩으로 가는 요청률 | 멤버당 20 r/s, 버스트 40, IP당 별도 존 | nginx `limit_req` (`:11-30`와 같은 구조) |
