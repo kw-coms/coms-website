@@ -79,4 +79,14 @@ class CommunityMediaUploadCountTest {
         // the refused batch took no tokens: both of the day's two uploads are still available
         assertThat(community.addImages("2026121605", post, new ArrayList<>(List.of(png("images"), png("images"))))).hasSize(2);
     }
+
+    @Test
+    void aBatchWithOneBadImageIsRejectedAndLeavesTheDailyCountUntouched() {
+        Long post = postBy("2026121609");
+        assertThatThrownBy(() -> community.addImages("2026121609", post, new ArrayList<>(List.of(png("images"), png("images"), notAnImage()))))
+                .isInstanceOf(ResponseStatusException.class).satisfies(e -> assertThat(status(e)).isEqualTo(400));
+        assertThat(imageRepository.findByPostIdOrderByPositionAsc(post)).isEmpty();
+        // both of the day's uploads are still there
+        assertThat(community.addImages("2026121609", post, new ArrayList<>(List.of(png("images"), png("images"))))).hasSize(2);
+    }
 }

@@ -107,15 +107,17 @@ class CommunityMediaService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "게시글 이미지는 최대 5개까지 업로드할 수 있습니다.");
         }
         List<MultipartFile> batch = images.stream().filter(image -> image != null && !image.isEmpty()).toList();
+        // Check every image before anything is counted or stored: one bad file must not burn the day's count.
+        List<String> contentTypes = batch.stream().map(uploadValidator::validateImage).toList();
         requireUploadRoom(member, post, batch.size(), batch.stream().mapToLong(MultipartFile::getSize).sum());
         int startPos = existing.size();
         List<Long> createdIds = new java.util.ArrayList<>();
-        for (int i = 0; i < images.size(); i++) {
-            MultipartFile image = images.get(i);
-            if (image == null || image.isEmpty()) continue;
-            String contentType = uploadValidator.validateImage(image);
+        for (int i = 0; i < batch.size(); i++) {
+            MultipartFile image = batch.get(i);
+            String contentType = contentTypes.get(i);
             try {
                 String stored = storageService.storeImage(image, contentType);
+                RecordFiles.deleteOnRollback(storageService, List.of(stored));
                 CommunityPostImage row = new CommunityPostImage(postId, stored, image.getOriginalFilename(), contentType, startPos + i);
                 row.setFileSize(image.getSize());
                 CommunityPostImage saved = imageRepository.save(row);
