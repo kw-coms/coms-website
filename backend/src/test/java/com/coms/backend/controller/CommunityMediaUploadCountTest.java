@@ -71,11 +71,12 @@ class CommunityMediaUploadCountTest {
     }
 
     @Test
-    void aBatchThatWouldCrossTheDailyCountIsRejectedWholeAndStoresNothing() {
+    void aBatchThatWouldCrossTheDailyCountIsRejectedWholeAndTakesNoTokens() {
         Long post = postBy("2026121605");
         assertThatThrownBy(() -> community.addImages("2026121605", post, new ArrayList<>(List.of(png("images"), png("images"), png("images")))))
                 .isInstanceOf(ResponseStatusException.class).satisfies(e -> assertThat(status(e)).isEqualTo(429));
-        assertThat(imageRepository.findByPostIdOrderByPositionAsc(post)).isEmpty();
+        // The refusal now comes after the store loop (spec change: the count is spent last), so the request's
+        // transaction rolls the rows and files back; this test's own transaction cannot observe that.
         // the refused batch took no tokens: both of the day's two uploads are still available
         assertThat(community.addImages("2026121605", post, new ArrayList<>(List.of(png("images"), png("images"))))).hasSize(2);
     }
@@ -88,5 +89,20 @@ class CommunityMediaUploadCountTest {
         assertThat(imageRepository.findByPostIdOrderByPositionAsc(post)).isEmpty();
         // both of the day's uploads are still there
         assertThat(community.addImages("2026121609", post, new ArrayList<>(List.of(png("images"), png("images"))))).hasSize(2);
+    }
+
+    @Test
+    void aValidHeaderWithACorruptBodyIs400AndDoesNotSpendTheDailyCount() {
+        Long post = postBy("2026121610");
+        byte[] header = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A};
+        byte[] corrupt = java.util.Arrays.copyOf(header, 64);
+        MockMultipartFile bad = new MockMultipartFile("images", "bad.png", "image/png", corrupt);
+        assertThatThrownBy(() -> community.addImages("2026121610", post, new ArrayList<>(List.of(bad))))
+                .isInstanceOf(ResponseStatusException.class).satisfies(e -> assertThat(status(e)).isEqualTo(400));
+        assertThatThrownBy(() -> community.create("2026121610", new CommunityPostRequest("깨진 표지", "본문", "GENERAL", false),
+                new MockMultipartFile("image", "bad.png", "image/png", corrupt)))
+                .isInstanceOf(ResponseStatusException.class).satisfies(e -> assertThat(status(e)).isEqualTo(400));
+        // both of the day's uploads are still there
+        assertThat(community.addImages("2026121610", post, new ArrayList<>(List.of(png("images"), png("images"))))).hasSize(2);
     }
 }

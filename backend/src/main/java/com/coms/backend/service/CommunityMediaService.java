@@ -109,7 +109,7 @@ class CommunityMediaService {
         List<MultipartFile> batch = images.stream().filter(image -> image != null && !image.isEmpty()).toList();
         // Check every image before anything is counted or stored: one bad file must not burn the day's count.
         List<String> contentTypes = batch.stream().map(uploadValidator::validateImage).toList();
-        requireUploadRoom(member, post, batch.size(), batch.stream().mapToLong(MultipartFile::getSize).sum());
+        requireStorageRoom(member, post, batch.stream().mapToLong(MultipartFile::getSize).sum());
         int startPos = existing.size();
         List<Long> createdIds = new java.util.ArrayList<>();
         for (int i = 0; i < batch.size(); i++) {
@@ -126,6 +126,7 @@ class CommunityMediaService {
                 throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "이미지 저장에 실패했습니다.");
             }
         }
+        spendDailyCount(member, batch.size());
         return createdIds;
     }
 
@@ -263,7 +264,7 @@ class CommunityMediaService {
         }
         String contentType = uploadValidator.validateImage(image);
         // A replaced cover is deleted, so its bytes do not count against the new one.
-        requireUploadRoom(actor, post, 1, image.getSize() - post.getImageFileSize());
+        requireStorageRoom(actor, post, image.getSize() - post.getImageFileSize());
         // Store the new picture before letting go of the old one: the header check above does not
         // decode the body, so a corrupt upload fails here and must leave the current cover intact.
         String stored;
@@ -273,6 +274,7 @@ class CommunityMediaService {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "이미지 저장에 실패했습니다.");
         }
         RecordFiles.deleteOnRollback(storageService, List.of(stored));
+        spendDailyCount(actor, 1);
         clearImage(post);
         post.setImageStoredName(stored);
         post.setImageOriginalName(image.getOriginalFilename());
@@ -412,6 +414,11 @@ class CommunityMediaService {
      * posts may hold in total (413). Admins are exempt.
      */
     private void requireUploadRoom(Member actor, CommunityPost post, int incomingCount, long incomingBytes) {
+        requireStorageRoom(actor, post, incomingBytes);
+        spendDailyCount(actor, incomingCount);
+    }
+
+    private void requireStorageRoom(Member actor, CommunityPost post, long incomingBytes) {
         if (actor.getRole() == Member.Role.ADMIN) return;
         String owner = post.getAuthorStudentId();
         long used = imageRepository.sumFileSizeByAuthor(owner) + videoRepository.sumFileSizeByAuthor(owner)
@@ -424,6 +431,11 @@ class CommunityMediaService {
             throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE,
                     "게시글 첨부 저장 한도(회원당 " + memberStorageMaxBytes / (1024 * 1024) + "MB)를 넘습니다. 삭제한 게시글의 첨부도 보관 중에는 포함됩니다. 쓰지 않는 첨부를 지운 뒤 다시 올려주세요.");
         }
+    }
+
+    /** Spent only after the files are stored: a body that fails to decode must not cost the day's count. */
+    private void spendDailyCount(Member actor, int incomingCount) {
+        if (actor.getRole() == Member.Role.ADMIN) return;
         if (!uploadsByMember.tryAcquire(actor.getStudentId(), incomingCount)) {
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "오늘 올릴 수 있는 첨부 수를 넘었습니다. 내일 다시 시도해주세요.");
         }
