@@ -68,8 +68,18 @@ class LoginDeviceTokensTest {
 
     @Test
     void overlongTokenIsRejected() {
-        String token = tokens.issue(42L, 3);
-        assertThat(tokens.verify(token + "A".repeat(257 - token.length()))).isNull();
+        // A token is its base64url payload, ".", and a 22-character signature. A 256-character one
+        // would need a 233-character payload, which no byte string encodes to (233 % 4 == 1), so
+        // the longest token that can pass is 255 characters (174 payload bytes) and the next is 257
+        // (175 bytes). Both below are signed correctly and carry valid claims: only the cap differs.
+        String prefix = "42|3|" + NOW.getEpochSecond() + "|";
+        String longest = signed(prefix + "n".repeat(174 - prefix.length()));
+        String overlong = signed(prefix + "n".repeat(175 - prefix.length()));
+
+        assertThat(longest).hasSize(255);
+        assertThat(tokens.verify(longest)).isNotNull();
+        assertThat(overlong).hasSize(257);
+        assertThat(tokens.verify(overlong)).isNull();
     }
 
     private static String signed(String payloadText) {
