@@ -2,7 +2,7 @@ import type { ChoiceQuestion } from './bank'
 import type { useChoiceAnswers } from './useChoiceAnswers'
 
 function rotatedChoices(question: ChoiceQuestion) {
-  const offset = [...question.id].reduce((sum, character) => sum + character.charCodeAt(0), 0) % 3
+  const offset = [...question.id].reduce((sum, character) => sum + character.charCodeAt(0), 0) % question.choices.length
   return question.choices.map((choice, index) => ({ choice, originalIndex: index })).map((_, index, options) => options[(index + offset) % options.length])
 }
 

@@ -102,3 +102,33 @@ test('short answers ignore case and spacing only where case carries no meaning',
   assert.equal(matchesPracticalAnswer(find('se-base64-practice'), 'secure2026'), false)
   assert.equal(matchesPracticalAnswer(find('engineer-java-poly-practice'), 'child p'), false)
 })
+
+// Stage 2 (2026-12): every topic of the three widest written exams has at least four questions to practise on,
+// and the four-choice questions written for it are well formed and do not lean on one answer position.
+test('engineer, SQLD and security engineer have four or more written questions on every topic', () => {
+  for (const id of ['engineer', 'sqld', 'security-engineer']) {
+    const track = primaryCertificationTracks[id]
+    const counts = new Map(track.sections.map((section) => [section.title, 0]))
+    for (const question of track.questions) {
+      assert.ok(counts.has(question.chapter), `${question.id} names no topic of ${id}`)
+      counts.set(question.chapter, counts.get(question.chapter) + 1)
+    }
+    const thin = [...counts].filter(([, count]) => count < 4).map(([title, count]) => `${title}: ${count}`)
+    assert.deepEqual(thin, [], `${id} topics with fewer than four questions`)
+    const four = track.questions.filter((question) => question.choices.length === 4)
+    assert.ok(four.length > 0, `${id} has no four-choice questions`)
+    const positions = [0, 1, 2, 3].map((position) => four.filter((question) => question.answer === position).length)
+    assert.ok(Math.min(...positions) >= four.length / 6, `${id} answer positions ${positions.join('/')}`)
+    // The answer must not give itself away as the one long, careful choice: by chance it is the longest about a quarter of the time.
+    const longest = four.filter((question) => {
+      const lengths = question.choices.map((choice) => [...choice].length)
+      return lengths.filter((length) => length === lengths[question.answer]).length === 1 && lengths[question.answer] === Math.max(...lengths)
+    })
+    assert.ok(longest.length <= four.length * 0.4, `${id}: the answer is the longest choice in ${longest.length} of ${four.length}`)
+  }
+  // 컴퓨터활용능력 notes say its course stays three-choice for study; keep it that way.
+  for (const id of ['computer-1', 'computer-2']) {
+    const wide = primaryCertificationTracks[id].questions.filter((question) => question.choices.length !== 3).map((question) => question.id)
+    assert.deepEqual(wide, [], `${id} questions that are not three-choice`)
+  }
+})

@@ -11,7 +11,7 @@ export type WrittenScope = 'all' | 'wrong' | `topic:${string}`
 type Session = { kind: 'practice'; scope: WrittenScope; ids: string[]; run: number; focus: boolean } | { kind: 'mock'; ids: string[]; run: number; focus: boolean }
 
 function choicesFor(question: ChoiceQuestion) {
-  const offset = [...question.id].reduce((sum, character) => sum + character.charCodeAt(0), 0) % 3
+  const offset = [...question.id].reduce((sum, character) => sum + character.charCodeAt(0), 0) % question.choices.length
   return question.choices.map((choice, index) => ({ choice, index })).map((_, index, all) => all[(index + offset) % all.length])
 }
 

@@ -4,6 +4,8 @@ import { securityEngineerSectionsA } from './security-engineer-sec-a'
 import { securityEngineerSectionsB } from './security-engineer-sec-b'
 import { securityEngineerSectionsC } from './security-engineer-sec-c'
 import { securityEngineerSectionsD } from './security-engineer-sec-d'
+import { securityEngineerQuestionsA } from './security-engineer-questions-a'
+import { securityEngineerQuestionsB } from './security-engineer-questions-b'
 
 const baseSections: CertificationSection[] = [
   {
@@ -756,6 +758,6 @@ export const securityEngineer: CertificationTrack = {
   officialUrl: 'https://www.cq.or.kr/qh_quagm01_020.do',
   examNote: '출처: 한국방송통신전파진흥원(KCA) 정보보안기사 안내(cq.or.kr/qh_quagm01_020.do)와 KCA 자료실 출제기준 게시글 「정보보안 종목 출제기준(2027.1.1. ~ 2029.12.31.)」(2026-07-23 등록, 2026-12 조회). 세세항목은 첨부 원문을 받지 못해 IT위키의 2027년 출제기준 미러로 확인했으니 응시 전 KCA 원문과 대조하세요. 필기는 시스템 보안·네트워크 보안·어플리케이션 보안·정보보안 일반·정보보안 관리 및 법규의 5과목, 객관식 4지선다 100문항(과목당 20문항), 2시간 30분이며 합격 기준은 과목당 40점 이상, 전과목 평균 60점 이상입니다(과락 주의). 실기는 정보보안 실무 필답형 3시간, 100점 만점에 60점 이상이고 단답·서술·설정 판독 문항이 나옵니다. 2027년 개정에서 클라우드·컨테이너, SDN·SASE·ZTNA·XDR, 블록체인(작업증명), 양자내성암호·딥페이크, 클라우드 보안인증·주요정보통신기반시설, 정보보호산업법·클라우드컴퓨팅법·전자서명법, 실기의 REST API 보안(OWASP API Security Top 10)·EDR/EPP·개인정보 유출사고 대응이 더해지고 Kali Linux는 빠졌습니다. 이 코스의 자료는 그 구조에 맞춰 45개 단원으로 나뉘며, 법령의 숫자·기한·시행일은 개정될 수 있어 시험 전에 법제처 현행 조문을 확인하세요. 문제는 방어 중심의 COM’s 원본입니다.',
   sections,
-  questions,
+  questions: [...questions, ...securityEngineerQuestionsA, ...securityEngineerQuestionsB],
   practicals,
 }

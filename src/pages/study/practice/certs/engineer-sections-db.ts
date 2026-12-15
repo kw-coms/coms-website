@@ -142,7 +142,7 @@ export const dbSections: CertificationSection[] = [
       '트리거는 이벤트 발생 시 DBMS가 자동 실행하며 호출문이 없다, 시점은 BEFORE/AFTER/INSTEAD OF',
       '행 단위 트리거(FOR EACH ROW)에서 NEW는 변경 후, OLD는 변경 전 행: INSERT는 NEW만, DELETE는 OLD만, UPDATE는 둘 다',
       'BEFORE 트리거는 검증·보정·차단, AFTER 트리거는 감사 기록·파생 값 갱신에 사용',
-      '트리거는 호출 문장과 같은 트랜잭션: 롤백되면 트리거의 변경도 함께 취소',
+      '트리거는 호출 문장과 같은 트랜잭션: 롤백되면 트리거의 변경도 함께 취소(Oracle 자율 트랜잭션 트리거는 예외)',
       '이벤트는 시간(스케줄)에 반응, 트리거는 데이터 변경에 반응',
       '커서 순서: DECLARE → OPEN → FETCH → CLOSE, 행이 없으면 NOT FOUND',
       '예외 처리: Oracle EXCEPTION WHEN, MySQL DECLARE HANDLER, 예외를 삼키지 말고 기록하거나 다시 던진다',

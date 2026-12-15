@@ -5,6 +5,7 @@ import { sqldSectionsA } from './sqld-sec-a'
 import { sqldSectionsB } from './sqld-sec-b'
 import { sqldSectionsC } from './sqld-sec-c'
 import { sqldSectionsD } from './sqld-sec-d'
+import { sqldQuestionsB } from './sqld-questions-b'
 
 
 export const sqldStarterQuestions: ChoiceQuestion[] = [
@@ -21,7 +22,7 @@ const sections: CertificationSection[] = [...sqldSectionsA, ...sqldSectionsB, ..
 export const sqld: CertificationTrack = {
   id: 'sqld', title: 'SQLD', provider: '한국데이터산업진흥원',
   officialUrl: 'https://www.dataq.or.kr/',
-  examNote: '출처: 한국데이터산업진흥원 SQL개발자 안내(dataq.or.kr/www/sub/a_04.do, 2026-12 조회). 필기만 있으며 2과목 50문항 전부 객관식(단답형 없음), 90분입니다. 데이터 모델링의 이해 10문항(20점), SQL 기본 및 활용 40문항(80점)이고 문항당 2점입니다. 합격은 총점 60점 이상이며 과목별 40% 미만이면 과락입니다(1과목 8점 미만, 2과목 32점 미만). 공식 출제 항목에 SQL 최적화 원리는 없고, 공식 안내는 특정 DBMS를 지정하지 않으므로 이 코스는 Oracle과 SQL Server 표기를 함께 다룹니다(ROWNUM/TOP, NVL/ISNULL 등). 2027년 개정 공지는 확인하지 못했으며 최신 공고는 공식 사이트에서 확인하세요. 이 코스의 객관식 문제는 학습 편의상 3지선다이고, 직접 실행 연습은 추가 학습용이며 이 코스의 필기 문제는 COM’s 원본입니다.',
+  examNote: '출처: 한국데이터산업진흥원 SQL개발자 안내(dataq.or.kr/www/sub/a_04.do, 2026-12 조회). 필기만 있으며 2과목 50문항 전부 객관식(단답형 없음), 90분입니다. 데이터 모델링의 이해 10문항(20점), SQL 기본 및 활용 40문항(80점)이고 문항당 2점입니다. 합격은 총점 60점 이상이며 과목별 40% 미만이면 과락입니다(1과목 8점 미만, 2과목 32점 미만). 공식 출제 항목에 SQL 최적화 원리는 없고, 공식 안내는 특정 DBMS를 지정하지 않으므로 이 코스는 Oracle과 SQL Server 표기를 함께 다룹니다(ROWNUM/TOP, NVL/ISNULL 등). 2027년 개정 공지는 확인하지 못했으며 최신 공고는 공식 사이트에서 확인하세요. 이 코스의 객관식 문제는 기존 문제가 학습 편의상 3지선다, 새로 더한 문제는 실제 시험처럼 4지선다이고, 직접 실행 연습은 추가 학습용이며 이 코스의 필기 문제는 COM’s 원본입니다.',
   sections,
   questions: [...sqldStarterQuestions,
     // T1 데이터 모델링의 이해
@@ -127,6 +128,7 @@ export const sqld: CertificationTrack = {
     q('sqld-acid-atomic', '모델이 표현하는 트랜잭션의 이해', '트랜잭션 도중 오류가 나면 지금까지의 변경을 모두 취소하는 성질은?', ['지속성', '원자성', '고립성'], 1, '원자성은 전부 반영되거나 전부 취소되게 합니다. 지속성은 커밋된 결과의 영구 보존, 고립성은 동시 실행 트랜잭션 간 간섭 차단이라 취소 성질과 다릅니다.'),
     q('sqld-func-index', '뷰·인덱스·시퀀스', '인덱스 사용을 어렵게 만드는 조건절은?', ['WHERE meeting_id + 0 = 3', 'WHERE meeting_id = 3', 'WHERE meeting_id IN (3)'], 0, '인덱스 열을 연산이나 함수로 가공하면 일반 인덱스를 직접 탐색하기 어렵습니다. meeting_id = 3과 IN (3)은 열을 그대로 두어 인덱스를 쓸 수 있습니다.'),
     q('sqld-outer-where', '표준 조인', "meeting LEFT JOIN attendance 뒤에 WHERE attendance.status = '참석'을 두면 결과는?", ['참석 기록이 없는 모임이 NULL 행으로 그대로 남는다', '문법 오류가 난다', '참석 기록이 없는 모임이 빠져 INNER JOIN처럼 동작한다'], 2, 'NULL 행은 조건 비교가 UNKNOWN이라 제거되어 INNER JOIN처럼 동작합니다. NULL 행이 그대로 남는 것도 아니고 문법 오류도 아니며, 조건을 ON 절로 옮겨야 참석 기록이 없는 모임이 남습니다.'),
+    ...sqldQuestionsB,
   ],
   practicals: [
     p('sqld-count-practice', '집계 결과 계산', 'meeting_id=1에 참석 2건, 취소 1건이 있습니다.', '참석 상태 건수만 숫자로 입력하세요.', '2', '취소는 조건으로 제외하고 참석 두 건만 셉니다. WHERE status = \'참석\'을 적용한 뒤 COUNT(*)를 하면 2입니다.'),
