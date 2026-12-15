@@ -139,6 +139,10 @@
     "title": "크기까지 같은 복사본",
     "difficulty": "입문"
   },
+  "ctf:logs-cron-encoded-persistence": {
+    "title": "크론에 심긴 인코딩 명령",
+    "difficulty": "입문"
+  },
   "ctf:logs-dedupe-client-events": {
     "title": "중복 메시지 제거",
     "difficulty": "중급"
@@ -247,13 +251,25 @@
     "title": "파란 채널의 가장 낮은 비트",
     "difficulty": "중급"
   },
+  "ctf:web-cache-policy": {
+    "title": "캐시 규칙 고르기",
+    "difficulty": "입문"
+  },
   "ctf:web-cookie-attributes": {
     "title": "쿠키 설정 점검",
     "difficulty": "입문"
   },
+  "ctf:web-cors-reflect-audit": {
+    "title": "자격 증명까지 반사하는 CORS",
+    "difficulty": "고급"
+  },
   "ctf:web-multi-cache-audit": {
     "title": "캐시 대상 분리",
     "difficulty": "고급"
+  },
+  "ctf:web-private-cache": {
+    "title": "개인 화면의 캐시",
+    "difficulty": "입문"
   },
   "ctf:web-response-type": {
     "title": "응답 형식 확인",

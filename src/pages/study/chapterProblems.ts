@@ -279,6 +279,23 @@ export const chapterProblems: ChapterMapping = {
     ],
     quality: [ctf('app-accessibility-check', '접근성 점검표의 이름과 누르는 영역 기준을 레이아웃에 적용해 보세요.')],
   },
+  'web-advanced': {
+    cache: [
+      ctf('web-cache-policy', '응답 헤더의 Cache-Control 지시어로 개인 화면이 공유 캐시에 남지 않는지 확인해 보세요.'),
+      ctf('web-private-cache', '회원별 화면에 필요한 캐시 지시어가 모두 있는 응답을 골라 보세요.'),
+      ctf('web-multi-cache-audit', '개인별 문서가 담긴 응답 중 캐시 설정이 부족한 것을 찾아 보세요.'),
+    ],
+    secure: [
+      ctf('web-cookie-attributes', '쿠키 속성 세 가지를 모두 만족하는 세션 쿠키를 골라 보세요.'),
+      ctf('web-cors-reflect-audit', 'CORS 응답 헤더를 읽고 출처를 그대로 되돌려 주는 위험한 설정을 구별해 보세요.'),
+    ],
+  },
+  'linux-basics': {
+    lx_tools: [
+      ctf('logs-cron-encoded-persistence', 'grep으로 로그에서 예약 작업 줄만 골라 낸 뒤 반복되는 항목을 찾아 보세요.'),
+      ctf('logs-ssh-bruteforce-success', 'grep, cut, sort, uniq로 같은 주소의 실패 횟수를 세고 성공한 계정을 찾아 보세요.'),
+    ],
+  },
 }
 
 export function chapterProblemsFor(courseId: string, chapterId: string): readonly ChapterProblemReference[] {
