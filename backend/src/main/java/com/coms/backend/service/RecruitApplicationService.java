@@ -12,6 +12,7 @@ import com.coms.backend.repository.RecruitApplicationRepository;
 import com.coms.backend.repository.RecruitPromotionLogRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import com.coms.backend.security.ClientIpResolver;
 import com.coms.backend.security.SlidingWindowRateLimiter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -363,7 +364,8 @@ public class RecruitApplicationService {
 
     private void enforceRateLimit(Map<String, Deque<LocalDateTime>> attemptsByClient, String clientIp,
                                   int maxPerWindow, Duration window, String message) {
-        String key = clientIp == null || clientIp.isBlank() ? "unknown" : clientIp;
+        // Per /64 for IPv6, like every other limiter: one subscriber can rotate the rest of the address.
+        String key = clientIp == null || clientIp.isBlank() ? "unknown" : ClientIpResolver.bucket(clientIp);
         LocalDateTime now = LocalDateTime.now(clock);
         LocalDateTime cutoff = now.minus(window);
         Deque<LocalDateTime> attempts = attemptsByClient.computeIfAbsent(key, ignored -> new ArrayDeque<>());

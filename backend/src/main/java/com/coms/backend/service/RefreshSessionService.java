@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -42,6 +43,15 @@ public class RefreshSessionService {
      * window, which is far shorter than any realistic attacker replay.
      */
     private static final Duration BENIGN_RACE_WINDOW = Duration.ofSeconds(10);
+
+    /** Live sessions (devices) one member may hold; a new login past this ends the idlest one. */
+    static final int MAX_ACTIVE_SESSIONS = 10;
+
+    /**
+     * {@code replaced_by} of a session ended by the cap. Not hex, so never a real jti: a token of
+     * such a session coming back is the idle device returning, not a replay, and is refused quietly.
+     */
+    static final String EVICTED_BY_SESSION_CAP = "session-cap";
 
     public enum Outcome {
         /** Rotated: {@link Result#jti()} / {@link Result#family()} name the newly issued token. */
@@ -83,10 +93,26 @@ public class RefreshSessionService {
         this.clock = clock;
     }
 
-    /** Starts a new family for a fresh login (or for a legacy token accepted under the grace rule). */
+    /**
+     * Starts a new family for a fresh login.
+     * Past {@link #MAX_ACTIVE_SESSIONS} live sessions, the ones used longest ago are revoked: every
+     * refresh replaces a family's live row, so the oldest live rows are the idlest devices.
+     */
     public Result openSession(String studentId, boolean rememberMe) {
+        // Locked like a revocation, so two logins at once cannot both count themselves under the cap.
+        memberRepository.findWithLockByStudentId(studentId);
         String jti = JwtTokenProvider.newSessionId();
         insert(jti, jti, studentId, rememberMe);
+        LocalDateTime now = LocalDateTime.now(clock);
+        List<RefreshSession> live = refreshSessionRepository
+                .findByStudentIdAndRevokedAtIsNullAndExpiresAtAfterOrderByIdAsc(studentId, now);
+        for (int i = 0; i < live.size() - MAX_ACTIVE_SESSIONS; i++) {
+            String evicted = live.get(i).getFamily();
+            refreshSessionRepository.revokeFamilyAs(evicted, EVICTED_BY_SESSION_CAP, now);
+            if (webPushSubscriptions != null) {
+                webPushSubscriptions.deleteBySessionFamily(evicted);
+            }
+        }
         return new Result(Outcome.ROTATED, jti, jti);
     }
 
@@ -106,6 +132,9 @@ public class RefreshSessionService {
             return Result.rejected(Outcome.REJECTED);
         }
         if (session.getRevokedAt() != null) {
+            if (EVICTED_BY_SESSION_CAP.equals(session.getReplacedBy())) {
+                return Result.rejected(Outcome.REJECTED);
+            }
             if (isBenignRace(session, now)) {
                 return Result.rejected(Outcome.RACE_LOSER);
             }

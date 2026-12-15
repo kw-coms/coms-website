@@ -48,6 +48,7 @@ class AuthAbuseLimitIntegrationTest {
     @Autowired private BannedStudentRepository bannedStudentRepository;
     @Autowired private RefreshSessionService refreshSessionService;
     @Autowired private RefreshSessionRepository refreshSessionRepository;
+    @Autowired private com.coms.backend.security.JwtTokenProvider jwtTokenProvider;
 
     @BeforeEach
     void setUp() {
@@ -98,6 +99,90 @@ class AuthAbuseLimitIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"identifier\":\"2026123489\",\"password\":\"Password1!\"}"))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void attackerCannotLockTheOwnerOutOfABrowserTheyHaveSignedInFrom() throws Exception {
+        MvcResult first = login("Password1!", "203.0.113.50", null).andExpect(status().isOk()).andReturn();
+        String device = deviceCookie(first);
+        assertThat(device).isNotBlank();
+
+        // Four addresses, five wrong passwords each: the account-wide limit of twenty is reached.
+        for (int address = 1; address <= 4; address++) {
+            for (int attempt = 0; attempt < 5; attempt++) {
+                login("WrongPassword1!", "198.51.100.7" + address, null).andExpect(status().isUnauthorized());
+            }
+        }
+
+        // A browser that never signed in is held by the lock, as before.
+        login("Password1!", "203.0.113.60", null).andExpect(status().isTooManyRequests());
+        // The owner's browser is not, and gets a fresh device cookie.
+        MvcResult owner = login("Password1!", "203.0.113.60", device).andExpect(status().isOk()).andReturn();
+        String renewed = deviceCookie(owner);
+        assertThat(renewed).isNotBlank();
+
+        // "Log out everywhere" (like a password change) bumps the token version and revokes the cookie.
+        authService.revokeAllSessions(STUDENT_ID);
+        login("Password1!", "203.0.113.60", renewed).andExpect(status().isTooManyRequests());
+        refreshSessionRepository.deleteAll();
+    }
+
+    @Test
+    void anEleventhSessionRevokesTheOneUsedLongestAgo() throws Exception {
+        refreshSessionRepository.deleteAll();
+        List<RefreshSessionService.Result> sessions = new java.util.ArrayList<>();
+        for (int i = 0; i < 10; i++) {
+            sessions.add(refreshSessionService.openSession(STUDENT_ID, false));
+        }
+        // The first device refreshes, so the second is now the one used longest ago.
+        RefreshSessionService.Result first = sessions.get(0);
+        assertThat(refreshSessionService.rotate(STUDENT_ID, first.jti(), first.family(), false).outcome())
+                .isEqualTo(RefreshSessionService.Outcome.ROTATED);
+
+        RefreshSessionService.Result eleventh = refreshSessionService.openSession(STUDENT_ID, false);
+
+        assertThat(refreshSessionRepository.existsByFamilyAndRevokedAtIsNull(sessions.get(1).family())).isFalse();
+        assertThat(refreshSessionRepository.existsByFamilyAndRevokedAtIsNull(first.family())).isTrue();
+        assertThat(refreshSessionRepository.existsByFamilyAndRevokedAtIsNull(eleventh.family())).isTrue();
+        assertThat(refreshSessionRepository.findByStudentIdAndRevokedAtIsNullAndExpiresAtAfterOrderByIdAsc(
+                STUDENT_ID, LocalDateTime.now(clock))).hasSize(10);
+
+        // The evicted device comes back: refused with 401, not treated as a replay, and the other
+        // ten sessions stay alive.
+        RefreshSessionService.Result evicted = sessions.get(1);
+        assertThat(refreshSessionRepository.findByJti(evicted.jti()).orElseThrow().getReplacedBy())
+                .isEqualTo(RefreshSessionService.EVICTED_BY_SESSION_CAP);
+        String evictedToken = jwtTokenProvider.generateRefreshToken(STUDENT_ID, false, 0, evicted.jti(), evicted.family());
+        mockMvc.perform(post("/api/auth/refresh")
+                        .header(HttpHeaders.ORIGIN, "https://coms.kw.ac.kr")
+                        .cookie(new jakarta.servlet.http.Cookie("refreshToken", evictedToken)))
+                .andExpect(status().isUnauthorized());
+        assertThat(refreshSessionService.rotate(STUDENT_ID, evicted.jti(), evicted.family(), false).outcome())
+                .isEqualTo(RefreshSessionService.Outcome.REJECTED);
+        assertThat(refreshSessionRepository.findByStudentIdAndRevokedAtIsNullAndExpiresAtAfterOrderByIdAsc(
+                STUDENT_ID, LocalDateTime.now(clock))).hasSize(10);
+        refreshSessionRepository.deleteAll();
+    }
+
+    private org.springframework.test.web.servlet.ResultActions login(String password, String ip, String device)
+            throws Exception {
+        var request = post("/api/auth/login")
+                .header(HttpHeaders.ORIGIN, "https://coms.kw.ac.kr")
+                .header("X-Real-IP", ip)
+                .with(r -> { r.setRemoteAddr("172.18.0.1"); return r; })
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"identifier\":\"" + STUDENT_ID + "\",\"password\":\"" + password + "\"}");
+        if (device != null) {
+            request.cookie(new jakarta.servlet.http.Cookie("comsDevice", device));
+        }
+        return mockMvc.perform(request);
+    }
+
+    private static String deviceCookie(MvcResult result) {
+        return result.getResponse().getHeaders(HttpHeaders.SET_COOKIE).stream()
+                .filter(cookie -> cookie.startsWith("comsDevice="))
+                .map(cookie -> cookie.substring("comsDevice=".length(), cookie.indexOf(';')))
+                .findFirst().orElse(null);
     }
 
     @Test

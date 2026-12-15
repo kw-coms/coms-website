@@ -46,28 +46,42 @@
 	word-break: keep-all;
 }
 
+/* Up to three terms sit in one row; four make a 2x2 block and five or more three columns, so no term is left
+   alone on a second row. Each cell draws the hairline on its left and top edges; the frame's overflow clips the
+   ones on the outer edge, so the dividers stay right however the cells wrap. */
 .act-jump {
-	display: flex;
-	flex-wrap: wrap;
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: minmax(0, 1fr);
 	overflow: hidden;
 	border: 1px solid var(--app-hairline);
 	border-radius: 18px;
 	background: color-mix(in srgb, var(--app-surface) 78%, transparent);
 }
 
+.act-jump:has(> a:nth-child(4)) {
+	grid-auto-flow: row;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.act-jump:has(> a:nth-child(5)) {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .act-jump a {
 	display: flex;
 	flex-direction: column;
-	flex: 1 1 8.5rem;
+	min-width: 0;
 	gap: 0.25rem;
 	padding: 1rem 1.25rem;
 	color: var(--app-text);
 	text-decoration: none;
-	transition: background-color 160ms ease;
-}
-
-.act-jump a + a {
+	/* Each cell draws the line above and left of itself and slides 1px over its neighbour, so inner lines stay 1px
+	   and the frame's own border hides the outer ones. A border, not a shadow: folio forbids shadows. */
+	margin: -1px 0 0 -1px;
+	border-top: 1px solid var(--app-hairline);
 	border-left: 1px solid var(--app-hairline);
+	transition: background-color 160ms ease;
 }
 
 .act-jump a:hover {

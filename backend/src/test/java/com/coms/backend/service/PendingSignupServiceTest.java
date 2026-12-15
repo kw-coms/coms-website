@@ -353,6 +353,19 @@ class PendingSignupServiceTest {
     }
 
     @Test
+    @DisplayName("signup mail requests from one IPv6 /64 share one limit, whichever address inside it they use")
+    void signupEmailRequestsCountIpv6ClientsPerSlash64() {
+        for (int i = 1; i <= 20; i++) {
+            assertThat(service.resend("2026124199", null, "2001:db8:5e1d:1::" + Integer.toHexString(i))).isFalse();
+        }
+        assertThatThrownBy(() -> service.resend("2026124199", null, "2001:db8:5e1d:1:ffff::1"))
+                .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
+                        assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS));
+        // Another /64 is unaffected.
+        assertThat(service.resend("2026124199", null, "2001:db8:5e1d:2::1")).isFalse();
+    }
+
+    @Test
     @DisplayName("problem A: replacing the owner's signup through the roster email cannot hand the account to the replacer")
     void rosterEmailReplacementCannotHandTheAccountToTheReplacer() {
         saveEligibleWithEmail("2026123491", "owner91@example.com");

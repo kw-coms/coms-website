@@ -1,13 +1,16 @@
 // Per-browser drafts for the post and notice editors. Only text fields and the serialized body
 // are stored: pending uploads never reach the body string, so no attachment is ever kept here.
 import { canWriteMember } from './memberSession'
+import { DRAFT_VERSION, browserStorage } from './memberDrafts'
 import { blockJsonToPmDoc, pmDocToBlockJson } from '../pages/community/tiptapBlockConverters'
 
-export const DRAFT_VERSION = 'v1'
 // A draft this large is not worth a localStorage slot (browsers allow about 5 MB per origin).
 export const MAX_DRAFT_CHARS = 200_000
 // Drafts nobody came back to are dropped when read.
 export const MAX_DRAFT_AGE_MS = 30 * 24 * 60 * 60 * 1000
+
+// Re-exported so the editors keep importing everything draft-related from one place.
+export { DRAFT_VERSION, clearMemberDrafts } from './memberDrafts'
 
 export type DraftFields = {
   title: string
@@ -20,14 +23,6 @@ export type DraftFields = {
 export type EditorDraft = DraftFields & { savedAt: number; baseRevision?: string }
 
 type DraftStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
-
-function browserStorage(): DraftStorage | null {
-  try {
-    return typeof localStorage === 'undefined' ? null : localStorage
-  } catch {
-    return null
-  }
-}
 
 /** One key per signed-in member, editor and target ("new" or the id being edited). */
 export function draftStorageKey(owner: string | number | null | undefined, editor: 'post' | 'notice', target: number | string | null | undefined) {
@@ -141,41 +136,4 @@ export function draftRevision(item: { updatedAt?: unknown; title?: unknown; cont
 /** Legacy drafts have no known base, so editing an existing item requires an explicit choice. */
 export function draftIsStale(draft: Pick<EditorDraft, 'savedAt' | 'baseRevision'> | null, currentRevision: string | null | undefined): boolean {
   return Boolean(draft && currentRevision != null && draft.baseRevision !== currentRevision)
-}
-
-type ListableStorage = DraftStorage & { length: number; key(index: number): string | null }
-
-/**
- * Removes every draft of one member (used on logout): editor drafts and study playground code
- * (`coms-study-playground:<id>:`, pages/study/playground/storage.ts) in local storage, and problem
- * question drafts (`coms-question-draft:<id>:`, ProblemHelp) in this tab's session storage.
- * Guest drafts and other members' drafts stay.
- */
-export function clearMemberDrafts(owner: string | number | null | undefined, storage: ListableStorage | null = browserStorage() as never,
-  session: ListableStorage | null = browserSessionStorage()) {
-  if (owner == null || String(owner).trim() === '') return
-  removeByPrefix(storage, [`kwcoms-draft:${DRAFT_VERSION}:${owner}:`, `coms-study-playground:${owner}:`])
-  removeByPrefix(session, [`coms-question-draft:${owner}:`])
-}
-
-function browserSessionStorage(): ListableStorage | null {
-  try {
-    return typeof sessionStorage === 'undefined' ? null : sessionStorage
-  } catch {
-    return null
-  }
-}
-
-function removeByPrefix(storage: ListableStorage | null, prefixes: string[]) {
-  try {
-    if (!storage) return
-    const keys: string[] = []
-    for (let i = 0; i < storage.length; i += 1) {
-      const key = storage.key(i)
-      if (key && prefixes.some((prefix) => key.startsWith(prefix))) keys.push(key)
-    }
-    keys.forEach((key) => storage.removeItem(key))
-  } catch {
-    // Storage blocked: nothing to clear.
-  }
 }

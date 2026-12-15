@@ -78,7 +78,10 @@ export const pwaOptions = {
   manifest: false,
   includeAssets: ['favicon.svg', 'coms-logo.png'],
   workbox: {
-    globPatterns: ['**/*.{js,css,html,svg,png,woff,woff2}'],
+    // The SPA shell plus the documents a page embeds or links straight to (the two sandboxes, the hackathon
+    // share page). The prerendered per-page .html files (study/*.html, about.html, ...) are for crawlers and
+    // first requests; navigateFallback answers them with index.html.
+    globPatterns: ['index.html', '*-sandbox.html', 'hackathon/share.html', '**/*.{js,css,svg,png,woff,woff2}'],
     // Layer push + notificationclick handlers onto the generated SW without
     // rewriting to injectManifest — the script is served verbatim from /public
     // and only adds event listeners, leaving the precache/offline logic intact.
@@ -128,11 +131,11 @@ export const pwaOptions = {
     runtimeCaching: [
       {
         // Hashed build output never changes under the same name, so cache-first is safe.
-        urlPattern: /\/assets\/.+\.js$/,
+        urlPattern: /\/assets\/.+\.(js|css)$/,
         handler: 'CacheFirst',
         options: {
           cacheName: 'coms-lazy-chunks',
-          expiration: { maxEntries: 60, maxAgeSeconds: 30 * 24 * 60 * 60 },
+          expiration: { maxEntries: 200, maxAgeSeconds: 30 * 24 * 60 * 60 },
         },
       },
     ],

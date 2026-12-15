@@ -18,7 +18,6 @@ import {
   forgetStoredValue,
   getStoredAccentStrength,
   getStoredAppearanceAccents,
-  getStoredAppearanceTheme,
   getStoredFontId,
   getStoredIntroStyle,
   getStoredThemeMode,
@@ -28,7 +27,9 @@ import {
   scrollToTopInstant,
   storeAppearanceAccent,
   storeValue,
+  type AppearanceTheme,
 } from './utils/themeColors'
+import { loadThemeStyles, startupTheme } from './utils/themeStyles'
 import { ScrollToTop, RequireAuth, RequireAdmin } from './routes/guards'
 import { useRouteDocumentTitle } from './hooks/useDocumentTitle'
 import {
@@ -69,7 +70,6 @@ import SiteTour from './components/tour/SiteTour'
 import AskWidget from './components/ask/AskWidget'
 import AppearanceControl from './components/AppearanceControl'
 import PerfNotice from './components/PerfNotice'
-import NotFoundPage from './components/NotFoundPage'
 import { retroWindowTitle } from './pages/home/themes/retro/windowTitles'
 import HomeView from './pages/home/HomeView'
 import { useSpotlight } from './hooks/useSpotlight'
@@ -77,6 +77,7 @@ import { claimUpdateNote, UPDATE_NOTES_PATH, UPDATE_NOTE_SEEN_KEY } from './upda
 // Detail pages pull in the heavy activity-log / club-event / calendar sections.
 // They are not the landing route, so lazy-load them out of the main bundle
 // (App already wraps <Routes> in <Suspense fallback={<PageFallback />}>).
+const NotFoundPage = lazy(() => import('./components/NotFoundPage'))
 const AboutPage = lazy(() => import('./pages/home/detailPages').then((m) => ({ default: m.AboutPage })))
 const ActivitiesDetailPage = lazy(() => import('./pages/home/detailPages').then((m) => ({ default: m.ActivitiesDetailPage })))
 const ActivityLogPage = lazy(() => import('./pages/home/detailPages').then((m) => ({ default: m.ActivityLogPage })))
@@ -143,7 +144,21 @@ function App() {
   const navigate = useNavigate()
   const location = useLocation()
   const [themeMode, setThemeMode] = useState(getStoredThemeMode)
-  const [appearanceTheme, setAppearanceTheme] = useState(getStoredAppearanceTheme)
+  const [appearanceTheme, setAppearanceThemeNow] = useState(() => startupTheme.theme)
+  // Load the preset's CSS first, then switch; only the latest pick wins if picks overlap.
+  const themePick = useRef(0)
+  const setAppearanceTheme = useCallback((next: AppearanceTheme) => {
+    const pick = ++themePick.current
+    void loadThemeStyles(next).then((ok) => {
+      // Without its CSS the preset is not applied or stored; the current look stays.
+      if (!ok || pick !== themePick.current) return
+      // A pick is the member's choice even when it equals the stand-in on screen (standard after a failed load),
+      // so store it here: setting the same state would not re-run the effect that stores it.
+      startupTheme.degraded = false
+      storeValue(APPEARANCE_THEME_KEY, next)
+      setAppearanceThemeNow(next)
+    })
+  }, [])
   const [appearanceAccents, setAppearanceAccents] = useState(getStoredAppearanceAccents)
   const accentColor = appearanceAccents[appearanceTheme] ?? getAppearanceAccent(appearanceTheme, themeMode)
   const changeAccentColor = (value?: string) => {
@@ -198,7 +213,8 @@ function App() {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', chromeColor)
 
     storeValue(THEME_MODE_KEY, mode)
-    storeValue(APPEARANCE_THEME_KEY, appearanceTheme)
+    // A stand-in for a stored preset that failed to load must not replace the stored choice.
+    if (!startupTheme.degraded) storeValue(APPEARANCE_THEME_KEY, appearanceTheme)
     storeValue(ACCENT_STRENGTH_KEY, accentStrength)
     storeValue(INTRO_STYLE_KEY, introStyle)
   }, [accentColor, appearanceTheme, themeMode, accentStrength, introStyle])

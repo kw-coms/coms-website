@@ -10,10 +10,13 @@ import com.coms.backend.dto.SignupStartResponse;
 import com.coms.backend.dto.UpdateProfileRequest;
 import com.coms.backend.repository.LoginFailureRepository;
 import com.coms.backend.repository.MemberRepository;
+import com.coms.backend.security.ClientIpResolver;
 import com.coms.backend.security.JwtTokenProvider;
+import com.coms.backend.security.LoginDeviceTokens;
 import com.coms.backend.security.SlidingWindowRateLimiter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -55,6 +58,16 @@ public class AuthService implements UserDetailsService {
     private static final int MAX_FAILURES_PER_ID = 20;
     private static final int MAX_FAILURES_PER_IP = 30;
     private static final int LOCKOUT_WINDOW_MINUTES = 15;
+    // Attempts sent with one device cookie past the address limits, over the same window. A cookie
+    // copied off a shared or lab computer would otherwise lift the account-wide lock for guesses
+    // from any number of addresses; once it has used these up it counts as no cookie at all. A
+    // successful login gives none back: the browser gets a new cookie (a new key) then, and giving
+    // them back would refill a thief's copy whenever the owner signs in from the original.
+    private static final int MAX_ATTEMPTS_PER_DEVICE = 5;
+    // Successful logins per account. Each one opens a refresh session and writes audit rows, so
+    // someone holding the password could otherwise do that without limit.
+    private static final int MAX_SUCCESSFUL_LOGINS_PER_ACCOUNT = 10;
+    private static final Duration SUCCESSFUL_LOGIN_WINDOW = Duration.ofMinutes(1);
     static final String SIGNUP_AWAITING_APPROVAL_MESSAGE =
             "가입 신청이 운영진 확인을 기다리고 있습니다. 명부에 이메일이 없어 운영진이 본인인지 확인한 뒤 로그인할 수 있고, "
                     + "확인되면 가입한 이메일로 알려 드립니다. 그동안 동아리 소개와 활동 같은 공개 페이지는 로그인 없이 볼 수 있습니다.";
@@ -87,8 +100,19 @@ public class AuthService implements UserDetailsService {
     private final SlidingWindowRateLimiter passwordResetCodesByAccount;
     private final SlidingWindowRateLimiter passwordResetConfirmsByIp;
     private final SlidingWindowRateLimiter currentPasswordFailuresByAccount;
+    private final SlidingWindowRateLimiter successfulLoginsByAccount;
+    private final SlidingWindowRateLimiter attemptsByDevice;
     /** A real BCrypt hash nobody knows the password to; see {@link #login}. */
     private final String timingEqualizerHash;
+    // Setter injection keeps the constructor stable for services built by hand in tests, where null
+    // means no device cookies: none is issued and the account-wide lock holds for everyone. Spring
+    // must always inject it, so a wiring mistake fails startup instead of silently dropping cookies.
+    private LoginDeviceTokens loginDeviceTokens;
+
+    @Autowired
+    public void setLoginDeviceTokens(LoginDeviceTokens loginDeviceTokens) {
+        this.loginDeviceTokens = loginDeviceTokens;
+    }
 
     public AuthService(MemberRepository memberRepository,
                        LoginFailureRepository loginFailureRepository,
@@ -121,6 +145,10 @@ public class AuthService implements UserDetailsService {
                 MAX_PASSWORD_RESET_CONFIRMS_PER_IP, PASSWORD_RESET_CONFIRM_IP_WINDOW, clock);
         this.currentPasswordFailuresByAccount = new SlidingWindowRateLimiter(
                 MAX_CURRENT_PASSWORD_FAILURES, CURRENT_PASSWORD_FAILURE_WINDOW, clock);
+        this.successfulLoginsByAccount = new SlidingWindowRateLimiter(
+                MAX_SUCCESSFUL_LOGINS_PER_ACCOUNT, SUCCESSFUL_LOGIN_WINDOW, clock);
+        this.attemptsByDevice = new SlidingWindowRateLimiter(
+                MAX_ATTEMPTS_PER_DEVICE, Duration.ofMinutes(LOCKOUT_WINDOW_MINUTES), clock);
         this.timingEqualizerHash = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
@@ -131,8 +159,21 @@ public class AuthService implements UserDetailsService {
     // A rejected login still needs to commit its failure row for the lockout window.
     @Transactional(noRollbackFor = ResponseStatusException.class)
     public AuthResponse login(LoginRequest request, String clientIp) {
+        return login(request, clientIp, null);
+    }
+
+    /**
+     * @param deviceToken the browser's device cookie ({@link LoginDeviceTokens}), or null. A valid
+     *                    one for this account lifts only the account-wide failure lock.
+     */
+    @Transactional(noRollbackFor = ResponseStatusException.class)
+    public AuthResponse login(LoginRequest request, String clientIp, String deviceToken) {
         String normalizedIdentifier = normalizeLoginIdentifier(request.identifier());
-        checkLoginLockout(normalizedIdentifier, clientIp);
+        // The lockout counts an IPv6 client per /64, like every other limiter: one subscriber can
+        // rotate the rest of the address freely. The audit log and last-login keep the full address.
+        String ipKey = ClientIpResolver.bucket(clientIp);
+        LoginDeviceTokens.Claims device = loginDeviceTokens == null ? null : loginDeviceTokens.verify(deviceToken);
+        LoginDeviceTokens.Claims deviceWithSlot = checkLoginLockout(normalizedIdentifier, ipKey, device);
 
         Member member = findMemberByIdentifier(normalizedIdentifier)
                 .orElseGet(() -> {
@@ -148,13 +189,13 @@ public class AuthService implements UserDetailsService {
                     } else if (awaitingHashes.stream().anyMatch(hash -> passwordEncoder.matches(request.password(), hash))) {
                         throw new ResponseStatusException(HttpStatus.FORBIDDEN, SIGNUP_AWAITING_APPROVAL_MESSAGE);
                     }
-                    recordLoginFailure(normalizedIdentifier, clientIp);
+                    recordLoginFailure(normalizedIdentifier, ipKey);
                     auditLogService.record(null, "LOGIN_FAILURE", "AUTH", null, "identifier=" + maskIdentifier(normalizedIdentifier), clientIp);
                     throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "아이디 또는 비밀번호가 올바르지 않습니다.");
                 });
 
         if (!passwordEncoder.matches(request.password(), member.getPassword())) {
-            recordLoginFailure(normalizedIdentifier, clientIp);
+            recordLoginFailure(normalizedIdentifier, ipKey);
             auditLogService.record(member.getStudentId(), "LOGIN_FAILURE", "AUTH", null, "bad_credentials", clientIp);
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "아이디 또는 비밀번호가 올바르지 않습니다.");
         }
@@ -166,6 +207,11 @@ public class AuthService implements UserDetailsService {
 
         if (requiresEmailVerification(member)) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "이메일 인증이 완료되지 않았습니다. 가입 시 받은 인증 이메일을 확인해주세요.");
+        }
+
+        if (!successfulLoginsByAccount.tryAcquire(member.getStudentId())) {
+            log.warn("Rate limit rejected: limiter=login-success-account key={}", maskAccountKey(member.getStudentId()));
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "로그인 요청이 너무 많습니다. 잠시 후 다시 시도해주세요.");
         }
 
         try {
@@ -183,34 +229,82 @@ public class AuthService implements UserDetailsService {
         String token = jwtTokenProvider.generateToken(member.getStudentId(), member.getTokenVersion(), session.family());
         String refreshToken = jwtTokenProvider.generateRefreshToken(
                 member.getStudentId(), request.rememberMe(), member.getTokenVersion(), session.jti(), session.family());
-        return new AuthResponse(token, member.getStudentId(), member.getName(), "로그인 성공", refreshToken);
+        String newDeviceToken = loginDeviceTokens == null ? null
+                : loginDeviceTokens.issue(member.getId(), member.getTokenVersion());
+        return new AuthResponse(token, member.getStudentId(), member.getName(), "로그인 성공", refreshToken, newDeviceToken);
     }
 
-    private void checkLoginLockout(String identifier, String clientIp) {
+    /**
+     * Throws 429 while the identifier, the address or both are locked out. Returns the device cookie
+     * when it holds one of its slots for this attempt, else null.
+     */
+    private LoginDeviceTokens.Claims checkLoginLockout(String identifier, String clientIp, LoginDeviceTokens.Claims device) {
         LocalDateTime windowStart = LocalDateTime.now(clock).minusMinutes(LOCKOUT_WINDOW_MINUTES);
         boolean hasIp = normalizeNullable(clientIp) != null;
         long pairFailures = identifier == null || !hasIp ? 0
                 : loginFailureRepository.countByStudentIdAndIpAndAttemptedAtAfter(identifier, clientIp, windowStart);
         long identifierFailures = identifier == null ? 0 : loginFailureRepository.countByStudentIdAndAttemptedAtAfter(identifier, windowStart);
         long ipFailures = !hasIp ? 0 : loginFailureRepository.countByIpAndAttemptedAtAfter(clientIp, windowStart);
+
+        // The address limits come first and hold for every browser. A request they refuse spends
+        // none of the cookie's slots, so someone tripping the limit on a shared network (a campus
+        // NAT) cannot use up the owner's cookie while the owner retries there.
+        boolean pairLocked = pairFailures >= MAX_FAILURES_PER_ID_AND_IP;
+        boolean ipLocked = ipFailures >= MAX_FAILURES_PER_IP;
+        if (pairLocked || ipLocked) {
+            if (pairLocked) {
+                log.warn("Rate limit rejected: limiter=login-lockout-identifier-ip key={} ip={}",
+                        maskAccountKey(identifier), maskIp(clientIp));
+            }
+            if (ipLocked) {
+                log.warn("Rate limit rejected: limiter=login-lockout-ip key={}", maskIp(clientIp));
+            }
+            throw loginLockedOut();
+        }
+
+        // A valid device cookie then takes one of its slots, in one atomic step before the BCrypt:
+        // checking first and counting after it let parallel guesses with one cookie all pass the
+        // check. A slot is never given back (see MAX_ATTEMPTS_PER_DEVICE).
+        LoginDeviceTokens.Claims deviceWithSlot =
+                device != null && attemptsByDevice.tryAcquire(device.id()) ? device : null;
+
         // Without a client address the account-only count is the only signal, so it keeps the
         // tight limit.
         boolean accountLocked = hasIp ? identifierFailures >= MAX_FAILURES_PER_ID
                 : identifierFailures >= MAX_FAILURES_PER_ID_AND_IP;
-        if (pairFailures >= MAX_FAILURES_PER_ID_AND_IP || accountLocked || ipFailures >= MAX_FAILURES_PER_IP) {
-            if (pairFailures >= MAX_FAILURES_PER_ID_AND_IP) {
-                log.warn("Rate limit rejected: limiter=login-lockout-identifier-ip key={} ip={}",
-                        maskAccountKey(identifier), maskIp(clientIp));
-            }
-            if (accountLocked) {
-                log.warn("Rate limit rejected: limiter=login-lockout-identifier key={}", maskAccountKey(identifier));
-            }
-            if (ipFailures >= MAX_FAILURES_PER_IP) {
-                log.warn("Rate limit rejected: limiter=login-lockout-ip key={}", maskIp(clientIp));
-            }
-            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
-                    "로그인 시도 횟수가 초과되었습니다. " + LOCKOUT_WINDOW_MINUTES + "분 후 다시 시도해주세요.");
+        // Anyone can reach the account-wide count with a few addresses, and the lock is checked
+        // before the password, so it also shut out the real owner (the 회장 included) for as long
+        // as the attacker kept going. A browser the owner has signed in from before is not held by
+        // it; that browser still has the per-address limits above and its wrong passwords still
+        // count. Without an address the account count is the only limit there is, so it holds for
+        // everyone.
+        if (accountLocked && hasIp && isRecognizedDevice(deviceWithSlot, identifier)) {
+            accountLocked = false;
         }
+        if (accountLocked) {
+            log.warn("Rate limit rejected: limiter=login-lockout-identifier key={}", maskAccountKey(identifier));
+            throw loginLockedOut();
+        }
+        return deviceWithSlot;
+    }
+
+    private static ResponseStatusException loginLockedOut() {
+        return new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
+                "로그인 시도 횟수가 초과되었습니다. " + LOCKOUT_WINDOW_MINUTES + "분 후 다시 시도해주세요.");
+    }
+
+    /**
+     * True when the device cookie (verified, with a slot for this attempt; null otherwise) is of
+     * the member's current token version and for this identifier.
+     */
+    private boolean isRecognizedDevice(LoginDeviceTokens.Claims claims, String identifier) {
+        if (claims == null || identifier == null) {
+            return false;
+        }
+        return memberRepository.findById(claims.memberId())
+                .filter(member -> member.getTokenVersion() == claims.tokenVersion())
+                .filter(member -> identifier.equals(member.getStudentId()) || identifier.equalsIgnoreCase(member.getEmail()))
+                .isPresent();
     }
 
     private void recordLoginFailure(String identifier, String clientIp) {
@@ -301,7 +395,7 @@ public class AuthService implements UserDetailsService {
 
     public void requestPasswordReset(String studentId, String email, String clientIp) {
         // Checked before anything account-specific so the 429 says nothing about the account.
-        if (!passwordResetRequestsByIp.tryAcquire(clientIp)) {
+        if (!passwordResetRequestsByIp.tryAcquire(ClientIpResolver.bucket(clientIp))) {
             log.warn("Rate limit rejected: limiter=password-reset-request-ip key={}", maskIp(clientIp));
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "잠시 후 다시 시도해주세요.");
         }
@@ -344,7 +438,7 @@ public class AuthService implements UserDetailsService {
     // Invalid-code attempts and expiry cleanup must survive the 400 response.
     @Transactional(noRollbackFor = ResponseStatusException.class)
     public void confirmPasswordReset(String studentId, String email, String code, String newPassword, String clientIp) {
-        if (!passwordResetConfirmsByIp.tryAcquire(clientIp)) {
+        if (!passwordResetConfirmsByIp.tryAcquire(ClientIpResolver.bucket(clientIp))) {
             log.warn("Rate limit rejected: limiter=password-reset-confirm-ip key={}", maskIp(clientIp));
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "잠시 후 다시 시도해주세요.");
         }

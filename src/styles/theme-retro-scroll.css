@@ -199,15 +199,6 @@
 		animation: rs-blink 1s steps(1, end) infinite;
 	}
 
-	@keyframes rs-type {
-		from { clip-path: inset(0 100% 0 0); }
-		to { clip-path: inset(0 0 0 0); }
-	}
-
-	@keyframes rs-blink {
-		50% { opacity: 0; }
-	}
-
 	/* ------------------------------------------------------------------ the desktop: a pinned stage, icons and windows on it */
 	& .rs-track {
 		position: relative;
@@ -401,12 +392,6 @@
 
 	& .rs-win[data-state='rolled'] .rs-win__bar {
 		background: var(--rs-title-off);
-	}
-
-	@keyframes rs-zoom {
-		0% { transform: scale(0.12, 0.08); opacity: 1; }
-		70% { transform: scale(1); opacity: 1; }
-		100% { transform: scale(1); opacity: 0; }
 	}
 
 	/* ------------------------------------------------------------------ number counters (kit Count, prefix rs) */
@@ -1416,11 +1401,6 @@
 		animation: rs-lines 740ms steps(16, end) both;
 	}
 
-	@keyframes rs-lines {
-		from { clip-path: inset(0 0 100% 0); }
-		to { clip-path: inset(0 0 0 0); }
-	}
-
 	& .rs-judge__open {
 		display: grid;
 		gap: 0.75rem;
@@ -2247,4 +2227,24 @@
 	& .rs-msg__list a:is(:hover, :focus-visible) strong {
 		text-decoration: underline;
 	}
+}
+
+@keyframes rs-type {
+	from { clip-path: inset(0 100% 0 0); }
+	to { clip-path: inset(0 0 0 0); }
+}
+
+@keyframes rs-blink {
+	50% { opacity: 0; }
+}
+
+@keyframes rs-zoom {
+	0% { transform: scale(0.12, 0.08); opacity: 1; }
+	70% { transform: scale(1); opacity: 1; }
+	100% { transform: scale(1); opacity: 0; }
+}
+
+@keyframes rs-lines {
+	from { clip-path: inset(0 0 100% 0); }
+	to { clip-path: inset(0 0 0 0); }
 }

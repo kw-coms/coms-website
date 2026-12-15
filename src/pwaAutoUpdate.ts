@@ -32,23 +32,33 @@ export function setupPwaAutoUpdate() {
   document.addEventListener('input', chunkRecovery.markEdited, true)
   document.addEventListener('change', chunkRecovery.markEdited, true)
 
-  import('virtual:pwa-register')
-    .then(({ registerSW }) => {
-      registerSW({
-        immediate: true,
-        // The plug-in otherwise reloads on activation, even during editing.
-        onNeedReload: () => {},
-        onRegisteredSW(_url, registration) {
-          if (!registration) return
-          const checkVisible = () => {
-            if (document.visibilityState === 'visible') void chunkRecovery.checkForUpdate()
-          }
-          document.addEventListener('visibilitychange', checkVisible)
-          window.setInterval(checkVisible, UPDATE_INTERVAL_MS)
-        },
+  const register = () => {
+    import('virtual:pwa-register')
+      .then(({ registerSW }) => {
+        registerSW({
+          immediate: true,
+          // The plug-in otherwise reloads on activation, even during editing.
+          onNeedReload: () => {},
+          onRegisteredSW(_url, registration) {
+            if (!registration) return
+            const checkVisible = () => {
+              if (document.visibilityState === 'visible') void chunkRecovery.checkForUpdate()
+            }
+            document.addEventListener('visibilitychange', checkVisible)
+            window.setInterval(checkVisible, UPDATE_INTERVAL_MS)
+          },
+        })
       })
-    })
-    .catch(() => {
-      // PWA disabled (e2e builds) or unsupported browser — nothing to register.
-    })
+      .catch(() => {
+        // PWA disabled (e2e builds) or unsupported browser — nothing to register.
+      })
+  }
+  // Registering installs the precache, which competes with the first paint for the network.
+  // Wait for the page's own load and an idle moment first.
+  const registerWhenIdle = () => {
+    if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(register, { timeout: 10_000 })
+    else window.setTimeout(register, 3_000)
+  }
+  if (document.readyState === 'complete') registerWhenIdle()
+  else window.addEventListener('load', registerWhenIdle, { once: true })
 }
