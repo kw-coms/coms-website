@@ -210,8 +210,14 @@
 
 	/* Dialogs and the command palette: a sheet with a strip of tape on its top edge. */
 	& :is(.coms-confirm-card, .coms-tour-card, .activity-detail-modal, [role='dialog']:not(dialog), [role='alertdialog']) {
-		position: relative;
 		box-shadow: var(--appearance-card-frame), 0 40px 80px -30px rgb(0 0 0 / 0.7);
+	}
+
+	/* Only the two in-flow cards that carry the tape need a positioned box. Every other dialog keeps the
+	   position its own stylesheet gives it: the ask panel, tour card, menus and viewers are fixed or absolute,
+	   and forcing them to relative dropped them into the page flow at the top left. */
+	& :is(.coms-confirm-card, .activity-detail-modal) {
+		position: relative;
 	}
 
 	& :is(.coms-confirm-card, .activity-detail-modal)::before {
