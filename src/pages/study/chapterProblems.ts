@@ -268,6 +268,17 @@ export const chapterProblems: ChapterMapping = {
       ctf('reversing-antidebug-table', '디버거 감지에 따라 비교 대상이 달라지는 분기를 찾아 보세요.'),
     ],
   },
+  app: {
+    check: [ctf('app-accessibility-check', '레이아웃 XML에서 이름, 보이는 상태, 누르는 영역 기준을 모두 만족하는 버튼을 골라 보세요.')],
+    offline: [ctf('app-sync-retry', '재전송으로 같은 일이 여러 번 기록될 때 처리가 확정된 기록만 구별해 보세요.')],
+  },
+  'app-intermediate': {
+    cache: [
+      ctf('app-offline-ack', '오프라인 작업 목록에서 서버 확인이 끝난 일과 실패한 일을 구분해 보세요.'),
+      ctf('app-sync-retry', '여러 번 재전송된 작업 중 서버가 확인한 기록을 중복 없이 찾아 보세요.'),
+    ],
+    quality: [ctf('app-accessibility-check', '접근성 점검표의 이름과 누르는 영역 기준을 레이아웃에 적용해 보세요.')],
+  },
 }
 
 export function chapterProblemsFor(courseId: string, chapterId: string): readonly ChapterProblemReference[] {

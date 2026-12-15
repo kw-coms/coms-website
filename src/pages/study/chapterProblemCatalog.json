@@ -23,6 +23,10 @@
     "title": "A^B mod 1e9+7",
     "difficulty": "골드 IV"
   },
+  "ctf:app-accessibility-check": {
+    "title": "완료 버튼의 이름",
+    "difficulty": "고급"
+  },
   "ctf:app-backup-visibility": {
     "title": "백업 범위 확인",
     "difficulty": "입문"
@@ -41,6 +45,14 @@
   },
   "ctf:app-manifest-component": {
     "title": "매니페스트 범위",
+    "difficulty": "중급"
+  },
+  "ctf:app-offline-ack": {
+    "title": "오프라인 전송 상태",
+    "difficulty": "입문"
+  },
+  "ctf:app-sync-retry": {
+    "title": "중복 전송 기록",
     "difficulty": "중급"
   },
   "ctf:crypto-base-zoo": {
