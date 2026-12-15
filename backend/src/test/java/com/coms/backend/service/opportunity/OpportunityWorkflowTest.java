@@ -388,6 +388,8 @@ class OpportunityWorkflowTest {
 
     @Test
     void reviewQueueLeavesAIDatedPastVerifiedAndDuplicateSourceChangesForReview() throws Exception {
+        // Row 96 is inserted by hand below, so keep generated ids clear of it whatever ran before.
+        jdbc.sql("ALTER TABLE external_opportunities ALTER COLUMN id RESTART WITH 1000").update();
         String day = LocalDate.now(ZoneId.of("Asia/Seoul")).plusDays(14).toString();
         String later = LocalDate.now(ZoneId.of("Asia/Seoul")).plusDays(21).toString();
         publishAsShown("dev-event", "ai", "AI가 날짜를 바꾼 공고", day);
