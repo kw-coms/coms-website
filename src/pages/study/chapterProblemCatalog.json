@@ -343,10 +343,6 @@
     "title": "A^B mod 1e9+7",
     "difficulty": "골드 IV"
   },
-  "algorithm:16222": {
-    "title": "배열 합이 X 배수인 가장 긴 prefix",
-    "difficulty": "골드 IV"
-  },
   "algorithm:16312": {
     "title": "세그먼트 트리 구간 합 (점 업데이트)",
     "difficulty": "플래티넘 III"

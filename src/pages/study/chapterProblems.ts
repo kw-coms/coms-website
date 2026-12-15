@@ -159,13 +159,13 @@ export const chapterProblems: ChapterMapping = {
       algorithm(12004, '큐로 가까운 정점부터 방문하며 방문 표시를 어느 시점에 하는지 확인해 보세요.'),
       algorithm(1110, '관계 목록을 인접 리스트로 바꾸고 탐색을 시작한 횟수로 덩어리를 세어 보세요.'),
       algorithm(13012, '격자의 네 방향을 이웃으로 보고 BFS의 거리로 최단 칸 수를 구해 보세요.'),
-      algorithm(14007, '방문 표시에 벽을 이미 부쉈는지를 상태로 더해 BFS를 확장해 보세요.'),
+      algorithm(14007, '같은 칸이라도 벽을 부순 적이 있는지에 따라 달라지는 점을 다뤄 보세요.'),
     ],
     shortest: [
       algorithm(13038, '우선순위 큐에서 가장 가까운 정점부터 꺼내며 거리를 확정해 보세요.'),
       algorithm(13052, '간선을 반복해서 완화하다가 음수 사이클을 어떻게 알아챌지 정해 보세요.'),
       algorithm(13051, '경유 정점을 하나씩 늘려 가며 모든 쌍의 거리를 갱신해 보세요.'),
-      algorithm(1112, '정점 번호에 통행권을 썼는지를 더한 상태로 다익스트라를 돌려 보세요.'),
+      algorithm(1112, '통행권을 쓴 경우와 안 쓴 경우를 따로 기억해야 하는 이유를 생각해 보세요.'),
     ],
     unionfind: [
       algorithm(13009, '대표 원소를 찾아 합치고 같은 집합인지 묻는 연산을 직접 만들어 보세요.'),
@@ -217,9 +217,7 @@ export const chapterProblems: ChapterMapping = {
       algorithm(17008, '스택에서 꺼내는 횟수를 전체로 묶어 한 번 훑는 비용을 상각으로 따져 보세요.'),
     ],
     count: [
-      algorithm(1109, '접두사 합의 나머지가 같은 두 자리가 반드시 있는 이유를 비둘기집 원리로 설명해 보세요.'),
-      algorithm(16222, '접두사 합을 X로 나눈 나머지가 같은 위치끼리 묶어 비둘기집 원리로 길이를 구해 보세요.'),
-      algorithm(13040, '자리마다 남은 수 중 더 작은 것의 개수를 세어 순위를 곱셈 원리로 더해 보세요.'),
+      algorithm(13040, '각 자리에서 그보다 앞서는 순열이 몇 개인지 세어 보세요.'),
       algorithm(13057, '팩토리얼과 그 역원을 미리 구해 이항계수를 나머지 위에서 계산해 보세요.'),
     ],
     graph: [
@@ -429,14 +427,14 @@ export const chapterProblems: ChapterMapping = {
     ],
     crtprime: [algorithm(11051, '나눗셈으로 소수 여부를 판별할 때 어디까지 나누면 충분한지 정해 보세요.')],
     rsamath: [
-      ctf('crypto-number-shifts', '지수가 작고 패딩이 없을 때 나머지 연산이 일어나지 않는 조건을 이용해 보세요.'),
-      ctf('crypto-column-read', '같은 모듈러스와 서로소인 두 지수로 만든 암호문 쌍이 주는 정보를 이용해 보세요.'),
-      ctf('crypto-rsa-fermat', '두 소수의 거리가 가까울 때 모듈러스를 인수분해하는 방법을 적용해 보세요.'),
+      ctf('crypto-number-shifts', 'n과 e, c의 크기를 비교해 보세요.'),
+      ctf('crypto-column-read', '두 암호문이 공유하는 것이 무엇인지 찾아 보세요.'),
+      ctf('crypto-rsa-fermat', 'p와 q의 크기 관계가 n의 어디에 드러나는지 보세요.'),
     ],
   },
   reversing: {
     rv_x86: [ctf('reversing-asm-xor-single', '검사 함수를 디스어셈블해 레지스터와 비교 명령이 허용하는 입력을 계산해 보세요.')],
-    rv_ghidra: [ctf('reversing-nm-call-order', '심볼과 전역 데이터의 함수 포인터 표를 따라 실제로 호출되는 함수를 확인해 보세요.')],
+    rv_ghidra: [ctf('reversing-nm-call-order', 'Ghidra의 Symbol Tree와 Listing에서 callTable 주소의 데이터를 따라가 보세요.')],
     rv_patterns: [
       ctf('reversing-py-dis-keycheck', '컴파일된 파이썬 코드 객체를 열어 키 검사가 기대하는 값을 읽어 보세요.'),
       ctf('reversing-il-reverse-xor', '.NET 실행 파일을 디컴파일해 XOR이 섞인 검사를 되돌려 보세요.'),
