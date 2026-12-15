@@ -4,7 +4,8 @@
 <pre id="out">running</pre>
 <script>
 // Isolation probe: holds no flag and no secret. Writes what the lab can see as JSON into #out.
-const r = { origin: location.origin }
+// window.origin is the document's origin ('null' when opaque); location.origin is URL-derived and stays the site's.
+const r = { origin: window.origin, locationOrigin: location.origin }
 const t = (f) => { try { return f() } catch (e) { return 'throws:' + e.name } }
 r.cookieRead = t(() => document.cookie)
 r.cookieWrite = t(() => { document.cookie = 'x=1'; return document.cookie })
