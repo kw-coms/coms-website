@@ -101,6 +101,37 @@ class AuthServiceLoginThrottleTest {
     }
 
     @Test
+    void aCopiedDeviceCookieUsesUpItsOwnWrongPasswordsAndThenCountsAsNoCookie() {
+        // A cookie copied off a shared computer, used to guess from a fresh /64 each time.
+        Member owner = member("2026123489", "owner89@example.com");
+        org.springframework.test.util.ReflectionTestUtils.setField(owner, "id", 13L);
+        when(memberRepository.findById(13L)).thenReturn(Optional.of(owner));
+        when(memberRepository.findByStudentId("2026123489")).thenReturn(Optional.of(owner));
+        when(loginFailureRepository.countByStudentIdAndAttemptedAtAfter(eq("2026123489"), any(LocalDateTime.class)))
+                .thenReturn(20L);
+        when(refreshSessionService.openSession(any(), org.mockito.ArgumentMatchers.anyBoolean()))
+                .thenReturn(new RefreshSessionService.Result(RefreshSessionService.Outcome.ROTATED, "jti", "family"));
+        String copied = deviceTokens.issue(13L, owner.getTokenVersion());
+        String ownersOtherBrowser = deviceTokens.issue(13L, owner.getTokenVersion());
+
+        for (int i = 1; i <= 5; i++) {
+            String address = "2001:db8:" + i + "::1";
+            assertThatThrownBy(() -> authService.login(new LoginRequest("2026123489", "wrong", false), address, copied))
+                    .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
+                            assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED));
+        }
+        when(passwordEncoder.matches("Password1!", "encoded")).thenReturn(true);
+
+        // Even the right password is now held by the account lock for that cookie...
+        assertThatThrownBy(() -> authService.login(new LoginRequest("2026123489", "Password1!", false), "2001:db8:6::1", copied))
+                .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
+                        assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS));
+        // ...while the owner's other browser still gets in.
+        assertThat(authService.login(new LoginRequest("2026123489", "Password1!", false), "2001:db8:6::1",
+                ownersOtherBrowser).deviceToken()).isNotBlank();
+    }
+
+    @Test
     void revokedForgedOrSomeoneElsesDeviceCookieLeavesTheAccountLocked() {
         Member owner = member("2026123484", "owner84@example.com");
         Member other = member("2026123485", "other85@example.com");

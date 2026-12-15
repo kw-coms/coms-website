@@ -58,6 +58,10 @@ public class AuthService implements UserDetailsService {
     private static final int MAX_FAILURES_PER_ID = 20;
     private static final int MAX_FAILURES_PER_IP = 30;
     private static final int LOCKOUT_WINDOW_MINUTES = 15;
+    // Wrong passwords sent with one device cookie, over the same window. A cookie copied off a
+    // shared or lab computer would otherwise lift the account-wide lock for guesses from any number
+    // of addresses; once it has used these up it counts as no cookie at all.
+    private static final int MAX_FAILURES_PER_DEVICE = 5;
     // Successful logins per account. Each one opens a refresh session and writes audit rows, so
     // someone holding the password could otherwise do that without limit.
     private static final int MAX_SUCCESSFUL_LOGINS_PER_ACCOUNT = 10;
@@ -95,6 +99,7 @@ public class AuthService implements UserDetailsService {
     private final SlidingWindowRateLimiter passwordResetConfirmsByIp;
     private final SlidingWindowRateLimiter currentPasswordFailuresByAccount;
     private final SlidingWindowRateLimiter successfulLoginsByAccount;
+    private final SlidingWindowRateLimiter failuresByDevice;
     /** A real BCrypt hash nobody knows the password to; see {@link #login}. */
     private final String timingEqualizerHash;
     // Setter injection keeps the constructor stable; null (hand-built in tests) means no device
@@ -139,6 +144,8 @@ public class AuthService implements UserDetailsService {
                 MAX_CURRENT_PASSWORD_FAILURES, CURRENT_PASSWORD_FAILURE_WINDOW, clock);
         this.successfulLoginsByAccount = new SlidingWindowRateLimiter(
                 MAX_SUCCESSFUL_LOGINS_PER_ACCOUNT, SUCCESSFUL_LOGIN_WINDOW, clock);
+        this.failuresByDevice = new SlidingWindowRateLimiter(
+                MAX_FAILURES_PER_DEVICE, Duration.ofMinutes(LOCKOUT_WINDOW_MINUTES), clock);
         this.timingEqualizerHash = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
@@ -178,13 +185,13 @@ public class AuthService implements UserDetailsService {
                     } else if (awaitingHashes.stream().anyMatch(hash -> passwordEncoder.matches(request.password(), hash))) {
                         throw new ResponseStatusException(HttpStatus.FORBIDDEN, SIGNUP_AWAITING_APPROVAL_MESSAGE);
                     }
-                    recordLoginFailure(normalizedIdentifier, ipKey);
+                    recordLoginFailure(normalizedIdentifier, ipKey, deviceToken);
                     auditLogService.record(null, "LOGIN_FAILURE", "AUTH", null, "identifier=" + maskIdentifier(normalizedIdentifier), clientIp);
                     throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "아이디 또는 비밀번호가 올바르지 않습니다.");
                 });
 
         if (!passwordEncoder.matches(request.password(), member.getPassword())) {
-            recordLoginFailure(normalizedIdentifier, ipKey);
+            recordLoginFailure(normalizedIdentifier, ipKey, deviceToken);
             auditLogService.record(member.getStudentId(), "LOGIN_FAILURE", "AUTH", null, "bad_credentials", clientIp);
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "아이디 또는 비밀번호가 올바르지 않습니다.");
         }
@@ -258,10 +265,13 @@ public class AuthService implements UserDetailsService {
         }
     }
 
-    /** True when the device cookie is ours, unexpired, of the member's current token version, and for this identifier. */
+    /**
+     * True when the device cookie is ours, unexpired, of the member's current token version, for
+     * this identifier, and has not used up its own wrong-password allowance.
+     */
     private boolean isRecognizedDevice(String deviceToken, String identifier) {
         LoginDeviceTokens.Claims claims = loginDeviceTokens == null ? null : loginDeviceTokens.verify(deviceToken);
-        if (claims == null || identifier == null) {
+        if (claims == null || identifier == null || failuresByDevice.isExhausted(claims.id())) {
             return false;
         }
         return memberRepository.findById(claims.memberId())
@@ -270,8 +280,12 @@ public class AuthService implements UserDetailsService {
                 .isPresent();
     }
 
-    private void recordLoginFailure(String identifier, String clientIp) {
+    private void recordLoginFailure(String identifier, String clientIp, String deviceToken) {
         loginFailureRepository.save(new LoginFailure(identifier, clientIp, LocalDateTime.now(clock)));
+        LoginDeviceTokens.Claims claims = loginDeviceTokens == null ? null : loginDeviceTokens.verify(deviceToken);
+        if (claims != null) {
+            failuresByDevice.record(claims.id());
+        }
     }
 
     private java.util.Optional<Member> findMemberByIdentifier(String identifier) {

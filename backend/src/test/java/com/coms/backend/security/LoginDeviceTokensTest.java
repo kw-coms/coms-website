@@ -18,7 +18,14 @@ class LoginDeviceTokensTest {
 
     @Test
     void issuedTokenVerifiesToItsMemberAndTokenVersion() {
-        assertThat(tokens.verify(tokens.issue(42L, 3))).isEqualTo(new LoginDeviceTokens.Claims(42L, 3));
+        String token = tokens.issue(42L, 3);
+        LoginDeviceTokens.Claims claims = tokens.verify(token);
+
+        assertThat(claims.memberId()).isEqualTo(42L);
+        assertThat(claims.tokenVersion()).isEqualTo(3);
+        assertThat(claims.id()).isEqualTo(token.substring(token.indexOf('.') + 1));
+        // Each browser's cookie is its own, even when issued in the same second.
+        assertThat(tokens.verify(tokens.issue(42L, 3)).id()).isNotEqualTo(claims.id());
     }
 
     @Test
