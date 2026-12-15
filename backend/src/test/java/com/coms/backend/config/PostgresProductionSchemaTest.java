@@ -20,6 +20,7 @@ import com.coms.backend.repository.NotificationRepository;
 import com.coms.backend.service.AdminService;
 import com.coms.backend.service.CommunityDeletionArchiveService;
 import com.coms.backend.service.CommunityService;
+import com.coms.backend.service.CtfLabService;
 import com.coms.backend.service.NoticeService;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
@@ -59,6 +60,8 @@ import static org.assertj.core.api.Assertions.assertThat;
         "spring.flyway.enabled=true",
         // The prod profile turns the catalogue link check on; a test makes no outside requests.
         "coms.project-links.enabled=false",
+        // Lets the lab start path run its SQL against PostgreSQL; nothing here reaches a lab.
+        "coms.ctf.labs.enabled=true",
         "storage.location=./build/test-uploads/postgres-production-schema"
 })
 @WithMockUser(roles = "ADMIN")
@@ -96,6 +99,7 @@ class PostgresProductionSchemaTest {
     @Autowired private NotificationRepository notificationRepository;
     @Autowired private NoticeService noticeService;
     @Autowired private AdminService adminService;
+    @Autowired private CtfLabService ctfLabService;
 
     @Test
     void theApplicationStartsOnAFlywayBuiltSchemaWithValidation() {
@@ -277,6 +281,25 @@ class PostgresProductionSchemaTest {
         assertThat(notificationRepository.findTop30ByRecipientStudentIdOrderByCreatedAtDesc(reader))
                 .extracting(Notification::getType).contains(Notification.Type.NOTICE_CREATED);
         assertThat(noticeService.listPaged(reader, 0, 10).items()).extracting(NoticeResponse::id).contains(created.id());
+    }
+
+    /** V170/V171: one running lab instance per member, the start lock, and the start path's SQL on PostgreSQL. */
+    @Test
+    void ctfLabInstancesKeepOneRunningInstancePerMember() {
+        Long memberId = memberRepository.save(member("2026100090", "실습 회원", Member.Role.ASSOCIATE)).getId();
+        var first = ctfLabService.start("2026100090", "sample");
+        var second = ctfLabService.start("2026100090", "sample");
+        assertThat(jdbc.queryForObject("SELECT state FROM ctf_lab_instance WHERE id = ?", String.class, first.id())).isEqualTo("stopped");
+        assertThat(jdbc.queryForObject("SELECT state FROM ctf_lab_instance WHERE id = ?", String.class, second.id())).isEqualTo("running");
+        String insert = "INSERT INTO ctf_lab_instance (id, member_id, lab_id, state, running_member_id, created_at, expires_at, last_seen_at) "
+                + "VALUES ('%s', %d, 'sample', '%s', %s, now(), now(), now())";
+        for (String refused : new String[]{insert.formatted("00000000000000f1", memberId, "running", memberId),
+                insert.formatted("00000000000000f2", memberId, "running", "NULL"), insert.formatted("00000000000000f3", memberId, "stopped", memberId)})
+            org.junit.jupiter.api.Assertions.assertThrows(org.springframework.dao.DataIntegrityViolationException.class, () -> jdbc.update(refused));
+        jdbc.update(insert.formatted("00000000000000f4", memberId, "stopped", "NULL"));
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM ctf_lab_start_lock WHERE id = 1", Integer.class)).isEqualTo(1);
+        jdbc.update("DELETE FROM members WHERE id = ?", memberId);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM ctf_lab_instance WHERE member_id = ?", Integer.class, memberId)).isZero();
     }
 
     private static Member member(String studentId, String name, Member.Role role) {
