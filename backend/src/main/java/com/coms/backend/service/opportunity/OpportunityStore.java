@@ -66,7 +66,12 @@ public class OpportunityStore {
                    String applicationStart, String applicationEnd, String eventStart, String eventEnd,
                    @JsonInclude(JsonInclude.Include.NON_NULL) Region region,
                    @JsonInclude(JsonInclude.Include.NON_NULL) Mode mode,
-                   @JsonInclude(JsonInclude.Include.NON_DEFAULT) boolean manual) {}
+                   @JsonInclude(JsonInclude.Include.NON_DEFAULT) boolean manual) {
+        Content withManual(boolean value) {
+            return new Content(category, title, sourceName, sourceUrl, applicationStart, applicationEnd, eventStart, eventEnd,
+                    region, mode, value);
+        }
+    }
 
     record Prepared(String sourceKey, String externalId, String fingerprint, Content content) {}
 
@@ -382,13 +387,23 @@ public class OpportunityStore {
     public ReviewQueueResult reviewQueue(ReviewQueueAction action) {
         if (action == null) throw badRequest("검토 처리 정보를 확인해 주세요.");
         List<Row> pending = jdbc.sql("""
-                SELECT * FROM external_opportunities WHERE status = 'PENDING' AND published_at IS NULL
+                SELECT * FROM external_opportunities WHERE status = 'PENDING'
                 ORDER BY id FOR UPDATE
                 """).query(this::map).list();
         var publicCopies = new ArrayList<>(publishedCopies());
         OffsetDateTime now = now();
         int changed = 0;
         for (Row row : pending) {
+            if (row.publishedAt() != null) {
+                // Already public with a source change waiting: follow the source unless an operator edited the copy.
+                if (action == ReviewQueueAction.AUTO_APPROVE && row.published() != null && !row.published().manual()
+                        && !verifiedEventDatesFromV138(row.sourceKey(), row.id(), row.published())
+                        && eligibleForAutoApproval(row.draft(), row.aiAssisted(), now)) {
+                    writePublished(row.id(), row.draft(), now);
+                    changed++;
+                }
+                continue;
+            }
             var copy = PublicCopy.of(row.id(), row.sourceKey(), row.draft(), now);
             boolean duplicate = publicCopies.stream().anyMatch(copy::sameEvent);
             if (action == ReviewQueueAction.EXCLUDE_DUPLICATES && duplicate) {
@@ -434,9 +449,17 @@ public class OpportunityStore {
         if (title == null || request.category() == null) {
             throw badRequest("제목(250자 이하)과 유형을 입력해 주세요. 개인 연락처나 식별번호는 사용할 수 없습니다.");
         }
-        Content content = new Content(request.category(), title, row.draft().sourceName(), row.draft().sourceUrl(),
+        Content draft = row.draft();
+        Content reviewed = new Content(request.category(), title, draft.sourceName(), draft.sourceUrl(),
                 reviewDate(request.applicationStart()), reviewDate(request.applicationEnd()),
-                reviewDate(request.eventStart()), reviewDate(request.eventEnd()), request.region(), request.mode(), true);
+                reviewDate(request.eventStart()), reviewDate(request.eventEnd()), request.region(), request.mode(), false);
+        // Approving the draft exactly as the queue shows it is not a hand edit: that copy keeps following its source.
+        // A draft that is itself a hand-edited copy stays marked, so re-saving it unchanged keeps it protected.
+        var traits = OpportunitySources.traits(row.sourceKey());
+        Content shown = new Content(draft.category(), draft.title(), draft.sourceName(), draft.sourceUrl(),
+                draft.applicationStart(), draft.applicationEnd(), draft.eventStart(), draft.eventEnd(),
+                draft.region() != null ? draft.region() : traits.region(), draft.mode() != null ? draft.mode() : traits.mode(), false);
+        Content content = reviewed.withManual(draft.manual() || !reviewed.equals(shown));
         if (!ordered(content.applicationStart(), content.applicationEnd()) || !ordered(content.eventStart(), content.eventEnd())) {
             throw badRequest("시작 시각은 마감 시각보다 늦을 수 없습니다.");
         }

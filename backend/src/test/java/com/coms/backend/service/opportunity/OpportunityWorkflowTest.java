@@ -25,6 +25,7 @@ import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -314,6 +315,48 @@ class OpportunityWorkflowTest {
         jdbc.sql("UPDATE external_opportunity_collection SET auto_approval = TRUE WHERE id = 1").update();
         saveNotice("dev-event", "early-copy", early.title(), day);
         assertThat(store.autoApproveQueue()).isZero();
+    }
+
+    @Test
+    void anApprovalWithoutEditsFollowsLaterSourceChangesButAHandEditedCopyWaitsForReview() {
+        String day = LocalDate.now(ZoneId.of("Asia/Seoul")).plusDays(14).toString();
+        String later = LocalDate.now(ZoneId.of("Asia/Seoul")).plusDays(21).toString();
+        publishAsShown("dev-event", "as-shown", "그대로 승인한 공고", day);
+        var edited = publishEdited("dev-event", "edited", "원문 그대로의 제목", "운영자가 고친 제목", day);
+        // Saving the hand-edited copy again without changes keeps it marked as edited.
+        store.review(edited.id(), new Review(edited.version(), Action.PUBLISH, edited.title(), edited.category(),
+                edited.applicationStart(), edited.applicationEnd(), edited.eventStart(), edited.eventEnd(),
+                edited.region(), edited.mode()));
+        jdbc.sql("UPDATE external_opportunity_collection SET auto_approval = TRUE WHERE id = 1").update();
+
+        saveNotice("dev-event", "as-shown", "그대로 승인한 공고", later);
+        saveNotice("dev-event", "edited", "원문 그대로의 제목", later);
+
+        assertThat(store.published()).extracting(Published::title, Published::applicationEnd)
+                .containsExactlyInAnyOrder(tuple("그대로 승인한 공고", later), tuple("운영자가 고친 제목", day));
+        assertThat(store.candidates(Status.PENDING, 0).items()).singleElement()
+                .satisfies(item -> assertThat(item.title()).isEqualTo("원문 그대로의 제목"));
+    }
+
+    @Test
+    void reviewQueueAppliesWaitingSourceChangesToUneditedPublicCopiesOnly() throws Exception {
+        String day = LocalDate.now(ZoneId.of("Asia/Seoul")).plusDays(14).toString();
+        String later = LocalDate.now(ZoneId.of("Asia/Seoul")).plusDays(21).toString();
+        publishAsShown("dev-event", "waited", "검토를 기다린 공고", day);
+        publishEdited("dev-event", "kept", "원문 공고", "운영자가 고친 공고", day);
+        // Automatic approval is off, so both source changes wait for review and the public copies stay.
+        saveNotice("dev-event", "waited", "검토를 기다린 공고", later);
+        saveNotice("dev-event", "kept", "원문 공고", later);
+        assertThat(store.candidates(Status.PENDING, 0).total()).isEqualTo(2);
+
+        var chair = account("opportunity-chair", Member.Role.ADMIN);
+        mvc.perform(queueReview(chair, "AUTO_APPROVE"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.changed").value(1));
+
+        assertThat(store.published()).extracting(Published::title, Published::applicationEnd)
+                .containsExactlyInAnyOrder(tuple("검토를 기다린 공고", later), tuple("운영자가 고친 공고", day));
+        assertThat(store.candidates(Status.PENDING, 0).items()).singleElement()
+                .satisfies(item -> assertThat(item.title()).isEqualTo("원문 공고"));
     }
 
     @Test
@@ -620,6 +663,20 @@ class OpportunityWorkflowTest {
                 .filter(item -> item.sourceUrl().endsWith("/" + id)).findFirst().orElseThrow();
         return store.review(draft.id(), new Review(draft.version(), Action.PUBLISH, title, Category.CONTEST,
                 null, end, null, null));
+    }
+
+    // Approves the draft exactly as the review queue shows it, as the admin page does.
+    private Candidate publishAsShown(String source, String id, String title, String end) {
+        return publishEdited(source, id, title, title, end);
+    }
+
+    private Candidate publishEdited(String source, String id, String title, String publicTitle, String end) {
+        saveNotice(source, id, title, end);
+        var draft = store.candidates(Status.PENDING, 0).items().stream()
+                .filter(item -> item.sourceUrl().endsWith("/" + id)).findFirst().orElseThrow();
+        return store.review(draft.id(), new Review(draft.version(), Action.PUBLISH, publicTitle, draft.category(),
+                draft.applicationStart(), draft.applicationEnd(), draft.eventStart(), draft.eventEnd(),
+                draft.region(), draft.mode()));
     }
 
     private void saveNotice(String source, String id, String title, String end) {
