@@ -28,7 +28,9 @@ import {
   scrollToTopInstant,
   storeAppearanceAccent,
   storeValue,
+  type AppearanceTheme,
 } from './utils/themeColors'
+import { loadThemeStyles } from './utils/themeStyles'
 import { ScrollToTop, RequireAuth, RequireAdmin } from './routes/guards'
 import { useRouteDocumentTitle } from './hooks/useDocumentTitle'
 import {
@@ -143,7 +145,15 @@ function App() {
   const navigate = useNavigate()
   const location = useLocation()
   const [themeMode, setThemeMode] = useState(getStoredThemeMode)
-  const [appearanceTheme, setAppearanceTheme] = useState(getStoredAppearanceTheme)
+  const [appearanceTheme, setAppearanceThemeNow] = useState(getStoredAppearanceTheme)
+  // Load the preset's CSS first, then switch; only the latest pick wins if picks overlap.
+  const themePick = useRef(0)
+  const setAppearanceTheme = useCallback((next: AppearanceTheme) => {
+    const pick = ++themePick.current
+    void loadThemeStyles(next).then(() => {
+      if (pick === themePick.current) setAppearanceThemeNow(next)
+    })
+  }, [])
   const [appearanceAccents, setAppearanceAccents] = useState(getStoredAppearanceAccents)
   const accentColor = appearanceAccents[appearanceTheme] ?? getAppearanceAccent(appearanceTheme, themeMode)
   const changeAccentColor = (value?: string) => {

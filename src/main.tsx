@@ -13,11 +13,10 @@ import { isChunkLoadError } from './chunkRecovery'
 import ChunkRecoveryNotice from './components/common/ChunkRecoveryNotice'
 import { applyAppearanceTheme, getStoredAppearanceTheme, getStoredThemeMode } from './utils/themeColors'
 import { initPerfMode } from './utils/perfMode'
+import { loadThemeStyles } from './utils/themeStyles'
 
 // index.html ships dark; a visitor who chose light gets it before the first render.
 document.documentElement.dataset.themeMode = getStoredThemeMode()
-// The appearance preset is set here too, so a preset page does not paint once as the default.
-applyAppearanceTheme(document.documentElement, getStoredAppearanceTheme())
 // data-perf = 'lite' | 'full', decided before the first render (see utils/perfMode).
 initPerfMode()
 
@@ -66,19 +65,25 @@ class ErrorBoundary extends Component<any, any> {
 
 setupPwaAutoUpdate()
 
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <ErrorBoundary>
-      <QueryClientProvider client={queryClient}>
-        <BrowserRouter>
-          <AuthProvider>
-            <App />
-          </AuthProvider>
-        </BrowserRouter>
-      </QueryClientProvider>
-    </ErrorBoundary>
-  </StrictMode>,
-)
+// The appearance preset's CSS is its own chunk. It loads before the preset is applied and before
+// the first render, so a preset page does not paint once as the default or half-styled.
+const storedAppearanceTheme = getStoredAppearanceTheme()
+loadThemeStyles(storedAppearanceTheme).then(() => {
+  applyAppearanceTheme(document.documentElement, storedAppearanceTheme)
+  createRoot(document.getElementById('root')).render(
+    <StrictMode>
+      <ErrorBoundary>
+        <QueryClientProvider client={queryClient}>
+          <BrowserRouter>
+            <AuthProvider>
+              <App />
+            </AuthProvider>
+          </BrowserRouter>
+        </QueryClientProvider>
+      </ErrorBoundary>
+    </StrictMode>,
+  )
+})
 
 // Defer Sentry off the critical path: only load @sentry/react after first paint,
 // when the browser is idle. initObservability already no-ops without a DSN.
