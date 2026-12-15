@@ -71,7 +71,7 @@
 .act-jump a {
 	display: flex;
 	flex-direction: column;
-	min-width: 8.5rem;
+	min-width: 0;
 	gap: 0.25rem;
 	padding: 1rem 1.25rem;
 	color: var(--app-text);
