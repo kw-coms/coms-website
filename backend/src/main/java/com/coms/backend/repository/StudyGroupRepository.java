@@ -12,11 +12,11 @@ public interface StudyGroupRepository extends JpaRepository<StudyGroup, Long> {
     @Query("select g from StudyGroup g where g.id = :id")
     Optional<StudyGroup> findByIdForUpdate(@Param("id") Long id);
     List<StudyGroup> findAllByOrderByCreatedAtDescIdDesc();
-    /** The list page: filtered in SQL, newest first, never more than the page asks for. */
+    /** The list page: filtered in SQL, ended groups last then newest first, never more than the page asks for. */
     @Query("""
             select g from StudyGroup g where g.kind = :kind and g.status in :statuses
               and (:officer = true or g.hidden = false or g.id in :joined)
-            order by g.createdAt desc, g.id desc
+            order by case when g.status = com.coms.backend.domain.StudyGroup.Status.ENDED then 1 else 0 end, g.createdAt desc, g.id desc
             """)
     List<StudyGroup> findListed(@Param("kind") StudyGroup.Kind kind, @Param("statuses") Collection<StudyGroup.Status> statuses,
                                 @Param("officer") boolean officer, @Param("joined") Collection<Long> joined, Pageable page);

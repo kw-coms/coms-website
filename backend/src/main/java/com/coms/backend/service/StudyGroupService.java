@@ -27,7 +27,7 @@ public class StudyGroupService {
     public static final int MAX_OPEN_GROUPS_PER_MEMBER = 5;
     public static final int CREATIONS_PER_HOUR = 10;
     /** Newest groups the list returns; the list is not paged, so this keeps one request bounded. */
-    static final int MAX_LISTED = 200;
+    public static final int MAX_LISTED = 200;
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
     private static final Set<String> DAYS = Set.of("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN");
     private static final List<String> WEEK = List.of("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN");

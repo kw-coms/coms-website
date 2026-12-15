@@ -443,6 +443,18 @@ class StudyGroupIntegrationTest {
                 .andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].name").value("소모임 모집"));
     }
 
+    @Test void endedGroupsDoNotPushOlderOpenGroupsOffTheMemberList() throws Exception {
+        StudyGroup open = listed("오래된 모집", StudyGroup.Kind.STUDY, StudyGroup.Status.RECRUITING, false);
+        groups.save(open);
+        for (int i = 0; i < StudyGroupService.MAX_LISTED; i++) {
+            StudyGroup ended = listed("끝난 모임 " + i, StudyGroup.Kind.STUDY, StudyGroup.Status.ENDED, false);
+            groups.save(ended);
+        }
+        mvc.perform(get("/api/study-groups").param("kind", "STUDY").cookie(cookie(MEMBER))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(StudyGroupService.MAX_LISTED))
+                .andExpect(jsonPath("$[0].name").value("오래된 모집"));
+    }
+
     private org.springframework.test.web.servlet.ResultActions createClub(String actor) throws Exception {
         return mvc.perform(post("/api/study-groups").cookie(cookie(actor)).header("Origin", ORIGIN)
                 .contentType(MediaType.APPLICATION_JSON).content(write().replace("{", "{\"kind\":\"CLUB\",")));
