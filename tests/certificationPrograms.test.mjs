@@ -118,12 +118,17 @@ test('engineer, SQLD and security engineer have four or more written questions o
     const four = track.questions.filter((question) => question.choices.length === 4)
     assert.ok(four.length > 0, `${id} has no four-choice questions`)
     const positions = [0, 1, 2, 3].map((position) => four.filter((question) => question.answer === position).length)
-    assert.ok(Math.min(...positions) >= four.length / 8, `${id} answer positions ${positions.join('/')}`)
+    assert.ok(Math.min(...positions) >= four.length / 6, `${id} answer positions ${positions.join('/')}`)
     // The answer must not give itself away as the one long, careful choice: by chance it is the longest about a quarter of the time.
     const longest = four.filter((question) => {
       const lengths = question.choices.map((choice) => [...choice].length)
       return lengths.filter((length) => length === lengths[question.answer]).length === 1 && lengths[question.answer] === Math.max(...lengths)
     })
     assert.ok(longest.length <= four.length * 0.4, `${id}: the answer is the longest choice in ${longest.length} of ${four.length}`)
+  }
+  // 컴퓨터활용능력 notes say its course stays three-choice for study; keep it that way.
+  for (const id of ['computer-1', 'computer-2']) {
+    const wide = primaryCertificationTracks[id].questions.filter((question) => question.choices.length !== 3).map((question) => question.id)
+    assert.deepEqual(wide, [], `${id} questions that are not three-choice`)
   }
 })

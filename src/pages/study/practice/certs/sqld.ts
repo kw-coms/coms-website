@@ -22,7 +22,7 @@ const sections: CertificationSection[] = [...sqldSectionsA, ...sqldSectionsB, ..
 export const sqld: CertificationTrack = {
   id: 'sqld', title: 'SQLD', provider: '한국데이터산업진흥원',
   officialUrl: 'https://www.dataq.or.kr/',
-  examNote: '출처: 한국데이터산업진흥원 SQL개발자 안내(dataq.or.kr/www/sub/a_04.do, 2026-12 조회). 필기만 있으며 2과목 50문항 전부 객관식(단답형 없음), 90분입니다. 데이터 모델링의 이해 10문항(20점), SQL 기본 및 활용 40문항(80점)이고 문항당 2점입니다. 합격은 총점 60점 이상이며 과목별 40% 미만이면 과락입니다(1과목 8점 미만, 2과목 32점 미만). 공식 출제 항목에 SQL 최적화 원리는 없고, 공식 안내는 특정 DBMS를 지정하지 않으므로 이 코스는 Oracle과 SQL Server 표기를 함께 다룹니다(ROWNUM/TOP, NVL/ISNULL 등). 2027년 개정 공지는 확인하지 못했으며 최신 공고는 공식 사이트에서 확인하세요. 이 코스의 객관식 문제는 학습 편의상 3지선다이고, 직접 실행 연습은 추가 학습용이며 이 코스의 필기 문제는 COM’s 원본입니다.',
+  examNote: '출처: 한국데이터산업진흥원 SQL개발자 안내(dataq.or.kr/www/sub/a_04.do, 2026-12 조회). 필기만 있으며 2과목 50문항 전부 객관식(단답형 없음), 90분입니다. 데이터 모델링의 이해 10문항(20점), SQL 기본 및 활용 40문항(80점)이고 문항당 2점입니다. 합격은 총점 60점 이상이며 과목별 40% 미만이면 과락입니다(1과목 8점 미만, 2과목 32점 미만). 공식 출제 항목에 SQL 최적화 원리는 없고, 공식 안내는 특정 DBMS를 지정하지 않으므로 이 코스는 Oracle과 SQL Server 표기를 함께 다룹니다(ROWNUM/TOP, NVL/ISNULL 등). 2027년 개정 공지는 확인하지 못했으며 최신 공고는 공식 사이트에서 확인하세요. 이 코스의 객관식 문제는 기존 문제가 학습 편의상 3지선다, 새로 더한 문제는 실제 시험처럼 4지선다이고, 직접 실행 연습은 추가 학습용이며 이 코스의 필기 문제는 COM’s 원본입니다.',
   sections,
   questions: [...sqldStarterQuestions,
     // T1 데이터 모델링의 이해
