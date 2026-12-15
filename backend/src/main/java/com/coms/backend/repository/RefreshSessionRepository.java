@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 public interface RefreshSessionRepository extends JpaRepository<RefreshSession, Long> {
@@ -14,6 +15,9 @@ public interface RefreshSessionRepository extends JpaRepository<RefreshSession, 
     Optional<RefreshSession> findByJti(String jti);
 
     Optional<RefreshSession> findFirstByFamily(String family);
+
+    /** The member's live rows, one per signed-in device, the least recently refreshed first. */
+    List<RefreshSession> findByStudentIdAndRevokedAtIsNullAndExpiresAtAfterOrderByIdAsc(String studentId, LocalDateTime now);
 
     /** True while the family still has an unrevoked token, i.e. the device has not logged out. */
     boolean existsByFamilyAndRevokedAtIsNull(String family);

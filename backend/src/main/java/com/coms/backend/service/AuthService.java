@@ -58,6 +58,10 @@ public class AuthService implements UserDetailsService {
     private static final int MAX_FAILURES_PER_ID = 20;
     private static final int MAX_FAILURES_PER_IP = 30;
     private static final int LOCKOUT_WINDOW_MINUTES = 15;
+    // Successful logins per account. Each one opens a refresh session and writes audit rows, so
+    // someone holding the password could otherwise do that without limit.
+    private static final int MAX_SUCCESSFUL_LOGINS_PER_ACCOUNT = 10;
+    private static final Duration SUCCESSFUL_LOGIN_WINDOW = Duration.ofMinutes(1);
     static final String SIGNUP_AWAITING_APPROVAL_MESSAGE =
             "가입 신청이 운영진 확인을 기다리고 있습니다. 명부에 이메일이 없어 운영진이 본인인지 확인한 뒤 로그인할 수 있고, "
                     + "확인되면 가입한 이메일로 알려 드립니다. 그동안 동아리 소개와 활동 같은 공개 페이지는 로그인 없이 볼 수 있습니다.";
@@ -90,6 +94,7 @@ public class AuthService implements UserDetailsService {
     private final SlidingWindowRateLimiter passwordResetCodesByAccount;
     private final SlidingWindowRateLimiter passwordResetConfirmsByIp;
     private final SlidingWindowRateLimiter currentPasswordFailuresByAccount;
+    private final SlidingWindowRateLimiter successfulLoginsByAccount;
     /** A real BCrypt hash nobody knows the password to; see {@link #login}. */
     private final String timingEqualizerHash;
     // Setter injection keeps the constructor stable; null (hand-built in tests) means no device
@@ -132,6 +137,8 @@ public class AuthService implements UserDetailsService {
                 MAX_PASSWORD_RESET_CONFIRMS_PER_IP, PASSWORD_RESET_CONFIRM_IP_WINDOW, clock);
         this.currentPasswordFailuresByAccount = new SlidingWindowRateLimiter(
                 MAX_CURRENT_PASSWORD_FAILURES, CURRENT_PASSWORD_FAILURE_WINDOW, clock);
+        this.successfulLoginsByAccount = new SlidingWindowRateLimiter(
+                MAX_SUCCESSFUL_LOGINS_PER_ACCOUNT, SUCCESSFUL_LOGIN_WINDOW, clock);
         this.timingEqualizerHash = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
@@ -189,6 +196,11 @@ public class AuthService implements UserDetailsService {
 
         if (requiresEmailVerification(member)) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "이메일 인증이 완료되지 않았습니다. 가입 시 받은 인증 이메일을 확인해주세요.");
+        }
+
+        if (!successfulLoginsByAccount.tryAcquire(member.getStudentId())) {
+            log.warn("Rate limit rejected: limiter=login-success-account key={}", maskAccountKey(member.getStudentId()));
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "로그인 요청이 너무 많습니다. 잠시 후 다시 시도해주세요.");
         }
 
         try {

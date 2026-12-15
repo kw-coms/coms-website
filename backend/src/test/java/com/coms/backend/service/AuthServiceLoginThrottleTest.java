@@ -36,6 +36,7 @@ class AuthServiceLoginThrottleTest {
     private final MemberRepository memberRepository = mock(MemberRepository.class);
     private final LoginFailureRepository loginFailureRepository = mock(LoginFailureRepository.class);
     private final PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
+    private final RefreshSessionService refreshSessionService = mock(RefreshSessionService.class);
     private final BannedStudentService bannedStudentService = mock(BannedStudentService.class);
     private final AuditLogService auditLogService = mock(AuditLogService.class);
     private final AuthService authService = new AuthService(
@@ -48,7 +49,7 @@ class AuthServiceLoginThrottleTest {
             mock(FontService.class),
             bannedStudentService,
             auditLogService,
-            mock(RefreshSessionService.class),
+            refreshSessionService,
             mock(PendingSignupService.class),
             SEOUL_BOUNDARY
     );
@@ -133,6 +134,32 @@ class AuthServiceLoginThrottleTest {
                 deviceTokens.issue(10L, owner.getTokenVersion())))
                 .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
                         assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS));
+    }
+
+    @Test
+    void successfulLoginsAreCappedPerAccount() {
+        Member member = member("2026123487", "member87@example.com");
+        org.springframework.test.util.ReflectionTestUtils.setField(member, "id", 11L);
+        Member other = member("2026123488", "member88@example.com");
+        org.springframework.test.util.ReflectionTestUtils.setField(other, "id", 12L);
+        when(memberRepository.findByStudentId("2026123487")).thenReturn(Optional.of(member));
+        when(memberRepository.findByStudentId("2026123488")).thenReturn(Optional.of(other));
+        when(passwordEncoder.matches("Password1!", "encoded")).thenReturn(true);
+        when(refreshSessionService.openSession(any(), org.mockito.ArgumentMatchers.anyBoolean()))
+                .thenReturn(new RefreshSessionService.Result(RefreshSessionService.Outcome.ROTATED, "jti", "family"));
+
+        for (int i = 0; i < 10; i++) {
+            assertThat(authService.login(new LoginRequest("2026123487", "Password1!", false), "203.0.113.44").deviceToken())
+                    .isNotBlank();
+        }
+        assertThatThrownBy(() -> authService.login(new LoginRequest("2026123487", "Password1!", false), "203.0.113.45"))
+                .isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
+                    assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+                    assertThat(ex.getReason()).isEqualTo("로그인 요청이 너무 많습니다. 잠시 후 다시 시도해주세요.");
+                });
+        verify(refreshSessionService, org.mockito.Mockito.times(10)).openSession(eq("2026123487"), eq(false));
+        // Another account is unaffected.
+        authService.login(new LoginRequest("2026123488", "Password1!", false), "203.0.113.44");
     }
 
     @Test

@@ -126,6 +126,28 @@ class AuthAbuseLimitIntegrationTest {
         refreshSessionRepository.deleteAll();
     }
 
+    @Test
+    void anEleventhSessionRevokesTheOneUsedLongestAgo() {
+        refreshSessionRepository.deleteAll();
+        List<RefreshSessionService.Result> sessions = new java.util.ArrayList<>();
+        for (int i = 0; i < 10; i++) {
+            sessions.add(refreshSessionService.openSession(STUDENT_ID, false));
+        }
+        // The first device refreshes, so the second is now the one used longest ago.
+        RefreshSessionService.Result first = sessions.get(0);
+        assertThat(refreshSessionService.rotate(STUDENT_ID, first.jti(), first.family(), false).outcome())
+                .isEqualTo(RefreshSessionService.Outcome.ROTATED);
+
+        RefreshSessionService.Result eleventh = refreshSessionService.openSession(STUDENT_ID, false);
+
+        assertThat(refreshSessionRepository.existsByFamilyAndRevokedAtIsNull(sessions.get(1).family())).isFalse();
+        assertThat(refreshSessionRepository.existsByFamilyAndRevokedAtIsNull(first.family())).isTrue();
+        assertThat(refreshSessionRepository.existsByFamilyAndRevokedAtIsNull(eleventh.family())).isTrue();
+        assertThat(refreshSessionRepository.findByStudentIdAndRevokedAtIsNullAndExpiresAtAfterOrderByIdAsc(
+                STUDENT_ID, LocalDateTime.now(clock))).hasSize(10);
+        refreshSessionRepository.deleteAll();
+    }
+
     private org.springframework.test.web.servlet.ResultActions login(String password, String ip, String device)
             throws Exception {
         var request = post("/api/auth/login")
