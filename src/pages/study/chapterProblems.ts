@@ -418,6 +418,60 @@ export const chapterProblems: ChapterMapping = {
     vm_esolang: [ctf('misc-tiny-vm', '간단한 명령 집합의 동작을 따라 가상 기계의 상태를 추적해 보세요.')],
     symbols: [ctf('misc-morse-words', '점과 선의 조합과 단어 경계를 읽어 문구로 옮겨 보세요.')],
   },
+  'crypto-math': {
+    gcd: [
+      algorithm(11023, '유클리드 알고리즘을 직접 구현해 두 수의 최대공약수를 구해 보세요.'),
+      algorithm(12023, '두 수의 최대공약수를 배열 전체로 이어 가며 같은 계산을 반복해 보세요.'),
+    ],
+    fermat: [
+      algorithm(16012, '큰 지수를 곱셈 횟수가 적은 빠른 거듭제곱으로 계산하며 나머지를 유지해 보세요.'),
+      algorithm(16216, '법이 큰 소수일 때도 빠른 거듭제곱이 시간 안에 끝나는지 확인해 보세요.'),
+    ],
+    crtprime: [algorithm(11051, '나눗셈으로 소수 여부를 판별할 때 어디까지 나누면 충분한지 정해 보세요.')],
+    rsamath: [
+      ctf('crypto-number-shifts', '지수가 작고 패딩이 없을 때 나머지 연산이 일어나지 않는 조건을 이용해 보세요.'),
+      ctf('crypto-column-read', '같은 모듈러스와 서로소인 두 지수로 만든 암호문 쌍이 주는 정보를 이용해 보세요.'),
+      ctf('crypto-rsa-fermat', '두 소수의 거리가 가까울 때 모듈러스를 인수분해하는 방법을 적용해 보세요.'),
+    ],
+  },
+  reversing: {
+    rv_x86: [ctf('reversing-asm-xor-single', '검사 함수를 디스어셈블해 레지스터와 비교 명령이 허용하는 입력을 계산해 보세요.')],
+    rv_ghidra: [ctf('reversing-nm-call-order', '심볼과 전역 데이터의 함수 포인터 표를 따라 실제로 호출되는 함수를 확인해 보세요.')],
+    rv_patterns: [
+      ctf('reversing-py-dis-keycheck', '컴파일된 파이썬 코드 객체를 열어 키 검사가 기대하는 값을 읽어 보세요.'),
+      ctf('reversing-il-reverse-xor', '.NET 실행 파일을 디컴파일해 XOR이 섞인 검사를 되돌려 보세요.'),
+      ctf('reversing-asm-rol-table', '최적화된 반복문 속 회전과 표 참조를 가역 변환으로 풀어 보세요.'),
+      ctf('reversing-antidebug-table', '디버거 감지에 따라 비교 대상이 달라지는 분기를 찾아 보세요.'),
+    ],
+  },
+  app: {
+    check: [ctf('app-accessibility-check', '레이아웃 XML에서 이름, 보이는 상태, 누르는 영역 기준을 모두 만족하는 버튼을 골라 보세요.')],
+    offline: [ctf('app-sync-retry', '재전송으로 같은 일이 여러 번 기록될 때 처리가 확정된 기록만 구별해 보세요.')],
+  },
+  'app-intermediate': {
+    cache: [
+      ctf('app-offline-ack', '오프라인 작업 목록에서 서버 확인이 끝난 일과 실패한 일을 구분해 보세요.'),
+      ctf('app-sync-retry', '여러 번 재전송된 작업 중 서버가 확인한 기록을 중복 없이 찾아 보세요.'),
+    ],
+    quality: [ctf('app-accessibility-check', '접근성 점검표의 이름과 누르는 영역 기준을 레이아웃에 적용해 보세요.')],
+  },
+  'web-advanced': {
+    cache: [
+      ctf('web-cache-policy', '응답 헤더의 Cache-Control 지시어로 개인 화면이 공유 캐시에 남지 않는지 확인해 보세요.'),
+      ctf('web-private-cache', '회원별 화면에 필요한 캐시 지시어가 모두 있는 응답을 골라 보세요.'),
+      ctf('web-multi-cache-audit', '개인별 문서가 담긴 응답 중 캐시 설정이 부족한 것을 찾아 보세요.'),
+    ],
+    secure: [
+      ctf('web-cookie-attributes', '쿠키 속성 세 가지를 모두 만족하는 세션 쿠키를 골라 보세요.'),
+      ctf('web-cors-reflect-audit', 'CORS 응답 헤더를 읽고 출처를 그대로 되돌려 주는 위험한 설정을 구별해 보세요.'),
+    ],
+  },
+  'linux-basics': {
+    lx_tools: [
+      ctf('logs-cron-encoded-persistence', 'grep으로 로그에서 예약 작업 줄만 골라 낸 뒤 반복되는 항목을 찾아 보세요.'),
+      ctf('logs-ssh-bruteforce-success', 'grep, cut, sort, uniq로 같은 주소의 실패 횟수를 세고 성공한 계정을 찾아 보세요.'),
+    ],
+  },
 }
 
 export function chapterProblemsFor(courseId: string, chapterId: string): readonly ChapterProblemReference[] {
