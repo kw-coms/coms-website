@@ -1044,7 +1044,8 @@
 		& .activities-page .apple-detail-hero { --rm-art-members: var(--rm-art-study); }
 	}
 
-	& :is(.about-story__hero, .apple-detail-hero) > * { position: relative; z-index: 1; }
+	/* Skip the absolutely placed backdrop (.home-hero-surface): forcing it to relative made it an extra grid cell. */
+	& :is(.about-story__hero, .apple-detail-hero) > :not(.absolute) { position: relative; z-index: 1; }
 
 	/* CTF flag box: steel with a readable label, no bright bar. */
 	& .ctf-flag {
@@ -1066,4 +1067,31 @@
 		color: #e8eae6 !important;
 		border: 2px solid color-mix(in srgb, var(--rm-steel) 60%, #000) !important;
 	}
+}
+
+/* ------------------------------------------------------------------------------------------------------------------
+   Header drawings stay clear of the text. The wall drawing (::after) sits in the header's lower right corner; a lead line,
+   a stats card or a right-aligned link used to run under it, and on /sponsors the pendant lamp hung over the bare title. */
+:root[data-appearance-theme='room403'] {
+	@media (min-width: 900px) and (max-width: 1179px) {
+		& :is(.apple-board-hero, .site-head)::after { display: none; }
+	}
+
+	@media (min-width: 1180px) {
+		/* Reserve the drawing's footprint (360px + its 2% inset + a gap) so every child wraps before it. */
+		& .apple-board-hero, & .site-head:not(:has(.site-stats)) { padding-right: 410px; }
+	}
+
+	/* A stats card takes the corner the drawing would sit in. */
+	& .site-head:has(.site-stats)::after { display: none; }
+
+	/* A header that is not a panel (/sponsors) gets the panel's surface, so the lamp hangs behind it and not through the title. */
+	& header > .site-head {
+		padding: 20px clamp(16px, 4vw, 32px);
+		background-color: var(--app-surface);
+		border: 1px solid var(--app-hairline);
+	}
+
+	/* The wood skirting under a header is 12px; a bare header (/opportunities) keeps its last text line above it. */
+	& .site-page:not(.apps-directory) > .site-page-inner > .site-head { padding-bottom: 20px; }
 }
