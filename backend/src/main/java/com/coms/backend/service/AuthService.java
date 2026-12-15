@@ -201,9 +201,12 @@ public class AuthService implements UserDetailsService {
             auditLogService.record(member.getStudentId(), "LOGIN_FAILURE", "AUTH", null, "bad_credentials", clientIp);
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "아이디 또는 비밀번호가 올바르지 않습니다.");
         }
-        if (deviceWithSlot != null) {
-            // The right password: this attempt was not a guess. The browser gets a new cookie
-            // (a new key) on success anyway, so forgetting this key's count loses nothing.
+        if (deviceWithSlot != null && Long.valueOf(deviceWithSlot.memberId()).equals(member.getId())
+                && deviceWithSlot.tokenVersion() == member.getTokenVersion()) {
+            // The owner's right password: this attempt was not a guess, so the slot goes back. The
+            // browser gets a new cookie (a new key) on success anyway. Another account's right
+            // password leaves the slot spent: otherwise someone holding a copied cookie could refill
+            // it by signing in to their own account between guesses.
             failuresByDevice.reset(deviceWithSlot.id());
         }
 
