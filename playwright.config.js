@@ -98,6 +98,10 @@ export default defineConfig({
         viewport: { width: 1280, height: 900 },
       },
     },
+    // Isolation harness for CTF live labs on WebKit. Only registered when E2E_WEBKIT=1 (CI installs Chromium only).
+    ...(process.env.E2E_WEBKIT === '1'
+      ? [{ name: 'webkit-ctf-lab', testMatch: /ctf-lab-isolation\.spec\.js/, use: { ...devices['Desktop Safari'], viewport: { width: 1280, height: 900 } } }]
+      : []),
     {
       name: 'accessibility',
       testMatch: /accessibility\.spec\.js/,
