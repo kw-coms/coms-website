@@ -1,7 +1,371 @@
 {
+  "algorithm:1002": {
+    "title": "행사 포스터의 넓이",
+    "difficulty": "브론즈 V"
+  },
+  "algorithm:1013": {
+    "title": "첫날부터 모은 배지",
+    "difficulty": "브론즈 V"
+  },
+  "algorithm:1020": {
+    "title": "최고 점수와 자리",
+    "difficulty": "실버 V"
+  },
+  "algorithm:1022": {
+    "title": "기록 거꾸로 읽기",
+    "difficulty": "실버 V"
+  },
+  "algorithm:1024": {
+    "title": "원형 자리 한 칸 이동",
+    "difficulty": "골드 V"
+  },
+  "algorithm:1026": {
+    "title": "모음 스티커 세기",
+    "difficulty": "실버 V"
+  },
+  "algorithm:1033": {
+    "title": "접이식 계단의 경우의 수",
+    "difficulty": "골드 V"
+  },
+  "algorithm:1034": {
+    "title": "원판 옮기기 횟수",
+    "difficulty": "플래티넘 V"
+  },
+  "algorithm:1036": {
+    "title": "정리 중 자리 바꿈",
+    "difficulty": "골드 V"
+  },
+  "algorithm:1038": {
+    "title": "동전이 부족한 자판기",
+    "difficulty": "플래티넘 V"
+  },
+  "algorithm:1040": {
+    "title": "세 품목 묶음 주문",
+    "difficulty": "다이아몬드 V"
+  },
+  "algorithm:1091": {
+    "title": "소문자로 묶어 단어 세기",
+    "difficulty": "실버 V"
+  },
+  "algorithm:1092": {
+    "title": "두 모임의 공통 참가자",
+    "difficulty": "실버 V"
+  },
+  "algorithm:1095": {
+    "title": "점수표 정렬하기",
+    "difficulty": "골드 V"
+  },
+  "algorithm:1100": {
+    "title": "구간 합 질의",
+    "difficulty": "실버 V"
+  },
   "algorithm:11001": {
     "title": "A+B",
     "difficulty": "브론즈 V"
+  },
+  "algorithm:1101": {
+    "title": "두 수 합 찾기",
+    "difficulty": "골드 V"
+  },
+  "algorithm:1102": {
+    "title": "겹치는 구간 병합",
+    "difficulty": "플래티넘 V"
+  },
+  "algorithm:11023": {
+    "title": "최대공약수",
+    "difficulty": "브론즈 III"
+  },
+  "algorithm:1104": {
+    "title": "올바른 괄호 판별",
+    "difficulty": "골드 V"
+  },
+  "algorithm:11051": {
+    "title": "소수 판별",
+    "difficulty": "브론즈 III"
+  },
+  "algorithm:11056": {
+    "title": "알파벳 출현 빈도",
+    "difficulty": "브론즈 III"
+  },
+  "algorithm:1108": {
+    "title": "연속 구간의 최대 합",
+    "difficulty": "플래티넘 V"
+  },
+  "algorithm:1109": {
+    "title": "합이 0인 연속 구간",
+    "difficulty": "플래티넘 V"
+  },
+  "algorithm:1110": {
+    "title": "연결된 모임 수",
+    "difficulty": "플래티넘 V"
+  },
+  "algorithm:1112": {
+    "title": "무료 통행권 한 장",
+    "difficulty": "다이아몬드 II"
+  },
+  "algorithm:1113": {
+    "title": "실시간 대역폭 기록",
+    "difficulty": "루비 V"
+  },
+  "algorithm:1114": {
+    "title": "모든 도시를 한 번씩",
+    "difficulty": "루비 IV"
+  },
+  "algorithm:12001": {
+    "title": "계단 오르기",
+    "difficulty": "실버 III"
+  },
+  "algorithm:12002": {
+    "title": "가장 긴 증가하는 부분 수열",
+    "difficulty": "실버 II"
+  },
+  "algorithm:12004": {
+    "title": "BFS",
+    "difficulty": "실버 III"
+  },
+  "algorithm:12005": {
+    "title": "이진 탐색",
+    "difficulty": "실버 III"
+  },
+  "algorithm:12007": {
+    "title": "구간 합 질의",
+    "difficulty": "실버 II"
+  },
+  "algorithm:12010": {
+    "title": "슬라이딩 윈도우 최대 합",
+    "difficulty": "실버 II"
+  },
+  "algorithm:12012": {
+    "title": "좌표 압축",
+    "difficulty": "실버 II"
+  },
+  "algorithm:12015": {
+    "title": "최빈값",
+    "difficulty": "실버 III"
+  },
+  "algorithm:12018": {
+    "title": "큐 시뮬레이션",
+    "difficulty": "실버 III"
+  },
+  "algorithm:12023": {
+    "title": "배열 최대공약수",
+    "difficulty": "실버 III"
+  },
+  "algorithm:12055": {
+    "title": "연속 부분 배열 최대 길이",
+    "difficulty": "실버 II"
+  },
+  "algorithm:12058": {
+    "title": "가장 큰 수 만들기",
+    "difficulty": "실버 III"
+  },
+  "algorithm:12060": {
+    "title": "다음 큰 수",
+    "difficulty": "실버 III"
+  },
+  "algorithm:12062": {
+    "title": "점프 게임",
+    "difficulty": "실버 II"
+  },
+  "algorithm:12063": {
+    "title": "숫자 삼각형 최대 합",
+    "difficulty": "실버 III"
+  },
+  "algorithm:12065": {
+    "title": "단어 빈도 TOP K",
+    "difficulty": "실버 III"
+  },
+  "algorithm:13002": {
+    "title": "네트워크 플로우",
+    "difficulty": "골드 I"
+  },
+  "algorithm:13005": {
+    "title": "트리의 지름",
+    "difficulty": "골드 II"
+  },
+  "algorithm:13009": {
+    "title": "유니온 파인드 질의",
+    "difficulty": "골드 III"
+  },
+  "algorithm:13010": {
+    "title": "최소 동전 개수",
+    "difficulty": "골드 III"
+  },
+  "algorithm:13011": {
+    "title": "회의실 배정",
+    "difficulty": "골드 III"
+  },
+  "algorithm:13012": {
+    "title": "미로 최단 경로",
+    "difficulty": "골드 III"
+  },
+  "algorithm:13034": {
+    "title": "배낭 문제 (0/1 Knapsack)",
+    "difficulty": "골드 II"
+  },
+  "algorithm:13035": {
+    "title": "최장 공통 부분수열 (LCS)",
+    "difficulty": "골드 II"
+  },
+  "algorithm:13036": {
+    "title": "위상 정렬 - 사전순",
+    "difficulty": "골드 II"
+  },
+  "algorithm:13038": {
+    "title": "다익스트라 최단 경로",
+    "difficulty": "골드 II"
+  },
+  "algorithm:13040": {
+    "title": "순열 순위",
+    "difficulty": "골드 II"
+  },
+  "algorithm:13041": {
+    "title": "N-Queen",
+    "difficulty": "골드 II"
+  },
+  "algorithm:13044": {
+    "title": "구간 분할 최대값 최소화",
+    "difficulty": "골드 II"
+  },
+  "algorithm:13047": {
+    "title": "최소 신장 트리 (크루스칼)",
+    "difficulty": "골드 II"
+  },
+  "algorithm:13050": {
+    "title": "강한 연결 요소 (SCC)",
+    "difficulty": "골드 II"
+  },
+  "algorithm:13051": {
+    "title": "플로이드 와샬",
+    "difficulty": "골드 II"
+  },
+  "algorithm:13052": {
+    "title": "벨만-포드",
+    "difficulty": "골드 II"
+  },
+  "algorithm:13054": {
+    "title": "이분 매칭",
+    "difficulty": "골드 II"
+  },
+  "algorithm:13055": {
+    "title": "타일링 경우의 수",
+    "difficulty": "골드 III"
+  },
+  "algorithm:13056": {
+    "title": "숫자 카드 2",
+    "difficulty": "골드 III"
+  },
+  "algorithm:13057": {
+    "title": "이항 계수 3",
+    "difficulty": "골드 II"
+  },
+  "algorithm:14002": {
+    "title": "KMP 찾기",
+    "difficulty": "플래티넘 II"
+  },
+  "algorithm:14004": {
+    "title": "LCA",
+    "difficulty": "플래티넘 II"
+  },
+  "algorithm:14006": {
+    "title": "편집 거리",
+    "difficulty": "다이아몬드 III"
+  },
+  "algorithm:14007": {
+    "title": "벽 한 번 부수고 이동",
+    "difficulty": "다이아몬드 III"
+  },
+  "algorithm:14009": {
+    "title": "Z 알고리즘",
+    "difficulty": "플래티넘 II"
+  },
+  "algorithm:14010": {
+    "title": "아호-코라식",
+    "difficulty": "플래티넘 I"
+  },
+  "algorithm:14013": {
+    "title": "Convex Hull (볼록 껍질)",
+    "difficulty": "플래티넘 II"
+  },
+  "algorithm:14015": {
+    "title": "오일러 경로",
+    "difficulty": "플래티넘 II"
+  },
+  "algorithm:14017": {
+    "title": "행렬 거듭제곱",
+    "difficulty": "플래티넘 II"
+  },
+  "algorithm:14018": {
+    "title": "비트마스크 DP - 순열 최솟값",
+    "difficulty": "플래티넘 II"
+  },
+  "algorithm:14023": {
+    "title": "SOS DP (Sum over Subsets)",
+    "difficulty": "플래티넘 II"
+  },
+  "algorithm:15005": {
+    "title": "트리 부모 찾기 2",
+    "difficulty": "실버 II"
+  },
+  "algorithm:15006": {
+    "title": "카드 합치기",
+    "difficulty": "골드 IV"
+  },
+  "algorithm:15011": {
+    "title": "접미사 배열",
+    "difficulty": "다이아몬드 I"
+  },
+  "algorithm:15016": {
+    "title": "네트워크 신뢰도 - 2-SAT",
+    "difficulty": "다이아몬드 I"
+  },
+  "algorithm:15019": {
+    "title": "최적 이진 탐색 트리",
+    "difficulty": "다이아몬드 I"
+  },
+  "algorithm:16002": {
+    "title": "소수 나열 (KOI 2023 중등부)",
+    "difficulty": "실버 III"
+  },
+  "algorithm:16006": {
+    "title": "합이 K인 부분 배열 (KOI 2021 중등부)",
+    "difficulty": "실버 II"
+  },
+  "algorithm:16012": {
+    "title": "A의 B제곱 (mod 10000)",
+    "difficulty": "브론즈 III"
+  },
+  "algorithm:16110": {
+    "title": "배열 중복 제거 개수",
+    "difficulty": "실버 IV"
+  },
+  "algorithm:16216": {
+    "title": "A^B mod 1e9+7",
+    "difficulty": "골드 IV"
+  },
+  "algorithm:16312": {
+    "title": "세그먼트 트리 구간 합 (점 업데이트)",
+    "difficulty": "플래티넘 III"
+  },
+  "algorithm:16313": {
+    "title": "펜윅 트리 prefix sum",
+    "difficulty": "플래티넘 IV"
+  },
+  "algorithm:16401": {
+    "title": "세그먼트 트리 + 레이지 (구간 추가 + 구간 합)",
+    "difficulty": "다이아몬드 III"
+  },
+  "algorithm:17008": {
+    "title": "탑 (IOI 2023 유형)",
+    "difficulty": "골드 II"
+  },
+  "algorithm:18071": {
+    "title": "오큰수 · 연습 1",
+    "difficulty": "골드 III"
+  },
+  "ctf:app-accessibility-check": {
+    "title": "완료 버튼의 이름",
+    "difficulty": "고급"
   },
   "ctf:app-backup-visibility": {
     "title": "백업 범위 확인",
@@ -23,6 +387,14 @@
     "title": "매니페스트 범위",
     "difficulty": "중급"
   },
+  "ctf:app-offline-ack": {
+    "title": "오프라인 전송 상태",
+    "difficulty": "입문"
+  },
+  "ctf:app-sync-retry": {
+    "title": "중복 전송 기록",
+    "difficulty": "중급"
+  },
   "ctf:crypto-base-zoo": {
     "title": "인코딩 동물원",
     "difficulty": "입문"
@@ -39,6 +411,10 @@
     "title": "다섯 칸 옮긴 이름",
     "difficulty": "중급"
   },
+  "ctf:crypto-column-read": {
+    "title": "같은 모듈러스로 두 번 보낸 메시지",
+    "difficulty": "고급"
+  },
   "ctf:crypto-digest-candidates": {
     "title": "솔트가 보이는 해시 파일",
     "difficulty": "고급"
@@ -51,9 +427,17 @@
     "title": "세 겹으로 싼 전문",
     "difficulty": "입문"
   },
+  "ctf:crypto-number-shifts": {
+    "title": "패딩 없는 작은 지수",
+    "difficulty": "중급"
+  },
   "ctf:crypto-rot13-banner": {
     "title": "ROT13 현수막",
     "difficulty": "입문"
+  },
+  "ctf:crypto-rsa-fermat": {
+    "title": "너무 가까운 소수",
+    "difficulty": "고급"
   },
   "ctf:crypto-toy-checksum": {
     "title": "시각으로 만든 열쇠",
@@ -93,6 +477,10 @@
   },
   "ctf:forensics-stable-copy": {
     "title": "크기까지 같은 복사본",
+    "difficulty": "입문"
+  },
+  "ctf:logs-cron-encoded-persistence": {
+    "title": "크론에 심긴 인코딩 명령",
     "difficulty": "입문"
   },
   "ctf:logs-dedupe-client-events": {
@@ -175,17 +563,53 @@
     "title": "인증서 이름 범위",
     "difficulty": "중급"
   },
+  "ctf:reversing-antidebug-table": {
+    "title": "디버거를 알아보는 두 개의 표",
+    "difficulty": "고급"
+  },
+  "ctf:reversing-asm-rol-table": {
+    "title": "회전과 표가 섞인 최적화 루프",
+    "difficulty": "고급"
+  },
+  "ctf:reversing-asm-xor-single": {
+    "title": "상수 하나로 뒤집힌 키",
+    "difficulty": "입문"
+  },
+  "ctf:reversing-il-reverse-xor": {
+    "title": "뒤집고 XOR하는 .NET 검사",
+    "difficulty": "중급"
+  },
+  "ctf:reversing-nm-call-order": {
+    "title": "심볼 표가 알려 주는 호출 순서",
+    "difficulty": "입문"
+  },
+  "ctf:reversing-py-dis-keycheck": {
+    "title": "파이썬 바이트코드 키 검사",
+    "difficulty": "입문"
+  },
   "ctf:stego-lsb-pixel-table": {
     "title": "파란 채널의 가장 낮은 비트",
     "difficulty": "중급"
+  },
+  "ctf:web-cache-policy": {
+    "title": "캐시 규칙 고르기",
+    "difficulty": "입문"
   },
   "ctf:web-cookie-attributes": {
     "title": "쿠키 설정 점검",
     "difficulty": "입문"
   },
+  "ctf:web-cors-reflect-audit": {
+    "title": "자격 증명까지 반사하는 CORS",
+    "difficulty": "고급"
+  },
   "ctf:web-multi-cache-audit": {
     "title": "캐시 대상 분리",
     "difficulty": "고급"
+  },
+  "ctf:web-private-cache": {
+    "title": "개인 화면의 캐시",
+    "difficulty": "입문"
   },
   "ctf:web-response-type": {
     "title": "응답 형식 확인",
