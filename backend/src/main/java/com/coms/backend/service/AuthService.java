@@ -102,11 +102,12 @@ public class AuthService implements UserDetailsService {
     private final SlidingWindowRateLimiter failuresByDevice;
     /** A real BCrypt hash nobody knows the password to; see {@link #login}. */
     private final String timingEqualizerHash;
-    // Setter injection keeps the constructor stable; null (hand-built in tests) means no device
-    // cookies: none is issued and the account-wide lock holds for everyone.
+    // Setter injection keeps the constructor stable for services built by hand in tests, where null
+    // means no device cookies: none is issued and the account-wide lock holds for everyone. Spring
+    // must always inject it, so a wiring mistake fails startup instead of silently dropping cookies.
     private LoginDeviceTokens loginDeviceTokens;
 
-    @Autowired(required = false)
+    @Autowired
     public void setLoginDeviceTokens(LoginDeviceTokens loginDeviceTokens) {
         this.loginDeviceTokens = loginDeviceTokens;
     }
