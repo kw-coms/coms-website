@@ -3,6 +3,8 @@ package com.coms.backend.service;
 import com.coms.backend.domain.*;
 import com.coms.backend.dto.StudyGroupDto.*;
 import com.coms.backend.repository.*;
+import com.coms.backend.security.SlidingWindowRateLimiter;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,6 +16,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -23,6 +26,10 @@ import java.util.stream.Collectors;
 @Service
 @Transactional
 public class StudyGroupService {
+    public static final int MAX_OPEN_GROUPS_PER_MEMBER = 5;
+    public static final int CREATIONS_PER_HOUR = 3;
+    /** Newest groups the list returns; the list is not paged, so this keeps one request bounded. */
+    static final int MAX_LISTED = 200;
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
     private static final Set<String> DAYS = Set.of("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN");
     private static final List<String> WEEK = List.of("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN");
@@ -40,6 +47,7 @@ public class StudyGroupService {
     private final MeetingPollService polls;
     private final MemberGenerations generations;
     private final Clock clock;
+    private final SlidingWindowRateLimiter creations;
 
     public StudyGroupService(StudyGroupRepository groups, StudyGroupMemberRepository memberships,
                              StudyInterestRepository interests, MemberRepository members,
@@ -56,6 +64,7 @@ public class StudyGroupService {
         this.polls = polls;
         this.generations = generations;
         this.clock = clock;
+        this.creations = new SlidingWindowRateLimiter(CREATIONS_PER_HOUR, Duration.ofHours(1), clock);
     }
 
     @Transactional(readOnly = true)
@@ -65,11 +74,11 @@ public class StudyGroupService {
         Set<Long> joined = signedIn ? memberships.findByStudentIdAndStatus(actorId, StudyGroupMember.Status.APPROVED).stream()
                 .map(StudyGroupMember::getGroupId).collect(Collectors.toSet()) : Set.of();
         boolean officer = signedIn && permissions.has(actor, Permission.ACTIVITY_WRITE);
-        List<StudyGroup> visible = groups.findAllByOrderByCreatedAtDescIdDesc().stream()
-                .filter(g -> g.getKind() == kind)
-                .filter(g -> !g.isHidden() || officer || joined.contains(g.getId()))
-                .filter(g -> signedIn || g.getStatus() == StudyGroup.Status.RECRUITING || g.getStatus() == StudyGroup.Status.ACTIVE)
-                .toList();
+        // Filtered in SQL: an anonymous visitor must not make the server read every row ever created.
+        Collection<StudyGroup.Status> statuses = signedIn ? List.of(StudyGroup.Status.values())
+                : List.of(StudyGroup.Status.RECRUITING, StudyGroup.Status.ACTIVE);
+        List<StudyGroup> visible = groups.findListed(kind, statuses, officer, joined.isEmpty() ? List.of(-1L) : joined,
+                PageRequest.of(0, MAX_LISTED));
         Map<String, String> names = names(visible.stream().map(StudyGroup::getLeaderStudentId).filter(Objects::nonNull).toList());
         Map<String, MemberGenerations.Person> leaders = generations.of(names.keySet());
         Map<Long, Long> unread = room.unreadCounts(actor, joined);
@@ -116,6 +125,14 @@ public class StudyGroupService {
         Member leaderAccount = lockLeaderAccount(leaderId);
         if (direct && leaderId.equals(actorId)) requireActivityWrite(leaderAccount);
         requireFullMember(leaderAccount);
+        if (!direct) {
+            // The account row is locked above, so two requests of one member cannot both pass the cap.
+            if (groups.countByCreatedByAndStatusNot(actorId, StudyGroup.Status.ENDED) >= MAX_OPEN_GROUPS_PER_MEMBER)
+                throw conflict("진행 중이거나 제안한 모임은 한 사람당 " + MAX_OPEN_GROUPS_PER_MEMBER + "개까지 만들 수 있습니다. 끝난 모임을 정리한 뒤 다시 만들어 주세요.");
+            // Only groups that go public at once are rate limited; a proposal waits for an officer anyway.
+            if (immediate && !creations.tryAcquire(actorId))
+                throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "모임을 너무 자주 만들고 있습니다. 잠시 뒤 다시 시도해 주세요.");
+        }
         StudyGroup group = new StudyGroup();
         if (write.kind() != null) group.setKind(write.kind());
         applyWrite(group, write);

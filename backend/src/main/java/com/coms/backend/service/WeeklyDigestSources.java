@@ -99,7 +99,7 @@ public class WeeklyDigestSources {
     @Order(4)
     WeeklyDigestSource.Shared weeklyRecruiting(StudyGroupRepository groups) {
         return ctx -> new WeeklyDigestSection("recruiting", "모집 중인 스터디",
-                groups.findByStatusOrderByCreatedAtDescIdDesc(StudyGroup.Status.RECRUITING).stream()
+                groups.findTop20ByStatusOrderByCreatedAtDescIdDesc(StudyGroup.Status.RECRUITING).stream()
                         .map(g -> new WeeklyDigestItem(g.getName(), null, null, "/study/groups/" + g.getId()))
                         .toList());
     }

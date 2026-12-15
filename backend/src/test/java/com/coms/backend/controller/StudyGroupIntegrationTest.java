@@ -404,6 +404,57 @@ class StudyGroupIntegrationTest {
         return payload.get("id").asLong();
     }
 
+    @Test void clubCreationIsRateLimitedPerMember() throws Exception {
+        save("2026112411", Member.Role.USER);
+        for (int i = 0; i < StudyGroupService.CREATIONS_PER_HOUR; i++) createClub("2026112411").andExpect(status().isCreated());
+        createClub("2026112411").andExpect(status().isTooManyRequests());
+        createClub(LEADER).andExpect(status().isCreated());
+    }
+
+    @Test void openGroupsPerMemberAreCapped() throws Exception {
+        save("2026112412", Member.Role.USER);
+        for (int i = 0; i < StudyGroupService.MAX_OPEN_GROUPS_PER_MEMBER; i++) {
+            StudyGroup g = new StudyGroup();
+            g.setName("g" + i);
+            g.setKind(StudyGroup.Kind.CLUB);
+            g.setStatus(StudyGroup.Status.RECRUITING);
+            g.setCreatedBy("2026112412");
+            g.setTerm("2026-2");
+            groups.save(g);
+        }
+        createClub("2026112412").andExpect(status().isConflict());
+        // an ended group no longer counts
+        StudyGroup ended = groups.findAll().stream().filter(g -> "g0".equals(g.getName())).findFirst().orElseThrow();
+        ended.setStatus(StudyGroup.Status.ENDED);
+        groups.saveAndFlush(ended);
+        createClub("2026112412").andExpect(status().isCreated());
+    }
+
+    @Test void guestListIsFilteredInTheQuery() throws Exception {
+        groups.save(listed("스터디 모집", StudyGroup.Kind.STUDY, StudyGroup.Status.RECRUITING, false));
+        groups.save(listed("소모임 모집", StudyGroup.Kind.CLUB, StudyGroup.Status.RECRUITING, false));
+        groups.save(listed("소모임 제안", StudyGroup.Kind.CLUB, StudyGroup.Status.PROPOSED, false));
+        groups.save(listed("소모임 숨김", StudyGroup.Kind.CLUB, StudyGroup.Status.RECRUITING, true));
+        mvc.perform(get("/api/study-groups").param("kind", "CLUB")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].name").value("소모임 모집"));
+    }
+
+    private org.springframework.test.web.servlet.ResultActions createClub(String actor) throws Exception {
+        return mvc.perform(post("/api/study-groups").cookie(cookie(actor)).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content(write().replace("{", "{\"kind\":\"CLUB\",")));
+    }
+
+    private static StudyGroup listed(String name, StudyGroup.Kind kind, StudyGroup.Status status, boolean hidden) {
+        StudyGroup g = new StudyGroup();
+        g.setName(name);
+        g.setKind(kind);
+        g.setStatus(status);
+        g.setHidden(hidden);
+        g.setCreatedBy(LEADER);
+        g.setTerm("2026-2");
+        return g;
+    }
+
     private static String write() {
         return "{\"name\":\"자바 스터디\",\"description\":\"함께 공부해요\",\"topicTags\":[\"Java\"],\"capacity\":2}";
     }
