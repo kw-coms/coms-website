@@ -255,11 +255,13 @@ class CommunityMediaService {
 
     // ---- Cover image on the post entity ------------------------------------------------------
 
-    void attachImage(CommunityPost post, MultipartFile image) {
+    void attachImage(Member actor, CommunityPost post, MultipartFile image) {
         if (image == null || image.isEmpty()) {
             return;
         }
         String contentType = uploadValidator.validateImage(image);
+        // A replaced cover is deleted, so its bytes do not count against the new one.
+        requireUploadRoom(actor, post, 1, image.getSize() - post.getImageFileSize());
         // Store the new picture before letting go of the old one: the header check above does not
         // decode the body, so a corrupt upload fails here and must leave the current cover intact.
         String stored;
@@ -273,6 +275,7 @@ class CommunityMediaService {
         post.setImageStoredName(stored);
         post.setImageOriginalName(image.getOriginalFilename());
         post.setImageMimeType(contentType);
+        post.setImageFileSize(image.getSize());
     }
 
     void clearImage(CommunityPost post) {
@@ -286,6 +289,7 @@ class CommunityMediaService {
         post.setImageStoredName(null);
         post.setImageOriginalName(null);
         post.setImageMimeType(null);
+        post.setImageFileSize(0);
     }
 
     void clearExtraMedia(Long postId, Set<String> preservedStoredNames) {
@@ -410,7 +414,7 @@ class CommunityMediaService {
         if (actor.getRole() == Member.Role.ADMIN) return;
         String owner = post.getAuthorStudentId();
         long used = imageRepository.sumFileSizeByAuthor(owner) + videoRepository.sumFileSizeByAuthor(owner)
-                + fileRepository.sumFileSizeByAuthor(owner)
+                + fileRepository.sumFileSizeByAuthor(owner) + communityPostRepository.sumCoverSizeByAuthor(owner)
                 // A deleted post's files stay on disk in the deletion archive until it is purged or restored.
                 + deletedImages.sumFileSizeByAuthor(owner) + deletedMedia.sumFileSizeByAuthor(owner);
         if (used + incomingBytes > memberStorageMaxBytes) {

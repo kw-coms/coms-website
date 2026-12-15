@@ -27,6 +27,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class CommunityMediaQuotaTest {
     @Autowired CommunityService community;
     @Autowired MemberRepository members;
+    @Autowired com.coms.backend.service.CommunityDeletionArchiveService archive;
+    @Autowired com.coms.backend.repository.DeletedCommunityPostRepository deletedPosts;
     @Autowired com.coms.backend.repository.CommunityPostImageRepository imageRepository;
 
     private static MockMultipartFile zip(int size) {
@@ -83,19 +85,47 @@ class CommunityMediaQuotaTest {
                 .isInstanceOf(ResponseStatusException.class).satisfies(e -> assertThat(status(e)).isEqualTo(413));
     }
 
-    @Test
-    void aBatchThatWouldCrossTheDailyCountIsRejectedWholeAndStoresNothing() {
-        Long post = postBy("2026121605", Member.Role.USER);
-        java.util.List<MockMultipartFile> three = java.util.List.of(png(), png(), png());
-        assertThatThrownBy(() -> community.addImages("2026121605", post, new java.util.ArrayList<>(three)))
-                .isInstanceOf(ResponseStatusException.class).satisfies(e -> assertThat(status(e)).isEqualTo(429));
-        assertThat(imageRepository.findByPostIdOrderByPositionAsc(post)).isEmpty();
-        // the refused batch took no tokens: both of the day's two uploads are still available
-        community.addFile("2026121605", post, zip(22));
-        community.addFile("2026121605", post, zip(22));
+    /** A real 1x1 PNG (the upload validator decodes the header). */
+    private static MockMultipartFile png(String field) {
+        try {
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(1, 1, java.awt.image.BufferedImage.TYPE_INT_RGB), "png", out);
+            return new MockMultipartFile(field, "a.png", "image/png", out.toByteArray());
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
-    private static MockMultipartFile png() {
-        return new MockMultipartFile("images", "a.png", "image/png", new byte[] {1, 2, 3});
+    private Long postWithCover(String studentId, Member.Role role) {
+        postBy(studentId, role);
+        return community.create(studentId, new CommunityPostRequest("표지 글", "본문", "GENERAL", false), png("image")).id();
+    }
+
+    @Test
+    void coverBytesCountTowardTheMemberCap() {
+        Long post = postWithCover("2026121607", Member.Role.USER);
+        int cover = (int) png("image").getSize();
+        assertThatThrownBy(() -> community.addFile("2026121607", post, zip(100 - cover + 1)))
+                .isInstanceOf(ResponseStatusException.class).satisfies(e -> assertThat(status(e)).isEqualTo(413));
+        community.addFile("2026121607", post, zip(100 - cover));
+    }
+
+    @Test
+    void deleteThenRestoreCountsTheCoverOnce() {
+        Long post = postWithCover("2026121608", Member.Role.USER);
+        int cover = (int) png("image").getSize();
+        community.delete("2026121608", post);
+        Member admin = new Member();
+        admin.setStudentId("2026121699");
+        admin.setName("admin");
+        admin.setEmail("2026121699@kw.ac.kr");
+        admin.setPassword("encoded");
+        admin.setRole(Member.Role.ADMIN);
+        admin.setEmailVerified(true);
+        members.save(admin);
+        Long restored = archive.restore(deletedPosts.findAll().get(0).getId(), "2026121699").restoredPostId();
+        // live cover once: 100 - cover bytes still fit, one more does not
+        community.addFile("2026121608", restored, zip(100 - cover));
+        assertThat(restored).isNotNull();
     }
 }

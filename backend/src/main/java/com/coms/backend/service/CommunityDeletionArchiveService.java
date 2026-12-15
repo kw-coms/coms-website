@@ -327,6 +327,7 @@ public class CommunityDeletionArchiveService {
                     restored.setImageStoredName(image.getStoredName());
                     restored.setImageOriginalName(image.getOriginalName());
                     restored.setImageMimeType(image.getMimeType());
+                    restored.setImageFileSize(image.getFileSize());
                 });
         CommunityPost savedPost = communityPostRepository.save(restored);
 
@@ -423,7 +424,7 @@ public class CommunityDeletionArchiveService {
     private void recordImages(DeletedCommunityPost snapshot, CommunityPost post) {
         int position = 0;
         if (post.getImageStoredName() != null) {
-            deletedImageRepository.save(new DeletedCommunityPostImage(
+            DeletedCommunityPostImage cover = new DeletedCommunityPostImage(
                     snapshot.getId(),
                     null,
                     DeletedCommunityPostImage.KIND_COVER,
@@ -431,7 +432,9 @@ public class CommunityDeletionArchiveService {
                     post.getImageOriginalName(),
                     post.getImageMimeType(),
                     position++
-            ));
+            );
+            cover.setFileSize(post.getImageFileSize());
+            deletedImageRepository.save(cover);
         }
         List<CommunityPostImage> images = imageRepository.findByPostIdOrderByPositionAsc(post.getId());
         for (CommunityPostImage image : images) {
