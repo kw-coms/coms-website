@@ -1,4 +1,4 @@
-import { Fragment, Suspense, useEffect, useState, type ReactNode } from 'react'
+import { Fragment, Suspense, lazy, useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useLocation, type NavigateOptions, type To } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, CalendarDays } from 'lucide-react'
@@ -11,15 +11,7 @@ import { isFullPageLink } from '../../utils/fullPageLink'
 import { useAuth } from '../../contexts/useAuth'
 import { useCalm } from '../../hooks/useCalm'
 import { useCineReveal, usePointerFx, useSceneProgress } from '../../hooks/useSceneProgress'
-import Opening from './scenes/Opening'
-import Manifesto from './scenes/Manifesto'
-import Activities from './scenes/Activities'
-import Projects from './scenes/Projects'
-import Members from './scenes/Members'
-import Recruit from './scenes/Recruit'
-import Backdrop from './scenes/Backdrop'
-import Divider from './scenes/Divider'
-import SceneRail, { type RailItem } from './scenes/SceneRail'
+import type { RailItem } from './scenes/SceneRail'
 import type { SceneActions } from './scenes/parts'
 import { sectionStories } from '../../data/homeContent'
 import { useHomeLayout } from '../../utils/homeLayout'
@@ -31,6 +23,17 @@ import { SCROLL_HOMES } from './themes/registry'
 import Room403Slot from './room403/Room403Slot'
 import RoomNowCard from './RoomNowCard'
 
+
+// The scenes layout is opt-in (the default home is CompactHome), so its sections load on demand.
+const Opening = lazy(() => import('./scenes/Opening'))
+const Manifesto = lazy(() => import('./scenes/Manifesto'))
+const Activities = lazy(() => import('./scenes/Activities'))
+const Projects = lazy(() => import('./scenes/Projects'))
+const Members = lazy(() => import('./scenes/Members'))
+const Recruit = lazy(() => import('./scenes/Recruit'))
+const Backdrop = lazy(() => import('./scenes/Backdrop'))
+const Divider = lazy(() => import('./scenes/Divider'))
+const SceneRail = lazy(() => import('./scenes/SceneRail'))
 
 const LATEST_NOTICE_QUERY_KEY = ['app-shell', 'latest-notice']
 const SITE_SETTINGS_QUERY_KEY = ['site-settings', 'public']
@@ -229,17 +232,19 @@ export default function HomeView() {
 
   return (
     <div className="theme-home cine-root scenes relative min-h-screen bg-[var(--app-bg)] text-[var(--app-text)] selection:bg-[var(--app-accent-soft)] selection:text-[var(--app-text)]">
-      <SceneEffects member={member} />
-      <div className="cine-grain" aria-hidden="true" />
-      <SceneRail items={railItems} calm={calm} />
-      <main className="apple-home-main scenes-main relative overflow-x-clip">{order.map((key, i) => (
-          <Fragment key={key}>
-            {i > 0 && <Divider name={dividerNames[key]} dir={i % 2 ? 1 : -1} />}
-            {scenes[key]}
-            {key === 'opening' && member && <RoomNowCard />}
-          </Fragment>
-        ))}
-      </main>
+      <Suspense fallback={<div className="min-h-screen" aria-hidden="true" />}>
+        <SceneEffects member={member} />
+        <div className="cine-grain" aria-hidden="true" />
+        <SceneRail items={railItems} calm={calm} />
+        <main className="apple-home-main scenes-main relative overflow-x-clip">{order.map((key, i) => (
+            <Fragment key={key}>
+              {i > 0 && <Divider name={dividerNames[key]} dir={i % 2 ? 1 : -1} />}
+              {scenes[key]}
+              {key === 'opening' && member && <RoomNowCard />}
+            </Fragment>
+          ))}
+        </main>
+      </Suspense>
     </div>
   )
 }

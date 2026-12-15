@@ -1,5 +1,3 @@
-import { sqldStarterQuestions } from './certs/sqld'
-import { engineerStarterQuestions } from './certs/engineer'
 export interface ChoiceQuestion {
   id: string
   chapter: string
@@ -1291,8 +1289,3 @@ export const courseQuestions: Record<string, ChoiceQuestion[]> = Object.fromEntr
     }))),
   ]),
 )
-
-export const certificationQuestions: Record<string, { title: string; questions: ChoiceQuestion[] }> = {
-  sqld: { title: 'SQLD 기초 개념 연습', questions: sqldStarterQuestions },
-  engineer: { title: '정보처리기사 기초 개념 연습', questions: engineerStarterQuestions },
-}

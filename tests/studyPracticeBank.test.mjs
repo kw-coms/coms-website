@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { courseQuestions, certificationQuestions } from '../src/pages/study/practice/bank.ts'
+import { courseQuestions } from '../src/pages/study/practice/bank.ts'
+import { certificationQuestions } from '../src/pages/study/practice/certificationStarters.ts'
 import { studyOutline } from '../src/pages/study/studyOutline.ts'
 
 test('every app, Git, prompt and security chapter has answerable practice questions', () => {
