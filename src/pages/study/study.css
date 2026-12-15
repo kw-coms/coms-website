@@ -1143,11 +1143,12 @@
 .study-page .callout-label svg { flex: none; }
 .study-page .callout-label + b { font-size: 1.02em; }
 
-/* Floating buttons (질문하기, 맨 위로) sit on the text of a narrow page: they wait until the end of the chapter is on screen. */
+/* Floating buttons (질문하기, 맨 위로) sit on the text of a narrow page: they wait until the end of the chapter is on screen.
+   Hidden only to the eye and the pointer: they stay in the Tab order and show while focused (keyboard, 200% zoom). */
 .study-page .step-end { padding-bottom: 8px; }
 .study-page .step-outline { display: none; }
 @media (max-width: 1279px) {
-  body:has(.study-page[data-lesson]:not([data-at-end])) :is(.coms-ask-trigger, .coms-to-top) { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.18s, visibility 0s 0.18s; }
+  body:has(.study-page[data-lesson]:not([data-at-end])) :is(.coms-ask-trigger, .coms-to-top):not(:focus-visible) { opacity: 0; pointer-events: none; transition: opacity 0.18s; }
   .study-page[data-lesson] .step-end { padding-bottom: 72px; }
 }
 @media (prefers-reduced-motion: reduce) {

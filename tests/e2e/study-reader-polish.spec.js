@@ -123,9 +123,19 @@ test('on a phone the floating buttons stay away from the text until the chapter 
   await page.evaluate(() => window.scrollTo(0, 900))
   await page.waitForTimeout(400)
   const floating = page.locator('.coms-ask-trigger, .coms-to-top')
-  for (const node of await floating.all()) await expect(node).toBeHidden()
-  await current(page).locator('.step-end').evaluate((el) => el.scrollIntoView({ block: 'end', behavior: 'instant' }))
+  // Away from the eye and the pointer (transparent, not clickable) but still in the Tab order: visibility:hidden
+  // used to take them out of it, so a keyboard user could not ask until the chapter end.
+  const look = (node) => node.evaluate((el) => ({ opacity: getComputedStyle(el).opacity, pointer: getComputedStyle(el).pointerEvents }))
+  for (const node of await floating.all()) await expect.poll(() => look(node)).toEqual({ opacity: '0', pointer: 'none' })
   const ask = page.locator('.coms-ask-trigger')
+  await page.keyboard.press('Tab')
+  await ask.focus()
+  await page.keyboard.press('Shift+Tab')
+  await page.keyboard.press('Tab')
+  await expect(ask).toBeFocused()
+  await expect.poll(() => look(ask)).toEqual({ opacity: '1', pointer: 'auto' })
+  await ask.blur()
+  await current(page).locator('.step-end').evaluate((el) => el.scrollIntoView({ block: 'end', behavior: 'instant' }))
   await expect(ask).toBeVisible()
   await page.waitForTimeout(400)
   const overlaps = await page.evaluate(() => {

@@ -324,6 +324,9 @@ export default function GlobalNavigation() {
       onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
       className={`coms-to-top ${showTop ? 'is-visible' : ''}`}
       aria-label="맨 위로"
+      // At the top of the page the button is transparent: keep it out of the Tab order there, or focus vanishes.
+      tabIndex={showTop ? undefined : -1}
+      aria-hidden={showTop ? undefined : true}
     >
       <ChevronDown size={20} className="rotate-180" />
     </button>
