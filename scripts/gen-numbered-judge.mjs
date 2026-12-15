@@ -114,11 +114,13 @@ for (const [sourceId, fix] of Object.entries(fixes)) {
   const index = archive.findIndex(entry => entry.sourceId === Number(sourceId))
   if (index < 0) throw new Error(`Fix for unknown DailyCoding problem: ${sourceId}`)
   const { statement, inputSpec, outputSpec, examples, cases } = fix
-  if (![statement, inputSpec, outputSpec].every(text => typeof text === 'string' && text) || !examples?.length || !cases?.length || cases.length > MAX_CASES) {
+  const textCase = ({ stdin, expected }) => typeof stdin === 'string' && typeof expected === 'string'
+  if (![statement, inputSpec, outputSpec].every(text => typeof text === 'string' && text) || !examples?.length || !cases?.length || cases.length > MAX_CASES || !cases.every(textCase) || !examples.every(textCase)) {
     throw new Error(`Invalid DailyCoding fix: ${sourceId}`)
   }
   archive[index] = { ...archive[index], statement, inputSpec, outputSpec, examples }
   const number = dailyCodingNumber(Number(sourceId))
+  if (!archiveBank[number]) throw new Error(`Fix for a DailyCoding problem without a judge entry: ${sourceId}`)
   archiveBank[number] = { langs: archiveBank[number].langs, cases }
 }
 

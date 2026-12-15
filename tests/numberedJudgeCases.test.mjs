@@ -8,9 +8,9 @@ const bank = JSON.parse(readFileSync(new URL('../runner/numbered-problems.json',
 const normalize = value => value.trim().split(/\s+/).join(' ')
 const kindOf = value => /^[+-]?(\d+\.?\d*|\.\d+)$/.test(normalize(value)) ? 'number' : /^(yes|no)$/i.test(normalize(value)) ? 'yes-no' : 'text'
 
-// Problems whose correct answer really is one value for every input they can be given.
+// Known constant answers. 16123 is constant by its statement; 16118 is weak data (follow-up: add multi-word cases).
 const CONSTANT_ANSWER = {
-  16118: 'the cases are single words, so the word count is always 1',
+  16118: 'weak data: every case is a single word, so the count is always 1 (follow-up: add multi-word cases)',
   16123: 'the first element always first occurs at position 1',
 }
 
