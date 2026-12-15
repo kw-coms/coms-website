@@ -33,9 +33,11 @@ const container = document.createElement('div')
 document.body.appendChild(container)
 const root = createRoot(container)
 const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-const flush = async () => {
-  for (let turn = 0; turn < 5; turn += 1) {
-    await act(async () => { await new Promise((resolve) => setImmediate(resolve)) })
+// Waits for the page to reach a state instead of a fixed five turns: under the full unit run's load the first
+// page sometimes needed more turns and the row was still missing (2026-12-12).
+const waitFor = async (ready, turns = 100) => {
+  for (let turn = 0; turn < turns && !ready(); turn += 1) {
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 10)) })
   }
 }
 const button = (name) => [...container.querySelectorAll('button')].find((node) => node.textContent.trim() === name)
@@ -44,12 +46,12 @@ const rowEdit = () => container.querySelector('select[aria-label="김가람 역�
 await act(async () => {
   root.render(createElement(QueryClientProvider, { client }, createElement(AdminMembers, { currentUser: { studentId: '2026000099' } })))
 })
-await flush()
+await waitFor(() => rowEdit())
 assert.ok(rowEdit(), 'first page row renders')
 assert.equal(button('현재 페이지 CSV 내보내기').disabled, false)
 
 await act(async () => { button('다음').click() })
-await flush()
+await waitFor(() => typeof finishNextPage === 'function' && button('현재 페이지 CSV 내보내기').disabled)
 assert.equal(typeof finishNextPage, 'function', 'next page remains in flight')
 assert.equal(button('현재 페이지 CSV 내보내기').disabled, true)
 assert.equal(rowEdit().disabled, true)
