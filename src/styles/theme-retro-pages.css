@@ -895,6 +895,11 @@
 		border-bottom: 2px solid var(--rs-edge);
 	}
 
+	/* The window frame leaves a phone 288px for the five problem tabs; at 16px padding the last one was cut off. */
+	@media (max-width: 480px) {
+		& .pj > .pj-tabs > div > * { padding-inline: 11px; }
+	}
+
 	/* a multi-day event is one solid bar; only the first segment (and the first cell of a week) carries the label */
 	& .cal-event-range {
 		background: var(--calendar-event-color, var(--rs-select)) !important;
