@@ -66,7 +66,7 @@ function scrollsSideways(target: Element | null, stop: Element) {
   return false
 }
 
-/** The two spots of a generated chapter opener: `head` above the title (chapter number, reading time), `intro` under the lead ("이 장에서"). */
+/** The two spots of a generated chapter opener: `head` above the title (reading time, section count), `intro` under the lead ("이 장에서"). */
 function opener(el: HTMLElement, cleanups: Array<() => void>) {
   const make = (name: string) => { const node = document.createElement('div'); node.className = `step-opener-${name}`; cleanups.push(() => node.remove()); return node }
   const head = make('head')
