@@ -717,6 +717,14 @@
 		box-shadow: none !important;
 	}
 
+	/* The gate's own heading is not a page head: the gate's top rule is the only rule, so the bare-heading rule
+	   (a second, differently long line under the title) goes. */
+	& [data-members-gate] .page-heading {
+		padding-bottom: 0;
+		margin-bottom: 0;
+		border-bottom: 0;
+	}
+
 	/* ---- Pages that carried their own wrapper width: onto the one measure ---- */
 	& :is(.activity-proof-section:not(.activity-proof-section-compact), .club-event-section) {
 		padding-inline: max(var(--al-gutter), calc((100% - var(--al-w)) / 2)) !important;
