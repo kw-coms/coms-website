@@ -17,6 +17,8 @@ import { validateLimits } from '../runner/problem-limits.mjs'
 
 const metadataPath = new URL('../src/pages/study/exercises/dailyCodingArchive.json', import.meta.url)
 const bankPath = new URL('../runner/numbered-problems.json', import.meta.url)
+// COM's corrections for upstream problems whose statements or judge cases are broken. Applied after both import paths.
+const fixesPath = new URL('../src/pages/study/exercises/dailyCodingFixes.json', import.meta.url)
 const tierGroups = {
   bronze: [0, 1, 3], silver: [5, 1, 5], gold: [10, 2, 8],
   platinum: [15, 4, 9], diamond: [20, 7, 9], ruby: [25, 1, 9],
@@ -107,6 +109,21 @@ if (catalogPath) {
   }))
 }
 
+const fixes = JSON.parse(readFileSync(fixesPath, 'utf8'))
+for (const [sourceId, fix] of Object.entries(fixes)) {
+  const index = archive.findIndex(entry => entry.sourceId === Number(sourceId))
+  if (index < 0) throw new Error(`Fix for unknown DailyCoding problem: ${sourceId}`)
+  const { statement, inputSpec, outputSpec, examples, cases } = fix
+  const textCase = ({ stdin, expected }) => typeof stdin === 'string' && typeof expected === 'string'
+  if (![statement, inputSpec, outputSpec].every(text => typeof text === 'string' && text) || !examples?.length || !cases?.length || cases.length > MAX_CASES || !cases.every(textCase) || !examples.every(textCase)) {
+    throw new Error(`Invalid DailyCoding fix: ${sourceId}`)
+  }
+  archive[index] = { ...archive[index], statement, inputSpec, outputSpec, examples }
+  const number = dailyCodingNumber(Number(sourceId))
+  if (!archiveBank[number]) throw new Error(`Fix for a DailyCoding problem without a judge entry: ${sourceId}`)
+  archiveBank[number] = { langs: archiveBank[number].langs, cases }
+}
+
 const nativeBank = Object.fromEntries([...core, ...c, ...java, ...python, ...arrays, ...graphs, ...advanced].map(p => {
   const number = numberedProblemNumber(p.id)
   if (number === undefined) throw new Error(`Missing numbered problem: ${p.id}`)
@@ -119,6 +136,6 @@ const nativeBank = Object.fromEntries([...core, ...c, ...java, ...python, ...arr
 
 const bank = { ...nativeBank, ...archiveBank }
 if (Object.keys(bank).length !== Object.keys(nativeBank).length + archive.length) throw new Error('COM’s problem number collision')
-if (catalogPath) writeFileSync(metadataPath, lineArray(archive))
+writeFileSync(metadataPath, lineArray(archive))
 writeFileSync(bankPath, '{\n' + Object.entries(bank).map(([n, p]) => `  "${n}": ${JSON.stringify(p)}`).join(',\n') + '\n}\n')
 console.log(`Numbered judge: ${Object.keys(nativeBank).length} study problems, ${archive.length} DailyCoding problems.`)
