@@ -425,7 +425,8 @@ public class TeamProjectService {
             throw bad("본문, 링크, 파일 중 하나는 입력해 주세요.");
         }
 
-        if (current.size() - removed.size() + incoming.size() > MAX_FILES)
+        // Only when files are being added: a text-only edit or a removal on an older over-limit submission must still work.
+        if (!incoming.isEmpty() && current.size() - removed.size() + incoming.size() > MAX_FILES)
             throw bad("제출 하나에 붙일 수 있는 파일은 " + MAX_FILES + "개까지입니다. 쓰지 않는 파일을 빼 주세요.");
 
         LocalDateTime now = now();
