@@ -335,13 +335,15 @@ public class CommunityDeletionArchiveService {
             if (!DeletedCommunityPostImage.KIND_INLINE.equals(archivedImage.getKind())) {
                 continue;
             }
-            CommunityPostImage savedImage = imageRepository.save(new CommunityPostImage(
+            CommunityPostImage restoredImage = new CommunityPostImage(
                     savedPost.getId(),
                     archivedImage.getStoredName(),
                     archivedImage.getOriginalName(),
                     archivedImage.getMimeType(),
                     archivedImage.getPosition()
-            ));
+            );
+            restoredImage.setFileSize(archivedImage.getFileSize());
+            CommunityPostImage savedImage = imageRepository.save(restoredImage);
             if (archivedImage.getOriginalImageId() != null) {
                 imageIdMap.put(archivedImage.getOriginalImageId(), savedImage.getId());
             }
@@ -350,22 +352,26 @@ public class CommunityDeletionArchiveService {
         Map<Long, Long> fileIdMap = new HashMap<>();
         for (DeletedCommunityPostMedia archived : archivedMedia) {
             if (DeletedCommunityPostMedia.KIND_VIDEO.equals(archived.getKind())) {
-                CommunityPostVideo savedVideo = videoRepository.save(new CommunityPostVideo(
+                CommunityPostVideo restoredVideo = new CommunityPostVideo(
                         savedPost.getId(),
                         archived.getStoredName(),
                         archived.getOriginalName(),
                         archived.getMimeType(),
                         archived.getPosition()
-                ));
+                );
+                restoredVideo.setFileSize(archived.getFileSize());
+                CommunityPostVideo savedVideo = videoRepository.save(restoredVideo);
                 videoIdMap.put(archived.getOriginalMediaId(), savedVideo.getId());
             } else if (DeletedCommunityPostMedia.KIND_FILE.equals(archived.getKind())) {
-                CommunityPostFile savedFile = fileRepository.save(new CommunityPostFile(
+                CommunityPostFile restoredFile = new CommunityPostFile(
                         savedPost.getId(),
                         archived.getStoredName(),
                         archived.getOriginalName(),
                         archived.getMimeType(),
                         archived.getPosition()
-                ));
+                );
+                restoredFile.setFileSize(archived.getFileSize());
+                CommunityPostFile savedFile = fileRepository.save(restoredFile);
                 fileIdMap.put(archived.getOriginalMediaId(), savedFile.getId());
             }
         }
@@ -429,7 +435,7 @@ public class CommunityDeletionArchiveService {
         }
         List<CommunityPostImage> images = imageRepository.findByPostIdOrderByPositionAsc(post.getId());
         for (CommunityPostImage image : images) {
-            deletedImageRepository.save(new DeletedCommunityPostImage(
+            DeletedCommunityPostImage archived = new DeletedCommunityPostImage(
                     snapshot.getId(),
                     image.getId(),
                     DeletedCommunityPostImage.KIND_INLINE,
@@ -437,14 +443,16 @@ public class CommunityDeletionArchiveService {
                     image.getOriginalName(),
                     image.getMimeType(),
                     position++
-            ));
+            );
+            archived.setFileSize(image.getFileSize());
+            deletedImageRepository.save(archived);
         }
     }
 
     private void recordMedia(DeletedCommunityPost snapshot, CommunityPost post) {
         List<CommunityPostVideo> videos = videoRepository.findByPostIdOrderByPositionAsc(post.getId());
         for (CommunityPostVideo video : videos) {
-            deletedMediaRepository.save(new DeletedCommunityPostMedia(
+            DeletedCommunityPostMedia archived = new DeletedCommunityPostMedia(
                     snapshot.getId(),
                     video.getId(),
                     DeletedCommunityPostMedia.KIND_VIDEO,
@@ -452,11 +460,13 @@ public class CommunityDeletionArchiveService {
                     video.getOriginalName(),
                     video.getMimeType(),
                     video.getPosition()
-            ));
+            );
+            archived.setFileSize(video.getFileSize());
+            deletedMediaRepository.save(archived);
         }
         List<CommunityPostFile> files = fileRepository.findByPostIdOrderByPositionAsc(post.getId());
         for (CommunityPostFile file : files) {
-            deletedMediaRepository.save(new DeletedCommunityPostMedia(
+            DeletedCommunityPostMedia archived = new DeletedCommunityPostMedia(
                     snapshot.getId(),
                     file.getId(),
                     DeletedCommunityPostMedia.KIND_FILE,
@@ -464,7 +474,9 @@ public class CommunityDeletionArchiveService {
                     file.getOriginalName(),
                     file.getMimeType(),
                     file.getPosition()
-            ));
+            );
+            archived.setFileSize(file.getFileSize());
+            deletedMediaRepository.save(archived);
         }
     }
 

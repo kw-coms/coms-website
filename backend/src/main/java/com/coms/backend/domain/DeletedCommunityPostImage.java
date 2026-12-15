@@ -37,6 +37,9 @@ public class DeletedCommunityPostImage {
     @Column(nullable = false)
     private int position;
 
+    @Column(name = "file_size", nullable = false)
+    private long fileSize;
+
     public DeletedCommunityPostImage() {}
 
     public DeletedCommunityPostImage(Long deletedPostId,
@@ -63,4 +66,6 @@ public class DeletedCommunityPostImage {
     public String getOriginalName() { return originalName; }
     public String getMimeType() { return mimeType; }
     public int getPosition() { return position; }
+    public long getFileSize() { return fileSize; }
+    public void setFileSize(long fileSize) { this.fileSize = fileSize; }
 }

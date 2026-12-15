@@ -27,6 +27,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class CommunityMediaQuotaTest {
     @Autowired CommunityService community;
     @Autowired MemberRepository members;
+    @Autowired com.coms.backend.repository.CommunityPostImageRepository imageRepository;
 
     private static MockMultipartFile zip(int size) {
         byte[] bytes = new byte[size];
@@ -70,5 +71,31 @@ class CommunityMediaQuotaTest {
     void adminsAreExempt() {
         Long post = postBy("2026121603", Member.Role.ADMIN);
         for (int i = 0; i < 3; i++) community.addFile("2026121603", post, zip(60));
+    }
+
+    @Test
+    void deletingAPostDoesNotGiveBackTheBytesTheArchiveStillHolds() {
+        Long first = postBy("2026121604", Member.Role.USER);
+        community.addFile("2026121604", first, zip(60));
+        community.delete("2026121604", first);
+        Long second = community.create("2026121604", new CommunityPostRequest("두 번째", "본문", "GENERAL", false), null).id();
+        assertThatThrownBy(() -> community.addFile("2026121604", second, zip(60)))
+                .isInstanceOf(ResponseStatusException.class).satisfies(e -> assertThat(status(e)).isEqualTo(413));
+    }
+
+    @Test
+    void aBatchThatWouldCrossTheDailyCountIsRejectedWholeAndStoresNothing() {
+        Long post = postBy("2026121605", Member.Role.USER);
+        java.util.List<MockMultipartFile> three = java.util.List.of(png(), png(), png());
+        assertThatThrownBy(() -> community.addImages("2026121605", post, new java.util.ArrayList<>(three)))
+                .isInstanceOf(ResponseStatusException.class).satisfies(e -> assertThat(status(e)).isEqualTo(429));
+        assertThat(imageRepository.findByPostIdOrderByPositionAsc(post)).isEmpty();
+        // the refused batch took no tokens: both of the day's two uploads are still available
+        community.addFile("2026121605", post, zip(22));
+        community.addFile("2026121605", post, zip(22));
+    }
+
+    private static MockMultipartFile png() {
+        return new MockMultipartFile("images", "a.png", "image/png", new byte[] {1, 2, 3});
     }
 }
