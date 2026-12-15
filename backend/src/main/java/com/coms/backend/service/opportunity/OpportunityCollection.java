@@ -74,6 +74,8 @@ public class OpportunityCollection {
             for (OpportunitySources.Source source : sources.sources()) {
                 reports.add(collectSource(source, lease));
             }
+            int approved = store.autoApproveQueue();
+            if (approved > 0) LOG.info("Opportunity collection auto-approved {} waiting notices", approved);
         } finally {
             store.finish(lease, reports);
         }

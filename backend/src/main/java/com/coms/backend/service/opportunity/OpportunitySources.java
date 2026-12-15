@@ -76,7 +76,8 @@ public class OpportunitySources {
             Map.entry("ctftime", new Traits(Region.OVERSEAS, Mode.ONLINE, true)),
             Map.entry("dreamhack", new Traits(Region.DOMESTIC, Mode.ONLINE, true)),
             Map.entry("k-ctf", new Traits(Region.DOMESTIC, null, true)),
-            // Community-edited list with links to arbitrary sites, so a person looks before it goes public.
+            // Community-edited list with links to arbitrary sites: published only through the review queue rules
+            // (dated, upcoming, not a copy of a public event) when operators turn automatic approval on.
             Map.entry("dev-event", new Traits(Region.DOMESTIC, null, false)));
     private static final Traits NO_TRAITS = new Traits(null, null, false);
 
