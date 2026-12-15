@@ -408,9 +408,8 @@ class CommunityMediaService {
     // ---- Internals ---------------------------------------------------------------------------
 
     /**
-     * The same two limits as the archive: uploads per day (one per file, all or none, 429) and the bytes a member's posts may hold in
-     * total (413). Admins are exempt. ponytail: check-then-store without a row lock, so parallel uploads can overshoot
-     * by what is in flight; the upload filter keeps that to a few requests.
+     * The same two limits as the archive: uploads per day (one per file, all or none, 429) and the bytes a member's
+     * posts may hold in total (413). Admins are exempt.
      */
     private void requireUploadRoom(Member actor, CommunityPost post, int incomingCount, long incomingBytes) {
         if (actor.getRole() == Member.Role.ADMIN) return;
@@ -419,9 +418,11 @@ class CommunityMediaService {
                 + fileRepository.sumFileSizeByAuthor(owner) + communityPostRepository.sumCoverSizeByAuthor(owner)
                 // A deleted post's files stay on disk in the deletion archive until it is purged or restored.
                 + deletedImages.sumFileSizeByAuthor(owner) + deletedMedia.sumFileSizeByAuthor(owner);
+        // ponytail: check-then-store without a row lock, so concurrent uploads can overshoot by about one in-flight
+        // upload (100MB) because the upload filter caps a caller at 2. Upgrade: a per-member row lock around sum + insert.
         if (used + incomingBytes > memberStorageMaxBytes) {
             throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE,
-                    "게시글 첨부 저장 한도(회원당 " + memberStorageMaxBytes / (1024 * 1024) + "MB)를 넘습니다. 쓰지 않는 첨부를 지운 뒤 다시 올려주세요.");
+                    "게시글 첨부 저장 한도(회원당 " + memberStorageMaxBytes / (1024 * 1024) + "MB)를 넘습니다. 삭제한 게시글의 첨부도 보관 중에는 포함됩니다. 쓰지 않는 첨부를 지운 뒤 다시 올려주세요.");
         }
         if (!uploadsByMember.tryAcquire(actor.getStudentId(), incomingCount)) {
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "오늘 올릴 수 있는 첨부 수를 넘었습니다. 내일 다시 시도해주세요.");
