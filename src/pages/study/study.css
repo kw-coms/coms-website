@@ -874,7 +874,9 @@
 }
 .study-page .step-segs li:first-child button.step-seg::after { left: 0; transform: translate(0, -2px); }
 .study-page .step-segs li:last-child button.step-seg::after { left: auto; right: 0; transform: translate(0, -2px); }
-.study-page button.step-seg:is(:hover, :focus-visible)::after { opacity: 1; transform: translate(-50%, 0); }
+.study-page button.step-seg:is(:hover, :focus-visible)::after { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+/* WCAG 1.4.13: Escape dismisses the tooltip (StepReaderUi Segments) until the bar is hovered or focused again. */
+.study-page .step-segs[data-tip-off] button.step-seg::after { opacity: 0; pointer-events: none; }
 .study-page .step-segs li:first-child button.step-seg:is(:hover, :focus-visible)::after,
 .study-page .step-segs li:last-child button.step-seg:is(:hover, :focus-visible)::after { transform: none; }
 @media (hover: none) { .study-page button.step-seg::after { display: none; } }
@@ -1107,6 +1109,8 @@
 .study-page .hero-meta > div:last-child { margin-right: 0; padding-right: 0; border-right: 0; }
 .study-page .hero-meta dt { font-size: 12px; font-weight: 600; letter-spacing: 0.02em; color: var(--muted); }
 .study-page .hero-meta dd { margin: 0; font-size: 15px; font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
+/* Several prerequisites: a gap marks where one ends, as they wrap over several lines on a phone. */
+.study-page .hero-meta dd + dd { margin-top: 6px; }
 @media (max-width: 700px) {
   .study-page .hero-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 0; }
   .study-page .hero-meta > div { padding-right: 12px; margin-right: 12px; }

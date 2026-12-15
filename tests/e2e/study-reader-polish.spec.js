@@ -92,6 +92,15 @@ test('a chapter opens with its number, reading time and sections, and the hero c
   await expect(meta).toContainText('선수 과정')
 })
 
+test('the hero lists every prerequisite, not only the first', async ({ page }) => {
+  await mockOptionalApis(page)
+  await asMember(page)
+  await page.goto('/study/android')
+  const prerequisites = page.locator('.hero-meta > div').filter({ has: page.locator('dt', { hasText: '선수 과정' }) }).locator('dd')
+  await expect(prerequisites).toHaveCount(2)
+  await expect(prerequisites.nth(1)).toContainText('8 GB 이상의 메모리')
+})
+
 test('the stepper tells done, current and todo apart by shape and names the chapter on hover', async ({ page }) => {
   await open(page, '#values')
   const heights = await page.locator('.step-nav .step-seg').evaluateAll((segs) => segs.map((seg) => parseFloat(getComputedStyle(seg, '::before').height)))
@@ -102,6 +111,27 @@ test('the stepper tells done, current and todo apart by shape and names the chap
   await seg.hover()
   await expect.poll(() => seg.evaluate((el) => getComputedStyle(el, '::after').opacity)).toBe('1')
   await expect(seg).toHaveAttribute('data-label', /조건문/)
+  // WCAG 1.4.13: the pointer can move onto the tooltip without losing it, and Escape hides it without moving pointer or focus.
+  const tipOpacity = () => seg.evaluate((el) => getComputedStyle(el, '::after').opacity)
+  const box = await seg.boundingBox()
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height + 10)
+  await page.waitForTimeout(250)
+  expect(await tipOpacity()).toBe('1')
+  await page.keyboard.press('Escape')
+  await expect.poll(tipOpacity).toBe('0')
+  await page.mouse.move(box.x + box.width / 2, box.y - 200)
+  await seg.hover()
+  await expect.poll(tipOpacity).toBe('1')
+  // Keyboard: the focused segment's tooltip also closes on Escape, and focus stays where it was.
+  await page.mouse.move(box.x + box.width / 2, box.y - 200)
+  await seg.focus()
+  await page.keyboard.press('Shift+Tab')
+  await page.keyboard.press('Tab')
+  await expect(seg).toBeFocused()
+  await expect.poll(tipOpacity).toBe('1')
+  await page.keyboard.press('Escape')
+  await expect.poll(tipOpacity).toBe('0')
+  await expect(seg).toBeFocused()
 })
 
 test('a wide screen shows the chapter outline in the margin once the stepper is stuck', async ({ page }) => {
@@ -164,5 +194,10 @@ test('the outline marks the section whose heading has crossed 30% of the viewpor
   await expect(outline.locator('a[aria-current]')).toHaveText(/1-2/)
   // And just below the line (40%) it is still 1-1.
   await target.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - window.innerHeight * 0.4))
+  await expect(outline.locator('a[aria-current]')).toHaveText(/1-1/)
+  // The line follows the viewport height: with 1-2 at 225px, a 900px window marks 1-2 (line 270px), a 600px one 1-1 (line 180px).
+  await target.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 225))
+  await expect(outline.locator('a[aria-current]')).toHaveText(/1-2/)
+  await page.setViewportSize({ width: 1440, height: 600 })
   await expect(outline.locator('a[aria-current]')).toHaveText(/1-1/)
 })

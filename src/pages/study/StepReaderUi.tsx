@@ -42,7 +42,17 @@ const ACHIEVE_MS = 1300
 const ACHIEVE_CALM_MS = 900
 
 function Segments({ chapters, index, done, onPick, fresh }: { chapters: StepChapter[]; index: number; done: ReadonlySet<string>; onPick?: (i: number) => void; fresh?: string }) {
-  return <ol className="step-segs">
+  // WCAG 1.4.13: Escape hides the chapter-name tooltip without moving the pointer or focus. It comes back on the next
+  // hover or focus of the bar. The tooltip itself can be hovered (study.css), so it stays while the pointer reads it.
+  const [quiet, setQuiet] = useState(false)
+  useEffect(() => {
+    if (!onPick) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setQuiet(true) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onPick])
+  const wake = () => setQuiet(false)
+  return <ol className="step-segs" data-tip-off={quiet || undefined} onPointerEnter={wake} onPointerLeave={wake} onFocus={wake}>
     {chapters.map((chapter, i) => {
       const isDone = done.has(chapter.id)
       const label = `${chapter.title}${isDone ? ', 완료' : ''}`
@@ -67,12 +77,12 @@ function Opener({ chapter }: { chapter: StepChapter }) {
   </>
 }
 
-/** Course facts (chapters, time, level, prerequisite) in the lesson's title block. */
+/** Course facts (chapters, time, level, prerequisites) in the lesson's title block. Every prerequisite is listed: some name a requirement (memory, disk) a reader must not miss. */
 function CourseMeta({ courseId, total, host }: { courseId: string; total: number; host: HTMLElement | null }) {
   const unit = UNITS[courseId]
   if (!host || !unit) return null
-  const facts: Array<[string, string]> = [['장', `${total}개`], ['예상 시간', formatMinutes(unit.minutes)], ['난이도', TIER_LABELS[unit.tier]], ['선수 과정', unit.prerequisites[0] ?? '없음']]
-  return createPortal(<dl className="hero-meta">{facts.map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}</dl>, host)
+  const facts: Array<[string, string[]]> = [['장', [`${total}개`]], ['예상 시간', [formatMinutes(unit.minutes)]], ['난이도', [TIER_LABELS[unit.tier]]], ['선수 과정', unit.prerequisites.length ? unit.prerequisites : ['없음']]]
+  return createPortal(<dl className="hero-meta">{facts.map(([term, values]) => <div key={term}><dt>{term}</dt>{values.map((value) => <dd key={value}>{value}</dd>)}</div>)}</dl>, host)
 }
 
 /** Sticky "이 장의 구성" in the empty margin of wide screens (CSS hides it below 1400px); follows the section being read. */
@@ -98,7 +108,9 @@ function ChapterOutline({ chapter, onGo }: { chapter: StepChapter; onGo: (id: st
     const onScroll = () => { if (!frame) frame = requestAnimationFrame(update) }
     update()
     window.addEventListener('scroll', onScroll, { passive: true })
-    return () => { window.removeEventListener('scroll', onScroll); cancelAnimationFrame(frame) }
+    // The 30% line moves with the viewport height: a resize re-marks the section without a scroll.
+    window.addEventListener('resize', onScroll)
+    return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); cancelAnimationFrame(frame) }
   }, [chapter])
   if (chapter.subs.length < 2) return null
   return <nav className="step-outline" aria-label="이 장의 구성" data-stuck={stuck || undefined}>
