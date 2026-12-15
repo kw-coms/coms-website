@@ -249,12 +249,17 @@ public class OpportunityStore {
                 .param("source", notice.sourceKey()).param("external", notice.externalId()).query(this::map).optional();
     }
 
+    // The newest 200 public rows, plus every older one whose deadline or event is still ahead: an upcoming event
+    // published long ago must stay on the public list and keep catching cross-posts in the review queue.
+    // ponytail: reads every public row; move the date test into SQL if the table reaches tens of thousands.
     private List<PublicCopy> publishedCopies() {
+        LocalDateTime today = now().atZoneSameInstant(SEOUL).toLocalDateTime();
         return jdbc.sql("""
                 SELECT id, source_key, published_json, published_at, source_fingerprint FROM external_opportunities WHERE published_at IS NOT NULL
-                ORDER BY published_at DESC, id DESC LIMIT 200
+                ORDER BY published_at DESC, id DESC
                 """).query((rs, n) -> {
             Content content = decode(rs.getString("published_json"));
+            if (n >= 200 && !hasUpcomingDate(content, today)) return null;
             // Hand-corrected: a manual copy that no longer matches what the collector produced (empty date evidence).
             boolean corrected = content.manual() && !sha256(encode(new Content(content.category(), content.title(),
                     content.sourceName(), content.sourceUrl(), content.applicationStart(), content.applicationEnd(),
@@ -262,7 +267,7 @@ public class OpportunityStore {
                     .equals(rs.getString("source_fingerprint"));
             return PublicCopy.of(rs.getLong("id"), rs.getString("source_key"), content,
                     rs.getObject("published_at", OffsetDateTime.class), corrected);
-        }).list();
+        }).list().stream().filter(Objects::nonNull).toList();
     }
 
     public List<Published> published() {

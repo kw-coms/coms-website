@@ -305,6 +305,18 @@ class OpportunityWorkflowTest {
     }
 
     @Test
+    void anUpcomingNoticeStaysPublicAndCatchesCrossPostsAfterTwoHundredNewerOnes() {
+        String day = LocalDate.now(ZoneId.of("Asia/Seoul")).plusDays(14).toString();
+        var early = publishNotice("sesac", "early", "일찍 공개한 교육 과정", day);
+        for (int i = 0; i < 200; i++) saveNotice("codeforces", "round-" + i, "예제 라운드 " + i, "2020-01-01");
+
+        assertThat(store.published()).hasSize(201).extracting(Published::title).contains(early.title());
+        jdbc.sql("UPDATE external_opportunity_collection SET auto_approval = TRUE WHERE id = 1").update();
+        saveNotice("dev-event", "early-copy", early.title(), day);
+        assertThat(store.autoApproveQueue()).isZero();
+    }
+
+    @Test
     void collectionRunPublishesWaitingNoticesFromEverySourceButNotCopiesOfAPublicEvent() {
         String day = LocalDate.now(ZoneId.of("Asia/Seoul")).plusDays(14).toString();
         var published = publishNotice("sesac", "public", "예제 청년 SW 교육", day);
