@@ -77,13 +77,15 @@ class AuthControllerCookieTest {
     void sameSiteNoneIsHonoredWhenSecure() {
         AuthController noneController = new AuthController(authService, pendingSignupService, jwtTokenProvider, mock(com.coms.backend.service.AdminService.class), refreshSessionService, clientIpResolver, true, "None");
         when(authService.login(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any()))
-                .thenReturn(new AuthResponse("access", "2026123456", "홍길동", "ok", "refresh"));
+                .thenReturn(new AuthResponse("access", "2026123456", "홍길동", "ok", "refresh", "device"));
         MockHttpServletResponse response = new MockHttpServletResponse();
 
         noneController.login(new LoginRequest("2026123456", "Password1!", false), new MockHttpServletRequest(), response);
 
         List<String> cookies = response.getHeaders(HttpHeaders.SET_COOKIE);
         assertThat(cookies).allSatisfy(cookie -> assertThat(cookie).contains("SameSite=None").contains("Secure"));
+        // The device cookie follows the same Secure/SameSite settings as the session cookies.
+        assertThat(cookies).anySatisfy(cookie -> assertThat(cookie).contains("comsDevice=device", "HttpOnly"));
     }
 
     @Test

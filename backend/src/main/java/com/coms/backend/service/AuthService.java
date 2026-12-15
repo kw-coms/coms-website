@@ -260,7 +260,9 @@ public class AuthService implements UserDetailsService {
         // as the attacker kept going. A browser the owner has signed in from before is not held by
         // it; that browser still has the per-address limits and its wrong passwords still count.
         // Without an address the account count is the only limit there is, so it holds for everyone.
-        if (accountLocked && hasIp && isRecognizedDevice(device, identifier)) {
+        // The cookie is only looked up when it would change the answer.
+        if (accountLocked && hasIp && pairFailures < MAX_FAILURES_PER_ID_AND_IP && ipFailures < MAX_FAILURES_PER_IP
+                && isRecognizedDevice(device, identifier)) {
             accountLocked = false;
         }
         if (pairFailures >= MAX_FAILURES_PER_ID_AND_IP || accountLocked || ipFailures >= MAX_FAILURES_PER_IP) {

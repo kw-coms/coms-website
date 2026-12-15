@@ -290,6 +290,46 @@ class AuthServiceLoginThrottleTest {
     }
 
     @Test
+    void aDeviceCookieDoesNotLiftTheSuccessCapAndBothIdentifiersShareIt() {
+        Member member = member("2026123491", "member91@example.com");
+        org.springframework.test.util.ReflectionTestUtils.setField(member, "id", 15L);
+        when(memberRepository.findById(15L)).thenReturn(Optional.of(member));
+        when(memberRepository.findByStudentId("2026123491")).thenReturn(Optional.of(member));
+        when(memberRepository.findByStudentId("member91@example.com")).thenReturn(Optional.empty());
+        when(memberRepository.findByEmailIgnoreCase("member91@example.com")).thenReturn(Optional.of(member));
+        when(passwordEncoder.matches("Password1!", "encoded")).thenReturn(true);
+        when(refreshSessionService.openSession(any(), org.mockito.ArgumentMatchers.anyBoolean()))
+                .thenReturn(new RefreshSessionService.Result(RefreshSessionService.Outcome.ROTATED, "jti", "family"));
+        String device = deviceTokens.issue(15L, member.getTokenVersion());
+
+        for (int i = 0; i < 10; i++) {
+            String identifier = i % 2 == 0 ? "2026123491" : "member91@example.com";
+            authService.login(new LoginRequest(identifier, "Password1!", false), "203.0.113.46", device);
+        }
+        for (String identifier : new String[] {"2026123491", "member91@example.com"}) {
+            assertThatThrownBy(() -> authService.login(new LoginRequest(identifier, "Password1!", false), "203.0.113.46", device))
+                    .isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
+                        assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+                        assertThat(ex.getReason()).isEqualTo("로그인 요청이 너무 많습니다. 잠시 후 다시 시도해주세요.");
+                    });
+        }
+    }
+
+    @Test
+    void deviceCookieIsNotLookedUpWhenAnAddressLimitAlreadyRefuses() {
+        when(loginFailureRepository.countByStudentIdAndAttemptedAtAfter(eq("2026123492"), any(LocalDateTime.class)))
+                .thenReturn(20L);
+        when(loginFailureRepository.countByIpAndAttemptedAtAfter(eq("203.0.113.47"), any(LocalDateTime.class)))
+                .thenReturn(30L);
+
+        assertThatThrownBy(() -> authService.login(new LoginRequest("2026123492", "Password1!", false), "203.0.113.47",
+                deviceTokens.issue(16L, 0)))
+                .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
+                        assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS));
+        verify(memberRepository, never()).findById(any());
+    }
+
+    @Test
     void unknownIdentifierStillSpendsPasswordHashWork() {
         // Otherwise an unknown identifier answers measurably faster than a known one with a wrong
         // password, and the login endpoint doubles as an account-existence oracle.

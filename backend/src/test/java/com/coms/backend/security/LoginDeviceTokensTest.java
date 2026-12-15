@@ -46,6 +46,48 @@ class LoginDeviceTokensTest {
     }
 
     @Test
+    void wellSignedButMalformedPayloadsAreRejected() {
+        long now = NOW.getEpochSecond();
+        // The helper signs like the server does: a well-formed payload verifies.
+        assertThat(tokens.verify(signed("42|3|" + now + "|bm9uY2U"))).isNotNull();
+
+        assertThat(tokens.verify(signed("42|3|" + now + "|bm9uY2U|"))).isNull();
+        assertThat(tokens.verify(signed("42|3|" + now + "|bm9uY2U|extra"))).isNull();
+        assertThat(tokens.verify(signed("42|3|" + now))).isNull();
+        assertThat(tokens.verify(signed("42|3|" + (now + 60) + "|bm9uY2U"))).isNull();
+        assertThat(tokens.verify(signed("42|3|-1|bm9uY2U"))).isNull();
+        assertThat(tokens.verify(signed("42|3|" + Long.MIN_VALUE + "|bm9uY2U"))).isNull();
+        assertThat(tokens.verify(signed("42|3|" + now + "|" + "n".repeat(300)))).isNull();
+    }
+
+    @Test
+    void tokenIssuedInTheFutureIsRejected() {
+        String ahead = new LoginDeviceTokens(SECRET, Clock.fixed(NOW.plusSeconds(60), ZoneOffset.UTC)).issue(42L, 3);
+        assertThat(tokens.verify(ahead)).isNull();
+    }
+
+    @Test
+    void overlongTokenIsRejected() {
+        String token = tokens.issue(42L, 3);
+        assertThat(tokens.verify(token + "A".repeat(257 - token.length()))).isNull();
+    }
+
+    private static String signed(String payloadText) {
+        try {
+            javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+            mac.init(new javax.crypto.spec.SecretKeySpec(SECRET.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            byte[] derived = mac.doFinal("coms-login-device-v1".getBytes(StandardCharsets.UTF_8));
+            String payload = Base64.getUrlEncoder().withoutPadding()
+                    .encodeToString(payloadText.getBytes(StandardCharsets.UTF_8));
+            mac.init(new javax.crypto.spec.SecretKeySpec(derived, "HmacSHA256"));
+            byte[] signature = java.util.Arrays.copyOf(mac.doFinal(payload.getBytes(StandardCharsets.UTF_8)), 16);
+            return payload + "." + Base64.getUrlEncoder().withoutPadding().encodeToString(signature);
+        } catch (java.security.GeneralSecurityException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    @Test
     void tokenExpiresAfterThirtyDays() {
         String token = tokens.issue(42L, 3);
         Clock almost = Clock.fixed(NOW.plus(LoginDeviceTokens.TTL).minusSeconds(1), ZoneOffset.UTC);

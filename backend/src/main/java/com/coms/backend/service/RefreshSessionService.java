@@ -94,7 +94,7 @@ public class RefreshSessionService {
     }
 
     /**
-     * Starts a new family for a fresh login (or for a legacy token accepted under the grace rule).
+     * Starts a new family for a fresh login.
      * Past {@link #MAX_ACTIVE_SESSIONS} live sessions, the ones used longest ago are revoked: every
      * refresh replaces a family's live row, so the oldest live rows are the idlest devices.
      */
