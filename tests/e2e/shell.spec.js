@@ -48,6 +48,27 @@ test.describe('mobile tap targets', () => {
     })
   }
 
+  test('맨 위로 joins the Tab order only once it shows, so focus never lands on a transparent button', async ({ page }) => {
+    await mockActivityTimeline(page)
+    await page.route('**/api/site-settings', (route) => route.fulfill({ json: {} }))
+    await page.goto('/activities')
+    const top = page.locator('.coms-to-top')
+    await expect(top).toHaveAttribute('tabindex', '-1')
+    for (let press = 0; press < 3; press += 1) {
+      await page.keyboard.press('Tab')
+      await expect(top).not.toBeFocused()
+    }
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+    await expect(page.locator('.coms-to-top.is-visible')).toBeVisible()
+    await expect(top).not.toHaveAttribute('tabindex', '-1')
+    await top.focus()
+    await expect(top).toBeFocused()
+    // Pressing it scrolls up and hides it: focus must not stay on the now transparent, aria-hidden button.
+    await page.keyboard.press('Enter')
+    await expect(top).toHaveAttribute('tabindex', '-1')
+    await expect(top).not.toBeFocused()
+  })
+
   test('the last activities card can scroll above both floating buttons', async ({ page }) => {
     await mockActivityTimeline(page)
     await page.route('**/api/site-settings', (route) => route.fulfill({ json: {} }))
