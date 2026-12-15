@@ -71,7 +71,6 @@ import SiteTour from './components/tour/SiteTour'
 import AskWidget from './components/ask/AskWidget'
 import AppearanceControl from './components/AppearanceControl'
 import PerfNotice from './components/PerfNotice'
-import NotFoundPage from './components/NotFoundPage'
 import { retroWindowTitle } from './pages/home/themes/retro/windowTitles'
 import HomeView from './pages/home/HomeView'
 import { useSpotlight } from './hooks/useSpotlight'
@@ -79,6 +78,7 @@ import { claimUpdateNote, UPDATE_NOTES_PATH, UPDATE_NOTE_SEEN_KEY } from './upda
 // Detail pages pull in the heavy activity-log / club-event / calendar sections.
 // They are not the landing route, so lazy-load them out of the main bundle
 // (App already wraps <Routes> in <Suspense fallback={<PageFallback />}>).
+const NotFoundPage = lazy(() => import('./components/NotFoundPage'))
 const AboutPage = lazy(() => import('./pages/home/detailPages').then((m) => ({ default: m.AboutPage })))
 const ActivitiesDetailPage = lazy(() => import('./pages/home/detailPages').then((m) => ({ default: m.ActivitiesDetailPage })))
 const ActivityLogPage = lazy(() => import('./pages/home/detailPages').then((m) => ({ default: m.ActivityLogPage })))
