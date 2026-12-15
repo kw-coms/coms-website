@@ -2,35 +2,48 @@ package com.coms.backend.service;
 
 import org.springframework.stereotype.Component;
 
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
  * The live labs (docs/ctf-live-labs.md), keyed by {@code labId}. A lab's id also names its files under {@code ctf-labs/}
- * and its image, so the pattern keeps it to a short lowercase name. The repository holds no flag or key for a lab.
+ * and its image, so the pattern keeps it to a short lowercase name. The repository holds no flag or key for a lab:
+ * a lab's challenge is graded by the per-instance flag ({@link CtfLabFlags}), not by a digest.
  */
 @Component
 public class CtfLabCatalog {
     static final Pattern ID = Pattern.compile("[a-z][a-z0-9-]{1,31}");
-    /** {@code sample} is the isolation probe page (ctf-labs/sample): it holds no flag. */
-    private static final List<Lab> LABS = List.of(new Lab("sample"));
+    /** {@code sample} is the isolation probe page (ctf-labs/sample): it holds no flag, so no challenge. */
+    private static final List<Lab> LABS = List.of(new Lab("sample", null));
 
-    public record Lab(String id) {}
+    /** {@code challengeId} is the CTF challenge whose flag this lab hands out, or null for a lab without one. */
+    public record Lab(String id, String challengeId) {}
 
     private final Map<String, Lab> labs = new LinkedHashMap<>();
 
     public CtfLabCatalog() { this(LABS); }
 
     CtfLabCatalog(List<Lab> entries) {
+        Set<String> challenges = new HashSet<>();
         for (Lab lab : entries) {
             if (lab == null || lab.id() == null || !ID.matcher(lab.id()).matches())
                 throw new IllegalStateException("Invalid CTF lab id");
             if (labs.putIfAbsent(lab.id(), lab) != null) throw new IllegalStateException("Duplicate CTF lab: " + lab.id());
+            if (lab.challengeId() != null && !challenges.add(lab.challengeId()))
+                throw new IllegalStateException("Two CTF labs grade one challenge: " + lab.challengeId());
         }
     }
 
     /** Null for an unknown id. */
     public Lab get(String id) { return id == null ? null : labs.get(id); }
+
+    /** The lab that grades this challenge, or null when the challenge is graded by its digest. */
+    public Lab forChallenge(String challengeId) {
+        if (challengeId == null) return null;
+        return labs.values().stream().filter(lab -> challengeId.equals(lab.challengeId())).findFirst().orElse(null);
+    }
 }

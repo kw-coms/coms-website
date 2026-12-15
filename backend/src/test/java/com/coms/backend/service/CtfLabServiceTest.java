@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -32,8 +33,8 @@ class CtfLabServiceTest {
 
     @Test void whileLabsAreOffOrTheLabIsUnknownAStartIsNotFoundBeforeAnyQuery() {
         JdbcClient jdbc = mock(JdbcClient.class);
-        var off = new CtfLabService(false, 8, new CtfLabCatalog(), jdbc, Clock.systemUTC());
-        var on = new CtfLabService(true, 8, new CtfLabCatalog(), jdbc, Clock.systemUTC());
+        var off = new CtfLabService(false, 8, new CtfLabCatalog(), new CtfLabFlags(Path.of("missing-ctf-lab-key")), jdbc, Clock.systemUTC());
+        var on = new CtfLabService(true, 8, new CtfLabCatalog(), new CtfLabFlags(Path.of("missing-ctf-lab-key")), jdbc, Clock.systemUTC());
         for (Runnable start : new Runnable[]{() -> off.start("2099000001", "sample"), () -> on.start("2099000001", "missing"),
                 () -> on.start("2099000001", null)})
             assertThatThrownBy(start::run).isInstanceOfSatisfying(ResponseStatusException.class,
@@ -45,8 +46,8 @@ class CtfLabServiceTest {
         assertThat(new CtfLabCatalog().get("sample")).isNotNull();
         assertThat(new CtfLabCatalog().get("missing")).isNull();
         for (String bad : new String[]{"Sample", "../x", "a", "x".repeat(33), "1lab"})
-            assertThatThrownBy(() -> new CtfLabCatalog(java.util.List.of(new CtfLabCatalog.Lab(bad)))).isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> new CtfLabCatalog(java.util.List.of(new CtfLabCatalog.Lab("web-one"), new CtfLabCatalog.Lab("web-one"))))
+            assertThatThrownBy(() -> new CtfLabCatalog(java.util.List.of(new CtfLabCatalog.Lab(bad, null)))).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> new CtfLabCatalog(java.util.List.of(new CtfLabCatalog.Lab("web-one", null), new CtfLabCatalog.Lab("web-one", null))))
                 .isInstanceOf(IllegalStateException.class);
     }
 

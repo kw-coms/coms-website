@@ -2,11 +2,14 @@ package com.coms.backend.service;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.sql.Timestamp;
 import java.time.Clock;
@@ -23,20 +26,24 @@ public class CtfLabService {
     static final Duration LIFETIME = Duration.ofMinutes(60);
     static final Duration IDLE = Duration.ofMinutes(15);
     static final int STARTS_PER_HOUR = 6;
+    /** A flag still counts this long after its instance ended, so a stop or expiry just before submitting costs nothing. */
+    static final Duration FLAG_GRACE = Duration.ofMinutes(10);
     static final String RUNNING = "running";
 
     private final boolean enabled;
     private final int maxRunning;
     private final CtfLabCatalog catalog;
+    private final CtfLabFlags flags;
     private final JdbcClient jdbc;
     private final Clock clock;
     private final SecureRandom random = new SecureRandom();
 
     public CtfLabService(@Value("${coms.ctf.labs.enabled:false}") boolean enabled, @Value("${coms.ctf.labs.max-global:8}") int maxRunning,
-                         CtfLabCatalog catalog, JdbcClient jdbc, Clock clock) {
+                         CtfLabCatalog catalog, CtfLabFlags flags, JdbcClient jdbc, Clock clock) {
         this.enabled = enabled;
         this.maxRunning = maxRunning;
         this.catalog = catalog;
+        this.flags = flags;
         this.jdbc = jdbc;
         this.clock = clock;
     }
@@ -50,6 +57,33 @@ public class CtfLabService {
         }
 
         public boolean usableAt(Instant now) { return RUNNING.equals(state) && now.isBefore(endsAt()); }
+
+        public boolean flagAcceptedAt(Instant now) { return now.isBefore(endsAt().plus(FLAG_GRACE)); }
+    }
+
+    private static final RowMapper<Instance> INSTANCE = (rs, row) -> new Instance(rs.getString("id"), rs.getLong("member_id"),
+            rs.getString("lab_id"), rs.getString("state"), rs.getTimestamp("created_at").toInstant(),
+            rs.getTimestamp("expires_at").toInstant(), rs.getTimestamp("last_seen_at").toInstant());
+
+    /** False when this server has no lab key: no lab flag can be graded. */
+    public boolean flagsReady() { return flags.ready(); }
+
+    /**
+     * Whether {@code flag} is the one handed to one of this member's instances of {@code labId} that is running or
+     * ended less than {@link #FLAG_GRACE} ago. Another member's flag never matches: the member is part of the HMAC.
+     */
+    public boolean acceptsFlag(long memberId, String labId, String flag) {
+        Instant now = clock.instant();
+        byte[] given = flag.getBytes(StandardCharsets.UTF_8);
+        // An instance never ends after expires_at, so this bound keeps every instance whose flag can still count.
+        var candidates = jdbc.sql("SELECT * FROM ctf_lab_instance WHERE member_id = :memberId AND lab_id = :labId AND expires_at > :since")
+                .param("memberId", memberId).param("labId", labId).param("since", Timestamp.from(now.minus(FLAG_GRACE)))
+                .query(INSTANCE).list();
+        boolean accepted = false;
+        for (Instance instance : candidates)
+            accepted |= instance.flagAcceptedAt(now)
+                    && MessageDigest.isEqual(flags.flag(labId, memberId, instance.id()).getBytes(StandardCharsets.UTF_8), given);
+        return accepted;
     }
 
     /**

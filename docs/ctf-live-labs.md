@@ -108,12 +108,14 @@ backend ──unix 소켓+공유 비밀──> coms-labd (인스턴스 시작/�
 
 - **저장소에는 비밀이 없습니다.** 저장소에는 랩 카탈로그(제목, 설명, 난이도, 포인트, `labId`)만 둡니다. 비밀은 서버 전용입니다(`docs/server-only-answers.md`의 방식).
 - **서버 비밀 `ctf-lab-key`:** `secrets/answers/` 아래 새 파일(예: `ctf-lab-key`, 32바이트 이상 무작위). backend 컨테이너에만 읽기 전용으로 마운트하고, labd와 랩에는 주지 않습니다. 기존 `ctf-digests.json` 마운트와 같은 방식입니다.
+  - backend는 파일의 바이트를 그대로 키로 씁니다(`CtfLabFlags`). 경로는 `coms.ctf.lab-key-file`(환경변수 `COMS_CTF_LAB_KEY_FILE`, 기본 `/server-answers/ctf-lab-key`)입니다. 시작할 때 한 번 읽으므로 바꾼 뒤에는 backend를 다시 시작합니다.
+  - 파일이 없거나, 디렉터리이거나, 32바이트보다 짧으면 키가 없는 것으로 봅니다. 그때 랩 문제 제출은 `answerDigest`가 없는 문제처럼 503("채점을 준비하고 있어요")으로 답합니다.
 - **인스턴스 플래그 생성:** `flag = "COMS{" + hex(HMAC-SHA256(key, labId | memberId | instanceId))[0..32] + "}"`. 형식이 기존 정규식 `COMS\{[a-z0-9_]{3,80}}`(`CtfService.java:42`)에 맞으므로 클라이언트 입력 검증을 바꾸지 않습니다.
 - **랩이 플래그를 받는 방법:** labd가 시작할 때 `/run/flag`(tmpfs 파일, `0400`, 랩 uid 소유)에 씁니다.
   - 환경변수로는 넘기지 않습니다. `docker inspect`와 프로세스 환경에 남기 때문입니다.
   - 파일은 컨테이너 종료와 함께 사라집니다.
   - 일부 랩은 플래그를 앱 내부 데이터(시드)에 한 번 넣습니다. 읽는 쪽은 서버 코드뿐입니다.
-- **제출:** 기존 `POST /api/ctf/challenges/{id}/submissions`를 그대로 씁니다. 랩 문제는 카탈로그 항목에 `labId`가 있고 `answerDigest`가 없습니다. `CtfService.submit`에서 `labId`가 있으면 digest 비교 대신 이렇게 처리합니다.
+- **제출:** 기존 `POST /api/ctf/challenges/{id}/submissions`를 그대로 씁니다. 랩 카탈로그(`CtfLabCatalog`) 항목이 `challengeId`로 문제를 가리키고, 그 문제에는 `answerDigest`가 없습니다. 문제 JSON에 `labId`를 더하지 않은 이유는 문제 레코드와 그 테스트를 건드리지 않고, 랩 하나가 문제 하나만 채점하게 한곳에서 검사하려는 것입니다. `CtfService.submit`은 문제를 가리키는 랩이 있으면 digest 비교 대신 이렇게 처리합니다.
   1. 제출자의 현재 또는 최근 인스턴스(`ctf_lab_instance`)에서 id를 찾습니다.
   2. 같은 HMAC을 다시 계산해 `MessageDigest.isEqual`로 비교합니다.
   3. 종료된 인스턴스의 플래그도 수명 만료 후 10분까지는 인정합니다(제출 직전 만료 방지).

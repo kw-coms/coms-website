@@ -39,7 +39,7 @@ public class CtfService {
     static final int MAX_COMMENTS_PER_CHALLENGE = 500;
     static final int MAX_COMMENTS_PER_MEMBER = 20;
     private static final Pattern CONTROL = Pattern.compile("[\\x00-\\x09\\x0B-\\x1F\\x7F-\\x9F]");
-    private static final Pattern FLAG = Pattern.compile("COMS\\{[a-z0-9_]{3,80}}");
+    static final Pattern FLAG = Pattern.compile("COMS\\{[a-z0-9_]{3,80}}");
     private final CtfCatalog catalog;
     private final JdbcClient jdbc;
     private final MemberRepository members;
@@ -47,8 +47,13 @@ public class CtfService {
     private final SlidingWindowRateLimiter commentPosts;
     private final PermissionService permissions;
     private final Clock clock;
+    private final CtfLabCatalog labCatalog;
+    private final CtfLabService labs;
 
-    public CtfService(CtfCatalog catalog, JdbcClient jdbc, MemberRepository members, PermissionService permissions, Clock clock) {
+    public CtfService(CtfCatalog catalog, JdbcClient jdbc, MemberRepository members, PermissionService permissions, Clock clock,
+                      CtfLabCatalog labCatalog, CtfLabService labs) {
+        this.labCatalog = labCatalog;
+        this.labs = labs;
         this.permissions = permissions;
         this.clock = clock;
         this.catalog = catalog;
@@ -240,13 +245,17 @@ public class CtfService {
     @Transactional
     public CtfVerdict submit(String studentId, String id, CtfSubmission submission) {
         var item = required(id);
-        requireMember(studentId);
-        // No digest on this server (see CtfCatalog): say so, count nothing as a wrong attempt, reveal nothing.
-        if (item.answerDigest() == null)
+        var member = requireMember(studentId);
+        // A live lab's challenge is graded by the flag of the member's own instance, never by a digest.
+        var lab = labCatalog.forChallenge(id);
+        // No digest (for a lab, no key) on this server (see CtfCatalog, CtfLabFlags): say so, count nothing as a wrong attempt, reveal nothing.
+        if (lab == null ? item.answerDigest() == null : !labs.flagsReady())
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "이 문제의 채점을 준비하고 있어요. 잠시 뒤에 다시 제출해 주세요.");
         String candidate = submission == null || submission.flag() == null ? "" : submission.flag().trim();
         if (!FLAG.matcher(candidate).matches()) return new CtfVerdict(false, false);
-        boolean correct = MessageDigest.isEqual(digest(id, candidate), HexFormat.of().parseHex(item.answerDigest()));
+        boolean correct = lab == null
+                ? MessageDigest.isEqual(digest(id, candidate), HexFormat.of().parseHex(item.answerDigest()))
+                : labs.acceptsFlag(member.getId(), lab.id(), candidate);
         if (!correct) return new CtfVerdict(false, false);
 
         // Account lock serializes repeat solves before the unique row is inserted.
