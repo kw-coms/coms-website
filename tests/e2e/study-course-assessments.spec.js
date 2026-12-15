@@ -42,9 +42,10 @@ test('course practice checks answers and restores completed questions from accou
 
 test('certification practice reveals an explanation, scores the session and retries', async ({ page }) => {
   const total = certificationTracks.sqld.questions.length
-  // The session walks every SQLD question with three actions each, so its time budget grows with the bank
-  // (141 questions overran the 30 s default on CI after the 2026-12 additions).
-  test.setTimeout(30_000 + total * 400)
+  // The session walks every SQLD question with three actions each, so its time budget grows with the bank.
+  // CI: 97 questions fit in the 30 s default and 141 overran it, so a question takes about 0.21–0.31 s there;
+  // 0.6 s a question leaves roughly three times that.
+  test.setTimeout(30_000 + total * 600)
   // Like the count, the first question's chapter and explanation come from the track data.
   const [first] = certificationTracks.sqld.questions
   const chapterOf = (index) => certificationTracks.sqld.questions[index].chapter
