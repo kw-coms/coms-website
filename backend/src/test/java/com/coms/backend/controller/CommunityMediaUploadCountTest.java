@@ -105,4 +105,24 @@ class CommunityMediaUploadCountTest {
         // both of the day's uploads are still there
         assertThat(community.addImages("2026121610", post, new ArrayList<>(List.of(png("images"), png("images"))))).hasSize(2);
     }
+
+    private static long storedFiles() throws java.io.IOException {
+        java.nio.file.Path dir = java.nio.file.Path.of("build/test-uploads/community-media-count").toAbsolutePath();
+        if (!java.nio.file.Files.exists(dir)) return 0;
+        try (var entries = java.nio.file.Files.list(dir)) {
+            return entries.filter(java.nio.file.Files::isRegularFile).count();
+        }
+    }
+
+    @Test
+    void aMemberOverTheDailyCountIsRefusedBeforeAnyFileIsWritten() throws Exception {
+        Long post = postBy("2026121611");
+        community.addImages("2026121611", post, new ArrayList<>(List.of(png("images"), png("images"))));
+        long before = storedFiles();
+        assertThatThrownBy(() -> community.addImages("2026121611", post, new ArrayList<>(List.of(png("images")))))
+                .isInstanceOf(ResponseStatusException.class).satisfies(e -> assertThat(status(e)).isEqualTo(429));
+        assertThatThrownBy(() -> community.create("2026121611", new CommunityPostRequest("표지", "본문", "GENERAL", false), png("image")))
+                .isInstanceOf(ResponseStatusException.class).satisfies(e -> assertThat(status(e)).isEqualTo(429));
+        assertThat(storedFiles()).isEqualTo(before);
+    }
 }

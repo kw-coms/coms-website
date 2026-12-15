@@ -110,6 +110,7 @@ class CommunityMediaService {
         // Check every image before anything is counted or stored: one bad file must not burn the day's count.
         List<String> contentTypes = batch.stream().map(uploadValidator::validateImage).toList();
         requireStorageRoom(member, post, batch.stream().mapToLong(MultipartFile::getSize).sum());
+        requireDailyRoom(member, batch.size());
         int startPos = existing.size();
         List<Long> createdIds = new java.util.ArrayList<>();
         for (int i = 0; i < batch.size(); i++) {
@@ -265,6 +266,7 @@ class CommunityMediaService {
         String contentType = uploadValidator.validateImage(image);
         // A replaced cover is deleted, so its bytes do not count against the new one.
         requireStorageRoom(actor, post, image.getSize() - post.getImageFileSize());
+        requireDailyRoom(actor, 1);
         // Store the new picture before letting go of the old one: the header check above does not
         // decode the body, so a corrupt upload fails here and must leave the current cover intact.
         String stored;
@@ -433,12 +435,20 @@ class CommunityMediaService {
         }
     }
 
-    /** Spent only after the files are stored: a body that fails to decode must not cost the day's count. */
+    /** Looks only: a member with no room left is refused before any file is written. */
+    private void requireDailyRoom(Member actor, int incomingCount) {
+        if (actor.getRole() == Member.Role.ADMIN) return;
+        if (!uploadsByMember.hasRoom(actor.getStudentId(), incomingCount)) throw tooManyUploads();
+    }
+
+    /** Spent only after the files are stored: a body that fails to decode must not cost the day's count. A parallel request can win the race between the look and this, then the rollback deletes the files. */
     private void spendDailyCount(Member actor, int incomingCount) {
         if (actor.getRole() == Member.Role.ADMIN) return;
-        if (!uploadsByMember.tryAcquire(actor.getStudentId(), incomingCount)) {
-            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "오늘 올릴 수 있는 첨부 수를 넘었습니다. 내일 다시 시도해주세요.");
-        }
+        if (!uploadsByMember.tryAcquire(actor.getStudentId(), incomingCount)) throw tooManyUploads();
+    }
+
+    private static ResponseStatusException tooManyUploads() {
+        return new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "오늘 올릴 수 있는 첨부 수를 넘었습니다. 내일 다시 시도해주세요.");
     }
 
     private CommunityPost requirePost(Long postId) {
