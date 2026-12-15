@@ -76,7 +76,11 @@
 	padding: 1rem 1.25rem;
 	color: var(--app-text);
 	text-decoration: none;
-	box-shadow: -1px -1px 0 var(--app-hairline);
+	/* Each cell draws the line above and left of itself and slides 1px over its neighbour, so inner lines stay 1px
+	   and the frame's own border hides the outer ones. A border, not a shadow: folio forbids shadows. */
+	margin: -1px 0 0 -1px;
+	border-top: 1px solid var(--app-hairline);
+	border-left: 1px solid var(--app-hairline);
 	transition: background-color 160ms ease;
 }
 
