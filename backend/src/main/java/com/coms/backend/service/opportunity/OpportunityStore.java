@@ -66,7 +66,12 @@ public class OpportunityStore {
                    String applicationStart, String applicationEnd, String eventStart, String eventEnd,
                    @JsonInclude(JsonInclude.Include.NON_NULL) Region region,
                    @JsonInclude(JsonInclude.Include.NON_NULL) Mode mode,
-                   @JsonInclude(JsonInclude.Include.NON_DEFAULT) boolean manual) {}
+                   @JsonInclude(JsonInclude.Include.NON_DEFAULT) boolean manual) {
+        Content withManual(boolean value) {
+            return new Content(category, title, sourceName, sourceUrl, applicationStart, applicationEnd, eventStart, eventEnd,
+                    region, mode, value);
+        }
+    }
 
     record Prepared(String sourceKey, String externalId, String fingerprint, Content content) {}
 
@@ -164,9 +169,7 @@ public class OpportunityStore {
         // public is refreshed in place here.
         boolean alreadyPublic = existing.map(row -> row.publishedAt() != null).orElse(false);
         boolean auto = OpportunitySources.traits(notice.sourceKey()).autoPublish()
-                || (alreadyPublic && eligibleForAutoApproval(content, assisted, now)
-                    && jdbc.sql("SELECT auto_approval FROM external_opportunity_collection WHERE id = 1 FOR UPDATE")
-                        .query(Boolean.class).single());
+                || (alreadyPublic && eligibleForAutoApproval(content, assisted, now) && autoApprovalOn());
         if (existing.isEmpty()) {
             jdbc.sql("""
                     INSERT INTO external_opportunities
@@ -382,13 +385,25 @@ public class OpportunityStore {
     public ReviewQueueResult reviewQueue(ReviewQueueAction action) {
         if (action == null) throw badRequest("검토 처리 정보를 확인해 주세요.");
         List<Row> pending = jdbc.sql("""
-                SELECT * FROM external_opportunities WHERE status = 'PENDING' AND published_at IS NULL
+                SELECT * FROM external_opportunities WHERE status = 'PENDING'
                 ORDER BY id FOR UPDATE
                 """).query(this::map).list();
-        var publicCopies = new ArrayList<>(publishedCopies());
         OffsetDateTime now = now();
         int changed = 0;
+        // First bring public copies up to date with their waiting source changes (unless an operator edited the copy),
+        // so the duplicate check below compares new notices with what is actually public.
         for (Row row : pending) {
+            if (action == ReviewQueueAction.AUTO_APPROVE && row.publishedAt() != null && row.published() != null
+                    && !row.published().manual()
+                    && !verifiedEventDatesFromV138(row.sourceKey(), row.id(), row.published())
+                    && eligibleForAutoApproval(row.draft(), row.aiAssisted(), now)) {
+                writePublished(row.id(), row.draft(), now);
+                changed++;
+            }
+        }
+        var publicCopies = new ArrayList<>(publishedCopies());
+        for (Row row : pending) {
+            if (row.publishedAt() != null) continue;
             var copy = PublicCopy.of(row.id(), row.sourceKey(), row.draft(), now);
             boolean duplicate = publicCopies.stream().anyMatch(copy::sameEvent);
             if (action == ReviewQueueAction.EXCLUDE_DUPLICATES && duplicate) {
@@ -434,9 +449,19 @@ public class OpportunityStore {
         if (title == null || request.category() == null) {
             throw badRequest("제목(250자 이하)과 유형을 입력해 주세요. 개인 연락처나 식별번호는 사용할 수 없습니다.");
         }
-        Content content = new Content(request.category(), title, row.draft().sourceName(), row.draft().sourceUrl(),
+        Content draft = row.draft();
+        Content reviewed = new Content(request.category(), title, draft.sourceName(), draft.sourceUrl(),
                 reviewDate(request.applicationStart()), reviewDate(request.applicationEnd()),
-                reviewDate(request.eventStart()), reviewDate(request.eventEnd()), request.region(), request.mode(), true);
+                reviewDate(request.eventStart()), reviewDate(request.eventEnd()), request.region(), request.mode(), false);
+        // Approving the draft exactly as the queue shows it is not a hand edit: that copy keeps following its source.
+        // A draft that is itself a hand-edited copy stays marked, so re-saving it unchanged keeps it protected. Once the
+        // source changes, the draft is the source's version again: approving that as shown accepts the source.
+        var traits = OpportunitySources.traits(row.sourceKey());
+        Content shown = new Content(draft.category(), draft.title(), draft.sourceName(), draft.sourceUrl(),
+                draft.applicationStart(), draft.applicationEnd(), draft.eventStart(), draft.eventEnd(),
+                draft.region() != null ? draft.region() : traits.region(), draft.mode() != null ? draft.mode() : traits.mode(), false);
+        // Dates an AI filled in count as checked by the operator who approved them, so they stay protected too.
+        Content content = reviewed.withManual(draft.manual() || row.aiAssisted() || !reviewed.equals(shown));
         if (!ordered(content.applicationStart(), content.applicationEnd()) || !ordered(content.eventStart(), content.eventEnd())) {
             throw badRequest("시작 시각은 마감 시각보다 늦을 수 없습니다.");
         }
@@ -489,9 +514,13 @@ public class OpportunityStore {
     /** Runs the AUTO_APPROVE sweep when operators turned automatic approval on; returns how many went public. */
     @Transactional
     public int autoApproveQueue() {
-        boolean on = jdbc.sql("SELECT auto_approval FROM external_opportunity_collection WHERE id = 1 FOR UPDATE")
-                .query(Boolean.class).single();
-        return on ? reviewQueue(ReviewQueueAction.AUTO_APPROVE).changed() : 0;
+        return autoApprovalOn() ? reviewQueue(ReviewQueueAction.AUTO_APPROVE).changed() : 0;
+    }
+
+    // A plain read: locking this row here would order it against the notice row locks taken by saveCollected and
+    // reviewQueue, and two overlapping collection runs could then deadlock. A toggle racing a save is harmless.
+    private boolean autoApprovalOn() {
+        return jdbc.sql("SELECT auto_approval FROM external_opportunity_collection WHERE id = 1").query(Boolean.class).single();
     }
 
     public void setAutoApproval(Boolean enabled) {

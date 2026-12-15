@@ -99,7 +99,7 @@ function CollectionPanel() {
           onChange={event => approval.mutate(event.target.checked)} /> 검토 대상 공고 자동 승인
       </label>
       <p id="opportunity-auto-approval-description" className={muted}>
-        수집할 때마다 날짜가 확인되고 아직 지나지 않은 공고를 출처와 관계없이 공개합니다. 공개 목록과 겹치거나 AI로 날짜를 채운 공고는 검토 대기로 남습니다.
+        수집할 때마다 날짜가 확인되고 아직 지나지 않은 공고를 출처와 관계없이 공개합니다. 공개 목록과 겹치거나 AI로 날짜를 채운 공고는 검토 대기로 남습니다. 승인할 때 고치지 않은 공고는 출처가 바뀌면 함께 갱신되고, 고친 공고는 변경을 검토로 보냅니다.
       </p>
       {approval.isPending && <p role="status" className={muted}>자동 승인 설정을 저장하는 중…</p>}
       {approval.isError && <p role="alert" className="text-sm text-[var(--verdict-wrong)]">{approval.error.message}</p>}
@@ -274,7 +274,7 @@ export default function AdminExternalOpportunities() {
           onClick={() => queue.mutate('AUTO_APPROVE')}>대기 공고 자동 승인</button>
       </div>
       <p id="opportunity-review-queue-description" className={muted + ' mt-2'}>
-        공개 목록과 겹치는 대기 공고만 제외합니다. 일괄 자동 승인은 날짜가 확인되고 아직 지나지 않은 대기 공고 중 공개 목록과 겹치지 않는 공고에 적용합니다.
+        공개 목록과 겹치는 대기 공고만 제외합니다. 일괄 자동 승인은 날짜가 확인되고 아직 지나지 않은 대기 공고 중 공개 목록과 겹치지 않는 공고에 적용하고, 고치지 않은 공개 공고의 출처 변경도 반영합니다.
       </p>
       {queue.isPending && <p role="status" className={muted}>대기 공고를 처리하는 중…</p>}
       {queue.isError && <p role="alert" className="text-sm text-[var(--verdict-wrong)]">{queue.error.message}</p>}
