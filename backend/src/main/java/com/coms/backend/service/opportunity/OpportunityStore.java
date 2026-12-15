@@ -34,7 +34,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 import java.util.stream.Stream;
 import java.util.regex.Pattern;
 
@@ -50,8 +49,6 @@ public class OpportunityStore {
     private static final Pattern TITLE_SEPARATORS = Pattern.compile("[^\\p{L}\\p{N}]+");
     private static final Pattern TITLE_SUFFIX = Pattern.compile("\\s*\\(([^)]*)\\)\\s*$");
     private static final Pattern TITLE_YEAR = Pattern.compile("(?<![0-9])20[0-9]{2}(?![0-9])");
-    private static final Set<String> OPTIONAL_AUTO_APPROVAL_SOURCES = Set.of(
-            "icpc-korea", "kw-hackathon", "ssafy", "sw-maestro", "sesac", "naver-boostcamp", "wevity");
 
     // A dotted DNS name with an alphabetic TLD: rejects IP literals and single-label hosts such as localhost.
     private static final Pattern DNS_HOST = Pattern.compile("(?:[\\p{L}\\p{N}](?:[\\p{L}\\p{N}-]*[\\p{L}\\p{N}])?\\.)+\\p{L}{2,}\\.?");
@@ -162,8 +159,12 @@ public class OpportunityStore {
         boolean assisted = !notice.content().equals(content);
         String data = encode(content);
         OffsetDateTime now = now();
+        // New and waiting notices from review sources go public through autoApproveQueue() at the end of a
+        // collection run, which skips copies of an event that is already public. Only a row that is already
+        // public is refreshed in place here.
+        boolean alreadyPublic = existing.map(row -> row.publishedAt() != null).orElse(false);
         boolean auto = OpportunitySources.traits(notice.sourceKey()).autoPublish()
-                || (eligibleForAutoApproval(notice.sourceKey(), content, assisted, now)
+                || (alreadyPublic && eligibleForAutoApproval(content, assisted, now)
                     && jdbc.sql("SELECT auto_approval FROM external_opportunity_collection WHERE id = 1 FOR UPDATE")
                         .query(Boolean.class).single());
         if (existing.isEmpty()) {
@@ -230,9 +231,10 @@ public class OpportunityStore {
         return false;
     }
 
-    private static boolean eligibleForAutoApproval(String source, Content content, boolean assisted, OffsetDateTime now) {
-        return !assisted && OPTIONAL_AUTO_APPROVAL_SOURCES.contains(source)
-                && hasUpcomingDate(content, now.atZoneSameInstant(SEOUL).toLocalDateTime());
+    // Operators approved every collected notice by hand (2026-12: none ignored), so any source qualifies;
+    // undated, past and AI-dated notices still wait for a person.
+    private static boolean eligibleForAutoApproval(Content content, boolean assisted, OffsetDateTime now) {
+        return !assisted && hasUpcomingDate(content, now.atZoneSameInstant(SEOUL).toLocalDateTime());
     }
 
     private static boolean hasUpcomingDate(Content notice, LocalDateTime now) {
@@ -388,7 +390,7 @@ public class OpportunityStore {
                 ignore(row.id());
                 changed++;
             } else if (action == ReviewQueueAction.AUTO_APPROVE && !duplicate
-                    && eligibleForAutoApproval(row.sourceKey(), row.draft(), row.aiAssisted(), now)) {
+                    && eligibleForAutoApproval(row.draft(), row.aiAssisted(), now)) {
                 writePublished(row.id(), row.draft(), now);
                 publicCopies.add(copy);
                 changed++;
@@ -477,6 +479,14 @@ public class OpportunityStore {
                     return new CollectionStatus(enabled, until != null && until.isAfter(now()), rs.getBoolean("auto_approval"),
                             rs.getObject("last_run_at", OffsetDateTime.class), reports(rs.getString("source_report_json")));
                 }).single();
+    }
+
+    /** Runs the AUTO_APPROVE sweep when operators turned automatic approval on; returns how many went public. */
+    @Transactional
+    public int autoApproveQueue() {
+        boolean on = jdbc.sql("SELECT auto_approval FROM external_opportunity_collection WHERE id = 1 FOR UPDATE")
+                .query(Boolean.class).single();
+        return on ? reviewQueue(ReviewQueueAction.AUTO_APPROVE).changed() : 0;
     }
 
     public void setAutoApproval(Boolean enabled) {

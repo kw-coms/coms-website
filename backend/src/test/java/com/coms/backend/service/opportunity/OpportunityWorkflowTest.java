@@ -224,7 +224,7 @@ class OpportunityWorkflowTest {
     }
 
     @Test
-    void operatorsCanEnableAutomaticApprovalForNewDatedNotices() throws Exception {
+    void operatorsCanEnableAutomaticApprovalForDatedNoticesFromEverySource() throws Exception {
         String endpoint = "/api/admin/opportunities/collection/auto-approval";
         String day = LocalDate.now(ZoneId.of("Asia/Seoul")).plusDays(14).toString();
         var chair = account("opportunity-chair", Member.Role.ADMIN);
@@ -235,6 +235,7 @@ class OpportunityWorkflowTest {
                         .contentType(MediaType.APPLICATION_JSON).content("{\"enabled\":true}"))
                 .andExpect(status().isForbidden());
         saveNotice("wevity", "pending", "기존 검토 대기 공고", day);
+        assertThat(store.autoApproveQueue()).isZero();
         mvc.perform(put(endpoint).cookie(chair).header("Origin", "https://coms.kw.ac.kr")
                         .contentType(MediaType.APPLICATION_JSON).content("{\"enabled\":true}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.autoApproval").value(true));
@@ -242,8 +243,12 @@ class OpportunityWorkflowTest {
         saveNotice("wevity", "undated", "일정 미정 공고", null);
         saveNotice("wevity", "past", "마감 지난 공고", "2020-01-01");
         saveNotice("dev-event", "community", "커뮤니티 공고", day);
-        assertThat(store.published()).extracting(Published::title).containsExactly("신청 마감이 확인된 공고");
-        assertThat(store.candidates(Status.PENDING, 0).items()).hasSize(4);
+        // Saving publishes nothing from a review source; the sweep at the end of a collection run does.
+        assertThat(store.published()).isEmpty();
+        assertThat(store.autoApproveQueue()).isEqualTo(3);
+        assertThat(store.published()).extracting(Published::title)
+                .containsExactlyInAnyOrder("기존 검토 대기 공고", "신청 마감이 확인된 공고", "커뮤니티 공고");
+        assertThat(store.candidates(Status.PENDING, 0).items()).hasSize(2);
     }
 
     @Test
@@ -275,7 +280,7 @@ class OpportunityWorkflowTest {
         saveNotice("kw-hackathon", "same-event", title, day);
         saveNotice("wevity", "undated", "일정 미정 공고", null);
         saveNotice("wevity", "past", "마감 지난 공고", "2020-01-01");
-        saveNotice("dev-event", "unreviewed", "운영자 확인이 필요한 공고", day);
+        saveNotice("dev-event", "community", "커뮤니티 목록의 공고", day);
         var aiNotice = new OpportunityNotice("wevity", "assisted", "위비티", "https://example.com/assisted",
                 "CONTEST", "AI로 날짜를 채운 공고", null, null, null, null, null);
         var prepared = store.prepare(aiNotice, "").orElseThrow();
@@ -288,14 +293,37 @@ class OpportunityWorkflowTest {
         var member = account("opportunity-member", Member.Role.USER);
         mvc.perform(queueReview(member, "AUTO_APPROVE")).andExpect(status().isForbidden());
         mvc.perform(queueReview(chair, "AUTO_APPROVE"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.changed").value(1));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.changed").value(2));
         mvc.perform(queueReview(chair, "AUTO_APPROVE"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.changed").value(0));
         mvc.perform(get("/api/admin/opportunities/collection").cookie(chair))
                 .andExpect(jsonPath("$.autoApproval").value(false));
 
-        assertThat(store.published()).extracting(Published::title).containsExactlyInAnyOrder(title, manual.title());
-        assertThat(store.candidates(Status.PENDING, 0).total()).isEqualTo(6);
+        assertThat(store.published()).extracting(Published::title)
+                .containsExactlyInAnyOrder(title, manual.title(), "커뮤니티 목록의 공고");
+        assertThat(store.candidates(Status.PENDING, 0).total()).isEqualTo(5);
+    }
+
+    @Test
+    void collectionRunPublishesWaitingNoticesFromEverySourceButNotCopiesOfAPublicEvent() {
+        String day = LocalDate.now(ZoneId.of("Asia/Seoul")).plusDays(14).toString();
+        var published = publishNotice("sesac", "public", "예제 청년 SW 교육", day);
+        saveNotice("dev-event", "waiting", "대기 중이던 커뮤니티 공고", day);
+        jdbc.sql("UPDATE external_opportunity_collection SET auto_approval = TRUE WHERE id = 1").update();
+        OpportunitySources sources = mock(OpportunitySources.class);
+        when(sources.sources()).thenReturn(List.of(new OpportunitySources.Source("dev-event", "Dev-Event", () -> List.of(
+                new OpportunityNotice("dev-event", "copy", "Dev-Event", "https://example.com/dev-event/copy",
+                        "CONTEST", "예제 청년 SW 교육", null, day, null, null, null),
+                new OpportunityNotice("dev-event", "fresh", "Dev-Event", "https://example.com/dev-event/fresh",
+                        "CONTEST", "새로 올라온 해커톤", null, day, null, null, null)))));
+        var collection = new OpportunityCollection(store, sources, mock(OpportunityDateExtraction.class), Runnable::run, true);
+
+        collection.scheduled();
+
+        assertThat(store.published()).extracting(Published::title)
+                .containsExactlyInAnyOrder(published.title(), "대기 중이던 커뮤니티 공고", "새로 올라온 해커톤");
+        assertThat(store.candidates(Status.PENDING, 0).items()).singleElement()
+                .satisfies(item -> assertThat(item.sourceUrl()).endsWith("/copy"));
     }
 
     @Test
