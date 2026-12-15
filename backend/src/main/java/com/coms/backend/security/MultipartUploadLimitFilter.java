@@ -53,7 +53,9 @@ public class MultipartUploadLimitFilter extends OncePerRequestFilter {
             new Rule("^/api/community/posts/[^/]+/images/?$", 26),             // 5 images x 5MB
             new Rule("^/api/community/posts/[^/]+/videos/?$", 101),            // 100MB
             new Rule("^/api/community/posts/[^/]+/files/?$", 51),              // 50MB
-            new Rule("^/api/rich-media/[^/]+/[^/]+/?$", 101),                  // image 5, file 50, video 100MB
+            new Rule("^/api/rich-media/[^/]+/images/?$", 6),                   // image 5MB
+            new Rule("^/api/rich-media/[^/]+/files/?$", 51),                   // file 50MB
+            new Rule("^/api/rich-media/[^/]+/videos/?$", 101),                 // video 100MB
             new Rule("^/api/club-activities(/[^/]+)?/?$", 21),                 // cover image 20MB
             new Rule("^/api/club-activities/[^/]+/images/?$", 241),            // 12 images x 20MB
             new Rule("^/api/club-activities/[^/]+/files/?$", 51),              // 50MB
@@ -176,6 +178,7 @@ public class MultipartUploadLimitFilter extends OncePerRequestFilter {
 
     private static void reject(HttpServletResponse response, int status, String message) throws IOException {
         response.setStatus(status);
+        if (status == 429 || status == HttpServletResponse.SC_SERVICE_UNAVAILABLE) response.setHeader("Retry-After", "5");
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());
         response.getWriter().write("{\"message\":\"" + message + "\"}");

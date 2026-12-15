@@ -82,6 +82,7 @@ class MultipartUploadLimitFilterTest {
         one.doFilter(upload("POST", "/api/community/posts/5/files", MB), first, inner);
 
         assertThat(second.getStatus()).isEqualTo(503);
+        assertThat(second.getHeader("Retry-After")).isEqualTo("5");
         // the slot is released afterwards
         MockHttpServletResponse third = new MockHttpServletResponse();
         one.doFilter(upload("POST", "/api/community/posts/5/files", MB), third, chain);
@@ -138,7 +139,8 @@ class MultipartUploadLimitFilterTest {
                 {"POST", "/api/cohorts/2026/cover", "16"}, {"POST", "/api/club-projects", "1"},
                 {"PATCH", "/api/club-projects/4", "1"}, {"POST", "/api/club-projects/4/files", "202"},
                 {"POST", "/api/club-projects/4/images", "61"}, {"POST", "/api/club-events/5/entries", "321"},
-                {"POST", "/api/rich-media/notice/images", "101"}, {"POST", "/api/admin/eligible-members/import", "6"},
+                {"POST", "/api/rich-media/notice/images", "6"}, {"POST", "/api/rich-media/notice/files", "51"},
+                {"POST", "/api/rich-media/notice/videos", "101"}, {"POST", "/api/admin/eligible-members/import", "6"},
                 {"POST", "/api/admin/sponsors/images", "6"}, {"POST", "/api/files", "302"}};
         for (String[] c : paths) {
             long ceiling = Long.parseLong(c[2]) * MB;
