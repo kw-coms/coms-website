@@ -297,6 +297,14 @@ class PostgresProductionSchemaTest {
                 insert.formatted("00000000000000f2", memberId, "running", "NULL"), insert.formatted("00000000000000f3", memberId, "stopped", memberId)})
             org.junit.jupiter.api.Assertions.assertThrows(org.springframework.dao.DataIntegrityViolationException.class, () -> jdbc.update(refused));
         jdbc.update(insert.formatted("00000000000000f4", memberId, "stopped", "NULL"));
+        // The access check and the stop, on the real schema.
+        jdbc.update("UPDATE ctf_lab_instance SET last_seen_at = now() - INTERVAL '1 minute' WHERE id = ?", second.id());
+        ctfLabService.authorize("2026100090", second.id());
+        assertThat(jdbc.queryForObject("SELECT last_seen_at > now() - INTERVAL '30 seconds' FROM ctf_lab_instance WHERE id = ?", Boolean.class, second.id())).isTrue();
+        ctfLabService.stop("2026100090", "sample", second.id());
+        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> ctfLabService.authorize("2026100090", second.id()));
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM ctf_lab_instance WHERE state = 'running' AND member_id = ?", Integer.class, memberId)).isZero();
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM ctf_lab_start_lock WHERE id = 1", Integer.class)).isEqualTo(1);
         jdbc.update("DELETE FROM members WHERE id = ?", memberId);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM ctf_lab_instance WHERE member_id = ?", Integer.class, memberId)).isZero();
