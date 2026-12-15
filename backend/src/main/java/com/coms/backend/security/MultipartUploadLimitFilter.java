@@ -10,6 +10,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.multipart.MultipartHttpServletRequest;
+import org.springframework.web.util.WebUtils;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -134,11 +136,10 @@ public class MultipartUploadLimitFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         Rule rule = ruleFor(request);
         long declared = request.getContentLengthLong();
-        // A chunked body has no length to check; refuse it. A request with neither a length nor Transfer-Encoding
-        // cannot come off an HTTP/1.1 connection (the proxy always sends Content-Length), so only in-process callers
-        // such as MockMvc get through, and the container's multipart limits still bound them.
-        String encoding = request.getHeader("Transfer-Encoding");
-        if (declared < 0 && encoding != null && encoding.toLowerCase(Locale.ROOT).contains("chunked")) {
+        // No declared length means no ceiling to check, whatever the Transfer-Encoding headers claim (a duplicated
+        // header can hide "chunked" from a single-value read). The proxy always sends Content-Length, so only an
+        // already-parsed in-process request (MockMvc) is let through: its body is not read from a socket.
+        if (declared < 0 && WebUtils.getNativeRequest(request, MultipartHttpServletRequest.class) == null) {
             reject(response, HttpServletResponse.SC_LENGTH_REQUIRED, "요청 크기를 알 수 없어 올릴 수 없습니다.");
             return;
         }

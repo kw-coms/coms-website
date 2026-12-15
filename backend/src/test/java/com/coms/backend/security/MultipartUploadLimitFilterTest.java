@@ -150,4 +150,32 @@ class MultipartUploadLimitFilterTest {
             assertThat(over.getStatus()).as(c[1] + " over its ceiling").isEqualTo(413);
         }
     }
+
+    @Test
+    void aMultipartBodyWithNoLengthIs411EvenWithADuplicatedTransferEncodingHeader() throws Exception {
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        MockHttpServletRequest sneaky = upload("POST", "/api/community/posts/5/files", -1);
+        sneaky.addHeader("Transfer-Encoding", "identity");
+        sneaky.addHeader("Transfer-Encoding", "chunked");
+        filter.doFilter(sneaky, response, chain);
+        assertThat(response.getStatus()).isEqualTo(411);
+        MockHttpServletResponse bare = new MockHttpServletResponse();
+        filter.doFilter(upload("POST", "/api/community/posts/5/files", -1), bare, chain);
+        assertThat(bare.getStatus()).isEqualTo(411);
+        verify(chain, never()).doFilter(any(), any());
+    }
+
+    @Test
+    void anAlreadyParsedMultipartRequestWithNoLengthPasses() throws Exception {
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        org.springframework.mock.web.MockMultipartHttpServletRequest parsed =
+                new org.springframework.mock.web.MockMultipartHttpServletRequest() {
+                    @Override public long getContentLengthLong() { return -1; }
+                };
+        parsed.setMethod("POST");
+        parsed.setServletPath("/api/community/posts/5/files");
+        parsed.setRequestURI("/api/community/posts/5/files");
+        filter.doFilter(parsed, response, chain);
+        assertThat(response.getStatus()).isEqualTo(200);
+    }
 }
