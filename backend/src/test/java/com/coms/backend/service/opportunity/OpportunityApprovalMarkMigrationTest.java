@@ -9,7 +9,7 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.datasource.init.ScriptUtils;
 
 class OpportunityApprovalMarkMigrationTest {
-    private static final String MIGRATION = "db/migration/V167__opportunity_unmark_approved_copies.sql";
+    private static final String MIGRATION = "db/migration/V168__opportunity_unmark_approved_copies.sql";
 
     @Test
     void clearsTheHandEditMarkFromApprovedCopiesAndLeavesEverythingElse() throws Exception {
@@ -24,6 +24,11 @@ class OpportunityApprovalMarkMigrationTest {
             insert(connection, 3, collected, collected, "PUBLISHED");
             insert(connection, 4, collected, null, "PENDING");
             insert(connection, 5, approved, null, "IGNORED");
+            insert(connection, 96, approved, approved, "PUBLISHED");
+            insert(connection, 7, approved, approved, "PUBLISHED");
+            try (var ai = connection.prepareStatement("UPDATE external_opportunities SET ai_assisted = TRUE WHERE id = 7")) {
+                ai.executeUpdate();
+            }
 
             for (int run = 0; run < 2; run++) {
                 ScriptUtils.executeSqlScript(connection, new ClassPathResource(MIGRATION));
@@ -32,6 +37,22 @@ class OpportunityApprovalMarkMigrationTest {
                 assertRow(connection, 3, collected, collected, "PUBLISHED");
                 assertRow(connection, 4, collected, null, "PENDING");
                 assertRow(connection, 5, unmarked, null, "IGNORED");
+                assertRow(connection, 96, approved, approved, "PUBLISHED");
+                assertRow(connection, 7, approved, approved, "PUBLISHED");
+            }
+            // The rewritten JSON still reads back as the store's record.
+            var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+            var collectedCopy = "{\"category\":\"CONTEST\",\"title\":\"예제\",\"sourceName\":\"Dev-Event\","
+                    + "\"sourceUrl\":\"https://example.com/e\",\"applicationStart\":null,\"applicationEnd\":\"2027-01-01\","
+                    + "\"eventStart\":null,\"eventEnd\":null,\"manual\":true}";
+            insert(connection, 6, collectedCopy, collectedCopy, "PUBLISHED");
+            ScriptUtils.executeSqlScript(connection, new ClassPathResource(MIGRATION));
+            try (var select = connection.prepareStatement("SELECT published_json FROM external_opportunities WHERE id = 6");
+                 var rows = select.executeQuery()) {
+                assertThat(rows.next()).isTrue();
+                var content = mapper.readValue(rows.getString(1), OpportunityStore.Content.class);
+                assertThat(content.manual()).isFalse();
+                assertThat(content.applicationEnd()).isEqualTo("2027-01-01");
             }
         }
     }

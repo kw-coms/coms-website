@@ -388,20 +388,22 @@ public class OpportunityStore {
                 SELECT * FROM external_opportunities WHERE status = 'PENDING'
                 ORDER BY id FOR UPDATE
                 """).query(this::map).list();
-        var publicCopies = new ArrayList<>(publishedCopies());
         OffsetDateTime now = now();
         int changed = 0;
+        // First bring public copies up to date with their waiting source changes (unless an operator edited the copy),
+        // so the duplicate check below compares new notices with what is actually public.
         for (Row row : pending) {
-            if (row.publishedAt() != null) {
-                // Already public with a source change waiting: follow the source unless an operator edited the copy.
-                if (action == ReviewQueueAction.AUTO_APPROVE && row.published() != null && !row.published().manual()
-                        && !verifiedEventDatesFromV138(row.sourceKey(), row.id(), row.published())
-                        && eligibleForAutoApproval(row.draft(), row.aiAssisted(), now)) {
-                    writePublished(row.id(), row.draft(), now);
-                    changed++;
-                }
-                continue;
+            if (action == ReviewQueueAction.AUTO_APPROVE && row.publishedAt() != null && row.published() != null
+                    && !row.published().manual()
+                    && !verifiedEventDatesFromV138(row.sourceKey(), row.id(), row.published())
+                    && eligibleForAutoApproval(row.draft(), row.aiAssisted(), now)) {
+                writePublished(row.id(), row.draft(), now);
+                changed++;
             }
+        }
+        var publicCopies = new ArrayList<>(publishedCopies());
+        for (Row row : pending) {
+            if (row.publishedAt() != null) continue;
             var copy = PublicCopy.of(row.id(), row.sourceKey(), row.draft(), now);
             boolean duplicate = publicCopies.stream().anyMatch(copy::sameEvent);
             if (action == ReviewQueueAction.EXCLUDE_DUPLICATES && duplicate) {
@@ -458,7 +460,8 @@ public class OpportunityStore {
         Content shown = new Content(draft.category(), draft.title(), draft.sourceName(), draft.sourceUrl(),
                 draft.applicationStart(), draft.applicationEnd(), draft.eventStart(), draft.eventEnd(),
                 draft.region() != null ? draft.region() : traits.region(), draft.mode() != null ? draft.mode() : traits.mode(), false);
-        Content content = reviewed.withManual(draft.manual() || !reviewed.equals(shown));
+        // Dates an AI filled in count as checked by the operator who approved them, so they stay protected too.
+        Content content = reviewed.withManual(draft.manual() || row.aiAssisted() || !reviewed.equals(shown));
         if (!ordered(content.applicationStart(), content.applicationEnd()) || !ordered(content.eventStart(), content.eventEnd())) {
             throw badRequest("시작 시각은 마감 시각보다 늦을 수 없습니다.");
         }

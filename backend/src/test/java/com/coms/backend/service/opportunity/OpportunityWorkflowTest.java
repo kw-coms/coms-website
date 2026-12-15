@@ -287,7 +287,7 @@ class OpportunityWorkflowTest {
         var prepared = store.prepare(aiNotice, "").orElseThrow();
         store.saveCollected(prepared, OpportunityStore.fillDates(prepared.content(),
                 new OpportunityDateExtraction.Dates(null, day, null, null)));
-        var manual = publishNotice("wevity", "manual", "운영자가 공개한 공고", day);
+        var manual = publishEdited("wevity", "manual", "수집된 원문 제목", "운영자가 공개한 공고", day);
         saveNotice("wevity", "manual", "운영자 검토가 필요한 변경 공고", day);
 
         var chair = account("opportunity-chair", Member.Role.ADMIN);
@@ -356,6 +356,34 @@ class OpportunityWorkflowTest {
         assertThat(handEdited(publishReviewed("wevity", "mode", "방식을 바꾼 공고", day, draft -> new Review(draft.version(),
                 Action.PUBLISH, draft.title(), draft.category(), draft.applicationStart(), draft.applicationEnd(),
                 draft.eventStart(), draft.eventEnd(), draft.region(), Mode.ONLINE)))).isTrue();
+        // Dates an AI filled in are checked by the approving operator, so that copy stays protected as well.
+        var assisted = store.prepare(new OpportunityNotice("wevity", "ai", "wevity", "https://example.com/wevity/ai",
+                "CONTEST", "AI가 날짜를 채운 공고", null, null, null, null, null), "").orElseThrow();
+        store.saveCollected(assisted, OpportunityStore.fillDates(assisted.content(),
+                new OpportunityDateExtraction.Dates(null, day, null, null)));
+        var aiDraft = store.candidates(Status.PENDING, 0).items().stream()
+                .filter(item -> item.sourceUrl().endsWith("/ai")).findFirst().orElseThrow();
+        assertThat(handEdited(store.review(aiDraft.id(), new Review(aiDraft.version(), Action.PUBLISH, aiDraft.title(),
+                aiDraft.category(), aiDraft.applicationStart(), aiDraft.applicationEnd(), aiDraft.eventStart(),
+                aiDraft.eventEnd(), aiDraft.region(), aiDraft.mode())))).isTrue();
+    }
+
+    @Test
+    void reviewQueueComparesNewNoticesWithPublicCopiesAfterApplyingTheirSourceChanges() throws Exception {
+        String day = LocalDate.now(ZoneId.of("Asia/Seoul")).plusDays(14).toString();
+        publishAsShown("dev-event", "renamed", "이전 공고 제목", day);
+        saveNotice("dev-event", "renamed", "예제 대국민 AI 경진대회", day);
+        saveNotice("wevity", "cross-post", "예제 대국민 AI 경진대회", day);
+
+        mvc.perform(queueReview(account("opportunity-chair", Member.Role.ADMIN), "AUTO_APPROVE"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.changed").value(1));
+
+        assertThat(store.published()).singleElement().satisfies(item -> {
+            assertThat(item.title()).isEqualTo("예제 대국민 AI 경진대회");
+            assertThat(item.sourceUrl()).endsWith("/renamed");
+        });
+        assertThat(store.candidates(Status.PENDING, 0).items()).singleElement()
+                .satisfies(item -> assertThat(item.sourceUrl()).endsWith("/cross-post"));
     }
 
     @Test
