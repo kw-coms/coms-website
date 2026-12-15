@@ -32,9 +32,15 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+// service() runs the bean post-processors so @Transactional applies, and that also puts every test-made service on
+// the scheduler. At each minute's second 0 an earlier test's service (mail on, a mock that succeeds) sent this test's
+// pending rows (CI 2026-12-12T03:05:00Z). "-" turns the three jobs off for this context; tests call the methods.
 @SpringBootTest(properties = {
         "jwt.secret=test-secret-key-with-at-least-32-chars",
-        "spring.datasource.url=jdbc:h2:mem:recruit-alert-service-test;MODE=PostgreSQL;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1"
+        "spring.datasource.url=jdbc:h2:mem:recruit-alert-service-test;MODE=PostgreSQL;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1",
+        "coms.recruit-alerts.confirm-mail-cron=-",
+        "coms.recruit-alerts.notify-cron=-",
+        "coms.recruit-alerts.purge-cron=-"
 })
 class RecruitAlertServiceTest {
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
