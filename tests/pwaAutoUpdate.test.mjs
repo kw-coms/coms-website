@@ -186,10 +186,11 @@ for (const dev of [false, true]) {
     const exports = {}
     const { events, recovery, window, navigator } = openPage({ workerOptions: { controls: true } })
     const registered = []
-    const document = Object.assign(new EventTarget(), { querySelector: () => null, visibilityState: 'visible' })
+    const document = Object.assign(new EventTarget(), { querySelector: () => null, visibilityState: 'visible', readyState: 'loading' })
     const target = new EventTarget()
     window.addEventListener = target.addEventListener.bind(target)
     window.setInterval = (callback) => registered.push(callback)
+    window.requestIdleCallback = (callback) => callback()
     window.location.href = scope
     runInNewContext(outputText, {
       exports, window, document, navigator, URL,
@@ -202,6 +203,10 @@ for (const dev of [false, true]) {
       },
     })
     exports.setupPwaAutoUpdate()
+    await setImmediate()
+    // Registration waits for the page's own load (and an idle moment), so it never competes with first paint.
+    assert.deepEqual(registered, [], 'nothing registers before the page has loaded')
+    target.dispatchEvent(new Event('load'))
     await setImmediate()
     if (!dev) {
       assert.equal(registered[0].immediate, true)

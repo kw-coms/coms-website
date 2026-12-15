@@ -78,7 +78,9 @@ export const pwaOptions = {
   manifest: false,
   includeAssets: ['favicon.svg', 'coms-logo.png'],
   workbox: {
-    globPatterns: ['**/*.{js,css,html,svg,png,woff,woff2}'],
+    // The SPA shell plus the two sandbox documents. The prerendered per-page .html files (study/*.html,
+    // about.html, ...) are for crawlers and first requests; navigateFallback answers them with index.html.
+    globPatterns: ['index.html', '*-sandbox.html', '**/*.{js,css,svg,png,woff,woff2}'],
     // Layer push + notificationclick handlers onto the generated SW without
     // rewriting to injectManifest — the script is served verbatim from /public
     // and only adds event listeners, leaving the precache/offline logic intact.
@@ -123,16 +125,21 @@ export const pwaOptions = {
       '**/study-content-*.js', // circuit drawings, fetched when an Arduino study page is opened
       '**/study-editor-*.js', // CodeMirror of the /study playground (~350 KB), fetched when someone presses "직접 해보기"
       '**/judge-archive-*.js', // The numbered archive is needed only for the algorithm problem pages.
+      // Certification question banks and study course data: hundreds of KB each, read only on those pages.
+      '**/{security-engineer,engineer,sqld,bank,problems,computer-1,computer-2,linux-2,network-2,it-technician,it-industrial,security-industrial}-*.js',
+      // One stylesheet per appearance preset (styles/themes/): fetched only by the preset that is selected.
+      '**/{terminal,retro,blueprint,room403,folio}-*.css',
     ],
     maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
     runtimeCaching: [
       {
         // Hashed build output never changes under the same name, so cache-first is safe.
-        urlPattern: /\/assets\/.+\.js$/,
+        // Whatever the precache leaves out (study banks, preset stylesheets) is kept after the first visit.
+        urlPattern: /\/assets\/.+\.(js|css)$/,
         handler: 'CacheFirst',
         options: {
           cacheName: 'coms-lazy-chunks',
-          expiration: { maxEntries: 60, maxAgeSeconds: 30 * 24 * 60 * 60 },
+          expiration: { maxEntries: 200, maxAgeSeconds: 30 * 24 * 60 * 60 },
         },
       },
     ],
