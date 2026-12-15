@@ -1044,7 +1044,8 @@
 		& .activities-page .apple-detail-hero { --rm-art-members: var(--rm-art-study); }
 	}
 
-	& :is(.about-story__hero, .apple-detail-hero) > * { position: relative; z-index: 1; }
+	/* Skip the absolutely placed backdrop (.home-hero-surface): forcing it to relative made it an extra grid cell. */
+	& :is(.about-story__hero, .apple-detail-hero) > :not(.absolute) { position: relative; z-index: 1; }
 
 	/* CTF flag box: steel with a readable label, no bright bar. */
 	& .ctf-flag {
