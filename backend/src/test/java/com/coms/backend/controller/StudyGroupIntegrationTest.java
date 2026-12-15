@@ -406,7 +406,11 @@ class StudyGroupIntegrationTest {
 
     @Test void clubCreationIsRateLimitedPerMember() throws Exception {
         save("2026112411", Member.Role.USER);
-        for (int i = 0; i < StudyGroupService.CREATIONS_PER_HOUR; i++) createClub("2026112411").andExpect(status().isCreated());
+        for (int i = 0; i < StudyGroupService.CREATIONS_PER_HOUR; i++) {
+            StudyGroup g = listed("종료 " + i, StudyGroup.Kind.CLUB, StudyGroup.Status.ENDED, false);
+            g.setCreatedBy("2026112411");
+            groups.save(g);
+        }
         createClub("2026112411").andExpect(status().isTooManyRequests());
         createClub(LEADER).andExpect(status().isCreated());
     }

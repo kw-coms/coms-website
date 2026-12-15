@@ -20,6 +20,7 @@ public interface StudyGroupRepository extends JpaRepository<StudyGroup, Long> {
             """)
     List<StudyGroup> findListed(@Param("kind") StudyGroup.Kind kind, @Param("statuses") Collection<StudyGroup.Status> statuses,
                                 @Param("officer") boolean officer, @Param("joined") Collection<Long> joined, Pageable page);
+    long countByCreatedByAndCreatedAtAfter(String createdBy, java.time.LocalDateTime since);
     long countByCreatedByAndStatusNot(String createdBy, StudyGroup.Status status);
     List<StudyGroup> findTop20ByStatusOrderByCreatedAtDescIdDesc(StudyGroup.Status status);
     List<StudyGroup> findByLeaderStudentIdAndStatusNotOrderByNameAsc(String leaderStudentId, StudyGroup.Status status);
