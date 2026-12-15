@@ -221,10 +221,16 @@ class TeamProjectIntegrationTest {
         for (int i = 0; i < 10; i++) ten.add(new MockMultipartFile("files", "f" + i + ".txt", "text/plain", "x".getBytes()));
         submitRaw(alice, f.program, f.teamA, f.proposal, "열 개", ten, "https://a.example").andExpect(status().isOk());
         // an older submission can hold more than the current limit
-        new JdbcTemplate(dataSource).update("INSERT INTO team_project_submission_files "
+        JdbcTemplate jdbc = new JdbcTemplate(dataSource);
+        Long submissionId = jdbc.queryForObject("SELECT submission_id FROM team_project_submission_files WHERE original_name = 'f0.txt' "
+                + "AND submission_id IN (SELECT id FROM team_project_submissions WHERE team_id = ?)", Long.class, f.teamA);
+        int inserted = jdbc.update("INSERT INTO team_project_submission_files "
                 + "(submission_id, original_name, mime_type, file_size, stored_name, uploaded_by, uploaded_at) "
                 + "SELECT submission_id, 'old.txt', mime_type, file_size, 'old-stored', uploaded_by, uploaded_at "
-                + "FROM team_project_submission_files WHERE id = (SELECT MIN(id) FROM team_project_submission_files)");
+                + "FROM team_project_submission_files WHERE submission_id = ? AND original_name = 'f0.txt'", submissionId);
+        assertThat(inserted).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM team_project_submission_files WHERE submission_id = ?", Integer.class, submissionId))
+                .isEqualTo(11);
         submitRaw(alice, f.program, f.teamA, f.proposal, "본문만 고침", List.of(), "https://a.example").andExpect(status().isOk());
         // adding one more is still refused
         submitRaw(alice, f.program, f.teamA, f.proposal, "하나 더", List.of(ten.get(0)), "https://a.example")

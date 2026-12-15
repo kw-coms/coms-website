@@ -114,7 +114,11 @@ class CommunityMediaQuotaTest {
     void deleteThenRestoreCountsTheCoverOnce() {
         Long post = postWithCover("2026121608", Member.Role.USER);
         int cover = (int) png("image").getSize();
+        Long other = community.create("2026121608", new CommunityPostRequest("다른 글", "본문", "GENERAL", false), null).id();
         community.delete("2026121608", post);
+        // while the post sits in the archive its cover still counts
+        assertThatThrownBy(() -> community.addFile("2026121608", other, zip(100 - cover + 1)))
+                .isInstanceOf(ResponseStatusException.class).satisfies(e -> assertThat(status(e)).isEqualTo(413));
         Member admin = new Member();
         admin.setStudentId("2026121699");
         admin.setName("admin");
@@ -123,9 +127,10 @@ class CommunityMediaQuotaTest {
         admin.setRole(Member.Role.ADMIN);
         admin.setEmailVerified(true);
         members.save(admin);
-        Long restored = archive.restore(deletedPosts.findAll().get(0).getId(), "2026121699").restoredPostId();
-        // live cover once: 100 - cover bytes still fit, one more does not
-        community.addFile("2026121608", restored, zip(100 - cover));
-        assertThat(restored).isNotNull();
+        archive.restore(deletedPosts.findAll().get(0).getId(), "2026121699");
+        // after the restore it counts once, from the live post
+        assertThatThrownBy(() -> community.addFile("2026121608", other, zip(100 - cover + 1)))
+                .isInstanceOf(ResponseStatusException.class).satisfies(e -> assertThat(status(e)).isEqualTo(413));
+        community.addFile("2026121608", other, zip(100 - cover));
     }
 }
