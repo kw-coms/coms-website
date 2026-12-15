@@ -52,6 +52,22 @@ public final class SlidingWindowRateLimiter {
         return allowed[0];
     }
 
+    /** Counts {@code count} events for {@code key} at once, or none when they would not all fit. */
+    public boolean tryAcquire(String key, int count) {
+        Instant now = clock.instant();
+        boolean[] allowed = {false};
+        eventsByKey.compute(normalize(key), (ignored, existing) -> {
+            Deque<Instant> events = dropExpired(existing == null ? new ArrayDeque<>() : existing, now);
+            if (events.size() + count <= maxPerWindow) {
+                for (int i = 0; i < count; i++) events.addLast(now);
+                allowed[0] = true;
+            }
+            return events;
+        });
+        evictExpiredKeys(now);
+        return allowed[0];
+    }
+
     /** True when {@code key} has already used up its window. Does not count an event. */
     public boolean isExhausted(String key) {
         Instant now = clock.instant();
