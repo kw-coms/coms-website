@@ -18,7 +18,6 @@ import {
   forgetStoredValue,
   getStoredAccentStrength,
   getStoredAppearanceAccents,
-  getStoredAppearanceTheme,
   getStoredFontId,
   getStoredIntroStyle,
   getStoredThemeMode,
@@ -30,7 +29,7 @@ import {
   storeValue,
   type AppearanceTheme,
 } from './utils/themeColors'
-import { loadThemeStyles } from './utils/themeStyles'
+import { loadThemeStyles, startupTheme } from './utils/themeStyles'
 import { ScrollToTop, RequireAuth, RequireAdmin } from './routes/guards'
 import { useRouteDocumentTitle } from './hooks/useDocumentTitle'
 import {
@@ -145,13 +144,16 @@ function App() {
   const navigate = useNavigate()
   const location = useLocation()
   const [themeMode, setThemeMode] = useState(getStoredThemeMode)
-  const [appearanceTheme, setAppearanceThemeNow] = useState(getStoredAppearanceTheme)
+  const [appearanceTheme, setAppearanceThemeNow] = useState(() => startupTheme.theme)
   // Load the preset's CSS first, then switch; only the latest pick wins if picks overlap.
   const themePick = useRef(0)
   const setAppearanceTheme = useCallback((next: AppearanceTheme) => {
     const pick = ++themePick.current
-    void loadThemeStyles(next).then(() => {
-      if (pick === themePick.current) setAppearanceThemeNow(next)
+    void loadThemeStyles(next).then((ok) => {
+      // Without its CSS the preset is not applied or stored; the current look stays.
+      if (!ok || pick !== themePick.current) return
+      startupTheme.degraded = false
+      setAppearanceThemeNow(next)
     })
   }, [])
   const [appearanceAccents, setAppearanceAccents] = useState(getStoredAppearanceAccents)
@@ -208,7 +210,8 @@ function App() {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', chromeColor)
 
     storeValue(THEME_MODE_KEY, mode)
-    storeValue(APPEARANCE_THEME_KEY, appearanceTheme)
+    // A stand-in for a stored preset that failed to load must not replace the stored choice.
+    if (!startupTheme.degraded) storeValue(APPEARANCE_THEME_KEY, appearanceTheme)
     storeValue(ACCENT_STRENGTH_KEY, accentStrength)
     storeValue(INTRO_STYLE_KEY, introStyle)
   }, [accentColor, appearanceTheme, themeMode, accentStrength, introStyle])
