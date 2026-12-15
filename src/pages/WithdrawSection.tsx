@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { getCurrentUser, withdrawAccount } from '../services/authApi'
 import { useAuth } from '../contexts/useAuth'
 import { showToast } from '../components/common/Toast'
-import { clearMemberDrafts } from '../utils/editorDraft'
+import { clearMemberDrafts } from '../utils/memberDrafts'
 import { clearNoticeReadState } from '../utils/noticeReads'
 
 const GENERIC_ERROR = '탈퇴하지 못했습니다. 잠시 후 다시 시도해주세요.'
