@@ -207,6 +207,30 @@
     "title": "인증서 이름 범위",
     "difficulty": "중급"
   },
+  "ctf:reversing-antidebug-table": {
+    "title": "디버거를 알아보는 두 개의 표",
+    "difficulty": "고급"
+  },
+  "ctf:reversing-asm-rol-table": {
+    "title": "회전과 표가 섞인 최적화 루프",
+    "difficulty": "고급"
+  },
+  "ctf:reversing-asm-xor-single": {
+    "title": "상수 하나로 뒤집힌 키",
+    "difficulty": "입문"
+  },
+  "ctf:reversing-il-reverse-xor": {
+    "title": "뒤집고 XOR하는 .NET 검사",
+    "difficulty": "중급"
+  },
+  "ctf:reversing-nm-call-order": {
+    "title": "심볼 표가 알려 주는 호출 순서",
+    "difficulty": "입문"
+  },
+  "ctf:reversing-py-dis-keycheck": {
+    "title": "파이썬 바이트코드 키 검사",
+    "difficulty": "입문"
+  },
   "ctf:stego-lsb-pixel-table": {
     "title": "파란 채널의 가장 낮은 비트",
     "difficulty": "중급"

@@ -258,6 +258,16 @@ export const chapterProblems: ChapterMapping = {
       ctf('crypto-rsa-fermat', '두 소수의 거리가 가까울 때 모듈러스를 인수분해하는 방법을 적용해 보세요.'),
     ],
   },
+  reversing: {
+    rv_x86: [ctf('reversing-asm-xor-single', '검사 함수를 디스어셈블해 레지스터와 비교 명령이 허용하는 입력을 계산해 보세요.')],
+    rv_ghidra: [ctf('reversing-nm-call-order', '심볼과 전역 데이터의 함수 포인터 표를 따라 실제로 호출되는 함수를 확인해 보세요.')],
+    rv_patterns: [
+      ctf('reversing-py-dis-keycheck', '컴파일된 파이썬 코드 객체를 열어 키 검사가 기대하는 값을 읽어 보세요.'),
+      ctf('reversing-il-reverse-xor', '.NET 실행 파일을 디컴파일해 XOR이 섞인 검사를 되돌려 보세요.'),
+      ctf('reversing-asm-rol-table', '최적화된 반복문 속 회전과 표 참조를 가역 변환으로 풀어 보세요.'),
+      ctf('reversing-antidebug-table', '디버거 감지에 따라 비교 대상이 달라지는 분기를 찾아 보세요.'),
+    ],
+  },
 }
 
 export function chapterProblemsFor(courseId: string, chapterId: string): readonly ChapterProblemReference[] {
