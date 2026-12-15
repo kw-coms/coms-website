@@ -242,6 +242,22 @@ export const chapterProblems: ChapterMapping = {
     vm_esolang: [ctf('misc-tiny-vm', '간단한 명령 집합의 동작을 따라 가상 기계의 상태를 추적해 보세요.')],
     symbols: [ctf('misc-morse-words', '점과 선의 조합과 단어 경계를 읽어 문구로 옮겨 보세요.')],
   },
+  'crypto-math': {
+    gcd: [
+      algorithm(11023, '유클리드 알고리즘을 직접 구현해 두 수의 최대공약수를 구해 보세요.'),
+      algorithm(12023, '두 수의 최대공약수를 배열 전체로 이어 가며 같은 계산을 반복해 보세요.'),
+    ],
+    fermat: [
+      algorithm(16012, '큰 지수를 곱셈 횟수가 적은 빠른 거듭제곱으로 계산하며 나머지를 유지해 보세요.'),
+      algorithm(16216, '법이 큰 소수일 때도 빠른 거듭제곱이 시간 안에 끝나는지 확인해 보세요.'),
+    ],
+    crtprime: [algorithm(11051, '나눗셈으로 소수 여부를 판별할 때 어디까지 나누면 충분한지 정해 보세요.')],
+    rsamath: [
+      ctf('crypto-number-shifts', '지수가 작고 패딩이 없을 때 나머지 연산이 일어나지 않는 조건을 이용해 보세요.'),
+      ctf('crypto-column-read', '같은 모듈러스와 서로소인 두 지수로 만든 암호문 쌍이 주는 정보를 이용해 보세요.'),
+      ctf('crypto-rsa-fermat', '두 소수의 거리가 가까울 때 모듈러스를 인수분해하는 방법을 적용해 보세요.'),
+    ],
+  },
 }
 
 export function chapterProblemsFor(courseId: string, chapterId: string): readonly ChapterProblemReference[] {
