@@ -420,6 +420,15 @@
 		outline-offset: 4px;
 	}
 
+	/* Home: the shared frame is painted inside boxes that have no side padding, so headings and cards touch the line. */
+	& .compact-home__now {
+		padding: 1.25rem 1rem 1rem;
+	}
+
+	& .compact-home__directory {
+		padding: 0.25rem 1rem 0.75rem;
+	}
+
 	/* Empty state: an unfilled detail frame. */
 	& .ui-empty::after {
 		content: 'NOT TO SCALE · 내용 없음';
@@ -501,6 +510,8 @@
 		border: 1px dashed var(--bp-line);
 		border-radius: 0;
 		background: transparent;
+		/* Some empty states are flex rows: stack the message and its NOT TO SCALE caption instead of running them together. */
+		flex-direction: column;
 	}
 
 	& .apple-board-shell :is(p, td, div):is([class*='py-10'], [class*='py-12'], [class*='py-16'])[class*='text-center']::after {
@@ -613,6 +624,11 @@
 		fill: var(--app-bg);
 		stroke: var(--bp-line);
 		stroke-width: 2;
+	}
+
+	/* The hub keeps its accent fill: the box rule above would paint it app-bg and leave the accent-on label unreadable. */
+	& .rm-center .rm-body {
+		fill: var(--app-accent);
 	}
 
 	& .rm-edge {
