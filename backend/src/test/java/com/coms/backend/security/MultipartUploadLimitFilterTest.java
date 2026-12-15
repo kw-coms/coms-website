@@ -66,7 +66,7 @@ class MultipartUploadLimitFilterTest {
 
     @Test
     void otherPathsAndNonMultipartBodiesAreLeftAlone() throws Exception {
-        assertThat(filter.shouldNotFilter(upload("GET", "/api/community/posts/5/files", 999 * MB))).isTrue();
+        // spec change: a multipart body is parsed whatever the method, so GET is filtered too (see the tests below)
         MockHttpServletRequest json = upload("POST", "/api/community/posts/5/files", 999 * MB);
         json.setContentType("application/json");
         assertThat(filter.shouldNotFilter(json)).isTrue();
@@ -136,8 +136,8 @@ class MultipartUploadLimitFilterTest {
         String[][] paths = {
                 {"POST", "/api/members/me/avatar", "6"}, {"POST", "/api/admin/rewards/3/image", "6"},
                 {"POST", "/api/albums/7/photos", "301"}, {"POST", "/api/records/8/photo", "16"},
-                {"POST", "/api/cohorts/2026/cover", "16"}, {"POST", "/api/club-projects", "1"},
-                {"PATCH", "/api/club-projects/4", "1"}, {"POST", "/api/club-projects/4/files", "202"},
+                {"POST", "/api/cohorts/2026/cover", "16"}, {"POST", "/api/club-projects", "2"},
+                {"PATCH", "/api/club-projects/4", "2"}, {"POST", "/api/club-projects/4/files", "202"},
                 {"POST", "/api/club-projects/4/images", "61"}, {"POST", "/api/club-events/5/entries", "321"},
                 {"POST", "/api/rich-media/notice/images", "6"}, {"POST", "/api/rich-media/notice/files", "51"},
                 {"POST", "/api/rich-media/notice/videos", "101"}, {"POST", "/api/admin/eligible-members/import", "6"},
@@ -194,5 +194,21 @@ class MultipartUploadLimitFilterTest {
         one.doFilter(upload("POST", "/api/community/posts/5/files", MB), new MockHttpServletResponse(), inner);
         assertThat(unlisted.getStatus()).isEqualTo(200);
         assertThat(listed.getStatus()).isEqualTo(503);
+    }
+
+    @Test
+    void aMultipartBodyOnAnyMethodIsHeldToTheDefaultCeilingAndCannotBorrowAnUploadRule() throws Exception {
+        for (String[] c : new String[][] {
+                {"GET", "/api/study-groups"}, {"DELETE", "/api/community/posts/5"}, {"GET", "/api/community/posts/5/files"},
+                {"HEAD", "/api/files/9"}, {"OPTIONS", "/api/club-events/5/entries"}}) {
+            assertThat(filter.shouldNotFilter(upload(c[0], c[1], 5 * MB))).as(c[0] + " " + c[1]).isFalse();
+            MockHttpServletResponse over = new MockHttpServletResponse();
+            filter.doFilter(upload(c[0], c[1], 2 * MB), over, chain);
+            assertThat(over.getStatus()).as(c[0] + " " + c[1]).isEqualTo(413);
+        }
+        MockHttpServletResponse noLength = new MockHttpServletResponse();
+        filter.doFilter(upload("GET", "/api/study-groups", -1), noLength, chain);
+        assertThat(noLength.getStatus()).isEqualTo(411);
+        verify(chain, never()).doFilter(any(), any());
     }
 }

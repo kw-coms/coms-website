@@ -59,7 +59,7 @@ public class MultipartUploadLimitFilter extends OncePerRequestFilter {
             new Rule("^/api/club-activities(/[^/]+)?/?$", 21),                 // cover image 20MB
             new Rule("^/api/club-activities/[^/]+/images/?$", 241),            // 12 images x 20MB
             new Rule("^/api/club-activities/[^/]+/files/?$", 51),              // 50MB
-            new Rule("^/api/club-projects(/[^/]+)?/?$", 1),                    // text fields only, sent as FormData
+            new Rule("^/api/club-projects(/[^/]+)?/?$", 2),                    // text fields only (1MB) sent as FormData
             new Rule("^/api/club-projects/[^/]+/files/?$", 202),               // 200MB
             new Rule("^/api/club-projects/[^/]+/images/?$", 61),               // 6 images x 10MB
             new Rule("^/api/club-events/[^/]+/entries/?$", 321),               // no file-count limit: bounded by the 320MB request cap
@@ -119,6 +119,9 @@ public class MultipartUploadLimitFilter extends OncePerRequestFilter {
     }
 
     private static Rule ruleFor(HttpServletRequest request) {
+        // Tomcat parses a multipart body on getParameter whatever the method, so GET and the rest are held to the
+        // default ceiling too: they must not borrow an upload path's larger rule.
+        if (!METHODS.contains(request.getMethod())) return DEFAULT_RULE;
         String path = path(request);
         for (Rule rule : RULES) {
             if (rule.path().matcher(path).matches()) return rule;
@@ -129,8 +132,7 @@ public class MultipartUploadLimitFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String type = request.getContentType();
-        return !METHODS.contains(request.getMethod())
-                || type == null || !type.toLowerCase(Locale.ROOT).startsWith("multipart/");
+        return type == null || !type.toLowerCase(Locale.ROOT).startsWith("multipart/");
     }
 
     @Override
