@@ -169,7 +169,12 @@ public class AuthService implements UserDetailsService {
         // The lockout counts an IPv6 client per /64, like every other limiter: one subscriber can
         // rotate the rest of the address freely. The audit log and last-login keep the full address.
         String ipKey = ClientIpResolver.bucket(clientIp);
-        checkLoginLockout(normalizedIdentifier, ipKey, deviceToken);
+        // A valid device cookie takes one of its wrong-password slots before anything else, in one
+        // atomic step: checking first and counting after the BCrypt let parallel guesses with one
+        // cookie all pass the check. A right password gives the slot back below.
+        LoginDeviceTokens.Claims device = loginDeviceTokens == null ? null : loginDeviceTokens.verify(deviceToken);
+        LoginDeviceTokens.Claims deviceWithSlot = device != null && failuresByDevice.tryAcquire(device.id()) ? device : null;
+        checkLoginLockout(normalizedIdentifier, ipKey, deviceWithSlot);
 
         Member member = findMemberByIdentifier(normalizedIdentifier)
                 .orElseGet(() -> {
@@ -185,15 +190,20 @@ public class AuthService implements UserDetailsService {
                     } else if (awaitingHashes.stream().anyMatch(hash -> passwordEncoder.matches(request.password(), hash))) {
                         throw new ResponseStatusException(HttpStatus.FORBIDDEN, SIGNUP_AWAITING_APPROVAL_MESSAGE);
                     }
-                    recordLoginFailure(normalizedIdentifier, ipKey, deviceToken);
+                    recordLoginFailure(normalizedIdentifier, ipKey);
                     auditLogService.record(null, "LOGIN_FAILURE", "AUTH", null, "identifier=" + maskIdentifier(normalizedIdentifier), clientIp);
                     throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "아이디 또는 비밀번호가 올바르지 않습니다.");
                 });
 
         if (!passwordEncoder.matches(request.password(), member.getPassword())) {
-            recordLoginFailure(normalizedIdentifier, ipKey, deviceToken);
+            recordLoginFailure(normalizedIdentifier, ipKey);
             auditLogService.record(member.getStudentId(), "LOGIN_FAILURE", "AUTH", null, "bad_credentials", clientIp);
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "아이디 또는 비밀번호가 올바르지 않습니다.");
+        }
+        if (deviceWithSlot != null) {
+            // The right password: this attempt was not a guess. The browser gets a new cookie
+            // (a new key) on success anyway, so forgetting this key's count loses nothing.
+            failuresByDevice.reset(deviceWithSlot.id());
         }
 
         // After the password check: ban status is a moderation decision, so only disclose it to
@@ -230,7 +240,7 @@ public class AuthService implements UserDetailsService {
         return new AuthResponse(token, member.getStudentId(), member.getName(), "로그인 성공", refreshToken, newDeviceToken);
     }
 
-    private void checkLoginLockout(String identifier, String clientIp, String deviceToken) {
+    private void checkLoginLockout(String identifier, String clientIp, LoginDeviceTokens.Claims device) {
         LocalDateTime windowStart = LocalDateTime.now(clock).minusMinutes(LOCKOUT_WINDOW_MINUTES);
         boolean hasIp = normalizeNullable(clientIp) != null;
         long pairFailures = identifier == null || !hasIp ? 0
@@ -246,7 +256,7 @@ public class AuthService implements UserDetailsService {
         // as the attacker kept going. A browser the owner has signed in from before is not held by
         // it; that browser still has the per-address limits and its wrong passwords still count.
         // Without an address the account count is the only limit there is, so it holds for everyone.
-        if (accountLocked && hasIp && isRecognizedDevice(deviceToken, identifier)) {
+        if (accountLocked && hasIp && isRecognizedDevice(device, identifier)) {
             accountLocked = false;
         }
         if (pairFailures >= MAX_FAILURES_PER_ID_AND_IP || accountLocked || ipFailures >= MAX_FAILURES_PER_IP) {
@@ -266,12 +276,11 @@ public class AuthService implements UserDetailsService {
     }
 
     /**
-     * True when the device cookie is ours, unexpired, of the member's current token version, for
-     * this identifier, and has not used up its own wrong-password allowance.
+     * True when the device cookie (verified, with a wrong-password slot left; null otherwise) is of
+     * the member's current token version and for this identifier.
      */
-    private boolean isRecognizedDevice(String deviceToken, String identifier) {
-        LoginDeviceTokens.Claims claims = loginDeviceTokens == null ? null : loginDeviceTokens.verify(deviceToken);
-        if (claims == null || identifier == null || failuresByDevice.isExhausted(claims.id())) {
+    private boolean isRecognizedDevice(LoginDeviceTokens.Claims claims, String identifier) {
+        if (claims == null || identifier == null) {
             return false;
         }
         return memberRepository.findById(claims.memberId())
@@ -280,12 +289,8 @@ public class AuthService implements UserDetailsService {
                 .isPresent();
     }
 
-    private void recordLoginFailure(String identifier, String clientIp, String deviceToken) {
+    private void recordLoginFailure(String identifier, String clientIp) {
         loginFailureRepository.save(new LoginFailure(identifier, clientIp, LocalDateTime.now(clock)));
-        LoginDeviceTokens.Claims claims = loginDeviceTokens == null ? null : loginDeviceTokens.verify(deviceToken);
-        if (claims != null) {
-            failuresByDevice.record(claims.id());
-        }
     }
 
     private java.util.Optional<Member> findMemberByIdentifier(String identifier) {

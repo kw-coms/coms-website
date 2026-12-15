@@ -132,6 +132,53 @@ class AuthServiceLoginThrottleTest {
     }
 
     @Test
+    void parallelGuessesWithOneDeviceCookieGetNoMoreThanItsFiveSlots() throws Exception {
+        Member owner = member("2026123490", "owner90@example.com");
+        when(memberRepository.findById(14L)).thenReturn(Optional.of(owner));
+        when(memberRepository.findByStudentId("2026123490")).thenReturn(Optional.of(owner));
+        when(loginFailureRepository.countByStudentIdAndAttemptedAtAfter(eq("2026123490"), any(LocalDateTime.class)))
+                .thenReturn(20L);
+        String copied = deviceTokens.issue(14L, owner.getTokenVersion());
+        int threads = 10;
+        // Every request that gets past the lock waits here, so with a check-then-count limiter all
+        // ten would be inside the password check at once.
+        java.util.concurrent.CountDownLatch insidePasswordCheck = new java.util.concurrent.CountDownLatch(threads);
+        when(passwordEncoder.matches(eq("wrong"), any())).thenAnswer(invocation -> {
+            insidePasswordCheck.countDown();
+            insidePasswordCheck.await(500, java.util.concurrent.TimeUnit.MILLISECONDS);
+            return false;
+        });
+        java.util.concurrent.CountDownLatch start = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(threads);
+        try {
+            java.util.List<java.util.concurrent.Future<HttpStatus>> results = new java.util.ArrayList<>();
+            for (int i = 0; i < threads; i++) {
+                String address = "2001:db8:9:" + (i + 1) + "::1";
+                results.add(pool.submit(() -> {
+                    start.await();
+                    try {
+                        authService.login(new LoginRequest("2026123490", "wrong", false), address, copied);
+                        return HttpStatus.OK;
+                    } catch (ResponseStatusException ex) {
+                        return HttpStatus.valueOf(ex.getStatusCode().value());
+                    }
+                }));
+            }
+            start.countDown();
+            long recognized = 0;
+            for (java.util.concurrent.Future<HttpStatus> result : results) {
+                if (result.get(10, java.util.concurrent.TimeUnit.SECONDS) == HttpStatus.UNAUTHORIZED) {
+                    recognized++;
+                }
+            }
+            // Recognized requests reach the password check (401); the rest meet the account lock (429).
+            assertThat(recognized).isEqualTo(5);
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
     void revokedForgedOrSomeoneElsesDeviceCookieLeavesTheAccountLocked() {
         Member owner = member("2026123484", "owner84@example.com");
         Member other = member("2026123485", "other85@example.com");
