@@ -54,6 +54,15 @@
 }
 
 :root[data-appearance-theme='terminal'] {
+	/* Home: the shared frame is painted inside boxes that have no side padding, so headings and cards touch the line. */
+	& .compact-home__now {
+		padding: 1.25rem 1rem 1rem;
+	}
+
+	& .compact-home__directory {
+		padding: 0.25rem 1rem 0.75rem;
+	}
+
 	& ::selection {
 		background: var(--app-accent);
 		color: var(--app-accent-on, #04120a);
