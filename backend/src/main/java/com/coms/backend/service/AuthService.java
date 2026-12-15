@@ -58,10 +58,12 @@ public class AuthService implements UserDetailsService {
     private static final int MAX_FAILURES_PER_ID = 20;
     private static final int MAX_FAILURES_PER_IP = 30;
     private static final int LOCKOUT_WINDOW_MINUTES = 15;
-    // Wrong passwords sent with one device cookie, over the same window. A cookie copied off a
-    // shared or lab computer would otherwise lift the account-wide lock for guesses from any number
-    // of addresses; once it has used these up it counts as no cookie at all.
-    private static final int MAX_FAILURES_PER_DEVICE = 5;
+    // Attempts sent with one device cookie past the address limits, over the same window. A cookie
+    // copied off a shared or lab computer would otherwise lift the account-wide lock for guesses
+    // from any number of addresses; once it has used these up it counts as no cookie at all. A
+    // successful login gives none back: the browser gets a new cookie (a new key) then, and giving
+    // them back would refill a thief's copy whenever the owner signs in from the original.
+    private static final int MAX_ATTEMPTS_PER_DEVICE = 5;
     // Successful logins per account. Each one opens a refresh session and writes audit rows, so
     // someone holding the password could otherwise do that without limit.
     private static final int MAX_SUCCESSFUL_LOGINS_PER_ACCOUNT = 10;
@@ -99,7 +101,7 @@ public class AuthService implements UserDetailsService {
     private final SlidingWindowRateLimiter passwordResetConfirmsByIp;
     private final SlidingWindowRateLimiter currentPasswordFailuresByAccount;
     private final SlidingWindowRateLimiter successfulLoginsByAccount;
-    private final SlidingWindowRateLimiter failuresByDevice;
+    private final SlidingWindowRateLimiter attemptsByDevice;
     /** A real BCrypt hash nobody knows the password to; see {@link #login}. */
     private final String timingEqualizerHash;
     // Setter injection keeps the constructor stable for services built by hand in tests, where null
@@ -145,8 +147,8 @@ public class AuthService implements UserDetailsService {
                 MAX_CURRENT_PASSWORD_FAILURES, CURRENT_PASSWORD_FAILURE_WINDOW, clock);
         this.successfulLoginsByAccount = new SlidingWindowRateLimiter(
                 MAX_SUCCESSFUL_LOGINS_PER_ACCOUNT, SUCCESSFUL_LOGIN_WINDOW, clock);
-        this.failuresByDevice = new SlidingWindowRateLimiter(
-                MAX_FAILURES_PER_DEVICE, Duration.ofMinutes(LOCKOUT_WINDOW_MINUTES), clock);
+        this.attemptsByDevice = new SlidingWindowRateLimiter(
+                MAX_ATTEMPTS_PER_DEVICE, Duration.ofMinutes(LOCKOUT_WINDOW_MINUTES), clock);
         this.timingEqualizerHash = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
@@ -197,14 +199,6 @@ public class AuthService implements UserDetailsService {
             auditLogService.record(member.getStudentId(), "LOGIN_FAILURE", "AUTH", null, "bad_credentials", clientIp);
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "아이디 또는 비밀번호가 올바르지 않습니다.");
         }
-        if (deviceWithSlot != null && Long.valueOf(deviceWithSlot.memberId()).equals(member.getId())
-                && deviceWithSlot.tokenVersion() == member.getTokenVersion()) {
-            // The owner's right password: this attempt was not a guess, so the slot goes back. The
-            // browser gets a new cookie (a new key) on success anyway. Another account's right
-            // password leaves the slot spent: otherwise someone holding a copied cookie could refill
-            // it by signing in to their own account between guesses.
-            failuresByDevice.reset(deviceWithSlot.id());
-        }
 
         // After the password check: ban status is a moderation decision, so only disclose it to
         // someone who proved they own the account — otherwise a known 학번 is an unthrottled
@@ -242,7 +236,7 @@ public class AuthService implements UserDetailsService {
 
     /**
      * Throws 429 while the identifier, the address or both are locked out. Returns the device cookie
-     * when it holds one of its wrong-password slots for this attempt (see {@link #login}), else null.
+     * when it holds one of its slots for this attempt, else null.
      */
     private LoginDeviceTokens.Claims checkLoginLockout(String identifier, String clientIp, LoginDeviceTokens.Claims device) {
         LocalDateTime windowStart = LocalDateTime.now(clock).minusMinutes(LOCKOUT_WINDOW_MINUTES);
@@ -268,11 +262,11 @@ public class AuthService implements UserDetailsService {
             throw loginLockedOut();
         }
 
-        // A valid device cookie then takes one of its wrong-password slots, in one atomic step before
-        // the BCrypt: checking first and counting after it let parallel guesses with one cookie all
-        // pass the check. The owner's right password gives the slot back (see login).
+        // A valid device cookie then takes one of its slots, in one atomic step before the BCrypt:
+        // checking first and counting after it let parallel guesses with one cookie all pass the
+        // check. A slot is never given back (see MAX_ATTEMPTS_PER_DEVICE).
         LoginDeviceTokens.Claims deviceWithSlot =
-                device != null && failuresByDevice.tryAcquire(device.id()) ? device : null;
+                device != null && attemptsByDevice.tryAcquire(device.id()) ? device : null;
 
         // Without a client address the account-only count is the only signal, so it keeps the
         // tight limit.
@@ -300,7 +294,7 @@ public class AuthService implements UserDetailsService {
     }
 
     /**
-     * True when the device cookie (verified, with a wrong-password slot left; null otherwise) is of
+     * True when the device cookie (verified, with a slot for this attempt; null otherwise) is of
      * the member's current token version and for this identifier.
      */
     private boolean isRecognizedDevice(LoginDeviceTokens.Claims claims, String identifier) {

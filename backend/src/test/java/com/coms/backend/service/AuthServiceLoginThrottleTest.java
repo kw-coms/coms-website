@@ -179,7 +179,7 @@ class AuthServiceLoginThrottleTest {
     }
 
     @Test
-    void onlyTheOwnersRightPasswordGivesACookiesSlotsBack() {
+    void aSuccessfulLoginNeverGivesACookiesSlotsBack() {
         Member victim = member("2026123493", "victim93@example.com");
         org.springframework.test.util.ReflectionTestUtils.setField(victim, "id", 17L);
         Member attacker = member("2026123494", "attacker94@example.com");
@@ -195,20 +195,21 @@ class AuthServiceLoginThrottleTest {
         when(refreshSessionService.openSession(any(), org.mockito.ArgumentMatchers.anyBoolean()))
                 .thenReturn(new RefreshSessionService.Result(RefreshSessionService.Outcome.ROTATED, "jti", "family"));
 
-        // The owner's own right password gives the slots back: after it, four more guesses still
-        // count as this browser's.
-        String owners = deviceTokens.issue(17L, victim.getTokenVersion());
+        // A thief guesses four times with a copy of the owner's cookie; the owner then signs in from
+        // the browser holding the original. That login takes the last slot and gives none back
+        // (the owner's browser gets a new cookie), so the copy is used up.
+        String shared = deviceTokens.issue(17L, victim.getTokenVersion());
         for (int i = 0; i < 4; i++) {
-            assertThatThrownBy(() -> authService.login(new LoginRequest("2026123493", "wrong", false), "203.0.113.48", owners))
+            String address = "2001:db8:b:" + (i + 1) + "::1";
+            assertThatThrownBy(() -> authService.login(new LoginRequest("2026123493", "wrong", false), address, shared))
                     .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
                             assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED));
         }
-        authService.login(new LoginRequest("2026123493", "VictimPassword1!", false), "203.0.113.48", owners);
-        for (int i = 0; i < 4; i++) {
-            assertThatThrownBy(() -> authService.login(new LoginRequest("2026123493", "wrong", false), "203.0.113.49", owners))
-                    .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
-                            assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED));
-        }
+        assertThat(authService.login(new LoginRequest("2026123493", "VictimPassword1!", false), "203.0.113.48", shared)
+                .deviceToken()).isNotBlank();
+        assertThatThrownBy(() -> authService.login(new LoginRequest("2026123493", "wrong", false), "2001:db8:b:5::1", shared))
+                .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
+                        assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS));
 
         // A thief holding a copy signs in to their own account between guesses: the slot stays spent.
         String copied = deviceTokens.issue(17L, victim.getTokenVersion());
