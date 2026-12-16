@@ -62,7 +62,7 @@ export async function withLab(labId, fn) {
 }
 
 /** Runs `node <entry>` in a node container as the lab's uid, with the lab's socket volume at /run/lab. Returns stdout. */
-export function runInLabNetwork({ volume, mounts, entry, env }) {
+export function runInLabNetwork({ volume, mounts, entry, env, user = '65532:65532' }) {
   const envArgs = Object.entries(env).flatMap(([name, value]) => ['-e', `${name}=${value}`])
-  return docker(['run', '--rm', '--network', 'none', '--user', '65532:65532', '-v', `${volume}:/run/lab`, ...mounts.flatMap((mount) => ['-v', mount]), ...envArgs, NODE_IMAGE, 'node', entry])
+  return docker(['run', '--rm', '--network', 'none', '--user', user, '-v', `${volume}:/run/lab`, ...mounts.flatMap((mount) => ['-v', mount]), ...envArgs, NODE_IMAGE, 'node', entry])
 }

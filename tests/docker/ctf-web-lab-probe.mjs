@@ -2,6 +2,7 @@
 // Sends the honest requests a visitor makes and some malformed ones, then 200 more, and checks that the lab answered, stayed
 // up and never returned FAKE_FLAG. It holds no exploit: reaching the flag is the solver's job (secrets/, not in git).
 // Prints one JSON line {ok, problems}.
+import { readdirSync, statSync } from 'node:fs'
 import { request } from 'node:http'
 
 const lab = process.env.LAB
@@ -16,7 +17,7 @@ function call(method, path, { body, type = 'application/x-www-form-urlencoded' }
       res.on('end', () => resolve({ status: res.statusCode, text: Buffer.concat(chunks).toString('utf8') }))
     })
     req.on('error', (error) => resolve({ status: 0, text: String(error.code ?? error.message) }))
-    req.on('timeout', () => req.destroy())
+    req.on('timeout', () => req.destroy(new Error('timeout')))
     req.end(body)
   })
 }
@@ -41,19 +42,32 @@ const MALFORMED = [['GET', '/nope'], ['DELETE', '/'], ['PUT', '/login', { body: 
 
 const seen = new Set()
 function check(label, answer, { mustBeOk = false } = {}) {
+  if (answer.status >= 500) problems.push(`${label}: status ${answer.status}`)
   if (answer.text.includes(flag)) problems.push(`${label}: the answer contains the flag`)
   if (answer.status === 0) problems.push(`${label}: no answer (${answer.text})`)
   if (mustBeOk && answer.status !== 200) problems.push(`${label}: status ${answer.status}`)
   seen.add(answer.status)
 }
 
+// Connected as uid 65533, gid 65532: a member of the lab's group that is not its owner, like nginx's worker.
+const socket = statSync('/run/lab/lab.sock')
+if (!socket.isSocket() || (socket.mode & 0o777) !== 0o660 || socket.uid !== 65532) problems.push(`lab.sock: mode ${(socket.mode & 0o777).toString(8)}, uid ${socket.uid}`)
+if (readdirSync('/run/lab').join() !== 'lab.sock') problems.push(`/run/lab holds ${readdirSync('/run/lab').join()}`)
+if (!HONEST[lab]) problems.push(`no honest requests are defined for ${lab}`)
+
 const front = await call('GET', '/')
 check('GET /', front, { mustBeOk: true })
 if (!/<h1>[^<]+<\/h1>/.test(front.text) || !front.text.includes('이 랩에서 배우는 것')) problems.push('GET /: not the lab page')
+if (lab === 'web-object-ref') {
+  const ids = [...front.text.matchAll(/href="note\?id=(\d+)"/g)].map((match) => match[1]).join()
+  if (ids !== '1003,1011,1024') problems.push(`GET /: the visitor's notes are ${ids}`)
+}
 for (const [method, path, options] of HONEST[lab] ?? []) check(`${method} ${path}`, await call(method, path, options))
 for (const [method, path, options] of MALFORMED) check(`${method} ${path.slice(0, 40)}`, await call(method, path, options))
 for (let i = 0; i < 200; i += 1) {
-  const [method, path, options] = (HONEST[lab] ?? [['GET', '/']])[i % (HONEST[lab] ?? [1]).length]
+  const honest = HONEST[lab] ?? []
+  if (!honest.length) break
+  const [method, path, options] = honest[i % honest.length]
   check(`request ${i}`, await call(method, path, options))
 }
 const after = await call('GET', '/')
