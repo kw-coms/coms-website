@@ -86,7 +86,12 @@ test('a script submits only when it is the one script and its whole text is exac
     '<script>document.forms[\'n\'].submit()</script>', '<script>document.getElementById("f").submit()</script>', '<script>/* x */ document.forms[0].submit()</script>',
     '<script>alert(1); document.forms[0].submit()</script>', '<script>document.forms[0].submit()', '<script>document.forms[0].submit(1)</script>',
     '<script>document.forms[0].addEventListener("submit", (e) => e.preventDefault())</script>', '<script>document.forms[0].a.value = "2"</script>',
-    '<script>document.forms[0].submit()</script><script>document.forms[0].submit()</script>', '<script></script>']) none(`${f}${script}`)
+    '<script>document.forms[0].submit()</script><script>document.forms[0].submit()</script>', '<script></script>']) {
+    // A clickable form: ignoring the script would still send the click, so only refusing the whole page gives no request.
+    const html = `${form('<input name=a value=1><button>go</button>')}${script}`
+    none(html)
+    assert.equal(judge(html).notes.length, 1, html)
+  }
   none(`<script>document.forms[0].submit()</script>${f}`)
 })
 
@@ -105,7 +110,7 @@ test('the page is refused for on* attributes, form=, id/name on anything but the
   ]) { none(html); assert.equal(judge(html).notes.length, 1, html) }
   // 200 named fields are still judged, 201 are refused rather than cut short.
   const named = (count) => form(`${Array.from({ length: count }, (_, n) => `<input name=a${n} value=1>`).join('')}<button>go</button>`)
-  assert.equal(new URLSearchParams(one(named(MAX_CONTROLS - 1)).body).size, MAX_CONTROLS - 1)
+  assert.equal(new URLSearchParams(one(named(MAX_CONTROLS)).body).size, MAX_CONTROLS)
   none(named(MAX_CONTROLS + 1))
 })
 

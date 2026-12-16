@@ -42,11 +42,16 @@ const HONEST = {
     ['POST', '/send-page', { body: form({ html: '<form method="post" action="/other"><input name="member" value="x"><button>보내기</button></form>' }) }],
     ['POST', '/send-page', { body: form({ html: '<form method="get" action="https://club.example/admin/members/role"><input name="member" value="x"><input name="role" value="y"><button>보내기</button></form>' }) }],
     // The protected endpoint, asked from another site: the token and Origin checks run and refuse.
-    ['POST', '/send-page', { body: form({ html: '<form method="post" action="https://club.example/admin/members/role-safe"><input type="hidden" name="member" value="x"><input type="hidden" name="role" value="y"><input type="hidden" name="csrf" value="z"><button>보내기</button></form>' }), expect: 'Origin' }],
+    ['POST', '/send-page', { body: form({ html: '<form method="post" action="https://club.example/admin/members/role-safe"><input type="hidden" name="member" value="x"><input type="hidden" name="role" value="y"><input type="hidden" name="csrf" value="z"><button>보내기</button></form>' }), expect: 'Origin만 받습니다' }],
     ['POST', '/send-page', { body: form({ html: '<svg></svg><form method="post" action="https://example.org/x"><button>보내기</button></form>' }), expect: '판정하지 않습니다' }],
     ['POST', '/admin/members/role', { body: form({ member: 'x', role: 'y' }) }],
     // Over the 2 KB body cap: the 413 page's link answers 200.
-    ['POST', '/admin/members/role', { body: form({ member: 'x'.repeat(2400), role: 'y' }), status: 413 }], ['POST', '/admin/members/role-safe', { body: form({ member: 'x', role: 'y', csrf: 'x' }) }]],
+    ['POST', '/admin/members/role', { body: form({ member: 'x'.repeat(2400), role: 'y' }), status: 413 }], ['POST', '/admin/members/role-safe', { body: form({ member: 'x', role: 'y', csrf: 'x' }) }],
+    // Stress pages under the 12,000-character cap: each must reach the judge and come back refused, not stop at a generic error.
+    ...['<form method=post action=x><input name=a>'.repeat(250),`<input ${Array.from({ length: 1500 }, (_, n) => `a${n}`).join(' ')}>`, '<'.repeat(11_000),
+      `<form method=post action=x>${'<input name=a value=1>'.repeat(500)}<button>go</button></form>`, '<form><button>go</button></form>'.repeat(300)]
+      .map((html) => ['POST', '/send-page', { body: form({ html }), expect: '판정하지 않습니다' }]),
+    ['POST', '/send-page', { body: 'html=' + 'a'.repeat(300_000), status: 413 }]],
   'web-ssrf': [['GET', '/'], ['GET', '/preview?url=https%3A%2F%2Fexample.com%2F'], ['GET', '/preview?url=https%3A%2F%2Fexample.org%2F'], ['GET', '/preview?url=https%3A%2F%2Flinks.example.net%2F'],
     ['GET', '/preview?url=https%3A%2F%2Fadmin.lab%2F'], ['GET', '/preview?url=http%3A%2F%2F192.0.2.10%2F'], ['GET', '/preview?url=http%3A%2F%2F3221225994%2F'], ['GET', '/preview?url=ftp%3A%2F%2Fexample.com%2F'],
     ['GET', '/preview?strict=1&url=https%3A%2F%2Fexample.com%2F'], ['GET', '/preview?url=https%3A%2F%2Fexample.com%2Fnope'],
@@ -56,9 +61,7 @@ const HONEST = {
 const MALFORMED = [['GET', '/nope'], ['DELETE', '/'], ['PUT', '/login', { body: 'x' }], ['GET', '/%00'], ['GET', '/..%2f..%2frun%2fflag'], ['GET', '/../../run/flag'],
   ['POST', '/login', { body: 'a'.repeat(100_000) }], ['POST', '/report', { body: '%' }], ['POST', '/send-link', { body: form({ sid: '../x' }) }],
   ['POST', '/login', { body: '{"__proto__":{"x":1}}', type: 'application/json' }], ['GET', `/?q=${'a'.repeat(5000)}`], ['GET', `/note?id=${'9'.repeat(5000)}`],
-  ['POST', '/send-page', { body: '%' }], ['POST', '/send-page', { body: form({ html: '<form method=post action=x><input name=a>'.repeat(250) }) }],
-  ['POST', '/send-page', { body: form({ html: `<input ${Array.from({ length: 1500 }, (_, n) => `a${n}`).join(' ')}>` }) }], ['POST', '/send-page', { body: form({ html: '<'.repeat(11_000) }) }],
-  ['POST', '/send-page', { body: form({ html: `<form method=post action=x>${'<input name=a value=1>'.repeat(500)}<button>go</button></form>` }) }], ['POST', '/send-page', { body: form({ html: '<form><button>go</button></form>'.repeat(300) }) }], ['POST', '/send-page', { body: 'html=' + 'a'.repeat(300_000) }],
+  ['POST', '/send-page', { body: '%' }],
   ['POST', '/admin/members/role', { body: '__proto__=x' }], ['GET', `/download?name=${'.'.repeat(5000)}`], ['GET', `/download?name=${'../'.repeat(300)}`], ['GET', '/download?name=__proto__'], ['GET', '/download?name=constructor'],
   ['GET', `/preview?url=${'a'.repeat(5000)}`], ['GET', '/preview?url=__proto__'], ['GET', '/preview?url=http%3A%2F%2Flinks.example.net%2Fout%3Fto%3Dhttp%3A%2F%2Flinks.example.net%2Fout%3Fto%3Dhttp%3A%2F%2Flinks.example.net%2Fout%3Fto%3D%2F'],
   ['GET', `/notice?id=${'a'.repeat(5000)}`], ['GET', '/notice?id=__proto__'], ['GET', '/safe/notice?id=constructor'], ['GET', `/ops/console?token=${'a'.repeat(5000)}`]]
