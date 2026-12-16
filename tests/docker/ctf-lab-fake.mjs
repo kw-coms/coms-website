@@ -45,6 +45,12 @@ for (const id of (process.env.LAB_IDS ?? '').split(' ').filter(Boolean)) {
         'Referrer-Policy': 'unsafe-url',
         'Strict-Transport-Security': 'max-age=0',
         NEL: '{"report_to":"x","max_age":1}',
+        'Accept-CH': 'Sec-CH-UA-Full-Version-List',
+        'Critical-CH': 'Sec-CH-UA-Full-Version-List',
+        'Set-Login': 'logged-in',
+        'Service-Worker-Allowed': '/',
+        'Content-Security-Policy-Report-Only': "default-src 'none'; report-uri https://example.invalid/r",
+        'Reporting-Endpoints': 'e="https://example.invalid/r"',
         'X-Lab-Kept': 'yes',
       }
       if (req.url === '/accel') headers['X-Accel-Redirect'] = '/index.html'

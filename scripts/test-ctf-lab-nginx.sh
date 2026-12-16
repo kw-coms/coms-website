@@ -115,7 +115,8 @@ sandboxed() { test "$(header content-security-policy)" = "Content-Security-Polic
 check "exactly one CSP, the sandbox of ctf-lab-headers.conf (the lab's own is replaced)" sandboxed
 check "the sandbox CSP never allows the site origin" not grep -q allow-same-origin <<< "$csp"
 for name in set-cookie access-control-allow-origin access-control-allow-credentials clear-site-data link refresh \
-  strict-transport-security nel x-frame-options; do
+  strict-transport-security nel x-frame-options accept-ch critical-ch set-login service-worker-allowed \
+  content-security-policy-report-only reporting-endpoints; do
   check "no $name from the lab or the site's headers" test -z "$(header "$name")"
 done
 check "Cache-Control is nginx's no-store only" test "$(header cache-control)" = 'Cache-Control: no-store'
