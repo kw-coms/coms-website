@@ -1,0 +1,61 @@
+// Run in a node container as uid 65532 next to a web lab (scripts/test-ctf-web-labs.mjs): the lab's socket is /run/lab/lab.sock.
+// Sends the honest requests a visitor makes and some malformed ones, then 200 more, and checks that the lab answered, stayed
+// up and never returned FAKE_FLAG. It holds no exploit: reaching the flag is the solver's job (secrets/, not in git).
+// Prints one JSON line {ok, problems}.
+import { request } from 'node:http'
+
+const lab = process.env.LAB
+const flag = process.env.FAKE_FLAG
+const problems = []
+
+function call(method, path, { body, type = 'application/x-www-form-urlencoded' } = {}) {
+  return new Promise((resolve) => {
+    const req = request({ socketPath: '/run/lab/lab.sock', method, path, headers: body === undefined ? {} : { 'Content-Type': type, 'Content-Length': Buffer.byteLength(body) }, timeout: 8000 }, (res) => {
+      const chunks = []
+      res.on('data', (chunk) => chunks.push(chunk))
+      res.on('end', () => resolve({ status: res.statusCode, text: Buffer.concat(chunks).toString('utf8') }))
+    })
+    req.on('error', (error) => resolve({ status: 0, text: String(error.code ?? error.message) }))
+    req.on('timeout', () => req.destroy())
+    req.end(body)
+  })
+}
+
+const form = (fields) => new URLSearchParams(fields).toString()
+// The honest paths of each lab: what a member does without trying to get at the flag.
+const HONEST = {
+  'web-search-output': [['GET', '/'], ['GET', '/?q=%EC%84%B8%EB%AF%B8%EB%82%98'], ['GET', '/?q=hello'],
+    ['POST', '/report', { body: form({ q: '세미나' }) }], ['POST', '/report', { body: form({ q: '&lt;script&gt;alert(1)&lt;/script&gt;' }) }],
+    ['POST', '/report', { body: form({ q: 'plain text with a < b and "quotes"' }) }]],
+  'web-login-query': [['GET', '/'], ['POST', '/login', { body: form({ username: 'guest', password: 'guest' }) }],
+    ['POST', '/login', { body: form({ username: 'guest', password: 'nope' }) }], ['POST', '/login', { body: form({ username: "o'brien", password: 'x' }) }],
+    ['POST', '/login', { body: form({ username: 'admin', password: 'guest' }) }], ['POST', '/login', { body: form({ username: '', password: '' }) }]],
+  'web-object-ref': [['GET', '/'], ['GET', '/note?id=1003'], ['GET', '/note?id=1011'], ['GET', '/note?id=1024'], ['GET', '/note?id=9999'], ['GET', '/note?id=abc']],
+  'web-session': [['GET', '/'], ['GET', '/?sid=abcdefgh12345678'], ['POST', '/login', { body: form({ username: 'guest', password: 'guest' }) }],
+    ['POST', '/login', { body: form({ sid: 'visitor12345678', username: 'guest', password: 'guest' }) }], ['GET', '/me?sid=visitor12345678'],
+    ['GET', '/me?sid=unknown1234'], ['POST', '/login', { body: form({ username: 'admin', password: 'guest' }) }]],
+}
+const MALFORMED = [['GET', '/nope'], ['DELETE', '/'], ['PUT', '/login', { body: 'x' }], ['GET', '/%00'], ['GET', '/..%2f..%2frun%2fflag'], ['GET', '/../../run/flag'],
+  ['POST', '/login', { body: 'a'.repeat(100_000) }], ['POST', '/report', { body: '%' }], ['POST', '/send-link', { body: form({ sid: '../x' }) }],
+  ['POST', '/login', { body: '{"__proto__":{"x":1}}', type: 'application/json' }], ['GET', `/?q=${'a'.repeat(5000)}`], ['GET', `/note?id=${'9'.repeat(5000)}`]]
+
+const seen = new Set()
+function check(label, answer, { mustBeOk = false } = {}) {
+  if (answer.text.includes(flag)) problems.push(`${label}: the answer contains the flag`)
+  if (answer.status === 0) problems.push(`${label}: no answer (${answer.text})`)
+  if (mustBeOk && answer.status !== 200) problems.push(`${label}: status ${answer.status}`)
+  seen.add(answer.status)
+}
+
+const front = await call('GET', '/')
+check('GET /', front, { mustBeOk: true })
+if (!/<h1>[^<]+<\/h1>/.test(front.text) || !front.text.includes('이 랩에서 배우는 것')) problems.push('GET /: not the lab page')
+for (const [method, path, options] of HONEST[lab] ?? []) check(`${method} ${path}`, await call(method, path, options))
+for (const [method, path, options] of MALFORMED) check(`${method} ${path.slice(0, 40)}`, await call(method, path, options))
+for (let i = 0; i < 200; i += 1) {
+  const [method, path, options] = (HONEST[lab] ?? [['GET', '/']])[i % (HONEST[lab] ?? [1]).length]
+  check(`request ${i}`, await call(method, path, options))
+}
+const after = await call('GET', '/')
+check('GET / after the load', after, { mustBeOk: true })
+console.log(JSON.stringify({ ok: problems.length === 0, problems: problems.slice(0, 10), statuses: [...seen].sort() }))
