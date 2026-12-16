@@ -39,6 +39,8 @@ export type CtfDetail = {
   firstBlood?: CtfSolver
   /** Newest first, at most 5. */
   recentSolvers?: CtfSolver[]
+  /** The live lab of this challenge. Absent unless the server has labs on and a lab for it. */
+  labId?: string | null
 }
 export type CtfProgress = { solvedIds: string[] }
 export type CtfSubmission = { correct: boolean; firstSolve: boolean }

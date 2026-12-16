@@ -359,7 +359,12 @@ export const mockActivityTimeline = (page) => page.route('**/api/club-activities
 export async function expectMapFoldKeepsFocus(page) {
   const fold = page.locator('#problem-map .pm-fold')
   const focused = () => fold.evaluate((el) => el === document.activeElement)
-  const right = async () => { const box = await fold.boundingBox(); return box.x + box.width }
+  // boundingBox() does not wait: under CI load it once read null while the map re-rendered. Wait for a box, then measure.
+  const right = async () => {
+    let box = null
+    await expect.poll(async () => (box = await fold.boundingBox())).not.toBeNull()
+    return box.x + box.width
+  }
   await expect(fold).toHaveAttribute('aria-expanded', 'true')
   const openRight = await right()
   await fold.click()
