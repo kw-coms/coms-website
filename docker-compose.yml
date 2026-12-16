@@ -105,6 +105,12 @@ services:
       # Mobile push (FCM) — disabled until PUSH_ENABLED=true AND a creds file is mounted+set.
       PUSH_ENABLED: ${PUSH_ENABLED:-false}
       FIREBASE_CREDENTIALS_PATH: ${FIREBASE_CREDENTIALS_PATH:-}
+      # CTF live labs (docs/ctf-live-labs.md): off until coms-labd is installed on the host (labd/deploy/README.md).
+      CTF_LABS_ENABLED: ${CTF_LABS_ENABLED:-false}
+      CTF_LAB_MAX_GLOBAL: ${CTF_LAB_MAX_GLOBAL:-8}
+      # Where LabdClient finds labd: the two coms-labd mounts below.
+      COMS_CTF_LABD_SOCKET: /run/coms-labd/labd.sock
+      COMS_CTF_LABD_SECRET_FILE: /etc/coms-labd/labd-secret
       TZ: Asia/Seoul
       JAVA_TOOL_OPTIONS: "-Duser.timezone=Asia/Seoul"
     ports:
@@ -137,6 +143,17 @@ services:
       # (default ./secrets/answers); in-container path override: COMS_CTF_DIGESTS_FILE. Create the file first: a
       # missing host file makes Docker create a directory, which the app treats like a missing file (degraded, no crash).
       - ${COMS_ANSWERS_DIR:-./secrets/answers}/ctf-digests.json:/server-answers/ctf-digests.json:ro
+      # CTF live labs: the HMAC key behind each instance's flag (COMS_CTF_LAB_KEY_FILE, at least 32 bytes). Create it
+      # first (labd/deploy/README.md); a missing file becomes a directory here, and lab flag answers are then 503.
+      - ${COMS_ANSWERS_DIR:-./secrets/answers}/ctf-lab-key:/server-answers/ctf-lab-key:ro
+      # CTF live labs: labd's socket directory (labd.sock, coms-labd 0660) and labd's config directory (labd-secret,
+      # root:coms-labd 0640). The app user reads both as group coms-labd, gid 64990, which backend/Dockerfile bakes in
+      # because su-exec drops group_add. The directory, never the secret file alone: a missing file would make Docker
+      # create a directory in its place (docs/server-only-answers.md) and block the install from writing the secret. A
+      # missing directory is created empty (root:root 0755, what the install wants), and the backend then has no secret:
+      # labs answer 503, nothing else changes. The secret is read at startup. Neither path is a mount point on the host.
+      - /run/coms-labd:/run/coms-labd:ro
+      - /etc/coms-labd:/etc/coms-labd:ro
     depends_on:
       db:
         condition: service_healthy
@@ -293,6 +310,21 @@ services:
       # ../coms-reward-art/bg/<name>.webp and must be world-readable (chmod -R a+rX), since nginx's workers run as
       # another user. The deploy warns when it is missing or empty. Override the location with COMS_REWARD_ART_DIR.
       - ${COMS_REWARD_ART_DIR:-../coms-reward-art}:/usr/share/nginx/reward-art:ro
+      # CTF live lab sockets (/run/coms-ctflab/<id>/lab.sock, 0660 in group coms-ctflab, gid 65532). nginx's workers are
+      # in that group through the image (Dockerfile.frontend): group_add would be lost in them. On the host this path is
+      # its own tmpfs (labd/deploy/run-coms\x2dctflab.mount). rprivate: this container sees the mount that was there
+      # when it was created, read-only, and never a later one. rslave would show a later mount too, but writable in
+      # here (read_only covers only what is mounted at start). The tmpfs is there first at boot (the unit comes before
+      # local-fs.target, so before docker) and the install recreates this container after mounting it. So: whenever
+      # /run/coms-ctflab is (re)mounted on a running host, recreate coms-frontend (labd/deploy/README.md).
+      # create_host_path: a host without labd gets an empty directory, not a failed start.
+      - type: bind
+        source: /run/coms-ctflab
+        target: /run/coms-ctflab
+        read_only: true
+        bind:
+          propagation: rprivate
+          create_host_path: true
     healthcheck:
       # nginx:1.28-alpine has BusyBox wget but no curl. Use 127.0.0.1, not
       # localhost: in-container "localhost" resolution is unreliable (observed
