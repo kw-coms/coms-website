@@ -10,12 +10,7 @@
     "briefing": "행사 포스터 3장이 posters.zip에 담겨 있고, 원본일 때 계산해 둔 SHA-256 목록이 baseline.sha256입니다. 압축을 풀어 목록과 맞지 않는 파일 하나를 찾으세요. 누군가 그 파일을 다시 저장하면서 PNG 메타데이터에 확인 코드를 남겼습니다. 그 코드를 제출하세요.",
     "hint": "sha256sum -c baseline.sha256 로 FAILED가 뜨는 파일에 exiftool 이나 strings 를 써 보세요.",
     "flagFormat": "COMS{소문자 단어들_16진수 8자리}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "사건 메모: 포스터 원본은 3장, 해시는 baseline.sha256에 있음.\n사용할 만한 도구: unzip, sha256sum -c, exiftool, strings\n제출: 찾은 확인 코드 전체(COMS{...})"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "baseline.sha256",
@@ -40,12 +35,7 @@
     "briefing": "backup_jobs.tar에는 백업 작업 12개의 완료 보고(.done)가 들어 있습니다. 작업 번호는 끝난 순서와 무관합니다. tar 목록에 찍힌 수정 시각을 기준으로 가장 늦게 끝난 보고를 찾으세요. 그 파일의 verify-token 은 base64로 적혀 있으며, 디코딩하면 제출할 값이 나옵니다.",
     "hint": "tar -tvf backup_jobs.tar 의 시각 열을 정렬해 보세요. 풀지 않고도 순서를 알 수 있습니다.",
     "flagFormat": "COMS{소문자 단어들_16진수 8자리}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "사건 메모: 번호가 아니라 시각이 순서를 정한다.\n사용할 만한 도구: tar -tvf, sort, base64 -d\n제출: 디코딩한 값 전체(COMS{...})"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "backup_jobs.tar",
@@ -65,12 +55,7 @@
     "briefing": "original.jpg 와 복사본 3장(copy_1~3.jpg)이 있습니다. 편집 프로그램은 XMP에 원본 문서 ID(DerivedFrom)를 남깁니다. original.jpg 의 DocumentID 와 글자 하나까지 같은 값을 가리키는 복사본은 한 장뿐입니다. 그 복사본의 description(base64)을 디코딩해 제출하세요.",
     "hint": "exiftool -a -G1 -XMP:all 로 각 파일을 비교해 보세요. ID가 한 글자만 다른 복사본이 함정입니다.",
     "flagFormat": "COMS{소문자 단어들_16진수 8자리}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "사건 메모: 시각적으로는 모두 같은 사진이다. 판단 근거는 메타데이터뿐이다.\n사용할 만한 도구: exiftool, base64 -d\n제출: 디코딩한 값 전체(COMS{...})"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "copy_1.jpg",
@@ -105,12 +90,7 @@
     "briefing": "전송 기록 transfer.zip 을 받았더니 unzip -t 가 transfer.log 에서 CRC 오류를 냅니다. 이 파일은 압축 없이 저장(stored)되어 있고, 전송 중 정확히 한 바이트만 바뀌었습니다. ZIP 헤더에 남은 원래 CRC-32 를 이용해 바뀐 위치와 원래 값을 찾아 복구한 뒤, recovery-key-b64 줄을 디코딩해 제출하세요.",
     "hint": "바이트 위치 × 256가지 값을 모두 넣어 CRC-32 가 헤더 값과 같아지는 조합을 찾는 스크립트를 짜 보세요(Python zlib.crc32).",
     "flagFormat": "COMS{소문자 단어들_16진수 8자리}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "사건 메모: unzip -t transfer.zip 이 bad CRC 를 보고함.\n사용할 만한 도구: unzip -t, zipdetails, Python zlib\n제출: 디코딩한 값 전체(COMS{...})"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "transfer.zip",
@@ -130,12 +110,7 @@
     "briefing": "reports.zip 에는 report.txt 가 두 번 들어 있습니다. 일반 도구로 풀면 나중 항목이 앞의 것을 덮어씁니다. 임시본이 확정본에 가려져 사라진 것처럼 보이는데, ZIP 안에는 둘 다 남아 있습니다. 가려진 쪽에 적힌 점검 코드(base64)를 디코딩해 제출하세요.",
     "hint": "unzip -l 로 목록을 보고, Python zipfile 의 infolist() 처럼 항목을 하나씩 따로 읽어 보세요.",
     "flagFormat": "COMS{소문자 단어들_16진수 8자리}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "사건 메모: report.txt 가 두 번 나온다.\n사용할 만한 도구: unzip -l, zipinfo, Python zipfile.infolist()\n제출: 디코딩한 값 전체(COMS{...})"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "reports.zip",
@@ -153,14 +128,9 @@
     "tier": 8,
     "summary": "헤더가 붙은 조각 파일을 세션별로 골라 순서대로 잇고 gzip을 풉니다.",
     "briefing": "fragments.tar 에는 복구 도구가 남긴 조각 파일이 섞여 있습니다. 각 조각은 헤더(매직 FRG1, 세션 4바이트, 순번 2바이트, 전체 개수 2바이트, 페이로드 CRC-32 4바이트, 길이 2바이트, 모두 빅엔디언)와 페이로드로 되어 있습니다. 세션 7e3a91c4 의 조각만 모아, CRC 가 맞는 것만 순번대로 이어 붙이면 gzip 데이터가 됩니다. 풀어서 나오는 메모의 확인 코드(base64)를 디코딩해 제출하세요.",
-    "hint": "같은 순번이 두 번 나오면 CRC 가 맞는 쪽을 쓰세요. 다른 세션의 조각은 버립니다.",
+    "hint": "같은 순번이 두 번 나오면 CRC 가 맞는 쪽을 쓰세요. 다른 세션의 조각은 버립니다. 쓸 만한 도구: tar, xxd, Python struct/zlib/gzip.",
     "flagFormat": "COMS{소문자 단어들_16진수 8자리}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "사건 메모: 복구 대상 세션은 7e3a91c4.\n사용할 만한 도구: tar, xxd, Python struct/zlib/gzip\n제출: 디코딩한 값 전체(COMS{...})"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "fragments.tar",
@@ -180,12 +150,7 @@
     "briefing": "ops_report.docx 는 변경 추적이 켜진 채 저장된 문서입니다. 화면에는 삭제된 글이 보이지 않지만 word/document.xml 에는 w:del 로 남아 있습니다. 승인 권한자는 회원 C 한 명뿐입니다. 회원 C 가 삭제한 조각 4개를 문서 속 위치가 아니라 w:date 순서로 이어 붙인 뒤 base64 디코딩하세요.",
     "hint": "docx 는 ZIP 입니다. unzip 후 w:del, w:author, w:date, w:delText 를 찾아 보세요. 다른 검토자의 삭제는 무시합니다.",
     "flagFormat": "COMS{소문자 단어들_16진수 8자리}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "사건 메모: 승인권자는 회원 C.\n사용할 만한 도구: unzip, xmllint 또는 Python re/zipfile\n제출: 디코딩한 값 전체(COMS{...})"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "ops_report.docx",
@@ -203,14 +168,9 @@
     "tier": 10,
     "summary": "Windows 휴지통 $I 파일의 FILETIME을 KST로 바꿔 날짜 경계의 삭제 기록을 가려냅니다.",
     "briefing": "recycle_bin.tar 에는 한 PC의 휴지통 폴더가 들어 있습니다. $I 파일은 삭제 정보(버전 8바이트, 원래 크기 8바이트, 삭제 시각 FILETIME 8바이트, 경로 길이 4바이트, UTF-16LE 경로)이고, 짝이 되는 $R 파일이 내용입니다. KST 기준 2026-03-15 00시대(00:00~00:59)에 삭제된 club_backup_key.txt 의 내용에서 recovery 값(base64)을 디코딩해 제출하세요. FILETIME 은 1601-01-01 UTC 기준 100ns 단위입니다.",
-    "hint": "UTC 로 3월 14일 15시대가 KST 로 3월 15일 0시대입니다. 이름이 같은 파일이 여러 번 지워졌으니 시각으로 가려내세요.",
+    "hint": "UTC 로 3월 14일 15시대가 KST 로 3월 15일 0시대입니다. 이름이 같은 파일이 여러 번 지워졌으니 시각으로 가려내세요. 쓸 만한 도구: xxd, Python struct/datetime.",
     "flagFormat": "COMS{소문자 단어들_16진수 8자리}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "사건 메모: 같은 이름의 파일이 여러 날에 걸쳐 삭제됨.\n사용할 만한 도구: xxd, Python struct/datetime\n제출: 디코딩한 값 전체(COMS{...})"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "recycle_bin.tar",

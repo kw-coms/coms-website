@@ -10,12 +10,7 @@
     "briefing": "가상의 동아리 일정 앱 permreview.apk를 내려받았습니다. 이 앱의 strings.xml에는 권한마다 사용 이유 문구(rationale_...)가 있고, 문구마다 확인 코드가 적혀 있습니다. 하지만 앱이 매니페스트에 실제로 선언한 권한은 하나뿐이고, 나머지 문구는 쓰이지 않는 권한의 것이라 틀린 값입니다. 선언된 권한과 짝이 맞는 문구의 확인 코드 COMS{...}를 제출하세요. 방어: 기능에 필요한 권한만 선언하는 최소 권한 원칙입니다.",
     "hint": "aapt2 dump permissions 또는 apktool로 uses-permission을 먼저 확인하세요. 권한 이름의 끝부분이 문구 이름(rationale_...)에 그대로 들어 있습니다.",
     "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "첨부 파일: permreview.apk\n형식: Android 앱 설치 파일(APK), 12677바이트\n패키지 이름: kr.ac.kw.coms.ctf.permissionreview\nminSdk 24, targetSdk 34\n서명: 연습용 임시 키로 서명됨\n권한: 인터넷 권한 없음, 실제 서비스와 무관한 연습용 앱\n쓸 만한 도구: aapt2 dump permissions/resources, apktool, unzip+strings\n"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "permreview.apk",
@@ -35,12 +30,7 @@
     "briefing": "가상 스터디 앱 screenstate.apk는 사용자가 마지막으로 연 탭만 SharedPreferences의 saved_tab에 저장하고 검색어는 저장하지 않습니다. saved_tab 값은 strings.xml의 접두 조각과 Tabs 클래스의 접미 조각을 이어 만듭니다. 이은 값을 COMS{...} 안에 넣어 제출하세요. 방어: 화면 복원 상태에는 민감 값을 두지 말고 꼭 필요한 값만 저장하세요.",
     "hint": "jadx로 Tabs.restore()를 읽어 어떤 R.string을 쓰는지 보고, apktool로 푼 res/values/strings.xml에서 그 문자열을 찾으세요.",
     "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "첨부 파일: screenstate.apk\n형식: Android 앱 설치 파일(APK), 12677바이트\n패키지 이름: kr.ac.kw.coms.ctf.screenstate\nminSdk 24, targetSdk 34\n서명: 연습용 임시 키로 서명됨\n권한: 인터넷 권한 없음, 실제 서비스와 무관한 연습용 앱\n쓸 만한 도구: jadx, apktool\n"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "screenstate.apk",
@@ -60,12 +50,7 @@
     "briefing": "가상 앱 release.apk의 AndroidManifest.xml에는 배포 후보 빌드가 meta-data로 적혀 있습니다. status가 approved이고 smoke가 pass인 후보는 하나뿐입니다. 그 후보의 token 값을 COMS{값} 형식으로 제출하세요. 방어: 배포 메타데이터를 매니페스트에 남기지 않고 CI에서 서명 단계에 검증하세요.",
     "hint": "바이너리 매니페스트는 apktool d 로 풀거나 aapt2 dump xmltree --file AndroidManifest.xml 로 읽으세요.",
     "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "첨부 파일: release.apk\n형식: Android 앱 설치 파일(APK), 12677바이트\n패키지 이름: kr.ac.kw.coms.ctf.approvedrelease\nminSdk 24, targetSdk 34\n서명: 연습용 임시 키로 서명됨\n권한: 인터넷 권한 없음, 실제 서비스와 무관한 연습용 앱\n쓸 만한 도구: apktool, aapt2 dump xmltree\n"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "release.apk",
@@ -85,12 +70,7 @@
     "briefing": "가상 앱 queue.apk는 오프라인 작업 큐를 assets/queue.bin에 직접 만든 바이너리 형식으로 저장합니다. 형식은 QueueCodec.decode()의 코드(jadx)에 그대로 드러납니다. 아직 ack가 없는 작업(acked 비트가 0) 가운데 retry가 가장 작은 작업의 job 이름을 COMS{이름} 형식으로 제출하세요. retry가 같다면 order가 작은 작업을 고릅니다. 방어: 자체 바이너리 형식도 길이와 범위를 검증하며 읽고, 큐 파일에 사용자 식별 정보를 남기지 마세요.",
     "hint": "QueueCodec의 읽기 순서(리틀 엔디언)를 그대로 옮겨 짧은 파이썬 파서를 쓰고, acked==0만 남긴 뒤 두 기준으로 정렬하세요.",
     "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "첨부 파일: queue.apk\n형식: Android 앱 설치 파일(APK), 12739바이트\n패키지 이름: kr.ac.kw.coms.ctf.offlinequeue\nminSdk 24, targetSdk 34\n서명: 연습용 임시 키로 서명됨\n권한: 인터넷 권한 없음, 실제 서비스와 무관한 연습용 앱\n쓸 만한 도구: jadx, xxd, 직접 작성한 파서(Python)\n"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "queue.apk",
@@ -110,12 +90,7 @@
     "briefing": "가상 앱 exports.apk의 앱 코드(Compat 클래스)는 저장 형식(schema) 2와 3의 데이터만 읽을 수 있다고 정의합니다. assets/exports 아래 DB 다섯 개는 파일 이름에 형식 정보가 없고, 각 파일의 PRAGMA user_version이 schema 값입니다. user_version이 앱의 범위 안이고, meta 테이블에서 supported=1, newest=1인 파일은 하나뿐입니다. 그 파일 meta의 data_id를 COMS{...} 안에 넣어 제출하세요. 방어: 형식 버전은 파일 안(헤더)에 두고 앱이 읽기 전에 검증하세요.",
     "hint": "sqlite3 파일.db \"PRAGMA user_version; SELECT * FROM meta;\" 를 다섯 파일에 모두 실행해 보세요. Compat 상수는 jadx로 확인합니다.",
     "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "첨부 파일: exports.apk\n형식: Android 앱 설치 파일(APK), 13037바이트\n패키지 이름: kr.ac.kw.coms.ctf.schemamatch\nminSdk 24, targetSdk 34\n서명: 연습용 임시 키로 서명됨\n권한: 인터넷 권한 없음, 실제 서비스와 무관한 연습용 앱\n쓸 만한 도구: unzip, sqlite3, jadx\n"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "exports.apk",
@@ -135,12 +110,7 @@
     "briefing": "가상 노트 앱 drafts.apk가 비정상 종료되어 assets/databases에 drafts.db와 drafts.db-wal이 함께 남았습니다. 앱은 다시 열릴 때 saved=1인 초안 가운데 updated_order가 가장 큰 것을 복원합니다. 그 초안의 body에 적힌 복구 코드를 COMS{...} 형식으로 제출하세요. 두 파일을 같은 폴더에 두고 sqlite3로 열어야 최신 내용이 보입니다. 방어: 초안에는 민감 정보를 두지 말고, 종료 시점에 체크포인트(WAL 반영)를 보장하세요.",
     "hint": "APK에서 두 파일을 같은 폴더에 꺼내세요. drafts.db만 열면 옛 내용만 나옵니다. SELECT draft_id, saved, updated_order, body FROM drafts WHERE saved=1 ORDER BY updated_order DESC LIMIT 1;",
     "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "첨부 파일: drafts.apk\n형식: Android 앱 설치 파일(APK), 12825바이트\n패키지 이름: kr.ac.kw.coms.ctf.draftrecovery\nminSdk 24, targetSdk 34\n서명: 연습용 임시 키로 서명됨\n권한: 인터넷 권한 없음, 실제 서비스와 무관한 연습용 앱\n쓸 만한 도구: unzip, sqlite3\n"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "drafts.apk",
@@ -160,12 +130,7 @@
     "briefing": "가상 앱 webbridge.apk는 WebView에 addJavascriptInterface로 \"CoMS\" 브리지를 노출합니다. assets/www/index.html에는 계정별 동기화 큐가 가려진 16진수로 들어 있고, 브리지의 reveal(account, hex)가 계정 이름으로 만든 키로 복호화합니다. 현재 로그인한 계정 acct_b의 큐를 복호화한 내용(COMS{...})을 제출하세요. 방어: addJavascriptInterface로 노출하는 메서드는 최소로 하고, 신뢰된 오리진의 페이지만 로드하며, 비밀을 앱 안 정적 파일에 두지 마세요.",
     "hint": "jadx로 Bridge.reveal()의 키 만들기 방식을 읽으세요. String.hashCode()를 직접 계산하는 짧은 스크립트로 같은 방식의 XOR을 재현하면 됩니다.",
     "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "첨부 파일: webbridge.apk\n형식: Android 앱 설치 파일(APK), 12744바이트\n패키지 이름: kr.ac.kw.coms.ctf.syncwindow\nminSdk 24, targetSdk 34\n서명: 연습용 임시 키로 서명됨\n권한: 인터넷 권한 없음, 실제 서비스와 무관한 연습용 앱\n쓸 만한 도구: jadx, 직접 작성한 스크립트(Python)\n"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "webbridge.apk",
@@ -185,12 +150,7 @@
     "briefing": "가상 앱 a11y.apk의 res/layout/screen.xml에는 버튼 여럿이 있습니다. 점검 기준은 (1) visibility가 visible, (2) contentDescription이 비어 있지 않음, (3) 너비와 높이가 모두 44dp 이상입니다. 기준을 모두 만족하는 버튼 중 android:tag에 적힌 order가 가장 작은 버튼을 고르세요. 버튼 id의 btn_ 뒤 16진수는 가려진 값이며, Labels.decode()(jadx)의 방식으로 풀어 나온 문자열을 COMS{...} 안에 넣어 제출하세요. 방어: 모든 상호작용 요소에 접근성 이름을 달고 최소 48dp 터치 영역을 지키세요.",
     "hint": "apktool d 로 레이아웃을 읽고 기준 세 개를 표로 정리해 버튼을 고른 뒤, jadx로 Labels.decode()를 읽어 그 id의 16진수를 풀어 보세요.",
     "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "첨부 파일: a11y.apk\n형식: Android 앱 설치 파일(APK), 12744바이트\n패키지 이름: kr.ac.kw.coms.ctf.accessibilitycheck\nminSdk 24, targetSdk 34\n서명: 연습용 임시 키로 서명됨\n권한: 인터넷 권한 없음, 실제 서비스와 무관한 연습용 앱\n쓸 만한 도구: apktool, aapt2 dump xmltree, jadx, 직접 작성한 스크립트\n"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "a11y.apk",

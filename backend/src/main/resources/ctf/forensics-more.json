@@ -10,12 +10,7 @@
     "briefing": "evidence_files.zip 의 파일 6개는 확장자가 내용과 맞지 않습니다. file 명령으로 실제 형식을 확인하세요. 그중 압축 데이터로 판정되는 파일 하나를 풀면 점검 기록이 나오고, 거기에 확인 코드가 있습니다.",
     "hint": "file * 의 결과가 확장자와 다른 항목부터 보세요. gzip 이면 gzip -dc 나 zcat(리눅스)로 풉니다.",
     "flagFormat": "COMS{소문자 단어들_16진수 8자리}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "사건 메모: 확장자를 믿지 말 것.\n사용할 만한 도구: unzip, file, gzip -dc\n제출: 확인 코드 전체(COMS{...})"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "evidence_files.zip",
@@ -35,12 +30,7 @@
     "briefing": "original.bin 과 copy.bin 은 크기가 같고 거의 모든 바이트가 같습니다. 누군가 copy.bin 의 몇 군데만 바꿔 놓았습니다. 두 파일에서 값이 다른 위치를 오프셋 순서대로 모아, copy.bin 쪽 바이트를 이어 읽으면 제출할 값이 됩니다.",
     "hint": "cmp -l original.bin copy.bin 은 다른 바이트마다 오프셋과 두 값(8진수)을 한 줄씩 보여 줍니다.",
     "flagFormat": "COMS{소문자 단어들_16진수 8자리}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "사건 메모: 해시가 다르다는 것은 이미 알고 있다. 어디가 다른지가 문제.\n사용할 만한 도구: cmp -l, awk, Python\n제출: 이어 읽은 값 전체(COMS{...})"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "copy.bin",
@@ -65,12 +55,7 @@
     "briefing": "backup_jobs.plist 는 백업 작업 목록을 바이너리 plist(bplist00)로 저장한 파일입니다. 상태가 completed 인 작업 중 Finished 시각이 가장 늦은 작업의 Note(base64)를 디코딩해 제출하세요. failed, running 작업은 대상이 아닙니다.",
     "hint": "plutil -p backup_jobs.plist 나 Python plistlib 으로 읽을 수 있습니다.",
     "flagFormat": "COMS{소문자 단어들_16진수 8자리}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "사건 메모: 가장 늦게 끝난 것이 아니라 가장 늦게 \"성공한\" 것.\n사용할 만한 도구: plutil -p, Python plistlib\n제출: 디코딩한 값 전체(COMS{...})"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "backup_jobs.plist",
@@ -90,12 +75,7 @@
     "briefing": "seals.db 는 봉인 번호 1~40 을 기록한 SQLite 파일인데 번호 하나가 비어 있습니다. 행을 지워도 DB 파일 안의 해당 페이지에는 값이 그대로 남을 수 있습니다. 빠진 봉인의 메모에 적힌 해제 코드를 찾아 제출하세요.",
     "hint": "sqlite3 로 id 목록을 확인해 공백을 찾고, strings seals.db 로 지워진 메모를 찾아 보세요.",
     "flagFormat": "COMS{소문자 단어들_16진수 8자리}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "사건 메모: 번호 공백은 삭제의 증거다.\n사용할 만한 도구: sqlite3, strings\n제출: 해제 코드 전체(COMS{...})"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "seals.db",
@@ -115,12 +95,7 @@
     "briefing": "uploads.tar 에는 이름이 모두 다른 업로드 28개가 있습니다. 그중 정확히 두 파일은 이름만 다르고 내용이 같고, 한 파일은 거의 같지만 일부가 다른 가짜입니다. 해시로 같은 내용을 묶어 중복된 두 파일을 찾고, 그 내용의 공유 코드(base64)를 디코딩해 제출하세요.",
     "hint": "모든 파일에 sha256sum 을 돌려 정렬한 뒤 uniq -w64 -D 로 같은 값을 모아 보세요.",
     "flagFormat": "COMS{소문자 단어들_16진수 8자리}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "사건 메모: 파일 이름은 증거가 아니다.\n사용할 만한 도구: tar, sha256sum, sort, uniq\n제출: 디코딩한 값 전체(COMS{...})"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "uploads.tar",
@@ -140,12 +115,7 @@
     "briefing": "sync_log.gz 는 시간대별 gzip 6개를 이어 붙인 파일입니다. gzip -dc 로 풀면 세 번째 근처에서 CRC 오류로 멈춥니다. 깨진 멤버를 건너뛰고 뒤쪽 멤버를 따로 풀어 verify token 줄을 찾으세요.",
     "hint": "gzip 멤버는 1f 8b 08 로 시작합니다. binwalk 나 grep -obUaP 로 위치를 찾고, 그 위치부터 따로 풀어 보세요.",
     "flagFormat": "COMS{소문자 단어들_16진수 8자리}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "사건 메모: 파일 하나로 보이지만 여러 압축 조각이다.\n사용할 만한 도구: gzip -dc, xxd, binwalk, Python zlib\n제출: verify token 값 전체(COMS{...})"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "sync_log.gz",
@@ -165,12 +135,7 @@
     "briefing": "backup_mail.mbox 에는 여섯 서버가 보낸 야간 백업 보고 메일이 있습니다. 서버마다 시간대가 달라 Date 헤더의 숫자만으로는 순서를 알 수 없습니다. 제목이 [DONE] 인 메일 중 UTC 로 환산했을 때 가장 먼저 보낸 메일의 verify code(base64)를 디코딩해 제출하세요.",
     "hint": "+0900, -0500 같은 오프셋을 빼서 UTC 로 맞추세요. Python 의 mailbox 와 email.utils.parsedate_to_datetime 이 편합니다.",
     "flagFormat": "COMS{소문자 단어들_16진수 8자리}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "사건 메모: [RUNNING] 메일은 대상이 아니다.\n사용할 만한 도구: grep ^Date, Python mailbox/email.utils\n제출: 디코딩한 값 전체(COMS{...})"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "backup_mail.mbox",
@@ -190,12 +155,7 @@
     "briefing": "meeting_clip.wav 는 재생도 되고 file 도 WAVE 오디오로 인식하지만, RIFF 컨테이너 안에 표준이 아닌 4글자 이름의 청크가 하나 들어 있습니다. 헤더(청크 이름 4바이트 + 길이 4바이트 리틀엔디언)를 따라 모든 청크를 훑어, 낯선 청크의 note 값(base64)을 디코딩해 제출하세요.",
     "hint": "xxd 로 12바이트 RIFF 헤더 다음부터 청크를 하나씩 건너뛰어 보세요. exiftool 은 모르는 청크를 보여 주지 않습니다.",
     "flagFormat": "COMS{소문자 단어들_16진수 8자리}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "사건 메모: 플레이어에 잘 재생되는 것과 안전한 것은 다르다.\n사용할 만한 도구: file, exiftool, xxd, Python struct\n제출: 디코딩한 값 전체(COMS{...})"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "meeting_clip.wav",
@@ -213,14 +173,9 @@
     "tier": 9,
     "summary": "작은 루트 파일시스템 묶음에서 cron 항목을 따라 숨은 스크립트와 설정의 두 조각을 모읍니다.",
     "briefing": "rootfs.tar.gz 는 침해가 의심되는 웹 서버에서 떠 낸 작은 루트 파일시스템입니다. cron 설정 중 최근에 추가된 항목이 숨김 디렉터리의 스크립트를 10분마다 실행합니다. 스크립트와 그것이 불러오는 설정 파일에 SEED_A, SEED_B 두 조각이 나뉘어 있습니다. SEED_A 뒤에 SEED_B 를 붙여 base64 디코딩하면 COMS{ } 안쪽 문자열이 나옵니다. 방어 관점에서는 cron 추가 이력과 숨김 경로 실행을 정기 점검 대상으로 삼으세요.",
-    "hint": "/etc/cron.d 와 crontab 을 먼저 보고, 수정 시각이 다른 파일과 어긋나는 것을 따라가세요. 스크립트는 실행하지 말고 읽기만 합니다.",
+    "hint": "/etc/cron.d 와 crontab 을 먼저 보고, 수정 시각이 다른 파일과 어긋나는 것을 따라가세요. 스크립트는 실행하지 말고 읽기만 합니다. 쓸 만한 도구: tar -xzf, ls -la, cat, base64 -d.",
     "flagFormat": "COMS{소문자 단어들_16진수 8자리}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "사건 메모: 파일은 읽기만 하고 실행하지 말 것.\n사용할 만한 도구: tar -xzf, ls -la, cat, base64 -d\n제출: COMS{...} 형태로 완성한 값"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "rootfs.tar.gz",
@@ -238,14 +193,9 @@
     "tier": 7,
     "summary": "XLSX의 숨김과 완전 숨김 시트를 열어 가장 마지막 승인 행을 찾습니다.",
     "briefing": "club_notes.xlsx 에는 화면에 보이는 시트 외에 숨겨진 시트가 있고, 그중 하나는 엑셀의 \"숨기기 취소\"로도 나타나지 않는 veryHidden 상태입니다. 그 시트에는 개정 번호별 승인 상태와 메모(base64)가 있습니다. status 가 approved 인 행 중 개정 번호가 가장 큰 행의 메모를 디코딩해 제출하세요.",
-    "hint": "xlsx 는 ZIP 입니다. xl/workbook.xml 의 state 속성과 xl/worksheets/ 아래 XML 을 열어 보세요.",
+    "hint": "xlsx 는 ZIP 입니다. xl/workbook.xml 의 state 속성과 xl/worksheets/ 아래 XML 을 열어 보세요. 쓸 만한 도구: unzip, 텍스트 편집기, Python zipfile.",
     "flagFormat": "COMS{소문자 단어들_16진수 8자리}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "사건 메모: 화면에 안 보인다고 파일에 없는 것은 아니다.\n사용할 만한 도구: unzip, 텍스트 편집기, Python zipfile\n제출: 디코딩한 값 전체(COMS{...})"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "club_notes.xlsx",
@@ -265,12 +215,7 @@
     "briefing": "report.tgz.aa, .ab, .ac 는 하나의 tar.gz 를 split 으로 나눈 조각입니다. 알파벳 순서대로 이어 붙이면 report.tgz 가 되고, 그 SHA-256 은 report.tgz.sha256 과 같아야 합니다. 이어 붙인 뒤 풀어서 summary.txt 의 확인 코드(base64)를 디코딩해 제출하세요.",
     "hint": "cat report.tgz.a? > report.tgz 로 이은 뒤 sha256sum 으로 목록의 값과 맞는지 먼저 확인하세요.",
     "flagFormat": "COMS{소문자 단어들_16진수 8자리}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "사건 메모: 해시가 맞아야 제대로 이은 것이다.\n사용할 만한 도구: cat, sha256sum, tar -xzf\n제출: 디코딩한 값 전체(COMS{...})"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "report.tgz.aa",
@@ -305,12 +250,7 @@
     "briefing": "archive.db(보관 장부)와 receipt.db(수령 장부)는 같은 파일을 서로 다른 열 이름으로 기록합니다. archive.sha256 과 receipt.digest 가 같은 항목이 정확히 3개 있는데, 그중 보관 장부에서 삭제되지 않았고(deleted=0) 수령 장부에서 accepted 인 항목은 하나뿐입니다. 그 행의 memo_hex 를 16진수에서 문자열로 바꿔 제출하세요. 한쪽 해시는 대문자입니다.",
     "hint": "sqlite3 archive.db 에서 ATTACH 'receipt.db' AS r; 후 lower() 로 맞춰 JOIN 하세요.",
     "flagFormat": "COMS{소문자 단어들_16진수 8자리}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "사건 메모: 두 장부의 열 이름과 대소문자가 다르다.\n사용할 만한 도구: sqlite3(ATTACH, JOIN, lower), xxd -r -p\n제출: 변환한 값 전체(COMS{...})"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "archive.db",
@@ -335,12 +275,7 @@
     "briefing": "replica_1.bin, replica_2.bin, replica_3.bin 은 같은 gzip 파일의 복제본인데 저장 중 서로 다른 곳이 몇 군데씩 깨졌습니다. 같은 위치의 바이트를 세 파일에서 비교해 두 개 이상 일치하는 값을 택하면 원본이 복구됩니다. 복구한 gzip 을 풀어 recovery code(base64)를 디코딩해 제출하세요.",
     "hint": "세 파일의 크기는 같습니다. 한 바이트씩 zip 으로 묶어 다수결을 내면 gzip -t 가 통과합니다.",
     "flagFormat": "COMS{소문자 단어들_16진수 8자리}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "사건 메모: 두 복제본이 같은 자리에서 깨진 경우는 없다.\n사용할 만한 도구: cmp -l, Python, gzip -t\n제출: 디코딩한 값 전체(COMS{...})"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "replica_1.bin",
@@ -370,12 +305,7 @@
     "briefing": "export.zip 의 각 항목은 DOS 시각(현지 벽시계, 여기서는 KST)과 별도로 확장 필드 0x5455(UT)에 UTC 수정 시각을 갖고 있습니다. UTC 2026-03-12 02:00~02:30 사이에 수정된 항목 중 확장자가 .key 인 파일 하나가 있습니다. 그 파일의 key 값(base64)을 디코딩해 제출하세요.",
     "hint": "zipdetails export.zip 으로 UT 필드를 보거나 Python zipfile 의 ZipInfo.extra 를 직접 파싱하세요. DOS 시각은 UTC 가 아닙니다.",
     "flagFormat": "COMS{소문자 단어들_16진수 8자리}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "사건 메모: 시간 창은 UTC 기준이다.\n사용할 만한 도구: zipdetails, Python zipfile/struct\n제출: 디코딩한 값 전체(COMS{...})"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "export.zip",
@@ -395,12 +325,7 @@
     "briefing": "club_report.pdf 는 한 번 저장한 뒤 증분 저장(incremental update)으로 한 번 더 수정되었습니다. exiftool 은 최종 판의 정보만 보여 주지만, 파일에는 이전 판의 Info 사전이 그대로 남아 있습니다. 이전 판의 Subject 값(base64)을 디코딩해 제출하세요. 방어 관점에서는 공개 전에 PDF 를 다시 내보내 이전 리비전을 없애야 합니다.",
     "hint": "strings -a club_report.pdf | grep -n \"Subject\\|%%EOF\" 로 %%EOF 가 두 번 나오는 것을 확인하세요.",
     "flagFormat": "COMS{소문자 단어들_16진수 8자리}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "사건 메모: 파일 끝이 두 번 나온다.\n사용할 만한 도구: exiftool, strings -a, grep -a\n제출: 디코딩한 값 전체(COMS{...})"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "club_report.pdf",
@@ -420,12 +345,7 @@
     "briefing": "handoff.pdf 는 화면에 보이는 것 외에 첨부 파일을 담고 있습니다. 첨부 handoff.zip 안에 다시 tgz 가 있고 그 안에 마지막 메모가 있습니다. 세 단계를 차례로 꺼내 final_note.txt 의 확인 코드(base64)를 디코딩해 제출하세요.",
     "hint": "PDF 의 EmbeddedFile 스트림은 보통 FlateDecode 입니다. Python zlib 으로 풀거나 첨부 추출 도구(pdfdetach, qpdf)를 쓰세요.",
     "flagFormat": "COMS{소문자 단어들_16진수 8자리}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "사건 메모: 첨부 파일 이름은 handoff.zip.\n사용할 만한 도구: strings -a, Python zlib/zipfile/tarfile, pdfdetach\n제출: 디코딩한 값 전체(COMS{...})"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "handoff.pdf",

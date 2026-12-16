@@ -19,6 +19,21 @@ const packs = [...sections.flatMap((section) => [
   // Live labs (docs/ctf-live-labs.md): graded by the lab's per-instance flag (CtfLabCatalog), so their statements ship no answer.
   { section: 'web', file: 'web-labs.json', expected: { BEGINNER: 5, INTERMEDIATE: 3, ADVANCED: 0 } }]
 
+// The challenges the live labs grade (CtfLabCatalog), read from the Java source so this list cannot drift from the server's.
+const labChallenges = new Set([...readFileSync(new URL('../backend/src/main/java/com/coms/backend/service/CtfLabCatalog.java', import.meta.url), 'utf8')
+  .matchAll(/new Lab\("[a-z0-9-]+", "([a-z0-9-]+)"\)/g)].map((match) => match[1]))
+const hasMaterial = ({ id, artifacts = [], attachments = [] }) => artifacts.length > 0 || attachments.length > 0 || labChallenges.has(id)
+
+test('only a live-lab challenge may ship without text or file material', () => {
+  assert.equal(labChallenges.size, 8)
+  const labPack = JSON.parse(readFileSync(new URL('web-labs.json', directory), 'utf8'))
+  assert.deepEqual(new Set(labPack.map((item) => item.id)), labChallenges, 'web-labs.json holds exactly the lab challenges')
+  assert.equal(hasMaterial({ id: 'web-search-output', artifacts: [] }), true)
+  assert.equal(hasMaterial({ id: 'web-not-a-lab', artifacts: [], attachments: [] }), false)
+  assert.equal(hasMaterial({ id: 'web-not-a-lab' }), false)
+  assert.equal(hasMaterial({ id: 'web-not-a-lab', attachments: [{ name: 'a.bin' }] }), true)
+})
+
 test('the CTF categories preserve the first packs and add unique challenges without committed answers', () => {
   assert.deepEqual(readdirSync(directory).filter((file) => file.endsWith('.json')).sort(), [...packs.map((pack) => pack.file), 'attachments.json'].sort())
   const ids = new Set()
@@ -41,7 +56,8 @@ test('the CTF categories preserve the first packs and add unique challenges with
       levels[difficulty] += 1
       assert.equal(Object.hasOwn(exercise, 'answerDigest'), false, `${id}: digests live only on the server`)
       for (const text of [title, briefing, summary, hint, flagFormat]) assert.ok(text?.trim(), id)
-      assert.ok(artifacts.length > 0, id)
+      // Material is inline text or a downloadable file; only a challenge a live lab grades has neither: its material is the running lab.
+      assert.ok(hasMaterial(exercise), id)
       const filenames = new Set()
       for (const { name, content } of artifacts) {
         assert.match(name, /^[a-zA-Z0-9_-]+\.[a-zA-Z0-9.]+$/)

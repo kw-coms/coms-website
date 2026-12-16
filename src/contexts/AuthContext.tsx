@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react'
 import type { ApiError } from '../services/apiClient'
+import { clearLabRuns } from '../pages/ctf/ctfLabs'
 import { getCurrentUser, logoutUser } from '../services/authApi'
 import { getMyPermissions } from '../services/permissionsApi'
 import { advanceSessionGeneration, clearSessionHint, hasSessionHint, sessionGeneration, setSessionExpiredHandler } from '../services/apiClient'
@@ -40,6 +41,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
     // previous member's cached member-only data, whatever query it came from.
     const previousId = userRef.current?.studentId
     if (previousId && next?.studentId !== previousId) queryClient.clear()
+    // A fresh load by another member on a shared browser must not inherit a lab the previous one left running; a sign-out clears all.
+    clearLabRuns(next?.studentId ? String(next.studentId) : undefined)
     if (freshLogin || permissionOwner(next) !== permissionOwner(userRef.current)) {
       setPermissionSnapshot(null)
       setSettledPermissionsRequest('')

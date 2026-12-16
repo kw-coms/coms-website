@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CircleAlert, CircleCheck, CirclePause, Clock, ExternalLink, FlaskConical, Hourglass, LoaderCircle, LogIn, Play, RotateCcw, Square, Timer, TriangleAlert, Wrench, WifiOff } from 'lucide-react'
+import { CircleAlert, CircleCheck, CirclePause, Clock, Copy, ExternalLink, FlaskConical, Hourglass, LoaderCircle, LogIn, Play, RotateCcw, Square, Timer, TriangleAlert, Wrench, WifiOff } from 'lucide-react'
 import { probeCtfLab, startCtfLab, stopCtfLab } from '../../services/ctfLabApi'
 import {
-  LAB_IDLE_MS, LAB_LIFETIME_MS, LAB_URGENT_MS, classifyLabError, formatRemaining, idleEndsAt, labPath, loadRun,
+  LAB_IDLE_MS, LAB_LIFETIME_MS, LAB_URGENT_MS, classifyLabError, formatRemaining, idleEndsAt, labPath, labRunKey, loadRun,
   retryText, saveRun, speakRemaining, type LabError, type LabRun,
 } from './ctfLabs'
 
@@ -32,7 +32,7 @@ const ENDED_TEXT: Record<EndedBy, string> = {
   stopped: '실습 환경을 껐어요.',
 }
 
-function ErrorNote({ error, retryLeftSec }: { error: LabError; retryLeftSec: number }) {
+export function ErrorNote({ error, retryLeftSec }: { error: LabError; retryLeftSec: number }) {
   const Icon = error.kind === 'network' ? WifiOff : error.kind === 'login' || error.kind === 'members' ? LogIn : CircleAlert
   const retry = retryLeftSec > 0 ? retryText(retryLeftSec) : ''
   return <div className="ctf-lab-error" role="alert" data-kind={error.kind}>
@@ -45,8 +45,8 @@ function ErrorNote({ error, retryLeftSec }: { error: LabError; retryLeftSec: num
   </div>
 }
 
-/** A live lab on a CTF problem: start it, work in the sandboxed frame, stop it. Flags still go through the page's own submit form. */
-export default function CtfLabPanel({ labId, owner, api = realApi }: { labId: string; owner: string; api?: CtfLabApi }) {
+/** A live lab on a CTF problem: start it, open it from its stable address (`/study/ctf/<ref>/lab`) in a tab of its own, stop it. Flags still go through the page's own submit form. */
+export default function CtfLabPanel({ labId, owner, challengeRef, api = realApi }: { labId: string; owner: string; challengeRef: string | number; api?: CtfLabApi }) {
   // A remembered run already past its lifetime is not worth asking the server about.
   const [saved] = useState(() => { const run = loadRun(owner, labId); return run && run.expiresAt > Date.now() ? run : null })
   const [phase, setPhase] = useState<Phase>(saved ? 'checking' : 'idle')
@@ -55,14 +55,16 @@ export default function CtfLabPanel({ labId, owner, api = realApi }: { labId: st
   const [endedBy, setEndedBy] = useState<EndedBy>('stopped')
   const [now, setNow] = useState(() => Date.now())
   const [retryUntil, setRetryUntil] = useState(0)
-  const frame = useRef<HTMLIFrameElement>(null)
+  // `n` counts clicks: a new value remounts the message, so the same text is announced again.
+  const [copied, setCopied] = useState<{ ok: boolean; n: number } | null>(null)
+  const addressId = useId()
   const probing = useRef(false)
   const nextProbe = useRef(0)
   const alive = useRef(true)
   useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
 
-  const finish = useCallback((by: EndedBy) => {
-    saveRun(owner, labId, null)
+  const finish = useCallback((by: EndedBy, persist = true) => {
+    if (persist) saveRun(owner, labId, null)
     setRun(null)
     setEndedBy(by)
     setPhase('ended')
@@ -72,7 +74,8 @@ export default function CtfLabPanel({ labId, owner, api = realApi }: { labId: st
   const turnOff = useCallback(() => { saveRun(owner, labId, null); setRun(null); setPhase('off') }, [owner, labId])
 
   // Check the server's view: after a reload, and whenever the page's own idea of a limit reaches zero.
-  const check = useCallback(async (current: LabRun) => {
+  // `persist: false` is for a record another tab wrote: this tab only looks, it never writes back (a write would wake that tab's listener, which would write back, and so on).
+  const check = useCallback(async (current: LabRun, { persist = true } = {}) => {
     if (probing.current) return
     probing.current = true
     try {
@@ -81,7 +84,7 @@ export default function CtfLabPanel({ labId, owner, api = realApi }: { labId: st
       const at = Date.now()
       // A request that went through is activity for the idle limit; the lifetime limit never moves.
       const next = { ...current, activityAt: at }
-      saveRun(owner, labId, next)
+      if (persist) saveRun(owner, labId, next)
       setRun(next)
       setError(null)
       // A browser clock ahead of the server's would otherwise ask again every second while the server keeps saying yes.
@@ -93,7 +96,7 @@ export default function CtfLabPanel({ labId, owner, api = realApi }: { labId: st
       if (status === 401 || status === 404) {
         // 401 is how the server says this instance has ended (a lost session is renewed or announced by the API client first); 404 is gone.
         setError(null)
-        finish(Date.now() >= current.expiresAt ? 'expired' : 'idle')
+        finish(Date.now() >= current.expiresAt ? 'expired' : 'idle', persist)
       } else {
         // Network trouble or a 5xx: the server could not answer, which says nothing about the lab. Keep it on screen and ask again shortly.
         nextProbe.current = Date.now() + PROBE_RETRY_MS
@@ -113,6 +116,39 @@ export default function CtfLabPanel({ labId, owner, api = realApi }: { labId: st
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // The panel's latest phase and run, for the storage listener (which is registered once).
+  const live = useRef({ phase, run })
+  useEffect(() => { live.current = { phase, run } })
+
+  // The lab is also started and stopped from its own address page, in another tab: follow that tab's change without a reload.
+  // This path only reads: it never calls saveRun, so two open panels cannot keep waking each other.
+  useEffect(() => {
+    const key = labRunKey(owner, labId)
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== null && event.key !== key) return
+      // This tab's own start or stop is still in flight: its answer decides.
+      if (live.current.phase === 'starting' || live.current.phase === 'stopping') return
+      const next = loadRun(owner, labId)
+      setCopied(null)
+      setError(null)
+      if (!next) { setRun(null); setPhase('idle'); return }
+      // The same instance with new times (the other tab's own check): adopt them, nothing to ask.
+      if (live.current.run?.id === next.id) { setRun(next); return }
+      setRun(next)
+      setPhase((current) => (current === 'running' ? current : 'checking'))
+      void check(next, { persist: false })
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [owner, labId, check])
+
+  // The copy message goes away by itself.
+  useEffect(() => {
+    if (!copied) return
+    const timer = setTimeout(() => setCopied(null), 3000)
+    return () => clearTimeout(timer)
+  }, [copied])
+
   useEffect(() => {
     if (phase !== 'running' && retryUntil <= Date.now()) return
     const timer = setInterval(() => setNow(Date.now()), 1000)
@@ -125,25 +161,10 @@ export default function CtfLabPanel({ labId, owner, api = realApi }: { labId: st
     if (now >= idleEndsAt(run) && now >= nextProbe.current) void check(run)
   }, [now, phase, run, check])
 
-  // Clicks inside the lab move focus to the frame and blur the page: that is the member using it, so the idle estimate restarts.
-  useEffect(() => {
-    if (phase !== 'running') return
-    const onBlur = () => {
-      if (document.activeElement !== frame.current) return
-      setRun((current) => {
-        if (!current) return current
-        const next = { ...current, activityAt: Date.now() }
-        saveRun(owner, labId, next)
-        return next
-      })
-    }
-    window.addEventListener('blur', onBlur)
-    return () => window.removeEventListener('blur', onBlur)
-  }, [phase, owner, labId])
-
   const start = async () => {
     const previous = run
     setError(null)
+    setCopied(null)
     setPhase('starting')
     try {
       const instance = await api.start(labId)
@@ -171,6 +192,7 @@ export default function CtfLabPanel({ labId, owner, api = realApi }: { labId: st
   const stop = async () => {
     if (!run) return
     setError(null)
+    setCopied(null)
     setPhase('stopping')
     try {
       await api.stop(labId, run.id)
@@ -184,6 +206,12 @@ export default function CtfLabPanel({ labId, owner, api = realApi }: { labId: st
     }
   }
 
+  const copy = async (text: string) => {
+    let ok = true
+    try { await navigator.clipboard.writeText(text) } catch { ok = false }
+    if (alive.current) setCopied((current) => ({ ok, n: (current?.n ?? 0) + 1 }))
+  }
+
   if (phase === 'off') {
     return <p className="ctf-lab-off" role="note"><Wrench size={16} aria-hidden="true" />실습 준비 중 <span>이 문제의 실습 환경은 아직 열리지 않았어요.</span></p>
   }
@@ -193,6 +221,8 @@ export default function CtfLabPanel({ labId, owner, api = realApi }: { labId: st
   const retryLeftSec = Math.max(0, Math.ceil((retryUntil - now) / 1000))
   const waiting = retryLeftSec > 0
   const startLabel = phase === 'running' ? '다시 시작' : phase === 'ended' ? '다시 시작하기' : '실습 시작'
+  // The lab's own address changes with every start; this one always leads to the running lab.
+  const stable = `${window.location.origin}/study/ctf/${encodeURIComponent(String(challengeRef))}/lab`
   const address = run ? labPath(run.id) : null
   const left = run ? Math.max(0, run.expiresAt - now) : 0
   const idleLeft = run ? Math.max(0, idleEndsAt(run) - now) : 0
@@ -228,13 +258,18 @@ export default function CtfLabPanel({ labId, owner, api = realApi }: { labId: st
         </div>
         {urgent && <p className="ctf-lab-urgent"><TriangleAlert size={16} aria-hidden="true" />곧 꺼져요. 찾은 플래그가 있으면 먼저 제출하세요.</p>}
       </div>
+      <div className="ctf-lab-address">
+        <label htmlFor={addressId}>실습 주소</label>
+        <div className="ctf-lab-addr-row">
+          <input id={addressId} type="text" readOnly value={stable} onFocus={(event) => event.currentTarget.select()} />
+          <button type="button" className="ui-btn ui-btn--secondary" onClick={() => void copy(stable)}><Copy size={16} aria-hidden="true" />주소 복사</button>
+        </div>
+        <p className="ctf-lab-copied" role="status">{copied && <span key={copied.n}>{copied.ok ? <><CircleCheck size={14} aria-hidden="true" />주소를 복사했어요.</> : <><CircleAlert size={14} aria-hidden="true" />복사하지 못했어요. 주소를 선택해서 직접 복사해 주세요.</>}</span>}</p>
+      </div>
       <div className="ctf-lab-actions">
-        <a className="ui-btn ui-btn--secondary" href={address} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} aria-hidden="true" />새 탭에서 열기<span className="sr-only"> (새 탭)</span></a>
+        <a className="ui-btn ui-btn--primary" href={stable} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} aria-hidden="true" />새 탭에서 열기<span className="sr-only"> (새 탭)</span></a>
         <button type="button" className="ui-btn ui-btn--secondary" onClick={() => void start()} disabled={busy || waiting}><RotateCcw size={16} aria-hidden="true" />다시 시작</button>
         <button type="button" className="ui-btn ui-btn--secondary ctf-lab-stop" onClick={() => void stop()} disabled={busy}><Square size={16} aria-hidden="true" />{phase === 'stopping' ? '끄는 중…' : '중지'}</button>
-      </div>
-      <div className="ctf-lab-frame">
-        <iframe ref={frame} title="실습 환경" src={address} sandbox="allow-scripts allow-forms" referrerPolicy="no-referrer" />
       </div>
       <p className="ctf-lab-note">일부러 취약하게 만든 연습용 서버예요. 이 사이트의 로그인 정보는 이 화면에서 보이지 않아요. 찾은 플래그는 아래에서 제출하세요.</p>
     </>}

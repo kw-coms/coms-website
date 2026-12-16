@@ -10,12 +10,7 @@
     "briefing": "가상 동아리 앱 deeplink.apk는 comsclub:// 주소로 열리는 액티비티를 여러 개 선언합니다. 이 가운데 (1) exported=true, (2) android:permission 없음, (3) 인텐트 필터에 BROWSABLE 카테고리가 있는 액티비티는 하나뿐입니다. 그 액티비티는 URI의 host 이름을 이용해 strings.xml의 blob_<host> 문자열을 꺼내 Base64로 디코딩해 화면에 보여 줍니다. 디코딩한 값(COMS{...})을 제출하세요. 방어: 딥링크 액티비티는 필요한 경우만 exported로 하고, 민감한 동작은 permission이나 서버 검증으로 막으세요.",
     "hint": "apktool로 푼 AndroidManifest.xml에서 세 조건을 하나씩 걸러 보세요. 코드는 jadx로, blob 문자열은 res/values/strings.xml에서 host 이름으로 찾습니다.",
     "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "첨부 파일: deeplink.apk\n형식: Android 앱 설치 파일(APK), 12677바이트\n패키지 이름: kr.ac.kw.coms.ctf.manifestopendeeplink\nminSdk 24, targetSdk 34\n서명: 연습용 임시 키로 서명됨\n권한: 인터넷 권한 없음, 실제 서비스와 무관한 연습용 앱\n쓸 만한 도구: apktool/aapt2 dump xmltree, jadx, base64\n"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "deeplink.apk",
@@ -35,12 +30,7 @@
     "briefing": "가상 앱 authprefs.apk의 assets/shared_prefs/auth_prefs.xml은 앱이 기기에 만드는 SharedPreferences의 초기 복사본입니다. recovery_blob 값은 Base64로 저장되어 있고, 디코딩하면 세미콜론으로 나뉜 key=value 목록이 나옵니다. recovery_code 값을 COMS{...} 안에 넣어 제출하세요. 방어: SharedPreferences에는 복구 코드 같은 값을 평문(Base64는 암호화가 아닙니다)으로 두지 말고 EncryptedSharedPreferences나 Keystore를 쓰세요.",
     "hint": "unzip으로 assets를 꺼내 recovery_blob 키 하나만 base64 -d 로 풀면 됩니다. Auth 클래스(jadx)가 이 파일을 어떻게 쓰는지도 확인해 보세요.",
     "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "첨부 파일: authprefs.apk\n형식: Android 앱 설치 파일(APK), 12757바이트\n패키지 이름: kr.ac.kw.coms.ctf.prefsrecoveryblob\nminSdk 24, targetSdk 34\n서명: 연습용 임시 키로 서명됨\n권한: 인터넷 권한 없음, 실제 서비스와 무관한 연습용 앱\n쓸 만한 도구: unzip, base64, jadx\n"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "authprefs.apk",
@@ -60,12 +50,7 @@
     "briefing": "가상 앱 unlock.apk의 UnlockActivity에는 숫자 배열(쉼표로 구분한 문자열)과 KEY가 있습니다. unlockCode()가 쓰는 배열을 메서드를 따라 확인하고, decode()와 같은 방식(각 값과 KEY 문자 XOR, KEY는 길이만큼 반복)으로 계산해 얻은 문자열을 COMS{...} 안에 넣어 제출하세요. analyticsTag()는 다른 배열을 쓰는 미끼입니다. 방어: 코드 안의 XOR 난독화는 암호가 아니므로 비밀값은 서버에 두세요.",
     "hint": "jadx에서 unlockCode()가 어느 상수를 decode()에 넘기는지 보세요. 짧은 파이썬 스크립트로 같은 XOR을 재현하면 됩니다.",
     "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "첨부 파일: unlock.apk\n형식: Android 앱 설치 파일(APK), 12677바이트\n패키지 이름: kr.ac.kw.coms.ctf.xorunlockcode\nminSdk 24, targetSdk 34\n서명: 연습용 임시 키로 서명됨\n권한: 인터넷 권한 없음, 실제 서비스와 무관한 연습용 앱\n쓸 만한 도구: jadx, 직접 작성한 스크립트(Python)\n"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "unlock.apk",
@@ -85,12 +70,7 @@
     "briefing": "가상 앱 nsc.apk의 매니페스트는 res/xml/network_security_config.xml을 networkSecurityConfig로 지정합니다. res/xml에는 디버그 빌드용 network_security_config_debug.xml도 들어 있지만 매니페스트가 가리키지 않으므로 릴리스와 무관합니다. 릴리스에 적용되는 설정에서 cleartextTrafficPermitted=true인 domain-config는 하나뿐입니다. 그 도메인의 첫 레이블(하이픈은 밑줄로)을 COMS{...} 안에 넣어 제출하세요. 방어: 평문 통신은 모두 끄고, 사용자 인증서(user CA) 신뢰와 디버그 설정은 릴리스에서 제거하세요.",
     "hint": "apktool로 푼 매니페스트의 android:networkSecurityConfig가 가리키는 파일만 읽으세요. base-config의 trust-anchors에 user가 있는지도 눈여겨보세요.",
     "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "첨부 파일: nsc.apk\n형식: Android 앱 설치 파일(APK), 12845바이트\n패키지 이름: kr.ac.kw.coms.ctf.cleartextreleasedomain\nminSdk 24, targetSdk 34\n서명: 연습용 임시 키로 서명됨\n권한: 인터넷 권한 없음, 실제 서비스와 무관한 연습용 앱\n쓸 만한 도구: apktool, aapt2 dump xmltree\n"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "nsc.apk",
@@ -110,12 +90,7 @@
     "briefing": "가상 하이브리드 앱 hybrid.apk의 assets/index.android.bundle은 문자열 배열 난독화가 적용된 자바스크립트입니다. 즉시 실행 함수가 배열을 회전시킨 뒤 _0x1c2d('0x..')가 인덱스로 문자열을 꺼냅니다. sessionLabel()이 반환하는 문자열(꺼낸 값들을 밑줄로 연결)을 COMS{...} 안에 넣어 제출하세요. 방어: 클라이언트 번들 난독화는 보호가 아닙니다. 비밀은 서버에 두세요.",
     "hint": "배열은 파일에 적힌 순서가 아니라 회전이 끝난 순서입니다. while(--n)이 몇 번 도는지 세어 보세요. Node가 있다면 파일 끝에 console.log(sessionLabel())을 붙여 실행해도 됩니다.",
     "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "첨부 파일: hybrid.apk\n형식: Android 앱 설치 파일(APK), 12750바이트\n패키지 이름: kr.ac.kw.coms.ctf.rnstringarray\nminSdk 24, targetSdk 34\n서명: 연습용 임시 키로 서명됨\n권한: 인터넷 권한 없음, 실제 서비스와 무관한 연습용 앱\n쓸 만한 도구: unzip, node 또는 직접 작성한 스크립트\n"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "hybrid.apk",
@@ -135,12 +110,7 @@
     "briefing": "가상 앱 layers.apk는 난독화되어 클래스와 메서드 이름이 a, b, c로 바뀌어 있습니다(패키지 a). 앱이 실제로 쓰는 토큰 조립 메서드(@Deprecated가 아닌 쪽)는 c.a(문자열)를 뒤집고, Base64로 풀고, 바이트마다 b.a()의 값과 XOR한 문자열 뒤에 밑줄과 c.b를 붙입니다. 완성된 문자열을 COMS{...} 안에 넣어 제출하세요. 방어: 이름 난독화는 분석 시간을 늘릴 뿐입니다. 토큰은 코드에 조립하지 말고 서버에서 발급하세요.",
     "hint": "jadx에서 클래스 이름을 직접 바꿔 가며(rename) 읽으세요. 순서는 뒤집기, Base64 디코딩, XOR, 밑줄과 접미 붙이기입니다. XOR 값은 b.a()의 계산을 따라가면 됩니다.",
     "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "첨부 파일: layers.apk\n형식: Android 앱 설치 파일(APK), 12677바이트\n패키지 이름: kr.ac.kw.coms.ctf.layeredtokenfactory\nminSdk 24, targetSdk 34\n서명: 연습용 임시 키로 서명됨\n권한: 인터넷 권한 없음, 실제 서비스와 무관한 연습용 앱\n쓸 만한 도구: jadx(rename), 직접 작성한 스크립트(Python)\n"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "layers.apk",
@@ -160,12 +130,7 @@
     "briefing": "club.ipa는 분석 연습용으로 Info.plist와 실행 코드 없는 스텁만 담은 최소 IPA이며 실행 가능한 앱이 아닙니다. Payload/ComsClub.app/Info.plist는 바이너리 plist입니다. NSExceptionDomains 중 (1) NSIncludesSubdomains가 true, (2) NSExceptionAllowsInsecureHTTPLoads가 true, (3) NSExceptionMinimumTLSVersion이 TLSv1.0인 도메인은 하나뿐입니다. 그 도메인의 첫 레이블(하이픈은 밑줄로) 뒤에 밑줄과 앱의 URL 스킴(CFBundleURLSchemes)을 붙여 COMS{...} 안에 넣어 제출하세요. 방어: ATS 예외는 최소한의 도메인에만 두고 TLS 1.2 이상을 요구하세요.",
     "hint": "unzip club.ipa 후 plutil -p Payload/ComsClub.app/Info.plist 로 읽으세요(macOS). 도메인마다 세 값을 표로 정리해 보세요.",
     "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "첨부 파일: club.ipa\n형식: iOS 앱 압축 파일(IPA, 실행 코드 없는 연습용), 1126바이트\n앱 이름: ComsClub, 최소 iOS 15.0\n쓸 만한 도구: unzip, plutil -p(또는 Python plistlib)\n"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "club.ipa",
@@ -185,12 +150,7 @@
     "briefing": "가상 앱 native.apk의 lib/arm64-v8a/libconfig.so에는 'cfg.frag.N=값' 형태의 조각이 순서 없이 흩어져 있습니다. N 순서대로 값을 이어 붙인 16진수 문자열을 ASCII로 변환해 COMS{...} 안에 넣어 제출하세요. 'dbg.frag'로 시작하는 조각은 미끼이므로 제외합니다. 방어: 네이티브 라이브러리에 설정이나 비밀을 문자열로 넣어도 strings 한 번에 드러납니다.",
     "hint": "unzip으로 .so를 꺼내 strings -a libconfig.so | grep cfg.frag 로 추리고 번호순으로 정렬해 이어 붙이세요. 16진수 두 자리가 한 글자입니다.",
     "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "첨부 파일: native.apk\n형식: Android 앱 설치 파일(APK), 29133바이트\n패키지 이름: kr.ac.kw.coms.ctf.stringsconfigfragments\nminSdk 24, targetSdk 34\n서명: 연습용 임시 키로 서명됨\n권한: 인터넷 권한 없음, 실제 서비스와 무관한 연습용 앱\n쓸 만한 도구: unzip, strings, (선택) Ghidra\n"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "native.apk",

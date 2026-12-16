@@ -147,7 +147,7 @@ public class CtfCatalog {
                 || !CATEGORIES.contains(item.category()) || !DIFFICULTIES.contains(item.difficulty())
                 || item.tier() == null || item.tier() < 1 || item.tier() > MAX_TIER
                 || blank(item.title()) || blank(item.summary()) || blank(item.briefing()) || blank(item.hint())
-                || blank(item.flagFormat()) || item.artifacts() == null || (item.artifacts().isEmpty() && item.attachments().isEmpty())
+                || blank(item.flagFormat()) || item.artifacts() == null || (item.artifacts().isEmpty() && item.attachments().isEmpty() && !CtfLabCatalog.isLabChallenge(item.id()))
                 || item.artifacts().stream().anyMatch(artifact -> artifact == null || blank(artifact.name()) || blank(artifact.content()))
                 || item.attachments().stream().anyMatch(file -> file == null || file.name() == null || !ATTACHMENT_NAME.matcher(file.name()).matches()
                         || file.size() < 1 || file.size() > MAX_ATTACHMENT_BYTES || file.sha256() == null || !DIGEST.matcher(file.sha256()).matches())

@@ -10,12 +10,7 @@
     "briefing": "가상의 갤러리 앱 permmap.apk는 로컬 사진 선택만 사용합니다. 개발자가 권한마다 BuildConfig에 확인 토큰을 상수로 박아 두었는데, 앱이 매니페스트에서 요청하는 권한의 토큰만 진짜입니다. 요청된 권한과 짝이 맞는 상수의 값을 COMS{값} 형식으로 제출하세요. 방어: 비밀값이나 토큰을 BuildConfig 상수로 앱에 넣지 말고 서버나 키스토어에서 받아 쓰세요.",
     "hint": "jadx로 BuildConfig 클래스를 열거나 classes.dex에 strings를 돌려 보세요. 상수 이름에 권한 이름이 들어 있습니다. 카메라 촬영과 사진 선택 권한은 다릅니다.",
     "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "첨부 파일: permmap.apk\n형식: Android 앱 설치 파일(APK), 12677바이트\n패키지 이름: kr.ac.kw.coms.ctf.permissionmap\nminSdk 24, targetSdk 34\n서명: 연습용 임시 키로 서명됨\n권한: 인터넷 권한 없음, 실제 서비스와 무관한 연습용 앱\n쓸 만한 도구: aapt2 dump permissions, jadx/strings\n"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "permmap.apk",
@@ -35,12 +30,7 @@
     "briefing": "가상 앱 localstore.apk의 assets/databases/local_store.db는 앱이 기기에 만드는 SQLite 저장소의 초기 복사본입니다. kv 테이블에서 sensitivity가 credential이고 encrypted가 0인 항목은 하나뿐입니다. 그 항목의 value를 COMS{값} 형식으로 제출하세요. 방어: 자격 증명은 평문으로 DB에 쓰지 말고 Android Keystore로 암호화하세요.",
     "hint": "unzip으로 DB를 꺼내 sqlite3 local_store.db 로 열고 SELECT * FROM kv WHERE sensitivity=\"credential\" AND encrypted=0; 를 실행해 보세요.",
     "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "첨부 파일: localstore.apk\n형식: Android 앱 설치 파일(APK), 12754바이트\n패키지 이름: kr.ac.kw.coms.ctf.localsecretcheck\nminSdk 24, targetSdk 34\n서명: 연습용 임시 키로 서명됨\n권한: 인터넷 권한 없음, 실제 서비스와 무관한 연습용 앱\n쓸 만한 도구: unzip, sqlite3\n"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "localstore.apk",
@@ -60,12 +50,7 @@
     "briefing": "가상 앱 offlinequeue.apk의 SyncQueue 클래스에는 오프라인 작업 목록이 코드에 직접 들어 있습니다. jadx로 열어 acked가 true이고 failed가 false인 작업 하나를 찾고, 그 작업의 token 값을 COMS{값} 형식으로 제출하세요. 방어: 사용자 데이터를 코드나 리소스에 박지 말고 로컬 DB에 두며 앱 전용 저장소에서 보호하세요.",
     "hint": "jadx-gui로 SyncQueue를 열어 보세요. new Job(\"작업이름\", acked, failed, \"token\") 형태입니다.",
     "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "첨부 파일: offlinequeue.apk\n형식: Android 앱 설치 파일(APK), 12677바이트\n패키지 이름: kr.ac.kw.coms.ctf.offlineack\nminSdk 24, targetSdk 34\n서명: 연습용 임시 키로 서명됨\n권한: 인터넷 권한 없음, 실제 서비스와 무관한 연습용 앱\n쓸 만한 도구: jadx\n"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "offlinequeue.apk",
@@ -85,12 +70,7 @@
     "briefing": "가상 앱 backupscope.apk는 allowBackup이 켜져 있고 res/xml/backup_rules.xml로 백업 범위를 정합니다. assets/shared_prefs 아래 세 파일 중 규칙상 백업되면서 개인정보가 들어 있지 않은 파일은 하나뿐입니다. 그 파일 안의 token을 COMS{값} 형식으로 제출하세요. 방어: 개인정보 파일은 백업에서 exclude하고 가능하면 allowBackup을 끄세요.",
     "hint": "apktool로 푼 AndroidManifest.xml의 fullBackupContent가 가리키는 규칙 파일을 읽고, include와 exclude를 따져 파일을 고르세요.",
     "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "첨부 파일: backupscope.apk\n형식: Android 앱 설치 파일(APK), 12986바이트\n패키지 이름: kr.ac.kw.coms.ctf.backupvisibility\nminSdk 24, targetSdk 34\n서명: 연습용 임시 키로 서명됨\n권한: 인터넷 권한 없음, 실제 서비스와 무관한 연습용 앱\n쓸 만한 도구: apktool, aapt2 dump xmltree\n"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "backupscope.apk",
@@ -110,12 +90,7 @@
     "briefing": "가상의 행사 앱 notify.apk의 assets 폴더에는 알림 동의 기록 consent_events.json이 들어 있습니다(수백 건). 이용자는 행사 알림에만 동의했습니다. purpose가 event이고 consent가 granted인 기록은 단 하나이며, 그 기록의 token 값을 COMS{값} 형식으로 제출하세요. 방어: 동의 기록에는 식별 가능한 값을 남기지 말고, 철회된 동의는 즉시 삭제하세요.",
     "hint": "APK는 zip입니다. unzip으로 assets/consent_events.json을 꺼내 jq로 select(.purpose==\"event\" and .consent==\"granted\")를 걸어 보세요.",
     "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "첨부 파일: notify.apk\n형식: Android 앱 설치 파일(APK), 16845바이트\n패키지 이름: kr.ac.kw.coms.ctf.notificationconsent\nminSdk 24, targetSdk 34\n서명: 연습용 임시 키로 서명됨\n권한: 인터넷 권한 없음, 실제 서비스와 무관한 연습용 앱\n쓸 만한 도구: unzip, jq\n"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "notify.apk",
@@ -135,12 +110,7 @@
     "briefing": "가상 앱 provider.apk는 ContentProvider 세 개를 선언합니다. 이 중 (1) exported=true이고 (2) 읽기 권한이 없는 provider는 하나뿐이어서, 같은 기기의 다른 앱이 아무 권한 없이 query할 수 있습니다. 그 provider의 query()가 돌려주는 token(코드 속 16진수 문자열을 ASCII로 바꾼 값)을 COMS{...} 안에 넣어 제출하세요. 방어: 외부에 줄 필요가 없는 provider는 exported=false로 두고, 공유할 때는 readPermission과 URI 권한으로 범위를 좁히세요.",
     "hint": "매니페스트에서 provider 세 개의 exported/permission 속성을 비교하고, 해당 클래스를 jadx로 열어 보세요.",
     "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "첨부 파일: provider.apk\n형식: Android 앱 설치 파일(APK), 12677바이트\n패키지 이름: kr.ac.kw.coms.ctf.manifestcomponent\nminSdk 24, targetSdk 34\n서명: 연습용 임시 키로 서명됨\n권한: 인터넷 권한 없음, 실제 서비스와 무관한 연습용 앱\n쓸 만한 도구: apktool, jadx\n"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "provider.apk",
@@ -160,12 +130,7 @@
     "briefing": "가상 앱 migrate.apk는 schema 3과 4만 읽습니다. 사용자 파일 하나가 schema 2 형식의 16진수 문자열(Migrations.V2_BLOB)로 남아 있습니다. 앱의 Migrations 클래스가 2→3, 3→4 순서로 바이트마다 변환을 적용하면 현재 형식의 내용이 됩니다. 마이그레이션을 같은 순서로 재현한 결과 문자열을 COMS{...} 안에 넣어 제출하세요. 방어: 자체 변환은 암호화가 아닙니다. 민감 데이터는 표준 암호 알고리즘으로 보호하세요.",
     "hint": "jadx로 Migrations를 읽으세요. 각 단계는 바이트 단위(0~255) 연산입니다. 비트 회전 방향과 인덱스 i를 쓰는 XOR에 주의하세요.",
     "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "첨부 파일: migrate.apk\n형식: Android 앱 설치 파일(APK), 12677바이트\n패키지 이름: kr.ac.kw.coms.ctf.schemaupgrade\nminSdk 24, targetSdk 34\n서명: 연습용 임시 키로 서명됨\n권한: 인터넷 권한 없음, 실제 서비스와 무관한 연습용 앱\n쓸 만한 도구: jadx, 직접 작성한 스크립트(Python)\n"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "migrate.apk",
@@ -185,12 +150,7 @@
     "briefing": "가상 앱 outbox.apk의 assets/outbox.jsonl.gz는 앱의 전송 기록입니다(한 줄에 한 번의 전송 시도, 3천 줄 이상). 같은 job은 여러 번 재전송될 수 있습니다. 전송 기록이 둘 이상이면서 그중 ack=true인 기록이 있는 job은 단 하나뿐이고, 그 ack=true 기록의 token을 COMS{값} 형식으로 제출하세요. 방어: 재전송에는 idempotency key를 붙여 서버가 중복을 걸러내게 하고, 로그에는 토큰을 남기지 마세요.",
     "hint": "unzip 후 zcat outbox.jsonl.gz | jq -s 'group_by(.job)' 로 묶고, length>1 이면서 any(.ack) 인 그룹을 고르세요.",
     "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "첨부 파일: outbox.apk\n형식: Android 앱 설치 파일(APK), 57801바이트\n패키지 이름: kr.ac.kw.coms.ctf.syncretry\nminSdk 24, targetSdk 34\n서명: 연습용 임시 키로 서명됨\n권한: 인터넷 권한 없음, 실제 서비스와 무관한 연습용 앱\n쓸 만한 도구: unzip, zcat/gunzip, jq\n"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "outbox.apk",
@@ -210,12 +170,7 @@
     "briefing": "가상 앱 restore.apk의 assets/restore_state.ser는 앱이 화면 상태를 ObjectOutputStream으로 저장한 파일입니다(TabField 객체 배열). persisted가 true이고 value가 materials인 항목은 하나뿐입니다. 그 항목의 token 값을 COMS{값} 형식으로 제출하세요. 방어: 신뢰할 수 없는 직렬화 파일은 역직렬화하지 말고, 상태 저장에는 JSON이나 Bundle처럼 단순한 형식을 쓰세요.",
     "hint": "file/xxd로 헤더(aced 0005)를 확인하세요. strings로 보이는 값은 순서대로 필드별 값입니다. 클래스 정의는 jadx로 TabField를 열어 보면 됩니다. 직접 읽는 짧은 파서를 써도 됩니다.",
     "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "첨부 파일: restore.apk\n형식: Android 앱 설치 파일(APK), 12747바이트\n패키지 이름: kr.ac.kw.coms.ctf.screenrestore\nminSdk 24, targetSdk 34\n서명: 연습용 임시 키로 서명됨\n권한: 인터넷 권한 없음, 실제 서비스와 무관한 연습용 앱\n쓸 만한 도구: unzip, xxd/strings, jadx, 직접 작성한 파서\n"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "restore.apk",
@@ -235,12 +190,7 @@
     "briefing": "배포 게이트 점검용 release-signed.apk를 내려받았습니다. 이 빌드 시스템은 승인된 빌드를 서명할 때 인증서 소유자 정보의 OU 항목에 승인 코드를 넣습니다. 서명이 올바른지 확인하면서 OU 값을 읽어 COMS{OU 값} 형식으로 제출하세요. 방어: 서명 키는 CI 비밀 저장소에만 두고, 서명 인증서와 승인 기록을 배포 전에 대조하세요.",
     "hint": "apksigner verify --print-certs release-signed.apk 의 Signer 줄을 보세요. keytool -printcert -jarfile 로도 같은 정보를 볼 수 있습니다.",
     "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "첨부 파일: release-signed.apk\n형식: Android 앱 설치 파일(APK), 8581바이트\n패키지 이름: kr.ac.kw.coms.ctf.releasegate\nminSdk 24, targetSdk 34\n서명: 연습용 임시 키로 서명됨\n권한: 인터넷 권한 없음, 실제 서비스와 무관한 연습용 앱\n쓸 만한 도구: apksigner verify --print-certs, keytool\n"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "release-signed.apk",
@@ -260,12 +210,7 @@
     "briefing": "가상 앱 pinning.apk는 서버 인증서를 PinPolicy 클래스의 핀 표와 대조합니다. 표의 각 행은 가려진label|핀(Base64 SHA-256)|유효 시작|유효 종료 형식이며 시각은 UNIX 초(UTC)입니다. label은 16진수로 가려져 있고, 풀려면 PinPolicy.label()의 방식을 코드에서 읽어 재현해야 합니다. 2026-12-07T10:20:00Z 시점에 유효한(시작 이상, 종료 미만) 핀은 하나뿐입니다. 그 행의 풀린 label을 COMS{label} 형식으로 제출하세요. 방어: 핀은 교체 계획(백업 핀)을 함께 배포하고, 핀 검증을 우회하는 디버그 분기를 릴리스에 남기지 마세요.",
     "hint": "jadx로 PinPolicy.active()와 label()을 읽으세요. 날짜는 UNIX 초로 바꾸고(date -u 또는 python datetime), 가려진 label은 같은 행의 핀 값에서 만든 키로 풀립니다.",
     "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "첨부 파일: pinning.apk\n형식: Android 앱 설치 파일(APK), 12677바이트\n패키지 이름: kr.ac.kw.coms.ctf.permissiontimeline\nminSdk 24, targetSdk 34\n서명: 연습용 임시 키로 서명됨\n권한: 인터넷 권한 없음, 실제 서비스와 무관한 연습용 앱\n쓸 만한 도구: jadx, date/python, 직접 작성한 스크립트\n"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "pinning.apk",
@@ -285,12 +230,7 @@
     "briefing": "가상 앱 devicejoin.apk는 기기 상태를 AndroidManifest의 meta-data(device.<id>)에, 접근 승인을 strings.xml(grant_<id>)에, 동기화 작업을 assets/queue.db의 jobs 표에 나누어 둡니다. jobs의 token_enc는 암호화되어 있고, Vault 클래스(jadx)가 strings.xml의 seed와 패키지 이름으로 만든 키로 XOR한 값입니다. 기기 상태가 active, 승인이 granted, 작업 상태가 pending인 device_id가 같은 작업은 하나뿐이며, 그 작업의 token을 풀어 COMS{값} 형식으로 제출하세요. 방어: 같은 정보를 여러 곳에 나누어 두면 불일치가 생기므로 한 곳을 기준으로 삼고, 승인은 서버에서 검증하세요.",
     "hint": "세 곳을 device_id로 맞춰 작업을 고른 뒤, jadx로 Vault.key()를 읽어 키(SHA-256 앞 부분)를 직접 계산해 token_enc를 풀어 보세요.",
     "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "첨부 파일: devicejoin.apk\n형식: Android 앱 설치 파일(APK), 12738바이트\n패키지 이름: kr.ac.kw.coms.ctf.devicequeuejoin\nminSdk 24, targetSdk 34\n서명: 연습용 임시 키로 서명됨\n권한: 인터넷 권한 없음, 실제 서비스와 무관한 연습용 앱\n쓸 만한 도구: apktool, sqlite3, jadx, 직접 작성한 스크립트\n"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "devicejoin.apk",
@@ -310,12 +250,7 @@
     "briefing": "club.ab는 가상 앱을 adb backup으로 받은 파일입니다(압축만 되어 있고 암호는 없습니다). 헤더 4줄(24바이트) 뒤는 zlib으로 압축한 tar이며, 안에 backups/ 아래 백업 메타데이터가 여러 개 있습니다. valid=true이고 restore_check=pass인 백업 중 backup_utc가 가장 늦은 항목의 token을 COMS{값} 형식으로 제출하세요. 방어: 앱 백업에는 allowBackup=false나 암호 설정을 쓰고, 복원 시 서명과 무결성을 확인하세요.",
     "hint": "tail -c +25 club.ab | python3 -c \"import sys,zlib;sys.stdout.buffer.write(zlib.decompress(sys.stdin.buffer.read()))\" > club.tar 후 tar xf 로 풀고, jq로 meta.json 여러 개를 합쳐 보세요.",
     "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "첨부 파일: club.ab\n형식: adb backup 형식 백업 파일(.ab, 암호 없음), 892바이트\n가상 앱 패키지: kr.ac.kw.coms.ctf.backuprestoreorder\n쓸 만한 도구: tail, python3(zlib), tar, jq\n"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "club.ab",
@@ -335,12 +270,7 @@
     "briefing": "가상 앱 resqual.apk는 export_token 문자열을 한정자별로 여러 벌 가지고 있습니다(res/values, values-v28, values-v33, values-ko, values-ko-v35, values-en-v34, values-ja). 한국어로 설정한 API 레벨 34 기기가 실제로 읽는 export_token 값을 COMS{값} 형식으로 제출하세요. Android는 일치하는 한정자 중 우선순위가 높은 것을 고릅니다(언어 한정자가 API 레벨 한정자보다 앞서고, 기기보다 높은 v 값은 일치하지 않습니다). 방어: 기본 리소스와 한정자 리소스에 서로 다른 비밀/정책 값을 두지 마세요.",
     "hint": "apktool d 후 res 폴더 이름을 보거나 aapt2 dump resources 에서 string/export_token의 구성별 값을 보세요.",
     "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "첨부 파일: resqual.apk\n형식: Android 앱 설치 파일(APK), 12677바이트\n패키지 이름: kr.ac.kw.coms.ctf.multiversionpolicy\nminSdk 24, targetSdk 34\n서명: 연습용 임시 키로 서명됨\n권한: 인터넷 권한 없음, 실제 서비스와 무관한 연습용 앱\n쓸 만한 도구: apktool, aapt2 dump resources\n"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "resqual.apk",
@@ -360,12 +290,7 @@
     "briefing": "가상 앱 aliases.apk는 같은 RestoreActivity를 가리키는 activity-alias를 네 개 선언합니다. enabled=true, exported=true이고 인텐트 필터에 RESTORE 액션이 있는 alias는 하나뿐입니다. 그 alias의 meta-data restore.token은 strings.xml의 문자열을 가리키며, 문자열 값은 16진수로 적힌 ASCII입니다. 디코딩한 값을 COMS{...} 안에 넣어 제출하세요. 방어: 쓰지 않는 alias는 제거하고, 외부에 열 진입점은 권한과 입력 검증을 함께 두세요.",
     "hint": "apktool로 푼 매니페스트에서 alias마다 enabled, exported, intent-filter를 비교하세요. @string/tok_? 참조는 res/values/strings.xml에서 찾습니다.",
     "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "첨부 파일: aliases.apk\n형식: Android 앱 설치 파일(APK), 12677바이트\n패키지 이름: kr.ac.kw.coms.ctf.activityrestore\nminSdk 24, targetSdk 34\n서명: 연습용 임시 키로 서명됨\n권한: 인터넷 권한 없음, 실제 서비스와 무관한 연습용 앱\n쓸 만한 도구: apktool, aapt2 dump xmltree\n"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "aliases.apk",
@@ -385,12 +310,7 @@
     "briefing": "가상 앱 receivers.apk는 BroadcastReceiver를 세 개 선언합니다. exported=true이고 permission이 없는 receiver는 하나뿐이어서 다른 앱이 동의 철회 신호를 보낼 수 있습니다. 그 receiver 클래스는 자기 액션 이름의 마지막 단어(소문자)를 키로 하는 반복키 더하기 암호(CT 상수, 16진수)로 확인 코드를 가려 둡니다. 복호화한 값(COMS{...})을 제출하세요. 방어: 브로드캐스트 수신기는 exported를 최소화하고 permission과 발신자 검증을 두며, 자체 암호 대신 표준 알고리즘을 쓰세요.",
     "hint": "apktool로 매니페스트의 receiver를 비교하고 해당 클래스를 jadx로 읽으세요. 복호화는 (암호 바이트 - 키 바이트) mod 256 입니다.",
     "flagFormat": "COMS{소문자 영문·숫자·밑줄}",
-    "artifacts": [
-      {
-        "name": "case-note.txt",
-        "content": "첨부 파일: receivers.apk\n형식: Android 앱 설치 파일(APK), 12677바이트\n패키지 이름: kr.ac.kw.coms.ctf.consentrevocation\nminSdk 24, targetSdk 34\n서명: 연습용 임시 키로 서명됨\n권한: 인터넷 권한 없음, 실제 서비스와 무관한 연습용 앱\n쓸 만한 도구: apktool, jadx, 직접 작성한 스크립트\n"
-      }
-    ],
+    "artifacts": [],
     "attachments": [
       {
         "name": "receivers.apk",
