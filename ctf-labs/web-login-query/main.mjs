@@ -1,20 +1,29 @@
-// 랩 2: 로그인 폼 질의. 아이디를 SQL 문자열에 이어 붙인다(가르치려는 약점은 이것 하나). 비밀번호는 해시를 만들어 넣으므로 주입 자리가 아니다.
-import { createHash, randomBytes } from 'node:crypto'
+// 랩 2: 로그인 폼 질의. 아이디를 SQL 문자열에 이어 붙인다(가르치려는 약점은 이것 하나). 비밀번호는 질의 문자열에 들어가지 않고(SQL 함수가 따로 검사한다) 주입 자리가 아니다.
+import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
 import { DatabaseSync, constants } from 'node:sqlite'
 import { FLAG, esc, notFound, page, readForm, send, serve } from '../_common/lab.mjs'
 
 const MAX_FIELD = 64
 const LEARN = '입력이 그대로 SQL 문장의 일부가 되는 경계를 봅니다. 이 로그인 폼은 아이디를 문자열로 이어 붙여 질의를 만듭니다.'
-const sha256 = (text) => createHash('sha256').update(text).digest('hex')
+// scrypt with a salt per row (N=1024 keeps each check to about a megabyte and a few milliseconds).
+const hash = (password, salt) => scryptSync(password, salt, 32, { N: 1024 })
+let attempt = '' // the password of the request being handled; the server handles one request at a time
 
 const db = new DatabaseSync(':memory:')
 db.exec('PRAGMA hard_heap_limit = 24000000')
-db.exec('CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT NOT NULL, pw TEXT NOT NULL, role TEXT NOT NULL, note TEXT NOT NULL)')
-const seed = db.prepare('INSERT INTO users (username, pw, role, note) VALUES (?, ?, ?, ?)')
-seed.run('guest', sha256('guest'), '일반 회원', '환영합니다. 아직 작성한 메모가 없습니다.')
-seed.run('minsu', sha256(randomBytes(18).toString('base64url')), '일반 회원', '스터디 일정은 금요일입니다.')
-seed.run('admin', sha256(randomBytes(18).toString('base64url')), '관리자', `관리자 메모: ${FLAG}`)
-seed.run('jiwoo', sha256(randomBytes(18).toString('base64url')), '일반 회원', '동아리방 열쇠는 사무실에 있습니다.')
+db.exec('CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT NOT NULL, salt TEXT NOT NULL, pw TEXT NOT NULL, role TEXT NOT NULL, note TEXT NOT NULL)')
+const seed = db.prepare('INSERT INTO users (username, salt, pw, role, note) VALUES (?, ?, ?, ?, ?)')
+const add = (username, password, role, note) => {
+  const salt = randomBytes(16).toString('hex')
+  seed.run(username, salt, hash(password, salt).toString('hex'), role, note)
+}
+add('guest', 'guest', '일반 회원', '환영합니다. 아직 작성한 메모가 없습니다.')
+add('minsu', randomBytes(18).toString('base64url'), '일반 회원', '스터디 일정은 금요일입니다.')
+add('admin', randomBytes(18).toString('base64url'), '관리자', `관리자 메모: ${FLAG}`)
+add('jiwoo', randomBytes(18).toString('base64url'), '일반 회원', '동아리방 열쇠는 사무실에 있습니다.')
+
+// The password check the query calls, so the password never enters the SQL text.
+db.function('pw_ok', (salt, stored) => (timingSafeEqual(hash(attempt, String(salt)), Buffer.from(String(stored), 'hex')) ? 1 : 0))
 
 // Containment, not part of the lesson: a query may only read. Recursion, pragmas, attach and the functions that build
 // huge values are refused, so an injected statement cannot hang or fill this small container.
@@ -44,8 +53,9 @@ async function login(req, res) {
   const password = form.get('password') ?? ''
   if (username.length > MAX_FIELD || password.length > MAX_FIELD) return send(res, 400, front('<p>입력이 너무 깁니다.</p>'))
   // This line is the lab's weakness: `username` is joined into the statement.
-  const sql = `SELECT username, role, note FROM users WHERE username = '${username}' AND pw = '${sha256(password)}'`
+  const sql = `SELECT username, role, note FROM users WHERE username = '${username}' AND pw_ok(salt, pw)`
   let row
+  attempt = password
   try { row = db.prepare(sql).get() } catch { return send(res, 200, front('<p>질의를 처리하지 못했습니다.</p>')) }
   if (!row) return send(res, 200, front('<p>아이디나 비밀번호가 맞지 않습니다.</p>'))
   const solved = String(row.note).includes(FLAG)

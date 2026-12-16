@@ -51,3 +51,18 @@ test('character references decode once', () => {
   assert.equal(decodeReferences('a&Tab;b&amp;#106;c&#x41;&#66;'), 'a\tb&#106;cAB')
   assert.equal(decodeReferences('&tab;&unknown;&amp'), '&tab;&unknown;&')
 })
+
+test('names that exist on Object.prototype are ordinary names', () => {
+  for (const name of ['constructor', '__proto__', 'hasOwnProperty', 'toString']) {
+    none(`<p><${name} a=1></p>`)
+    none(`<p ${name}="1" on${name}="x()">a</p>`)
+    assert.equal(decodeReferences(`&${name};`), `&${name};`)
+  }
+})
+
+test('what a browser does not run is not counted: sandboxed srcdoc, an HTML script with href, a script with a type of data', () => {
+  none('<iframe sandbox srcdoc="&lt;img src=x&gt;"></iframe>')
+  none('<script href=x></script>')
+  none('<script xlink:href=x></script>')
+  none('<svg><script src=x></script></svg>')
+})

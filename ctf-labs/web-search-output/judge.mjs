@@ -23,14 +23,14 @@ const EVENTS = new Set(`abort afterprint animationend animationiteration animati
   timeupdate toggle touchcancel touchend touchmove touchstart transitioncancel transitionend transitionrun transitionstart unhandledrejection unload
   volumechange waiting webkitanimationend webkitanimationiteration webkitanimationstart webkittransitionend wheel`.split(/\s+/))
 // Attributes a browser follows or loads as a URL, by element: only these can run a javascript: URL.
-const URL_PAIRS = { a: ['href', 'xlink:href'], area: ['href'], iframe: ['src'], frame: ['src'], embed: ['src'], object: ['data'], form: ['action'], button: ['formaction'], input: ['formaction'] }
-const NAMED = { Tab: '\t', NewLine: '\n', colon: ':', amp: '&', AMP: '&', lt: '<', gt: '>', quot: '"', apos: "'", lpar: '(', rpar: ')', sol: '/', nbsp: '\u00a0' }
+const URL_PAIRS = new Map(Object.entries({ a: ['href', 'xlink:href'], area: ['href'], iframe: ['src'], frame: ['src'], embed: ['src'], object: ['data'], form: ['action'], button: ['formaction'], input: ['formaction'] }))
+const NAMED = new Map(Object.entries({ Tab: '\t', NewLine: '\n', colon: ':', amp: '&', AMP: '&', lt: '<', gt: '>', quot: '"', apos: "'", lpar: '(', rpar: ')', sol: '/', nbsp: '\u00a0' }))
 const NAMED_WITHOUT_SEMICOLON = new Set(['amp', 'lt', 'gt', 'quot'])
 
 /** Character references in an attribute value, decoded once (so "&amp;#106;" stays "&#106;" as in a browser). */
 export function decodeReferences(value) {
   return value.replace(/&(?:#[xX]([0-9a-fA-F]{1,8})|#([0-9]{1,8})|([A-Za-z][A-Za-z0-9]{1,9}))(;?)/g, (whole, hex, dec, name, semicolon) => {
-    if (name) return Object.hasOwn(NAMED, name) && (semicolon || NAMED_WITHOUT_SEMICOLON.has(name)) ? NAMED[name] : whole
+    if (name) return NAMED.has(name) && (semicolon || NAMED_WITHOUT_SEMICOLON.has(name)) ? NAMED.get(name) : whole
     const code = hex ? parseInt(hex, 16) : parseInt(dec, 10)
     return code === 0 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff) ? '\ufffd' : String.fromCodePoint(code)
   })
@@ -77,11 +77,11 @@ export function tokenize(html) {
       i = tag.next
       if (end) {
         if ((tag.name === 'svg' || tag.name === 'math') && foreign > 0) foreign -= 1
-        tokens.push({ kind: 'end', name: tag.name })
+        tokens.push({ kind: 'end', name: tag.name, foreign: foreign > 0 })
         continue
       }
       if (foreign > 0 && BREAKOUT.has(tag.name)) foreign = 0
-      const token = { kind: 'start', name: tag.name, attrs: tag.attrs }
+      const token = { kind: 'start', name: tag.name, attrs: tag.attrs, foreign: foreign > 0 }
       tokens.push(token)
       if (tag.name === 'svg' || tag.name === 'math') { if (!tag.selfClosing) foreign += 1; continue }
       if (tag.name === 'plaintext' && foreign === 0) { tokens.push({ kind: 'text' }); break }
@@ -152,7 +152,15 @@ function runs(token) {
   const type = attr(token, 'type')?.trim().toLowerCase()
   const language = attr(token, 'language')?.trim().toLowerCase()
   if (type ? !JS_TYPE.test(type) : language && !JS_LANGUAGE.test(language)) return false
-  return /\S/.test(token.text ?? '') || Boolean(attr(token, 'src')?.trim() || attr(token, 'href')?.trim() || attr(token, 'xlink:href')?.trim())
+  // An HTML script loads its src; an svg script loads href or xlink:href.
+  const source = token.foreign ? attr(token, 'href') || attr(token, 'xlink:href') : attr(token, 'src')
+  return /\S/.test(token.text ?? '') || Boolean(source?.trim())
+}
+
+/** A sandboxed iframe runs no script in its srcdoc unless the sandbox list has allow-scripts. */
+const scriptsAllowed = (token) => {
+  const sandbox = attr(token, 'sandbox')
+  return sandbox === undefined || decodeReferences(sandbox).toLowerCase().split(/\s+/).includes('allow-scripts')
 }
 
 /** Where the document runs script: script elements, event-handler attributes and javascript: URLs, also inside a srcdoc. */
@@ -160,16 +168,16 @@ export function executingContexts(html, depth = 0) {
   const found = []
   let template = 0
   for (const token of tokenize(html)) {
-    if (token.kind === 'end' && token.name === 'template') template = Math.max(0, template - 1)
+    if (token.kind === 'end' && token.name === 'template' && !token.foreign) template = Math.max(0, template - 1)
     if (token.kind !== 'start') continue
-    if (token.name === 'template') { template += 1; continue }
+    if (token.name === 'template' && !token.foreign) { template += 1; continue } // in svg/math it is an ordinary element
     if (template > 0) continue // the contents of a template are inert
     if (token.name === 'script' && runs(token)) found.push({ kind: 'script', tag: 'script' })
     for (const [name, raw] of token.attrs) {
       const value = decodeReferences(raw)
       if (/^on[a-z]+$/.test(name) && EVENTS.has(name.slice(2)) && /\S/.test(value)) found.push({ kind: 'handler', tag: token.name, attr: name })
-      else if (URL_PAIRS[token.name]?.includes(name) && isScriptUrl(value)) found.push({ kind: 'js-url', tag: token.name, attr: name })
-      else if (token.name === 'iframe' && name === 'srcdoc' && depth < 2 && executingContexts(value, depth + 1).length) found.push({ kind: 'srcdoc', tag: 'iframe', attr: name })
+      else if (URL_PAIRS.get(token.name)?.includes(name) && isScriptUrl(value)) found.push({ kind: 'js-url', tag: token.name, attr: name })
+      else if (token.name === 'iframe' && name === 'srcdoc' && depth < 2 && scriptsAllowed(token) && executingContexts(value, depth + 1).length) found.push({ kind: 'srcdoc', tag: 'iframe', attr: name })
     }
   }
   return found
