@@ -11,7 +11,10 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -71,6 +74,7 @@ class CtfLabServiceIntegrationTest {
     @Autowired PlatformTransactionManager transactions;
     @Autowired FakeLabdClient labd;
     @Autowired CtfLabFlags flags;
+    @Autowired CtfLabCatalog catalog;
 
     @BeforeEach void reset() {
         clock.now = T0;
@@ -102,6 +106,59 @@ class CtfLabServiceIntegrationTest {
         // The member's slot is free again.
         labd.failStarts = false;
         assertThat(status(() -> labs.start(member, "sample"))).isEqualTo(200);
+    }
+
+    /** labd started the lab, then the database failed: the start is 503, the row ends and the container stops. */
+    @Test void aDatabaseFailureAfterLabdStartedEndsTheRowAndStopsTheContainer() {
+        String member = member();
+        var down = new java.util.concurrent.atomic.AtomicBoolean();
+        PlatformTransactionManager failing = new PlatformTransactionManager() {
+            @Override public TransactionStatus getTransaction(TransactionDefinition definition) {
+                if (down.get()) throw new CannotCreateTransactionException("the database went away");
+                return transactions.getTransaction(definition);
+            }
+            @Override public void commit(TransactionStatus status) { transactions.commit(status); }
+            @Override public void rollback(TransactionStatus status) { transactions.rollback(status); }
+        };
+        var service = new CtfLabService(true, 8, catalog, flags, labd, jdbc, failing, clock);
+        labd.duringStart = id -> down.set(true);
+        assertThat(status(() -> service.start(member, "sample"))).isEqualTo(503);
+        String id = jdbc.sql("SELECT id FROM ctf_lab_instance").query(String.class).single();
+        assertThat(state(id)).isEqualTo("stopped");
+        assertThat(labd.containers).isEmpty();
+        assertThat(labd.calls).last().isEqualTo("stop " + id);
+    }
+
+    /** A start holds a place for START_TIMEOUT after it began, however recent its last_seen_at. */
+    @Test void aStartThatNeverFinishedStopsCountingAfterTheStartTimeout() {
+        for (int i = 0; i < 8; i++) {
+            jdbc.sql("""
+                    INSERT INTO ctf_lab_instance (id, member_id, lab_id, state, running_member_id, created_at, expires_at, last_seen_at)
+                    SELECT :id, id, 'sample', 'starting', id, :at, :expires, :at FROM members WHERE student_id = :s""")
+                    .param("id", "%016x".formatted(0xc0ffee00L + i)).param("s", member()).param("at", java.sql.Timestamp.from(T0))
+                    .param("expires", java.sql.Timestamp.from(T0.plus(CtfLabService.LIFETIME))).update();
+        }
+        clock.now = T0.plus(CtfLabService.START_TIMEOUT).minusMillis(1);
+        assertThat(status(() -> labs.start(member(), "sample"))).isEqualTo(503);
+        clock.now = T0.plus(CtfLabService.START_TIMEOUT);
+        assertThat(status(() -> labs.start(member(), "sample"))).isEqualTo(200);
+    }
+
+    @Test void theSweepStopsCallingLabdAfterItsFirstFailure() {
+        var first = labs.start(member(), "sample");
+        var second = labs.start(member(), "sample");
+        clock.now = T0.plus(CtfLabService.IDLE);
+        labd.failStops = true;
+        labd.calls.clear();
+        labs.sweep();
+        // The database still ends both; labd is asked once, then left alone until the next run.
+        assertThat(state(first.id())).isEqualTo("stopped");
+        assertThat(state(second.id())).isEqualTo("stopped");
+        assertThat(labd.calls).hasSize(1).first().asString().startsWith("stop ");
+        labd.failStops = false;
+        labs.sweep();
+        assertThat(labd.calls).contains("list", "stop " + first.id(), "stop " + second.id());
+        assertThat(labd.containers).isEmpty();
     }
 
     @Test void withoutTheLabdSecretNoStartIsTakenOrCounted() {

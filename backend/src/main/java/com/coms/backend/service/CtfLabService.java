@@ -139,12 +139,25 @@ public class CtfLabService {
             stopContainer(id);
             throw unavailable();
         }
-        // Zero rows: a newer start of the same member (or a stop) ended it while labd was starting it. Like two starts
-        // in a row, this one answers with its instance, which is already stopped; only its container has to go.
-        boolean running = tx.execute(status -> jdbc.sql("UPDATE ctf_lab_instance SET state = 'running' WHERE id = :id AND state = 'starting'")
-                .param("id", id).update()) == 1;
-        if (!running) stopContainer(id);
-        return jdbc.sql("SELECT * FROM ctf_lab_instance WHERE id = :id").param("id", id).query(INSTANCE).single();
+        try {
+            // Zero rows: a newer start of the same member (or a stop) ended it while labd was starting it. Like two
+            // starts in a row, this one answers with its instance, which is already stopped; only its container has to go.
+            boolean running = tx.execute(status -> jdbc.sql("UPDATE ctf_lab_instance SET state = 'running' WHERE id = :id AND state = 'starting'")
+                    .param("id", id).update()) == 1;
+            if (!running) stopContainer(id);
+            return jdbc.sql("SELECT * FROM ctf_lab_instance WHERE id = :id").param("id", id).query(INSTANCE).single();
+        } catch (RuntimeException failed) {
+            // The lab runs but the database failed after labd started it: no lab may outlive its row, so the row is
+            // ended if the database lets it (the sweep ends it otherwise) and the container stops either way.
+            log.warn("CTF labs: the database failed after labd started instance {}: {}", id, failed.getMessage());
+            try {
+                end(id, "state IN ('starting', 'running')", clock.instant());
+            } catch (RuntimeException alsoFailed) {
+                log.warn("CTF labs: instance {} stays for the sweep to end: {}", id, alsoFailed.getMessage());
+            }
+            stopContainer(id);
+            throw unavailable();
+        }
     }
 
     private record Reserved(Instance instance, List<String> replaced) {}
@@ -161,9 +174,15 @@ public class CtfLabService {
         // Rolled back with the rest if the start is refused below, so a refused start keeps the previous instance.
         jdbc.sql("UPDATE ctf_lab_instance SET state = 'stopped', running_member_id = NULL, expires_at = LEAST(expires_at, :now) WHERE running_member_id = :memberId")
                 .param("now", Timestamp.from(now)).param("memberId", memberId).update();
-        // A row past its end still says running until it is cleaned up, so the times decide what counts.
-        int running = jdbc.sql("SELECT COUNT(*) FROM ctf_lab_instance WHERE state IN ('starting', 'running') AND expires_at > :now AND last_seen_at > :idleSince")
-                .param("now", Timestamp.from(now)).param("idleSince", Timestamp.from(now.minus(IDLE))).query(Integer.class).single();
+        // A row past its end still says running until it is cleaned up, so the times decide what counts. A start
+        // holds its place for START_TIMEOUT after it began, not for the idle limit: labd answers long before that, and
+        // the sweep ends a start that is still "starting" after it.
+        int running = jdbc.sql("""
+                SELECT COUNT(*) FROM ctf_lab_instance
+                WHERE (state = 'running' AND expires_at > :now AND last_seen_at > :idleSince)
+                OR (state = 'starting' AND created_at > :startedAfter)""")
+                .param("now", Timestamp.from(now)).param("idleSince", Timestamp.from(now.minus(IDLE)))
+                .param("startedAfter", Timestamp.from(now.minus(START_TIMEOUT))).query(Integer.class).single();
         if (running >= maxRunning)
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "지금은 실습 자리가 모두 찼어요. 잠시 뒤에 다시 시도해 주세요.");
         var instance = new Instance(newId(), memberId, labId, STARTING, now, now.plus(LIFETIME), now);
@@ -235,7 +254,9 @@ public class CtfLabService {
      * Every minute (docs/ctf-live-labs.md section 2): ends instances past their lifetime or idle limit and starts that
      * never finished, stops their containers, then reconciles the table with labd's containers. A container whose row
      * is stopped or missing is stopped; a running row whose container is gone is ended. With labs switched off, every
-     * instance ends. labd's own janitor stops containers past their expiry label even when this cannot reach it.
+     * instance ends. The first labd call that fails (labd down or timing out) ends the run's labd work, so one run waits
+     * on a failing labd at most once; the next run retries what is left. labd's own janitor stops containers past their
+     * expiry label even when this cannot reach it.
      */
     @Scheduled(initialDelayString = "${coms.ctf.labs.sweep-interval:PT1M}", fixedDelayString = "${coms.ctf.labs.sweep-interval:PT1M}")
     public void sweep() {
@@ -250,7 +271,7 @@ public class CtfLabService {
                 .param("startedBefore", Timestamp.from(now.minus(START_TIMEOUT))).query(String.class).list();
         List<String> stopped = candidates.stream().filter(id -> end(id, "(" + ended + ")", now)).toList();
         if (!labd.ready()) return;
-        stopped.forEach(this::stopContainer);
+        for (String id : stopped) if (!sweepStop(id)) return;
         try {
             // Running rows first, then the containers: a row becomes running only after labd started its container, so
             // a row running before the list that is missing from it has lost its container.
@@ -259,12 +280,12 @@ public class CtfLabService {
             for (String id : containers) {
                 // Read after the list: a container exists only once its row is in, so no row, or a stopped one, means no owner.
                 String state = jdbc.sql("SELECT state FROM ctf_lab_instance WHERE id = :id").param("id", id).query(String.class).optional().orElse(null);
-                if (state == null || "stopped".equals(state)) stopContainer(id);
+                if ((state == null || "stopped".equals(state)) && !sweepStop(id)) return;
             }
             for (String id : running) {
                 if (containers.contains(id)) continue;
                 end(id, "state = 'running'", now);
-                stopContainer(id); // labd removes the files the container left
+                if (!sweepStop(id)) return; // labd removes the files the container left
             }
         } catch (IOException | RuntimeException unreachable) {
             log.warn("CTF labs: could not reconcile with labd: {}", unreachable.getMessage());
@@ -276,6 +297,17 @@ public class CtfLabService {
         return jdbc.sql("UPDATE ctf_lab_instance SET state = 'stopped', running_member_id = NULL, expires_at = LEAST(expires_at, :now) WHERE id = :id AND " + condition)
                 .param("now", Timestamp.from(now)).param("id", id).param("idleSince", Timestamp.from(now.minus(IDLE)))
                 .param("startedBefore", Timestamp.from(now.minus(START_TIMEOUT))).update() == 1;
+    }
+
+    /** One labd stop for the sweep; false when labd failed, and the sweep leaves the rest to its next run. */
+    private boolean sweepStop(String id) {
+        try {
+            labd.stop(id);
+            return true;
+        } catch (IOException | RuntimeException failed) {
+            log.warn("CTF labs: labd did not stop instance {}; this sweep stops calling labd: {}", id, failed.getMessage());
+            return false;
+        }
     }
 
     /** Best effort: the row already says stopped, and the next sweep retries a container labd still lists. */

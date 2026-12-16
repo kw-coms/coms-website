@@ -20,6 +20,8 @@ public class FakeLabdClient extends LabdClient {
     public final List<String> calls = new CopyOnWriteArrayList<>();
     public volatile boolean ready = true;
     public volatile boolean failStarts;
+    /** Every stop fails the way a labd that timed out does. */
+    public volatile boolean failStops;
     /** Runs inside start, before the container counts as running: what the database says while labd works. */
     public volatile Consumer<String> duringStart = id -> {};
 
@@ -34,18 +36,23 @@ public class FakeLabdClient extends LabdClient {
         containers.add(instanceId);
     }
 
-    @Override public void stop(String instanceId) {
+    @Override public void stop(String instanceId) throws IOException {
         calls.add("stop " + instanceId);
+        if (failStops) throw new IOException("labd timed out");
         containers.remove(instanceId);
     }
 
-    @Override public Set<String> list() { return Set.copyOf(containers); }
+    @Override public Set<String> list() {
+        calls.add("list");
+        return Set.copyOf(containers);
+    }
 
     public void reset() {
         containers.clear();
         calls.clear();
         ready = true;
         failStarts = false;
+        failStops = false;
         duringStart = id -> {};
     }
 
