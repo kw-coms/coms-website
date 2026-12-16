@@ -152,7 +152,7 @@ check "authz 404 -> 404, not 500" test "$(code -H "$member" "$site/ctf-lab/i/404
 check "the authz 404 carries the sandbox CSP" sandboxed
 check "no session -> 401" test "$(code "$site/ctf-lab/i/$A/")" = 401
 
-# ---- Anything but /ctf-lab/i/<16 lowercase hex>/<clean path> is 404 before any upstream call ----
+# ---- Anything but /ctf-lab/i/<16 lowercase hex>/<clean path> is 404, an Upgrade 400, before any upstream call ----
 count() { "$@" | wc -l | tr -d ' '; }
 authz_before="$(count authz_lines)"
 lab_before="$(count lab_lines)"
@@ -165,6 +165,11 @@ for path in /ctf-lab/_authz /ctf-lab/ /ctf-lab/x /ctf-lab/i/ /ctf-lab/i/0123/ /c
 done
 check "a body over 64k is 413" test "$(head -c 70000 /dev/zero | code -H "$member" --data-binary @- "$site/ctf-lab/i/$A/big")" = 413
 check "the 413 carries the sandbox CSP" sandboxed
+# Until PR 12: a lab answering 101 to an upgrade would get a tunnel past authz and the limits.
+status="$(code -H "$member" -H 'Upgrade: websocket' -H 'Connection: Upgrade' -H 'Sec-WebSocket-Version: 13' \
+  -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' --max-time 5 "$site/ctf-lab/i/$A/upgrade" || true)"
+check "an Upgrade is 400" test "$status" = 400
+check "the 400 carries the sandbox CSP" sandboxed
 code -H "$member" "$site/ctf-lab/i/$A/marker" >/dev/null
 wait_lab 'GET /marker'
 check "none of them reached authz (only the marker after them did)" test "$(count authz_lines)" -eq $((authz_before + 1))
