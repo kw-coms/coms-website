@@ -468,7 +468,7 @@ jobs:
           for path in /run/coms-labd /etc/coms-labd /run/coms-ctflab; do [ -d "$path" ]; done
           [ "$(docker exec coms-backend printenv CTF_LABS_ENABLED)" = false ]
           sudo mount -t tmpfs -o size=1m,mode=0750,gid=65532 tmpfs /run/coms-ctflab
-          trap 'sudo umount /run/coms-ctflab' EXIT
+          trap 'sudo umount /run/coms-ctflab || true' EXIT
           sudo touch /run/coms-ctflab/propagated
           docker exec coms-frontend test -e /run/coms-ctflab/propagated
           docker exec coms-frontend sh -c 'grep ^Groups /proc/$(pgrep -f "nginx: worker" | head -n 1)/status' | grep -qw 65532
