@@ -43,7 +43,8 @@ async function until(condition) {
 function harness({
   images = { sample: { tag: '1', kind: 'web' } }, containers = [], memory = 8 * 2 ** 30, probe = async () => true, now = () => T0,
   runFails = false, lab = dir => writeFileSync(join(dir, 'lab.sock'), ''), socketUid = LAB_UID, volumes = 'null', inspectFails = false,
-  hold = () => null, readyTimeoutMs = 300, maxSeen,
+  hold = () => null, readyTimeoutMs = 300, maxSeen, startBudgetMs, socketRootStat = { blocks: 100, bfree: 100, files: 100, ffree: 100 },
+  stuck = [],
 } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'labd-'));
   const socketRoot = join(dir, 'sockets');
@@ -79,9 +80,20 @@ function harness({
       const stat = realFs.lstatSync(path, ...rest);
       return path.endsWith('/lab.sock') && stat.isFile() ? { ...stat, isSocket: () => true, uid: socketUid } : stat;
     },
+    // The lab socket mount, as full as the test says.
+    statfsSync: () => ({ type: 0x01021994, bsize: 4096, bavail: socketRootStat.bfree, ...socketRootStat }),
+    // A directory a lab made that labd cannot enter (mkdir -m 0700 as uid 65532): removing it fails.
+    rmSync: (path, options) => {
+      if (stuck.some(id => path === join(socketRoot, id))) throw Object.assign(new Error('permission denied'), { code: 'EACCES' });
+      return realFs.rmSync(path, options);
+    },
   };
-  const labd = createLabd({ secret: SECRET, imagesFile, seccompFile: SECCOMP, socketRoot, flagDir, execFile, fs, now, memAvailable: () => memory, probe, readyTimeoutMs, maxSeen });
-  return { labd, calls, load, socketRoot, flagDir, cleanup: () => rmSync(dir, { recursive: true, force: true }) };
+  const logs = [];
+  const labd = createLabd({
+    secret: SECRET, imagesFile, seccompFile: SECCOMP, socketRoot, flagDir, execFile, fs, now, probe, readyTimeoutMs, maxSeen, startBudgetMs,
+    memAvailable: typeof memory === 'function' ? memory : () => memory, log: entry => logs.push(entry),
+  });
+  return { labd, calls, load, logs, socketRoot, flagDir, cleanup: () => rmSync(dir, { recursive: true, force: true }) };
 }
 
 const pair = (args, flag) => args[args.indexOf(flag) + 1];
@@ -277,7 +289,8 @@ test('the server refuses a long line before assembling it, cuts off a slow clien
     assert.deepEqual(await ask(Buffer.concat([sign(big), Buffer.from('\n')])), { ok: false, error: 'too-large' });
     assert.deepEqual(await ask(Buffer.alloc(MAX_BODY_BYTES + 100, 0x61)), { ok: false, error: 'too-large' }, 'no newline, still answered');
     assert.deepEqual(await ask(Buffer.concat([sign({ op: 'pressure', ts: T0 }), Buffer.from('\n')])), {
-      ok: true, running: 0, starting: 0, maxRunning: 8, memAvailableBytes: 8 * 2 ** 30, minAvailableBytes: MIN_AVAILABLE_BYTES, accepting: true,
+      ok: true, running: 0, starting: 0, maxRunning: 8, memAvailableBytes: 8 * 2 ** 30, minAvailableBytes: MIN_AVAILABLE_BYTES,
+      socketRootUse: 0, accepting: true,
     });
     // One byte every 40 ms keeps an idle timeout alive forever; the read deadline still ends the connection.
     const began = Date.now();
@@ -464,6 +477,124 @@ test('the janitor leaves the files of a start that ended while its docker ps ran
     await h.labd.sweep();
     assert.ok(existsSync(join(h.socketRoot, ID, 'lab.sock')));
     assert.ok(existsSync(join(h.flagDir, ID)));
+  } finally { h.cleanup(); }
+});
+
+test('the janitor does not stop a container docker ps saw half-made when its start finished meanwhile', async () => {
+  const expired = { instanceId: '2222222222222222', labId: 'sample', expiresAt: T0, state: 'running' };
+  const containers = [expired];
+  let answer;
+  const answered = new Promise(resolve => { answer = resolve; });
+  let releaseRm;
+  const h = harness({
+    containers,
+    lab: dir => {
+      writeFileSync(join(dir, 'lab.sock'), '');
+      containers.push({ instanceId: ID, labId: 'sample', expiresAt: T0 + 60 * 60_000, state: 'created' });
+    },
+    probe: () => answered,
+    hold: args => (args[0] === 'rm' && args[2] === `coms-ctflab-${expired.instanceId}` ? new Promise(resolve => { releaseRm = resolve; }) : null),
+  });
+  try {
+    const started = startOf(h.labd);
+    await until(() => containers.length === 2);
+    // docker ps lists the new container as "created"; the janitor is busy stopping another one when the start ends.
+    const swept = h.labd.sweep();
+    await until(() => releaseRm);
+    answer(true);
+    assert.equal(await started, 'ok');
+    releaseRm();
+    await swept;
+    assert.deepEqual(removed(h.calls), [`coms-ctflab-${expired.instanceId}`]);
+    assert.ok(existsSync(join(h.flagDir, ID)));
+  } finally { h.cleanup(); }
+});
+
+test('a janitor run slower than a minute keeps the files of a start that ended after its docker ps', async () => {
+  let clock = T0;
+  const expired = { instanceId: '2222222222222222', labId: 'sample', expiresAt: T0, state: 'running' };
+  let releaseRm;
+  const h = harness({
+    containers: [expired], now: () => clock,
+    hold: args => (args[0] === 'rm' && args[2] === `coms-ctflab-${expired.instanceId}` ? new Promise(resolve => { releaseRm = resolve; }) : null),
+  });
+  try {
+    // The stub never lists the new container: the janitor's docker ps ran before it existed.
+    assert.equal(await startOf(h.labd), 'ok');
+    const swept = h.labd.sweep();
+    await until(() => releaseRm);
+    clock += 61_000;
+    releaseRm();
+    await swept;
+    assert.ok(existsSync(join(h.socketRoot, ID, 'lab.sock')));
+    assert.ok(existsSync(join(h.flagDir, ID)));
+  } finally { h.cleanup(); }
+});
+
+test('a start gives up waiting for a docker slot at its deadline, before spawning anything', async () => {
+  const held = [];
+  const h = harness({ now: Date.now, startBudgetMs: 200, hold: args => (args[0] === 'rm' ? new Promise(resolve => held.push(resolve)) : null) });
+  try {
+    const stops = ['1', '2', '3', '4'].map(digit => h.labd.stop({ instanceId: digit.repeat(16) }));
+    await until(() => held.length === 4);
+    const began = Date.now();
+    const code = await Promise.race([startOf(h.labd), new Promise(resolve => setTimeout(() => resolve('still waiting'), 1500))]);
+    assert.equal(code, 'busy');
+    assert.ok(Date.now() - began < 1000);
+    assert.deepEqual(h.calls.map(call => call.args[0]), ['rm', 'rm', 'rm', 'rm'], 'nothing spawned for the start');
+    held.forEach(release => release());
+    await Promise.all(stops.map(stop => stop.catch(() => {})));
+  } finally { h.cleanup(); }
+});
+
+test('a start cancelled while it waits for a docker slot never spawns docker run', async () => {
+  const held = [];
+  let h;
+  let stops;
+  h = harness({
+    // Admission asks for memory: that is the moment four slow stops take every docker slot.
+    memory: () => { stops ??= ['1', '2', '3', '4'].map(digit => h.labd.stop({ instanceId: digit.repeat(16) })); return 8 * 2 ** 30; },
+    hold: args => (args[0] === 'rm' && args[2] !== `coms-ctflab-${ID}` ? new Promise(resolve => held.push(resolve)) : null),
+  });
+  try {
+    const started = startOf(h.labd);
+    await until(() => held.length === 4 && existsSync(join(h.flagDir, ID)));
+    await tick();
+    const stopped = h.labd.stop({ instanceId: ID });
+    held.forEach(release => release());
+    assert.equal(await started, 'cancelled');
+    await stopped;
+    await Promise.all(stops.map(stop => stop.catch(() => {})));
+    assert.ok(!h.calls.some(call => call.args[0] === 'run'), 'docker run never spawned');
+    assert.ok(!existsSync(join(h.socketRoot, ID)));
+  } finally { h.cleanup(); }
+});
+
+test('a lab socket mount over half full, by bytes or by inodes, refuses new starts and shows in pressure', async () => {
+  for (const [stat, expected] of [
+    [{ blocks: 100, bfree: 49, files: 100, ffree: 100 }, 'busy'],
+    [{ blocks: 100, bfree: 100, files: 100, ffree: 40 }, 'busy'],
+    [{ blocks: 100, bfree: 50, files: 100, ffree: 50 }, 'ok'],
+  ]) {
+    const h = harness({ socketRootStat: stat });
+    try {
+      const use = Math.max(1 - stat.bfree / stat.blocks, 1 - stat.ffree / stat.files);
+      assert.equal((await h.labd.pressure()).socketRootUse, use);
+      assert.equal((await h.labd.pressure()).accepting, expected === 'ok');
+      assert.equal(await startOf(h.labd), expected, JSON.stringify(stat));
+      assert.equal(h.calls.some(call => call.args[0] === 'run'), expected === 'ok');
+      assert.equal(h.logs.some(entry => entry.event === 'socket-root-full'), expected === 'busy');
+    } finally { h.cleanup(); }
+  }
+});
+
+test('files labd cannot remove are logged once per instance, not every minute', async () => {
+  const pinned = 'aaaaaaaaaaaaaaaa';
+  const h = harness({ stuck: [pinned] });
+  try {
+    mkdirSync(join(h.socketRoot, pinned));
+    for (let run = 0; run < 3; run++) await h.labd.sweep();
+    assert.deepEqual(h.logs.filter(entry => entry.event === 'cleanup-failed'), [{ event: 'cleanup-failed', instanceId: pinned, codes: ['EACCES'] }]);
   } finally { h.cleanup(); }
 });
 

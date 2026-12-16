@@ -25,11 +25,16 @@
 | `/etc/coms-labd/labd-secret` | `root:coms-labd` 0640 | backend와 같이 쓰는 HMAC 비밀의 원본. backend는 PR 6에서 이 파일을 읽기 전용으로 마운트하고 `coms-labd` 그룹으로 읽습니다 |
 | `/etc/systemd/system/coms-labd.service`, `coms-labs.slice` | root, 0644 | 이 디렉터리의 두 파일 |
 | `/etc/tmpfiles.d/coms-labd.conf` | root, 0644 | `coms-labd.tmpfiles.conf`. 아래 세 `/run` 디렉터리를 부팅 때마다 만듭니다 |
+| `/etc/systemd/system/run-coms\x2dctflab.mount` | root, 0644 | `/run/coms-ctflab`를 따로 붙이는 8 MB·inode 1024개 tmpfs(`noexec,nosuid,nodev`) |
 | `/run/coms-labd/labd.sock` | `coms-labd:coms-labd` 0660, 디렉터리 0750 | backend가 붙는 소켓 |
-| `/run/coms-ctflab/<id>/lab.sock` | 디렉터리 `coms-labd:coms-ctflab` 0750 | 랩이 여는 소켓. nginx가 붙습니다(PR 6) |
+| `/run/coms-ctflab/<id>/lab.sock` | 디렉터리 `coms-labd:coms-ctflab` 0750 | 랩이 여는 소켓. nginx가 붙습니다(PR 6). 위의 작은 tmpfs 안에 있습니다 |
 | `/run/coms-labd-flags/<id>` | `coms-labd:coms-ctflab` 0440, 디렉터리 0700 | 인스턴스 플래그. 컨테이너의 `/run/flag`로 읽기 전용 바인드합니다 |
 
 `/run` 디렉터리를 유닛의 `RuntimeDirectory=`로 만들지 않는 이유: 그 방식은 셋을 모두 `coms-labd:coms-labd`로 만들고 재시작할 때마다 되돌립니다. 그러면 nginx가 `/run/coms-ctflab`에 들어가지 못합니다.
+
+`/run/coms-ctflab`를 따로 작은 tmpfs로 붙이는 이유: labd가 소켓 디렉터리를 닫기 전까지 랩은 그 안에 쓸 수 있습니다. 랩이 그 안에 labd가 들어갈 수 없는 하위 디렉터리(`mkdir -m 0700`)를 만들고 파일을 채우면, 컨테이너를 지워도 labd는 그것을 지우지 못합니다. 따로 붙인 tmpfs에서는 그런 찌꺼기가 8 MB를 넘지 못하고 호스트 `/run`을 채우지 못합니다.
+- labd는 이 마운트가 절반(바이트나 inode)을 넘으면 새 시작을 `busy`로 거절하고, `pressure`의 `socketRootUse`로 알립니다.
+- 지우지 못한 인스턴스는 journal에 `cleanup-failed`로 한 번 남습니다. 그 id의 컨테이너가 없는지 확인한 뒤 root로 지웁니다: `sudo docker ps -a --filter name=^/coms-ctflab-<id>$`가 비어 있으면 `sudo rm -rf /run/coms-ctflab/<id>`.
 
 계정과 그룹은 세 개입니다.
 
@@ -53,6 +58,7 @@
   - `list`, `pressure`: 없음
 - 답은 `{"ok":true,...}` 또는 `{"ok":false,"error":"<코드>"}`입니다. 코드: `bad-mac`, `stale`, `replayed`, `too-large`, `bad-request`, `unknown-lab`, `bad-image`, `busy`, `low-memory`, `exists`, `docker-failed`, `not-ready`, `cancelled`.
 - 한 줄은 연결 후 5초 안에 다 와야 합니다. 동시 연결은 32개, 동시에 도는 docker 프로세스는 4개까지입니다.
+- docker 프로세스 자리를 기다리는 것도 시간 상한에 들어갑니다. 상한을 넘기면 `busy`, 그 사이 `stop`이 오면 `cancelled`로 답하고, 기다리던 docker 명령은 실행하지 않습니다.
 - `start`는 40초 안에 답합니다. 순서 대기, 이미지 확인, `docker ps`, `docker run`, 랩 준비를 합쳐 35초이고, 실패하면 컨테이너를 지우는 데 5초를 더 씁니다. backend는 45초까지 기다립니다.
 
 ## 랩 이미지가 지킬 것
@@ -88,19 +94,22 @@ sudo chown root:coms-labd /etc/coms-labd/labd-secret && sudo chmod 0640 /etc/com
 # 4. 이미지 허용 목록 (kind: web 96m, oracle 128m, network 192m)
 echo '{ "sample": { "tag": "1", "kind": "web" } }' | sudo tee /etc/coms-labd/images.json >/dev/null
 
-# 5. /run 디렉터리, 데몬, 유닛
+# 5. 랩 소켓용 tmpfs, /run 디렉터리, 데몬, 유닛 (마운트 다음에 tmpfiles: 마운트한 루트의 소유자를 tmpfiles가 정합니다)
+sudo install -m 0644 "$DEPLOY/labd/deploy/run-coms\x2dctflab.mount" /etc/systemd/system/
 sudo install -m 0644 "$DEPLOY/labd/deploy/coms-labd.tmpfiles.conf" /etc/tmpfiles.d/coms-labd.conf
-sudo systemd-tmpfiles --create /etc/tmpfiles.d/coms-labd.conf
 sudo install -d -m 0755 /opt/coms-labd
 sudo install -m 0644 "$DEPLOY/labd/labd.mjs" "$DEPLOY/labd/seccomp.json" /opt/coms-labd/
 sudo install -m 0644 "$DEPLOY/labd/deploy/coms-labs.slice" "$DEPLOY/labd/deploy/coms-labd.service" /etc/systemd/system/
 sudo systemctl daemon-reload
+sudo systemctl enable --now 'run-coms\x2dctflab.mount'
+sudo systemd-tmpfiles --create /etc/tmpfiles.d/coms-labd.conf
 sudo systemctl enable --now coms-labd
 
 # 6. 확인
 systemctl status coms-labd --no-pager
 journalctl -u coms-labd -n 20 --no-pager          # {"event":"listening",...}. "reconcile-failed"가 있으면 유닛 제한이 docker CLI를 막은 것입니다
 ls -ld /run/coms-labd /run/coms-ctflab /run/coms-labd-flags   # 0750 coms-labd:coms-labd, 0750 coms-labd:coms-ctflab, 0700 coms-labd:coms-labd
+findmnt /run/coms-ctflab                          # tmpfs ... size=8192k,nr_inodes=1024,mode=750,gid=65532, noexec·nosuid·nodev
 ls -l /run/coms-labd/labd.sock                    # srw-rw---- coms-labd coms-labd
 systemctl show coms-labs.slice -p MemoryMax -p CPUQuotaPerSecUSec
 systemctl show coms-labd -p ControlGroup          # /system.slice/coms-labd.service (랩 슬라이스 밖)
@@ -126,7 +135,9 @@ Node는 24 이상이어야 합니다(`/usr/bin/node --version`). 데몬은 npm �
 sudo systemctl disable --now coms-labd
 sudo docker ps -aq --filter label=coms.ctflab.instance --filter name=^/coms-ctflab- | xargs -r sudo docker rm -f
 # 3. 설치한 것을 지웁니다.
+sudo systemctl disable --now 'run-coms\x2dctflab.mount'
 sudo rm -f /etc/systemd/system/coms-labd.service /etc/systemd/system/coms-labs.slice /etc/tmpfiles.d/coms-labd.conf
+sudo rm -f '/etc/systemd/system/run-coms\x2dctflab.mount'
 sudo systemctl daemon-reload
 sudo rm -rf /opt/coms-labd /etc/coms-labd /run/coms-labd /run/coms-ctflab /run/coms-labd-flags
 sudo userdel coms-labd

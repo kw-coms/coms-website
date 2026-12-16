@@ -1,0 +1,20 @@
+# /etc/systemd/system/run-coms\x2dctflab.mount: /run/coms-ctflab on its own small tmpfs (docs/ctf-live-labs.md §1).
+# Until labd closes a lab's socket directory the lab can write into it, and it can leave a subdirectory labd can neither
+# enter nor remove. On this mount such leftovers stay under 8 MB and 1024 inodes instead of filling host /run, and labd
+# refuses new starts once it is half used (labd.mjs MAX_SOCKET_ROOT_USE).
+# The file name is the escaped mount path (systemd-escape --path /run/coms-ctflab). The owner comes from
+# coms-labd.tmpfiles.conf once mounted, because coms-labd has no fixed uid; gid 65532 (coms-ctflab) is fixed.
+[Unit]
+Description=COM'S CTF lab sockets (size-capped tmpfs)
+DefaultDependencies=no
+Conflicts=umount.target
+Before=local-fs.target umount.target systemd-tmpfiles-setup.service
+
+[Mount]
+What=tmpfs
+Where=/run/coms-ctflab
+Type=tmpfs
+Options=size=8m,nr_inodes=1024,mode=0750,uid=0,gid=65532,noexec,nosuid,nodev
+
+[Install]
+WantedBy=local-fs.target

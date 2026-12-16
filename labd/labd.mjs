@@ -51,8 +51,13 @@ const DOCKER_TIMEOUT_MS = 15_000;
 const READY_TIMEOUT_MS = 10_000;
 /** Docker processes at once; the rest wait for a slot. */
 const MAX_DOCKER = 4;
-/** A start this recent still counts toward the cap, and keeps its files from the janitor, if `docker ps` missed it. */
+/** A start this recent still counts toward the cap if `docker ps` missed it. */
 const RECENT_MS = 60_000;
+/**
+ * Section 1: /run/coms-ctflab is its own small tmpfs (deploy/run-coms\x2dctflab.mount), so a lab that pins files in its
+ * directory cannot fill host /run. New starts stop once it is half used, by bytes or by inodes.
+ */
+export const MAX_SOCKET_ROOT_USE = 0.5;
 export const MAX_CONNECTIONS = 32;
 const LABEL = 'coms.ctflab';
 const NAME_PREFIX = 'coms-ctflab-';
@@ -144,7 +149,7 @@ export function answers(socketPath, timeoutMs = 1000) {
 export function createLabd({
   secret, imagesFile, seccompFile, socketRoot = '/run/coms-ctflab', flagDir = '/run/coms-labd-flags', maxRunning = 8,
   execFile = nodeExecFile, fs = nodeFs, now = Date.now, memAvailable = () => readMemAvailable(fs), probe = answers,
-  readyTimeoutMs = READY_TIMEOUT_MS, maxSeen = MAX_SEEN, log = () => {},
+  readyTimeoutMs = READY_TIMEOUT_MS, startBudgetMs = START_BUDGET_MS, maxSeen = MAX_SEEN, log = () => {},
 }) {
   if (!Buffer.isBuffer(secret) || secret.length < 32) throw new Error('the labd secret must be at least 32 bytes');
   for (const path of [seccompFile, socketRoot, flagDir])
@@ -152,20 +157,45 @@ export function createLabd({
   /** MACs seen in the last two skew windows, oldest first: a request is answered once even if it is sent again in time. */
   const seen = new Map();
   /**
-   * Starts in flight, from their request to their answer: { cancelled, admitted }. Admitted ones hold a place under the
-   * cap and own their files; stop() cancels one through its entry.
+   * Starts in flight, from their request to their answer: { controller, admitted }. Admitted ones hold a place under
+   * the cap and own their files; stop() cancels one by aborting its controller.
    */
   const starting = new Map();
-  /** Successful starts of the last RECENT_MS: instance id to when they answered. */
+  /** Successful starts: instance id to when they answered. The janitor forgets them after RECENT_MS. */
   const recent = new Map();
+  /** Instances whose files could not all be removed (a lab can leave a directory labd cannot enter): logged once each. */
+  const unremovable = new Set();
   /** Admission runs one start at a time (see admit). */
   let admission = Promise.resolve();
   let dockerSlots = MAX_DOCKER;
   const dockerQueue = [];
 
-  async function docker(args, timeoutMs = DOCKER_TIMEOUT_MS, deadline = Infinity) {
+  /** The refusal for a wait that `signal` cut short: a stop's ('cancelled') or the deadline's ('busy'). */
+  const cutShort = signal => (signal.reason instanceof Refused ? signal.reason : new Refused('busy'));
+
+  /** `promise`, or the refusal as soon as `signal` aborts. */
+  const within = (promise, signal) => new Promise((resolve, reject) => {
+    const leave = () => reject(cutShort(signal));
+    if (signal.aborted) return leave();
+    signal.addEventListener('abort', leave, { once: true });
+    promise.then(resolve, reject).finally(() => signal.removeEventListener('abort', leave));
+  });
+
+  /**
+   * One docker process. At most MAX_DOCKER run at once; a finishing call hands its slot to the next waiter. A waiter
+   * whose `signal` aborts leaves the queue and spawns nothing.
+   */
+  async function docker(args, timeoutMs = DOCKER_TIMEOUT_MS, deadline = Infinity, signal) {
+    if (signal?.aborted) throw cutShort(signal);
     if (dockerSlots > 0) dockerSlots--;
-    else await new Promise(resolve => dockerQueue.push(resolve)); // a finishing call hands its slot over
+    else {
+      await new Promise((resolve, reject) => {
+        const leave = () => { dockerQueue.splice(dockerQueue.indexOf(take), 1); reject(cutShort(signal)); };
+        const take = () => { signal?.removeEventListener('abort', leave); resolve(); };
+        dockerQueue.push(take);
+        signal?.addEventListener('abort', leave, { once: true });
+      });
+    }
     try {
       const timeout = Math.min(timeoutMs, deadline - now());
       if (!(timeout > 0)) throw Object.assign(new Error('out of time'), { stderr: 'out of time before docker ran' });
@@ -186,7 +216,7 @@ export function createLabd({
    * The allow-list file: { "<labId>": { "tag": "<image tag>", "kind": "web" | "oracle" | "network" } }. The image must
    * declare no VOLUME: docker would back one with a writable host directory, past --read-only and the tmpfs cap.
    */
-  async function allowed(labId, deadline) {
+  async function allowed(labId, deadline, signal) {
     let images;
     try { images = JSON.parse(fs.readFileSync(imagesFile, 'utf8')); } catch { throw new Refused('unknown-lab'); }
     const entry = images && typeof images === 'object' && Object.hasOwn(images, labId) ? images[labId] : null;
@@ -194,8 +224,9 @@ export function createLabd({
     const image = `${NAME_PREFIX}${labId}:${entry.tag}`;
     let volumes;
     try {
-      volumes = (await docker(['image', 'inspect', '--format', '{{json .Config.Volumes}}', image], DOCKER_TIMEOUT_MS, deadline)).trim();
+      volumes = (await docker(['image', 'inspect', '--format', '{{json .Config.Volumes}}', image], DOCKER_TIMEOUT_MS, deadline, signal)).trim();
     } catch (error) {
+      if (error instanceof Refused) throw error;
       log({ event: 'docker-failed', op: 'inspect', labId, stderr: error.stderr.slice(0, 300) });
       throw new Refused('unknown-lab');
     }
@@ -207,20 +238,28 @@ export function createLabd({
   }
 
   function removeFiles(instanceId) {
+    const failed = [];
     for (const path of [instanceDir(socketRoot, instanceId), join(flagDir, instanceId)]) {
       try { fs.rmSync(path, { recursive: true, force: true }); }
-      catch (error) { log({ event: 'cleanup-failed', instanceId, code: error.code }); }
+      catch (error) { failed.push(error.code); }
+    }
+    if (failed.length === 0) unremovable.delete(instanceId);
+    else if (!unremovable.has(instanceId)) {
+      // The janitor retries every minute; one line is enough. Root removes such a directory by hand (README).
+      unremovable.add(instanceId);
+      log({ event: 'cleanup-failed', instanceId, codes: failed });
     }
   }
 
   /** Our containers: named coms-ctflab-<id> and labelled with that same id. Anything else on the host is left alone. */
-  async function listInstances(deadline) {
+  async function listInstances(deadline, signal) {
     let out;
     try {
       out = await docker(['ps', '--all', '--no-trunc', '--filter', `name=^/${NAME_PREFIX}`, '--filter', `label=${LABEL}.instance`,
         '--format', `{{.Names}}\t{{.Label "${LABEL}.instance"}}\t{{.Label "${LABEL}.lab"}}\t{{.Label "${LABEL}.expires"}}\t{{.State}}`],
-      DOCKER_TIMEOUT_MS, deadline);
+      DOCKER_TIMEOUT_MS, deadline, signal);
     } catch (error) {
+      if (error instanceof Refused) throw error;
       log({ event: 'docker-failed', op: 'ps', stderr: error.stderr.slice(0, 300) });
       throw new Refused('docker-failed');
     }
@@ -230,9 +269,19 @@ export function createLabd({
 
   /** Distinct instances that hold a place: listed by docker, admitted and in flight, or started in the last minute. */
   function placesTaken(listed) {
-    for (const [id, at] of recent) if (!(now() - at < RECENT_MS)) recent.delete(id);
     const admitted = [...starting].filter(([, job]) => job.admitted).map(([id]) => id);
-    return new Set([...listed.map(instance => instance.instanceId), ...admitted, ...recent.keys()]);
+    const lately = [...recent].filter(([, at]) => now() - at < RECENT_MS).map(([id]) => id);
+    return new Set([...listed.map(instance => instance.instanceId), ...admitted, ...lately]);
+  }
+
+  /** How full the lab socket mount is, from 0 to 1, by bytes or by inodes, whichever is fuller; NaN when unknown. */
+  function socketRootUse() {
+    try {
+      const { blocks, bfree, files, ffree } = fs.statfsSync(socketRoot);
+      return Math.max(blocks > 0 ? 1 - bfree / blocks : NaN, files > 0 ? 1 - ffree / files : 0);
+    } catch {
+      return NaN;
+    }
   }
 
   /**
@@ -240,17 +289,23 @@ export function createLabd({
    * A start that finishes meanwhile is still counted through `recent`, even when this `docker ps` ran before its
    * container existed.
    */
-  function admit(instanceId, job, deadline) {
+  function admit(instanceId, job, deadline, signal) {
     const turn = admission.then(async () => {
-      const taken = placesTaken(await listInstances(deadline));
-      if (job.cancelled) throw new Refused('cancelled');
+      if (signal.aborted) throw cutShort(signal); // gave up while waiting its turn: no docker ps
+      const taken = placesTaken(await listInstances(deadline, signal));
+      if (signal.aborted) throw cutShort(signal);
       if (taken.has(instanceId)) throw new Refused('exists');
       if (taken.size >= maxRunning) throw new Refused('busy');
       if (!(memAvailable() >= MIN_AVAILABLE_BYTES)) throw new Refused('low-memory');
+      const use = socketRootUse();
+      if (!(use <= MAX_SOCKET_ROOT_USE)) {
+        log({ event: 'socket-root-full', use });
+        throw new Refused('busy');
+      }
       job.admitted = true;
     });
     admission = turn.catch(() => {});
-    return turn;
+    return within(turn, signal);
   }
 
   /**
@@ -281,22 +336,23 @@ export function createLabd({
   async function ready(dir, job, deadline) {
     const socket = join(dir, 'lab.sock');
     const until = Math.min(deadline, now() + readyTimeoutMs);
+    const cancelled = () => job.controller.signal.aborted;
     const pause = async () => {
       if (now() >= until) throw new Refused('not-ready');
       await new Promise(resolve => setTimeout(resolve, 200));
-      if (job.cancelled) throw new Refused('cancelled');
+      if (cancelled()) throw new Refused('cancelled');
     };
     const present = () => { try { fs.lstatSync(socket); return true; } catch { return false; } };
     while (!present()) await pause();
     closeSocketDir(dir);
-    while (!(await probe(socket))) await pause();
-    if (job.cancelled) throw new Refused('cancelled');
+    while (!(await probe(socket, Math.max(1, Math.min(1000, until - now()))))) await pause();
+    if (cancelled()) throw new Refused('cancelled');
   }
 
   async function stop({ instanceId }) {
     instanceDir(socketRoot, instanceId); // refuses a malformed id
-    const job = starting.get(instanceId);
-    if (job) job.cancelled = true; // that start removes the container if `docker run` creates it after this
+    // That start stops waiting at once, and removes the container if `docker run` creates it after this.
+    starting.get(instanceId)?.controller.abort(new Refused('cancelled'));
     recent.delete(instanceId);
     try {
       await docker(['rm', '--force', containerName(instanceId)]);
@@ -315,12 +371,14 @@ export function createLabd({
     if (typeof labId !== 'string' || !LAB_ID.test(labId) || typeof flag !== 'string' || !FLAG.test(flag)) throw new Refused('bad-request');
     const dir = instanceDir(socketRoot, instanceId);
     if (starting.has(instanceId)) throw new Refused('exists');
-    const job = { cancelled: false, admitted: false };
+    const job = { controller: new AbortController(), admitted: false };
     starting.set(instanceId, job);
-    const deadline = now() + START_BUDGET_MS;
+    const deadline = now() + startBudgetMs;
+    // Every wait (a docker slot, admission) ends at the deadline or at a stop, before anything more is spawned.
+    const signal = AbortSignal.any([job.controller.signal, AbortSignal.timeout(startBudgetMs)]);
     try {
-      const { image, kind } = await allowed(labId, deadline);
-      await admit(instanceId, job, deadline);
+      const { image, kind } = await allowed(labId, deadline, signal);
+      await admit(instanceId, job, deadline, signal);
       try { fs.mkdirSync(dir, { mode: 0o700 }); } catch (error) { throw new Refused(error.code === 'EEXIST' ? 'exists' : 'setup-failed'); }
       try {
         const flagFile = join(flagDir, instanceId);
@@ -332,12 +390,13 @@ export function createLabd({
         fs.chownSync(flagFile, -1, LAB_UID);
         fs.chmodSync(flagFile, 0o440);
         await docker(runArgs({ labId, instanceId, image, kind, expiresAt: now() + LIFETIME_MS, seccompFile, flagFile, socketDir: dir }),
-          DOCKER_TIMEOUT_MS, deadline);
-        if (job.cancelled) throw new Refused('cancelled');
+          DOCKER_TIMEOUT_MS, deadline, signal);
+        if (job.controller.signal.aborted) throw new Refused('cancelled');
         await ready(dir, job, deadline);
       } catch (error) {
         log({ event: 'start-failed', instanceId, labId, code: error.code, stderr: String(error.stderr ?? '').slice(0, 300) });
-        await docker(['rm', '--force', containerName(instanceId)], CLEANUP_TIMEOUT_MS).catch(() => {});
+        await docker(['rm', '--force', containerName(instanceId)], CLEANUP_TIMEOUT_MS, now() + CLEANUP_TIMEOUT_MS,
+          AbortSignal.timeout(CLEANUP_TIMEOUT_MS)).catch(() => {});
         removeFiles(instanceId);
         throw error instanceof Refused ? error : new Refused('docker-failed');
       }
@@ -353,28 +412,36 @@ export function createLabd({
     const listed = await listInstances();
     const taken = placesTaken(listed).size;
     const available = memAvailable();
+    const use = socketRootUse();
     return {
       running: listed.length, starting: [...starting.values()].filter(job => job.admitted).length, maxRunning,
       memAvailableBytes: Number.isFinite(available) ? available : null, minAvailableBytes: MIN_AVAILABLE_BYTES,
-      accepting: taken < maxRunning && available >= MIN_AVAILABLE_BYTES,
+      socketRootUse: Number.isFinite(use) ? use : null,
+      accepting: taken < maxRunning && available >= MIN_AVAILABLE_BYTES && use <= MAX_SOCKET_ROOT_USE,
     };
   }
 
   /**
    * The janitor (every minute, and once at startup to reconcile): stops containers past their expiry label, not
    * running, or whose socket directory fails closeSocketDir; every lab when memory is below STOP_ALL_BELOW_BYTES; and
-   * removes files whose container is gone. Files of a start in flight, or of one that ended after `docker ps` ran,
-   * are left alone.
+   * removes files whose container is gone. Files of a start in flight, or of one that ended after `docker ps` began,
+   * are left alone, however long the stops take.
    */
   async function sweep() {
     const lowMemory = !(memAvailable() >= STOP_ALL_BELOW_BYTES);
+    for (const [id, at] of recent) if (!(now() - at < RECENT_MS)) recent.delete(id);
+    const psStartedAt = now();
     const listed = await listInstances();
     for (const instance of listed) {
-      if (starting.has(instance.instanceId)) continue;
-      if (lowMemory || instance.state !== 'running' || !(instance.expiresAt > now()) || !socketDirHolds(instance.instanceId))
-        await stop(instance).catch(() => {});
+      const id = instance.instanceId;
+      if (starting.has(id)) continue;
+      // docker ps may have caught a container half-made ("created") whose start has finished since.
+      const dead = instance.state !== 'running' && !recent.has(id);
+      if (lowMemory || dead || !(instance.expiresAt > now()) || !socketDirHolds(id)) await stop(instance).catch(() => {});
     }
-    const live = placesTaken(listed);
+    // A start that ended after this docker ps began may be missing from it; one that ended before is in it.
+    const late = [...recent].filter(([, at]) => at >= psStartedAt).map(([id]) => id);
+    const live = new Set([...listed.map(instance => instance.instanceId), ...late]);
     for (const root of [socketRoot, flagDir]) {
       for (const name of fs.readdirSync(root)) if (INSTANCE_ID.test(name) && !live.has(name) && !starting.has(name)) removeFiles(name);
     }
