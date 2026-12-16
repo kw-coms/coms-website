@@ -1,0 +1,21 @@
+# One image per web lab (docs/ctf-live-labs.md): docker build --build-arg LAB=<labId> -f ctf-labs/Dockerfile.web -t coms-ctflab-<labId>:1 ctf-labs
+# The final image holds the node binary, the libraries it links and the lab's files: no shell, no package manager,
+# no curl, no VOLUME. It runs as 65532 and serves HTTP on /run/lab/lab.sock; the flag is read from /run/flag.
+FROM node:24-alpine AS build
+ARG LAB
+RUN test -n "$LAB" && mkdir -p /out/lib /out/usr/lib /out/usr/local/bin /out/app /out/tmp /out/run/lab \
+ && cp /usr/local/bin/node /out/usr/local/bin/node \
+ && cp -a /lib/ld-musl-*.so.1 /out/lib/ \
+ && cp -a /usr/lib/libstdc++.so.6* /usr/lib/libgcc_s.so.1 /out/usr/lib/ \
+ && ln -s ld-musl-$(uname -m).so.1 /out/lib/libc.musl-$(uname -m).so.1
+COPY _common /out/app/_common
+COPY ${LAB} /out/app/lab
+RUN find /out/app -type d -exec chmod 755 {} + && find /out/app -type f -exec chmod 644 {} + && chmod 1777 /out/tmp
+
+FROM scratch
+COPY --from=build /out/ /
+USER 65532:65532
+# --permission: the lab may read its own files and the flag, write only its socket, and cannot start a process or a worker.
+# --disable-proto=delete: removes Object.prototype.__proto__.
+ENTRYPOINT ["/usr/local/bin/node", "--permission", "--allow-fs-read=/app", "--allow-fs-read=/run/flag", "--allow-fs-write=/run/lab", \
+  "--disable-proto=delete", "--max-old-space-size=24", "--max-semi-space-size=1", "/app/lab/main.mjs"]
