@@ -105,6 +105,7 @@ backend ──unix 소켓+공유 비밀──> coms-labd (인스턴스 시작/�
     - 소유자의 인스턴스가 멈췄거나 끝남(60분 수명 또는 15분 유휴): 401.
     - `CTF_LABS_ENABLED=false`: 로그인한 회원에게도 404.
   - **nginx 주의(PR 6):** `auth_request`는 2xx만 통과시키고 401·403은 그대로 돌려주지만, 그 밖의 코드(404 포함)는 오류로 보고 500을 냅니다. 랩 location에서 `auth_request_set $lab_authz $upstream_status;`와 `error_page 500 =404 ...`처럼 404를 404로 바꿔 돌려줘야 합니다.
+  - **nginx 주의(PR 6):** `X-Lab-Id`는 nginx가 경로에서 캡처한 값으로 반드시 덮어씁니다. 랩 location에서 `set $lab_instance $1;`, `_authz`에서 `proxy_set_header X-Lab-Id $lab_instance;`로 둡니다. 그러지 않으면 클라이언트가 보낸 헤더가 그대로 가서, 자기 인스턴스 id로 검사를 통과한 요청이 다른 회원의 경로로 갈 수 있습니다.
   - 랩 location의 `limit_req`는 `auth_request`보다 먼저 돕니다(`nginx.frontend.conf:11`).
 - **로그인한 멤버 전용:** 비로그인이나 비멤버는 시작도 접근도 안 됩니다. `/lab/_auth`(`:338`)와 같은 backend 판정을 재사용합니다.
 - **WebSocket(네트워크 랩):** 같은 location에서 `Upgrade`를 허용하고, 업그레이드 요청에도 `auth_request`가 걸립니다. 연결이 열려 있는 동안은 재검사하지 않으므로 절대 수명 만료 때 labd가 컨테이너를 끊습니다.
