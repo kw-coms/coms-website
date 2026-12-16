@@ -62,18 +62,39 @@ export function retryText(sec?: number): string {
 
 const RUN_KEY = 'coms-ctf-lab:v1:'
 const store = () => { try { return typeof localStorage === 'undefined' ? null : localStorage } catch { return null } }
+export const labRunKey = (owner: string, labId: string) => `${RUN_KEY}${owner}:${labId}`
 
-/** The running lab is remembered per member and lab, in storage shared by tabs so the lab's own address page finds it; it is checked with the server before it is used. */
+/**
+ * The running lab is remembered per member and lab, in storage shared by tabs so the lab's own address page finds it; it is checked with the server before it is used.
+ * A blank owner never touches storage. A record that is expired or malformed is deleted and counts as no run.
+ */
 export function loadRun(owner: string, labId: string): LabRun | null {
+  if (!owner) return null
+  const key = labRunKey(owner, labId)
   try {
-    const value = JSON.parse(store()?.getItem(`${RUN_KEY}${owner}:${labId}`) ?? 'null') as Partial<LabRun> | null
-    if (value && typeof value.id === 'string' && LAB_ID.test(value.id) && Number.isFinite(value.expiresAt) && Number.isFinite(value.activityAt)) return value as LabRun
-  } catch { /* damaged entry: no run */ }
+    const raw = store()?.getItem(key)
+    if (raw == null) return null
+    const value = JSON.parse(raw) as Partial<LabRun> | null
+    if (value && typeof value.id === 'string' && LAB_ID.test(value.id) && Number.isFinite(value.expiresAt) && Number.isFinite(value.activityAt) && (value.expiresAt as number) > Date.now()) return value as LabRun
+    store()?.removeItem(key)
+  } catch {
+    try { store()?.removeItem(key) } catch { /* storage blocked: nothing to delete */ }
+  }
   return null
 }
 export function saveRun(owner: string, labId: string, run: LabRun | null) {
+  if (!owner) return
   try {
-    if (run) store()?.setItem(`${RUN_KEY}${owner}:${labId}`, JSON.stringify(run))
-    else store()?.removeItem(`${RUN_KEY}${owner}:${labId}`)
+    if (run) store()?.setItem(labRunKey(owner, labId), JSON.stringify(run))
+    else store()?.removeItem(labRunKey(owner, labId))
   } catch { /* storage full or blocked: the lab still works, it just is not remembered */ }
+}
+
+/** Forget every remembered lab, of every member: on logout and when another member signs in, so one member's instance id never reaches the next. */
+export function clearLabRuns() {
+  try {
+    const storage = store()
+    if (!storage) return
+    for (const key of Object.keys(storage)) if (key.startsWith(RUN_KEY)) storage.removeItem(key)
+  } catch { /* storage blocked: nothing was remembered */ }
 }

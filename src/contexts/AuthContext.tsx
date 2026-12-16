@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react'
 import type { ApiError } from '../services/apiClient'
+import { clearLabRuns } from '../pages/ctf/ctfLabs'
 import { getCurrentUser, logoutUser } from '../services/authApi'
 import { getMyPermissions } from '../services/permissionsApi'
 import { advanceSessionGeneration, clearSessionHint, hasSessionHint, sessionGeneration, setSessionExpiredHandler } from '../services/apiClient'
@@ -39,7 +40,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     // A different member in the same tab (login without a logout in between) must not see the
     // previous member's cached member-only data, whatever query it came from.
     const previousId = userRef.current?.studentId
-    if (previousId && next?.studentId !== previousId) queryClient.clear()
+    if (previousId && next?.studentId !== previousId) { queryClient.clear(); clearLabRuns() }
     if (freshLogin || permissionOwner(next) !== permissionOwner(userRef.current)) {
       setPermissionSnapshot(null)
       setSettledPermissionsRequest('')

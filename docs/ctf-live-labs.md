@@ -123,8 +123,8 @@ backend ──unix 소켓+공유 비밀──> coms-labd (인스턴스 시작/�
    - 랩 location은 자기 `add_header`(`ctf-lab-headers.conf`)를 가지므로 server나 SPA의 헤더를 물려받지 않습니다. 그래서 `X-Frame-Options: DENY`와 사이트 CSP의 `frame-ancestors 'none'`이 랩에는 없고, iframe에 뜹니다.
    - `allow-same-origin`은 절대 넣지 않습니다. 넣으면 사이트 origin의 쿠키와 저장소가 열립니다. 이것이 테스트의 핵심 항목입니다.
 4. **별도 origin은 보류합니다.** `labs.<도메인>` 같은 별도 사이트가 더 강하지만 DNS, TLS, 호스트 nginx 변경이 필요합니다. `sandbox`가 이미 opaque origin과 쿠키·저장소 차단을 제공합니다. 별도 origin은 §11 질문 1에 둡니다.
-5. **앱 쪽은 iframe으로만 연결합니다.** SPA는 `<iframe src="/ctf-lab/i/<id>/" sandbox="allow-scripts allow-forms">`로 랩을 띄웁니다. 최상위 탐색으로도 열릴 수 있으므로 CSP `sandbox`가 반드시 응답에 있어야 합니다. iframe의 `sandbox` 속성만 믿지 않습니다.
-   - 사이트 CSP(`security-headers.conf`)의 `frame-src 'self'`가 이 iframe을 이미 허용합니다. 랩을 위해 더한 출처는 없고, `child-src`는 두지 않습니다.
+5. **앱 쪽은 고정 주소로 새 탭에서 엽니다.** 문제 화면은 랩을 임베드하지 않습니다. 실행 중이면 절대 주소 `/study/ctf/<번호>/lab`을 읽기 전용 입력, "주소 복사", "새 탭에서 열기"(`target="_blank" rel="noopener noreferrer"`)로 보여 줍니다. 이 경로(로그인 필요)는 실행 중인 인스턴스가 있으면 `/ctf-lab/i/<id>/`로 `location.replace`하고, 없으면 시작 화면에서 시작한 뒤 같은 곳으로 이동합니다. 랩이 최상위 탐색으로 열리므로 CSP `sandbox`가 반드시 응답에 있어야 합니다(불투명한 출처가 됩니다). 새 탭이 실행 중인 인스턴스를 찾도록 기록은 회원·랩별로 `localStorage`(`coms-ctf-lab:v1:<학번>:<랩>`)에 두고, 로그아웃하거나 다른 회원이 로그인하면 지웁니다. 기록은 쓰기 전에 항상 서버(`/authz`)로 확인합니다.
+   - iframe을 쓰지 않으므로 사이트 CSP의 `frame-src 'self'`는 랩에 필요하지 않습니다. 랩을 위해 더한 출처는 없고, `child-src`는 두지 않습니다.
 6. **backend, DB, docker 소켓 접근 없음.** 랩 컨테이너에는 NIC, 마운트(소켓 하나 제외), 환경 비밀이 없습니다. 랩 이미지에는 `curl`, 셸, 패키지 매니저를 넣지 않습니다(distroless 또는 scratch 지향).
 7. **메인 SPA 쪽 확인.** 서비스 워커 제외는 이미 되어 있습니다(`vite.config.js:107`). 랩 경로에 SPA 폴백이 걸리지 않게 `location ^~ /ctf-lab/`을 정규식 location보다 먼저 둡니다(`nginx.frontend.conf:256`의 `^~ /lab/`과 같은 방식). 이 location에는 `try_files`가 없어서 형식이 틀린 경로도 `index.html`이 아니라 404입니다.
 8. **경로 규칙(랩 작성자용).** 경로 부분에 `..`, `%2e`, `%2f`가 있으면 nginx가 404로 답합니다. 쿼리는 그대로 갑니다. 경로 이탈을 가르치는 랩은 파일 이름을 쿼리나 폼으로 받습니다. 랩 안의 링크와 리다이렉트는 상대 경로로 씁니다(`/login`은 사이트의 `/login`입니다).
@@ -242,7 +242,7 @@ backend ──unix 소켓+공유 비밀──> coms-labd (인스턴스 시작/�
 | 4 | authz 엔드포인트 | `GET /api/ctf/labs/authz`와 시작/중지 API, 소유자 검사, `last_seen_at` | 비소유자 404, 만료 401, 비로그인 401, id 추측 불가 단위 검사 | **[민감]** (인증) |
 | 5 | `coms-labd` | 데몬, 화이트리스트 이미지, 한도 옵션, 청소, `pressure()` | 옵션 조립 단위 테스트(`--network none`, `read-only`, 한도가 항상 붙음), 화이트리스트 밖 거부 | **[민감]** (docker 권한) |
 | 6 | nginx 랩 location + compose 볼륨 | `^~ /ctf-lab/i/`, 쿠키 제거, 응답 헤더 숨김, CSP, `limit_req`, 소켓 볼륨 | `nginx -t`, 쿠키가 랩에 안 감, `Set-Cookie`가 안 나옴, 경로 이탈 id 거부 | **[민감]** (nginx, compose) |
-| 7 | 프런트 | 랩 시작 버튼, iframe, 남은 시간 표시, 오류 안내 | 컴포넌트 테스트, 서비스 워커가 랩 경로를 가로채지 않음(`vite.config.js:107`) | 아니오 |
+| 7 | 프런트 | 랩 시작 버튼, 고정 주소(`/study/ctf/<번호>/lab`)와 새 탭 열기, 남은 시간 표시, 오류 안내 | 컴포넌트 테스트, 서비스 워커가 랩 경로를 가로채지 않음(`vite.config.js:107`) | 아니오 |
 | 8 | 웹 랩 1~4 | 이미지와 카탈로그 항목, 랩별 문서(풀이는 비공개). `ctf-labs/`, `scripts/test-ctf-web-labs.sh`(CI), `scripts/check-ctf-lab-solvers.mjs`(비공개 풀이, CI 아님) | 랩별 시작, 플래그 제출, 종료 통합 테스트 | 아니오 |
 | 9 | 웹 랩 5~8 | 위와 같음 | 위와 같음 | 아니오 |
 | 10 | 누수 방지 CI | 저장소, 번들에 플래그와 키가 없는지 검사 | grep 테스트 | **[민감]** (CI 보안 검사) |

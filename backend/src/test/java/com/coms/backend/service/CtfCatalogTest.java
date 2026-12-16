@@ -125,6 +125,18 @@ class CtfCatalogTest {
                 .hasCauseInstanceOf(IllegalStateException.class);
     }
 
+    @Test void anAttachmentOnlyChallengeAndARegisteredLabChallengeWithNeitherPass() throws Exception {
+        var validate = CtfCatalog.class.getDeclaredMethod("validate", CtfCatalog.Source.class);
+        validate.setAccessible(true);
+        var file = java.util.List.of(new com.coms.backend.dto.CtfDto.CtfAttachment("a.bin", 5, "0".repeat(64)));
+        validate.invoke(null, new CtfCatalog.Source("web-a", 1, "t", "WEB", "BEGINNER", 1, "s", "b", "h", "f", java.util.List.of(), null, file));
+        // web-search-output is graded by a live lab (CtfLabCatalog): its material is the running lab.
+        validate.invoke(null, new CtfCatalog.Source("web-search-output", 245, "t", "WEB", "BEGINNER", 1, "s", "b", "h", "f", java.util.List.of(), null, java.util.List.of()));
+        // The same shape under an id no lab grades is still rejected.
+        assertThatThrownBy(() -> validate.invoke(null, new CtfCatalog.Source("web-not-a-lab", 246, "t", "WEB", "BEGINNER", 1, "s", "b", "h", "f", java.util.List.of(), null, java.util.List.of())))
+                .hasCauseInstanceOf(IllegalStateException.class);
+    }
+
     /** Load itself verifies every listed file (present, size, SHA-256, within 5 MB); this also rejects files nobody lists. */
     @Test void everyPackagedAttachmentIsListedAndWithinTheLimit() throws Exception {
         var catalog = new CtfCatalog(dir.resolve("absent.json"));

@@ -25,12 +25,16 @@ const text = () => host.textContent.replace(/\s+/g, ' ')
 const button = (name) => [...host.querySelectorAll('button')].find((item) => item.textContent.replace(/\s+/g, ' ').includes(name))
 const flush = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 5)) })
 async function mount(api) {
-  await act(async () => { root.render(h(MemoryRouter, null, h(CtfLabPanel, { labId: 'sample', owner: '2024000001', number: 7, api }))) })
+  await act(async () => { root.render(h(MemoryRouter, null, h(CtfLabPanel, { labId: 'sample', owner: '2024000001', challengeRef: 7, api }))) })
   await flush()
 }
+const realNavigator = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
 async function reset() {
   await act(async () => root.render(null))
   localStorage.clear()
+  // A test that faked the clipboard must not leak it into the next one.
+  if (realNavigator) Object.defineProperty(globalThis, 'navigator', realNavigator)
+  else delete globalThis.navigator
 }
 const tick = (ms) => act(async () => { mock.timers.tick(ms) })
 function fakeApi(overrides = {}) {
@@ -101,6 +105,46 @@ function fakeApi(overrides = {}) {
   Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { clipboard: { writeText: async () => { throw new Error('denied') } } } })
   await act(async () => button('주소 복사').click())
   assert.match(live.textContent, /복사하지 못했어요/)
+  // a second click replaces the message node, so a screen reader announces it again
+  const before = live.firstElementChild
+  await act(async () => button('주소 복사').click())
+  assert.notEqual(live.firstElementChild, before)
+  // restarting clears it
+  await act(async () => button('다시 시작').click())
+  await flush()
+  assert.equal(host.querySelector('.ctf-lab-copied').textContent, '')
+  await reset()
+}
+
+// --- another tab starts and stops the lab (its own address page): this panel follows without a reload
+{
+  const api = fakeApi()
+  await mount(api)
+  assert.ok(button('실습 시작'))
+  const announce = (key) => act(async () => { window.dispatchEvent(new window.StorageEvent('storage', { key })); await new Promise((resolve) => setTimeout(resolve, 5)) })
+  // an unrelated key is ignored
+  saveRun('2024000001', 'sample', { id: ID, expiresAt: Date.now() + 30 * MIN, activityAt: Date.now() })
+  await announce('something-else')
+  assert.deepEqual(api.calls.probe, [], 'other keys are not this lab')
+  assert.ok(button('실습 시작'))
+  // this lab's key: the record is checked with the server, then shown as running
+  await announce('coms-ctf-lab:v1:2024000001:sample')
+  assert.deepEqual(api.calls.probe, [ID])
+  assert.match(host.querySelector('.ctf-lab-chip').textContent, /실행 중/)
+  assert.ok(host.querySelector('.ctf-lab-address'))
+  // the other tab stops it (the record is removed)
+  saveRun('2024000001', 'sample', null)
+  await announce('coms-ctf-lab:v1:2024000001:sample')
+  assert.match(host.querySelector('.ctf-lab-chip').textContent, /꺼져 있음/)
+  assert.equal(host.querySelector('.ctf-lab-address'), null)
+  assert.ok(button('실습 시작'))
+  // localStorage.clear() / logout elsewhere reports a null key
+  saveRun('2024000001', 'sample', { id: ID2, expiresAt: Date.now() + 30 * MIN, activityAt: Date.now() })
+  await announce('coms-ctf-lab:v1:2024000001:sample')
+  assert.ok(host.querySelector('.ctf-lab-address'))
+  localStorage.clear()
+  await announce(null)
+  assert.ok(button('실습 시작'), 'a cleared store resets the panel')
   await reset()
 }
 

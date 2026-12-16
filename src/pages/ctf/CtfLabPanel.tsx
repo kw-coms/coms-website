@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CircleAlert, CircleCheck, CirclePause, Clock, Copy, ExternalLink, FlaskConical, Hourglass, LoaderCircle, LogIn, Play, RotateCcw, Square, Timer, TriangleAlert, Wrench, WifiOff } from 'lucide-react'
 import { probeCtfLab, startCtfLab, stopCtfLab } from '../../services/ctfLabApi'
 import {
-  LAB_IDLE_MS, LAB_LIFETIME_MS, LAB_URGENT_MS, classifyLabError, formatRemaining, idleEndsAt, labPath, loadRun,
+  LAB_IDLE_MS, LAB_LIFETIME_MS, LAB_URGENT_MS, classifyLabError, formatRemaining, idleEndsAt, labPath, labRunKey, loadRun,
   retryText, saveRun, speakRemaining, type LabError, type LabRun,
 } from './ctfLabs'
 
@@ -45,8 +45,8 @@ export function ErrorNote({ error, retryLeftSec }: { error: LabError; retryLeftS
   </div>
 }
 
-/** A live lab on a CTF problem: start it, open it from its stable address (`/study/ctf/<number>/lab`) in a tab of its own, stop it. Flags still go through the page's own submit form. */
-export default function CtfLabPanel({ labId, owner, number, api = realApi }: { labId: string; owner: string; number: number; api?: CtfLabApi }) {
+/** A live lab on a CTF problem: start it, open it from its stable address (`/study/ctf/<ref>/lab`) in a tab of its own, stop it. Flags still go through the page's own submit form. */
+export default function CtfLabPanel({ labId, owner, challengeRef, api = realApi }: { labId: string; owner: string; challengeRef: string | number; api?: CtfLabApi }) {
   // A remembered run already past its lifetime is not worth asking the server about.
   const [saved] = useState(() => { const run = loadRun(owner, labId); return run && run.expiresAt > Date.now() ? run : null })
   const [phase, setPhase] = useState<Phase>(saved ? 'checking' : 'idle')
@@ -55,7 +55,9 @@ export default function CtfLabPanel({ labId, owner, number, api = realApi }: { l
   const [endedBy, setEndedBy] = useState<EndedBy>('stopped')
   const [now, setNow] = useState(() => Date.now())
   const [retryUntil, setRetryUntil] = useState(0)
-  const [copied, setCopied] = useState<'done' | 'failed' | null>(null)
+  // `n` counts clicks: a new value remounts the message, so the same text is announced again.
+  const [copied, setCopied] = useState<{ ok: boolean; n: number } | null>(null)
+  const addressId = useId()
   const probing = useRef(false)
   const nextProbe = useRef(0)
   const alive = useRef(true)
@@ -113,6 +115,31 @@ export default function CtfLabPanel({ labId, owner, number, api = realApi }: { l
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // The lab is also started and stopped from its own address page, in another tab: follow that tab's change without a reload.
+  useEffect(() => {
+    const key = labRunKey(owner, labId)
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== null && event.key !== key) return
+      const next = loadRun(owner, labId)
+      setCopied(null)
+      setError(null)
+      // This tab's own start or stop is still in flight: its answer decides.
+      if (!next) { setRun(null); setPhase((current) => (current === 'starting' || current === 'stopping' ? current : 'idle')); return }
+      setRun(next)
+      setPhase((current) => (current === 'starting' || current === 'stopping' || current === 'running' ? current : 'checking'))
+      void check(next)
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [owner, labId, check])
+
+  // The copy message goes away by itself.
+  useEffect(() => {
+    if (!copied) return
+    const timer = setTimeout(() => setCopied(null), 3000)
+    return () => clearTimeout(timer)
+  }, [copied])
+
   useEffect(() => {
     if (phase !== 'running' && retryUntil <= Date.now()) return
     const timer = setInterval(() => setNow(Date.now()), 1000)
@@ -128,6 +155,7 @@ export default function CtfLabPanel({ labId, owner, number, api = realApi }: { l
   const start = async () => {
     const previous = run
     setError(null)
+    setCopied(null)
     setPhase('starting')
     try {
       const instance = await api.start(labId)
@@ -155,6 +183,7 @@ export default function CtfLabPanel({ labId, owner, number, api = realApi }: { l
   const stop = async () => {
     if (!run) return
     setError(null)
+    setCopied(null)
     setPhase('stopping')
     try {
       await api.stop(labId, run.id)
@@ -169,7 +198,9 @@ export default function CtfLabPanel({ labId, owner, number, api = realApi }: { l
   }
 
   const copy = async (text: string) => {
-    try { await navigator.clipboard.writeText(text); setCopied('done') } catch { setCopied('failed') }
+    let ok = true
+    try { await navigator.clipboard.writeText(text) } catch { ok = false }
+    if (alive.current) setCopied((current) => ({ ok, n: (current?.n ?? 0) + 1 }))
   }
 
   if (phase === 'off') {
@@ -182,7 +213,7 @@ export default function CtfLabPanel({ labId, owner, number, api = realApi }: { l
   const waiting = retryLeftSec > 0
   const startLabel = phase === 'running' ? '다시 시작' : phase === 'ended' ? '다시 시작하기' : '실습 시작'
   // The lab's own address changes with every start; this one always leads to the running lab.
-  const stable = `${window.location.origin}/study/ctf/${number}/lab`
+  const stable = `${window.location.origin}/study/ctf/${encodeURIComponent(String(challengeRef))}/lab`
   const address = run ? labPath(run.id) : null
   const left = run ? Math.max(0, run.expiresAt - now) : 0
   const idleLeft = run ? Math.max(0, idleEndsAt(run) - now) : 0
@@ -219,12 +250,12 @@ export default function CtfLabPanel({ labId, owner, number, api = realApi }: { l
         {urgent && <p className="ctf-lab-urgent"><TriangleAlert size={16} aria-hidden="true" />곧 꺼져요. 찾은 플래그가 있으면 먼저 제출하세요.</p>}
       </div>
       <div className="ctf-lab-address">
-        <label htmlFor="ctf-lab-addr">실습 주소</label>
+        <label htmlFor={addressId}>실습 주소</label>
         <div className="ctf-lab-addr-row">
-          <input id="ctf-lab-addr" type="text" readOnly value={stable} onFocus={(event) => event.currentTarget.select()} />
+          <input id={addressId} type="text" readOnly value={stable} onFocus={(event) => event.currentTarget.select()} />
           <button type="button" className="ui-btn ui-btn--secondary" onClick={() => void copy(stable)}><Copy size={16} aria-hidden="true" />주소 복사</button>
         </div>
-        <p className="ctf-lab-copied" role="status">{copied === 'done' ? <><CircleCheck size={14} aria-hidden="true" />주소를 복사했어요.</> : copied === 'failed' ? <><CircleAlert size={14} aria-hidden="true" />복사하지 못했어요. 주소를 선택해서 직접 복사해 주세요.</> : null}</p>
+        <p className="ctf-lab-copied" role="status">{copied && <span key={copied.n}>{copied.ok ? <><CircleCheck size={14} aria-hidden="true" />주소를 복사했어요.</> : <><CircleAlert size={14} aria-hidden="true" />복사하지 못했어요. 주소를 선택해서 직접 복사해 주세요.</>}</span>}</p>
       </div>
       <div className="ctf-lab-actions">
         <a className="ui-btn ui-btn--primary" href={stable} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} aria-hidden="true" />새 탭에서 열기<span className="sr-only"> (새 탭)</span></a>
