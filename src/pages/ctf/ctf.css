@@ -64,3 +64,40 @@
 .ctf-problem .ctf-writeup a { color: var(--app-text); text-decoration: underline; text-underline-offset: 3px; }
 .ctf-problem .ctf-explanation { max-width: 68ch; }
 .ctf-problem .ctf-writeup h2 { margin: 0 0 12px; font-size: var(--t-h2); line-height: 1.3; }
+
+/* Live lab panel (CtfLabPanel). Same tokens as the flag form below it, so every theme restyles it with the rest of the page. */
+.ctf-problem .ctf-lab { display: grid; gap: 12px; margin-top: 32px; padding: 16px; border: 1px solid var(--app-hairline-strong); border-radius: var(--r-lg); background: var(--app-surface); }
+.ctf-problem .ctf-lab-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.ctf-problem .ctf-lab h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 16px; font-weight: 700; line-height: 24px; }
+.ctf-problem .ctf-lab-chip { display: inline-flex; align-items: center; gap: 6px; margin: 0; min-height: 28px; padding: 0 12px; border: 1px solid var(--app-hairline-strong); border-radius: var(--r-pill); font-size: 13px; font-weight: 700; }
+.ctf-problem .ctf-lab-chip[data-phase='running'] { border-color: var(--app-accent); background: var(--app-accent-soft); color: var(--app-accent-text); }
+.ctf-problem .ctf-lab-lead, .ctf-problem .ctf-lab-note { margin: 0; color: var(--app-muted); font-size: 14px; line-height: 1.6; }
+.ctf-problem .ctf-lab-note { font-size: 13px; }
+.ctf-problem .ctf-lab-clock { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ctf-problem .ctf-lab-meter { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 8px; padding: 10px 12px; border: 1px solid var(--app-hairline); border-radius: var(--r-md); background: var(--app-bg); }
+.ctf-problem .ctf-lab-meter-label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--app-muted); }
+.ctf-problem .ctf-lab-meter strong { font: 700 20px/1.2 var(--study-mono); font-variant-numeric: tabular-nums; }
+.ctf-problem .ctf-lab-meter small { grid-column: 1 / -1; color: var(--app-muted); font-size: 12px; }
+.ctf-problem .ctf-lab-bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--app-hairline); overflow: hidden; }
+.ctf-problem .ctf-lab-bar i { display: block; height: 100%; background: var(--app-accent); transition: width .9s linear; }
+.ctf-problem .ctf-lab-clock[data-urgent] .ctf-lab-meter { border-style: dashed; border-width: 2px; border-color: var(--app-text); }
+.ctf-problem .ctf-lab-urgent { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; font-weight: 700; }
+.ctf-problem .ctf-lab-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ctf-problem .ctf-lab-frame { border: 1px solid var(--app-hairline-strong); border-radius: var(--r-md); background: #fff; overflow: hidden; }
+.ctf-problem .ctf-lab-frame iframe { display: block; width: 100%; height: clamp(300px, 52vh, 520px); border: 0; }
+.ctf-problem .ctf-lab-error { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--app-text); border-left-width: 4px; border-radius: var(--r-md); background: var(--app-bg); }
+.ctf-problem .ctf-lab-error svg { flex: none; margin-top: 2px; }
+.ctf-problem .ctf-lab-error strong { display: block; font-size: 14px; }
+.ctf-problem .ctf-lab-error p { margin: 2px 0 8px; font-size: 13px; line-height: 1.5; color: var(--app-muted); }
+.ctf-problem .ctf-lab-error p:last-child { margin-bottom: 0; }
+.ctf-problem .ctf-lab-off { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 32px 0 0; color: var(--app-muted); font-size: 14px; font-weight: 600; }
+.ctf-problem .ctf-lab-off span { font-weight: 400; font-size: 13px; }
+.ctf-problem .ctf-lab-spin { animation: ctf-lab-spin 1s linear infinite; }
+@keyframes ctf-lab-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ctf-problem .ctf-lab-spin { animation-duration: 3s; } .ctf-problem .ctf-lab-bar i { transition: none; } }
+@media (max-width: 520px) {
+  .ctf-problem .ctf-lab { padding: 12px; }
+  .ctf-problem .ctf-lab-clock { grid-template-columns: 1fr; }
+  .ctf-problem .ctf-lab-actions .ui-btn { flex: 1 1 140px; }
+  .ctf-problem .ctf-lab-frame iframe { height: 340px; }
+}

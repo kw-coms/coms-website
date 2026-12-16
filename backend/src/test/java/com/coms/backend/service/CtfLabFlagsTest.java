@@ -78,6 +78,23 @@ class CtfLabFlagsTest {
         verifyNoInteractions(jdbc);
     }
 
+    /** The detail's labId: only when labs are on and the catalog pairs a lab with the challenge. */
+    @Test void theDetailNamesALabOnlyWhenLabsAreOnAndTheChallengeHasOne() {
+        var jdbc = mock(JdbcClient.class);
+        var labCatalog = new CtfLabCatalog(List.of(new CtfLabCatalog.Lab("sample", "lab-challenge")));
+        CtfService on = service(true, labCatalog, jdbc);
+        CtfService off = service(false, labCatalog, jdbc);
+        assertThat(on.labIdFor("lab-challenge")).isEqualTo("sample");
+        assertThat(on.labIdFor("other-challenge")).isNull();
+        assertThat(off.labIdFor("lab-challenge")).isNull();
+        assertThat(off.labIdFor("other-challenge")).isNull();
+    }
+
+    private CtfService service(boolean enabled, CtfLabCatalog labCatalog, JdbcClient jdbc) {
+        var labs = new CtfLabService(enabled, 8, labCatalog, new CtfLabFlags(dir.resolve("absent")), jdbc, Clock.systemUTC());
+        return new CtfService(mock(CtfCatalog.class), jdbc, mock(MemberRepository.class), mock(PermissionService.class), Clock.systemUTC(), labCatalog, labs);
+    }
+
     private Path write(String name, byte[] bytes) throws Exception {
         return Files.write(dir.resolve(name), bytes);
     }

@@ -70,6 +70,8 @@ public class CtfLabService {
             rs.getString("lab_id"), rs.getString("state"), rs.getTimestamp("created_at").toInstant(),
             rs.getTimestamp("expires_at").toInstant(), rs.getTimestamp("last_seen_at").toInstant());
 
+    public boolean enabled() { return enabled; }
+
     /** False while labs are off or this server has no lab key: no lab flag is graded then. */
     public boolean flagsReady() { return enabled && flags.ready(); }
 

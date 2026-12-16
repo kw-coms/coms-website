@@ -43,8 +43,9 @@
 	background-color: var(--app-bg);
 }
 
-/* Sitewide glass (dark): one vignette. The scroll home paints its own, so it is skipped there. */
-:root[data-appearance-theme='terminal'][data-theme-mode='dark']:not(:has(.tm-scroll)) body::after {
+/* Sitewide glass (dark): one vignette. The scroll home paints its own, and a page showing a live lab frame
+   (someone else's page, white) goes without it, since the vignette would grey the frame's lower edge. */
+:root[data-appearance-theme='terminal'][data-theme-mode='dark']:not(:has(.tm-scroll, .ctf-lab-frame)) body::after {
 	content: '';
 	position: fixed;
 	inset: 0;

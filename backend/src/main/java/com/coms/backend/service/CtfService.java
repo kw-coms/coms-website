@@ -92,7 +92,13 @@ public class CtfService {
         // A write-up is a spoiler: only a member who solved it gets it.
         String explanation = item.explanation() != null && solved(studentId, id) ? item.explanation() : null;
         return new CtfDetail(summary(item, solved, tiers(id)), item.briefing(), item.hint(), item.flagFormat(), item.artifacts(), item.attachments(),
-                item.author(), item.source(), item.sourceUrl(), item.publishedAt(), explanation, first, recent);
+                item.author(), item.source(), item.sourceUrl(), item.publishedAt(), explanation, first, recent, labIdFor(id));
+    }
+
+    /** The live lab of a challenge, or null while labs are off or the challenge has none: the page shows no lab panel then. */
+    String labIdFor(String challengeId) {
+        var lab = labs.enabled() ? labCatalog.forChallenge(challengeId) : null;
+        return lab == null ? null : lab.id();
     }
 
     private static final String SOLVER_SELECT = "SELECT m.name, s.solved_at, m.profile_id, m.generation, m.student_id FROM ctf_solves s JOIN members m ON m.student_id = s.student_id";

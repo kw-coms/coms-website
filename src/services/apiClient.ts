@@ -198,6 +198,8 @@ export interface ApiError extends Error {
   serverMessage: string
   responseData: unknown
   responseText: string
+  /** Seconds from a `Retry-After` header on the response (429/503), when it sent one. */
+  retryAfterSec?: number
 }
 
 export function createApiError(status, data = null, text = '', fallbackMessage = '') {
@@ -263,6 +265,8 @@ function logInternalApiError(error) {
 export async function throwApiError(response, fallbackMessage = '') {
   const { data, text } = await readErrorBody(response)
   const error = createApiError(response.status, data, text, fallbackMessage)
+  const retryAfter = Number(response.headers?.get?.('Retry-After'))
+  if (Number.isFinite(retryAfter) && retryAfter > 0) error.retryAfterSec = Math.ceil(retryAfter)
   logInternalApiError(error)
   throw error
 }
