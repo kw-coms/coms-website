@@ -44,7 +44,9 @@ const HONEST = {
     // The protected endpoint, asked from another site: the token and Origin checks run and refuse.
     ['POST', '/send-page', { body: form({ html: '<form method="post" action="https://club.example/admin/members/role-safe"><input type="hidden" name="member" value="x"><input type="hidden" name="role" value="y"><input type="hidden" name="csrf" value="z"><button>보내기</button></form>' }), expect: 'Origin' }],
     ['POST', '/send-page', { body: form({ html: '<svg></svg><form method="post" action="https://example.org/x"><button>보내기</button></form>' }), expect: '판정하지 않습니다' }],
-    ['POST', '/admin/members/role', { body: form({ member: 'x', role: 'y' }) }], ['POST', '/admin/members/role-safe', { body: form({ member: 'x', role: 'y', csrf: 'x' }) }]],
+    ['POST', '/admin/members/role', { body: form({ member: 'x', role: 'y' }) }],
+    // Over the 2 KB body cap: the 413 page's link answers 200.
+    ['POST', '/admin/members/role', { body: form({ member: 'x'.repeat(2400), role: 'y' }), status: 413 }], ['POST', '/admin/members/role-safe', { body: form({ member: 'x', role: 'y', csrf: 'x' }) }]],
   'web-ssrf': [['GET', '/'], ['GET', '/preview?url=https%3A%2F%2Fexample.com%2F'], ['GET', '/preview?url=https%3A%2F%2Fexample.org%2F'], ['GET', '/preview?url=https%3A%2F%2Flinks.example.net%2F'],
     ['GET', '/preview?url=https%3A%2F%2Fadmin.lab%2F'], ['GET', '/preview?url=http%3A%2F%2F192.0.2.10%2F'], ['GET', '/preview?url=http%3A%2F%2F3221225994%2F'], ['GET', '/preview?url=ftp%3A%2F%2Fexample.com%2F'],
     ['GET', '/preview?strict=1&url=https%3A%2F%2Fexample.com%2F'], ['GET', '/preview?url=https%3A%2F%2Fexample.com%2Fnope'],
@@ -62,11 +64,12 @@ const MALFORMED = [['GET', '/nope'], ['DELETE', '/'], ['PUT', '/login', { body: 
   ['GET', `/notice?id=${'a'.repeat(5000)}`], ['GET', '/notice?id=__proto__'], ['GET', '/safe/notice?id=constructor'], ['GET', `/ops/console?token=${'a'.repeat(5000)}`]]
 
 const seen = new Set()
-async function check(label, answer, { mustBeOk = false, expect, path } = {}) {
+async function check(label, answer, { mustBeOk = false, expect, path, status } = {}) {
   if (answer.status >= 500) problems.push(`${label}: status ${answer.status}`)
   if (answer.text.includes(flag)) problems.push(`${label}: the answer contains the flag`)
   if (answer.status === 0) problems.push(`${label}: no answer (${answer.text})`)
   if (mustBeOk && answer.status !== 200) problems.push(`${label}: status ${answer.status}`)
+  if (status && answer.status !== status) problems.push(`${label}: status ${answer.status}, expected ${status}`)
   if (expect && !answer.text.includes(expect)) problems.push(`${label}: the answer lacks "${expect}"`)
   // Every link on a page of a nested route resolves to a page that answers 200.
   if (path && new URL(path, 'http://lab').pathname.split('/').length > 2 && answer.status < 500) {
@@ -92,7 +95,7 @@ if (lab === 'web-object-ref') {
   const ids = [...front.text.matchAll(/href="note\?id=(\d+)"/g)].map((match) => match[1]).join()
   if (ids !== '1003,1011,1024') problems.push(`GET /: the visitor's notes are ${ids}`)
 }
-for (const [method, path, options] of HONEST[lab] ?? []) await check(`${method} ${path}`, await call(method, path, options), { expect: options?.expect, path })
+for (const [method, path, options] of HONEST[lab] ?? []) await check(`${method} ${path}`, await call(method, path, options), { expect: options?.expect, path, status: options?.status })
 for (const [method, path, options] of MALFORMED) await check(`${method} ${path.slice(0, 40)}`, await call(method, path, options))
 for (let i = 0; i < 200; i += 1) {
   const honest = HONEST[lab] ?? []

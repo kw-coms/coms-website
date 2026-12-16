@@ -75,31 +75,44 @@ test('a form in the subset is read the way a browser reads it', () => {
   assert.deepEqual(submissions(form('<button name=a>one</button><button name=b>two</button><input name=c value=3>')).map((request) => request.body), ['a=&c=3', 'b=&c=3'])
 })
 
-test('a script submits only when its whole text is exactly one submit call', () => {
-  const f = form('<input name=a value=1>', `id=f name=n method=post action="${X}"`)
-  assert.equal(one(`${f}<script>document.getElementById("f").submit();</script>`).body, 'a=1')
-  assert.equal(one(`${f}<script>\n document.forms['n'].submit()\n</script>`).body, 'a=1')
-  assert.equal(one(`${f}<script type="text/javascript">document.forms[0].submit()</script>`).body, 'a=1')
+test('a script submits only when it is the one script and its whole text is exactly document.forms[0].submit()', () => {
+  const f = form('<input name=a value=1>')
+  assert.equal(one(`${f}<script>document.forms[0].submit();</script>`).body, 'a=1')
+  assert.equal(one(`${f}<script type="text/javascript">\n document.forms[0].submit()\n</script>`).body, 'a=1')
   assert.equal(one(form('<input name=a value=1><script>document.forms[0].submit()</script><input name=b value=2>')).body, 'a=1')
   for (const script of ['<script src="https://other.example/s.js">document.forms[0].submit()</script>', '<script nomodule>document.forms[0].submit()</script>',
     '<script language=vbscript>document.forms[0].submit()</script>', '<script for=window event=onunload>document.forms[0].submit()</script>', '<script type="module">document.forms[0].submit()</script>',
-    '<script type="text/plain">document.forms[0].submit()</script>', '<script>document.forms[1].submit()</script>', '<script>document.getElementById("g").submit()</script>',
-    '<script>/* x */ document.forms[0].submit()</script>', '<script>alert(1); document.forms[0].submit()</script>', '<script>document.forms[0].submit()', '<script>document.forms[0].submit(1)</script>']) none(`${f}${script}`)
+    '<script type="text/plain">document.forms[0].submit()</script>', '<script>document.forms[1].submit()</script>', '<script>document.forms["0"].submit()</script>',
+    '<script>document.forms[\'n\'].submit()</script>', '<script>document.getElementById("f").submit()</script>', '<script>/* x */ document.forms[0].submit()</script>',
+    '<script>alert(1); document.forms[0].submit()</script>', '<script>document.forms[0].submit()', '<script>document.forms[0].submit(1)</script>',
+    '<script>document.forms[0].addEventListener("submit", (e) => e.preventDefault())</script>', '<script>document.forms[0].a.value = "2"</script>',
+    '<script>document.forms[0].submit()</script><script>document.forms[0].submit()</script>', '<script></script>']) none(`${f}${script}`)
   none(`<script>document.forms[0].submit()</script>${f}`)
-  // Two submit calls, a collision of the id or the name, or an id on an earlier element: nothing is guessed.
-  none(`${f}<script>document.forms[0].submit()</script><script>document.forms[0].submit()</script>`)
-  none(`<p id=f></p>${f}<script>document.getElementById("f").submit()</script>`)
-  none(`${f}${form('<input name=b>', `name=n method=post action="${X}"`)}<script>document.forms['n'].submit()</script>`)
-  none(`${form('<input type=hidden name=submit value=1>', `id=f method=post action="${X}"`)}<script>document.getElementById("f").submit()</script>`)
+})
+
+test('the page is refused for on* attributes, form=, id/name on anything but the form controls, a second form, and too many fields', () => {
+  const inner = '<input name=a value=1><button>go</button>'
+  for (const html of [
+    form('<input name=a value=1><button onclick="this.form.a.value=2">go</button>'), `<body onload="document.forms[0].action='https://other.example/y'">${form(inner)}</body>`,
+    form('<img src=x onerror="document.forms[0].a.value=2"><input name=a value=1><button>go</button>'), form(inner, `method=post action="${X}" onsubmit="return false"`),
+    form(inner, `name=forms method=post action="${X}"`), form(inner, `id=f method=post action="${X}"`), form(`<img name=forms>${inner}`), form(`<img name=getElementById>${inner}`),
+    form(`<a name=item></a>${inner}`), `<html id=forms><body>${form(inner)}</body></html>`, `<body id=f>${form(inner)}</body>`, `<p id=constructor></p>${form(inner)}`, `<meta name=viewport>${form(inner)}`,
+    form(inner) + form(inner), form(inner) + '<form method=post action="https://other.example/y"><input name=b><button>go</button></form>', '<p>no form</p>',
+    form('<form method=post action="https://other.example/y"><input name=b><button>go</button></form>'),
+    `${form(inner)}<select name=s form=f><option>v</option></select>`, `${form(inner, `id=f method=post action="${X}"`)}<textarea name=t form=f>x</textarea>`, `${form(inner)}<input name=b form=f>`,
+    form('<input name=a value=1 form=f><button>go</button>'), `${form(inner)}<input name=c value=1>`, `${form(inner)}<button name=c>x</button>`,
+    form(`${Array.from({ length: 850 }, (_, n) => `<input name=a${n} value=1>`).join('')}<button>go</button>`),
+  ]) { none(html); assert.equal(judge(html).notes.length, 1, html) }
+  // 200 named fields are still judged, 201 are refused rather than cut short.
+  const named = (count) => form(`${Array.from({ length: count }, (_, n) => `<input name=a${n} value=1>`).join('')}<button>go</button>`)
+  assert.equal(new URLSearchParams(one(named(MAX_CONTROLS - 1)).body).size, MAX_CONTROLS - 1)
+  none(named(MAX_CONTROLS + 1))
 })
 
 test('the work is bounded', () => {
-  const many = (count) => `<form method=post action="${X}">${Array.from({ length: count }, (_, n) => `<input name=a${n} value=1>`).join('')}<button>go</button></form>`
-  assert.equal(new URLSearchParams(one(many(250)).body).size, MAX_CONTROLS)
+  assert.equal(MAX_CONTROLS, 200)
   assert.equal(MAX_REQUESTS, 8)
   assert.equal(submissions(form(`${'<button>go</button>'.repeat(20)}`)).length, 8)
-  assert.equal(submissions(form('<button>go</button>').repeat(10)).length, 8)
-  none(form('<button>go</button>').repeat(11))
-  none(many(2000))
   assert.deepEqual(submissions('<'.repeat(20000)), [])
+  assert.deepEqual(submissions(form('<button>go</button>').repeat(500)), [])
 })
