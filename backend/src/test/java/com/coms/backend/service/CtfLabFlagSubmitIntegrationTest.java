@@ -145,14 +145,14 @@ class CtfLabFlagSubmitIntegrationTest {
         assertThat(submit(busy, busyFlag).correct()).isFalse();
     }
 
-    /** CTF_LABS_ENABLED off is the switch-off: with the key present, a flag from an earlier instance is 503, not graded. */
+    /** CTF_LABS_ENABLED off is the switch-off: the lab's challenge does not exist for members (404), and a flag from an earlier instance is not graded. */
     @Test void whileLabsAreOffEvenAValidInstanceFlagIsNotGraded() {
         var member = member();
         String flag = flags.flag("sample", member.getId(), labs.start(member.getStudentId(), "sample").id());
         var labsOff = new CtfLabService(false, 8, labCatalog, flags, labd, jdbc, transactions, clock);
         var ctfOff = new CtfService(catalog, jdbc, members, permissions, clock, labCatalog, labsOff);
         assertThatThrownBy(() -> ctfOff.submit(member.getStudentId(), CHALLENGE, new CtfSubmission(flag)))
-                .isInstanceOfSatisfying(ResponseStatusException.class, refused -> assertThat(refused.getStatusCode().value()).isEqualTo(503));
+                .isInstanceOfSatisfying(ResponseStatusException.class, refused -> assertThat(refused.getStatusCode().value()).isEqualTo(404));
         assertThat(labsOff.acceptsFlag(member.getId(), "sample", flag)).isFalse();
         assertThat(solves(member)).isZero();
         // The same flag with labs on: it was a valid flag all along.
@@ -160,12 +160,13 @@ class CtfLabFlagSubmitIntegrationTest {
         assertThat(solves(member)).isEqualTo(1);
     }
 
-    /** The detail the challenge page loads carries the lab only while labs are on. */
+    /** The detail carries the lab while labs are on; while they are off the lab's challenge is not found at all. */
     @Test void theChallengeDetailCarriesTheLabIdOnlyWhileLabsAreOn() {
         var member = member();
         assertThat(ctf.challenge(member.getStudentId(), CHALLENGE).labId()).isEqualTo("sample");
         var ctfOff = new CtfService(catalog, jdbc, members, permissions, clock, labCatalog, new CtfLabService(false, 8, labCatalog, flags, labd, jdbc, transactions, clock));
-        assertThat(ctfOff.challenge(member.getStudentId(), CHALLENGE).labId()).isNull();
+        assertThatThrownBy(() -> ctfOff.challenge(member.getStudentId(), CHALLENGE))
+                .isInstanceOfSatisfying(ResponseStatusException.class, refused -> assertThat(refused.getStatusCode().value()).isEqualTo(404));
     }
 
     private int solves(Member member) {

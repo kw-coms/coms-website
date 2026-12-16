@@ -63,10 +63,15 @@ class CtfCatalogTest {
         assertThat(new CtfCatalog(dir)).extracting(c -> c.all().size()).isEqualTo(248);
     }
 
-    /** Every challenge is gradable and no two share a digest. */
+    /** A live lab's challenge is graded by its instance flag, so it has no digest and the server file holds none for it. */
+    private static boolean labBacked(CtfCatalog.Source item) { return new CtfLabCatalog().forChallenge(item.id()) != null; }
+
+    /** Every other challenge is gradable and no two share a digest; a lab-backed one has none. */
     private static void assertEveryChallengeHasAUniqueDigest(CtfCatalog catalog) {
-        assertThat(catalog.all()).allSatisfy(item -> assertThat(item.answerDigest()).as(item.id()).matches("[0-9a-f]{64}"));
-        assertThat(catalog.all().stream().map(CtfCatalog.Source::answerDigest)).doesNotHaveDuplicates();
+        var digested = catalog.all().stream().filter(item -> !labBacked(item)).toList();
+        assertThat(digested).allSatisfy(item -> assertThat(item.answerDigest()).as(item.id()).matches("[0-9a-f]{64}"));
+        assertThat(digested.stream().map(CtfCatalog.Source::answerDigest)).doesNotHaveDuplicates();
+        assertThat(catalog.all().stream().filter(CtfCatalogTest::labBacked)).isNotEmpty().allSatisfy(item -> assertThat(item.answerDigest()).as(item.id()).isNull());
     }
 
     /** Runs where the server-only digest file is given (COMS_CTF_DIGESTS_FILE); CI has none, so it is skipped with that reason. */
@@ -80,7 +85,7 @@ class CtfCatalogTest {
 
     /** Always runs: the same uniqueness check on fixture digests built here, and it does catch a repeated digest. */
     @Test void uniquenessCheckOnFixtureDigests() throws Exception {
-        var ids = new CtfCatalog(dir.resolve("absent.json")).all().stream().map(CtfCatalog.Source::id).toList();
+        var ids = new CtfCatalog(dir.resolve("absent.json")).all().stream().filter(item -> !labBacked(item)).map(CtfCatalog.Source::id).toList();
         var body = new StringBuilder("{");
         for (int i = 0; i < ids.size(); i++) body.append(i == 0 ? "" : ",").append("\"").append(ids.get(i)).append("\":\"").append(digestOf(ids.get(i), "COMS{fixture_" + i + "}")).append("\"");
         assertEveryChallengeHasAUniqueDigest(withFile(body + "}"));

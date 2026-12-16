@@ -80,7 +80,7 @@ public class CtfService {
                     votes.computeIfAbsent(rs.getString(1), key -> new ArrayList<>()).add(rs.getInt(2));
                     return row;
                 }).list();
-        return catalog.all().stream().map(item -> summary(item, counts.getOrDefault(item.id(), 0), votes.get(item.id()))).toList();
+        return catalog.all().stream().filter(item -> !hidden(item.id())).map(item -> summary(item, counts.getOrDefault(item.id(), 0), votes.get(item.id()))).toList();
     }
 
     public CtfDetail challenge(String studentId, String id) {
@@ -275,9 +275,14 @@ public class CtfService {
         return new CtfVerdict(true, true);
     }
 
+    /** A lab's challenge does not exist for members while labs are off: no list entry, and 404 on every route. */
+    private boolean hidden(String challengeId) {
+        return !labs.enabled() && labCatalog.forChallenge(challengeId) != null;
+    }
+
     private CtfCatalog.Source required(String id) {
         var item = catalog.get(id);
-        if (item == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "문제를 찾을 수 없습니다.");
+        if (item == null || hidden(id)) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "문제를 찾을 수 없습니다.");
         return item;
     }
 
