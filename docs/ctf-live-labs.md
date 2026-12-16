@@ -36,7 +36,9 @@ backend ──unix 소켓+공유 비밀──> coms-labd (인스턴스 시작/�
   - 시작은 `ctf_lab_start_lock`의 한 행(V171)을 `FOR UPDATE`로 먼저 잡습니다. 그래서 시간당 횟수와 전역 개수를 세고 넣는 일이 한 번에 하나씩 일어나고, 동시에 시작해도 상한을 넘지 않습니다.
   - 멈춘 인스턴스는 `expires_at`을 멈춘 시각으로 당깁니다. 끝난 시각은 `min(expires_at, last_seen_at + 15분)`입니다.
   - 상태를 한곳(DB)에만 두고, labd는 컨테이너 라벨로 실제 상태를 맞춥니다. 재시작 때 DB에 없는 컨테이너는 정리합니다.
-- **프록시 경로는 `/ctf-lab/i/<16hex>/...`입니다.** 소켓은 `/run/coms-ctflab/<id>.sock`입니다. nginx location은 `^~ /ctf-lab/i/([0-9a-f]{16})/`로 제한하고, 캡처한 id만 소켓 경로에 넣습니다. `..`나 `/`가 소켓 경로에 들어갈 수 없습니다. 이 규칙은 nginx 설정 테스트로 고정합니다.
+- **프록시 경로는 `/ctf-lab/i/<16hex>/...`입니다.** 소켓은 `/run/coms-ctflab/<id>/lab.sock`입니다. nginx location은 `^~ /ctf-lab/i/([0-9a-f]{16})/`로 제한하고, 캡처한 id만 소켓 경로에 넣습니다. `..`나 `/`가 소켓 경로에 들어갈 수 없습니다. 이 규칙은 nginx 설정 테스트로 고정합니다.
+  - 인스턴스마다 디렉터리를 두는 이유(PR 5): 컨테이너는 마운트된 디렉터리 안에만 소켓을 만들 수 있습니다. `/run/coms-ctflab` 전체를 마운트하면 랩이 다른 랩의 소켓을 보고 붙을 수 있으므로, labd가 `<id>/` 하나만 컨테이너의 `/run/lab`으로 바인드합니다. labd도 같은 규칙을 씁니다: id가 16자리 소문자 hex가 아니면 거절하고, 만든 경로가 `/run/coms-ctflab` 바로 아래가 아니면 거절합니다(`labd/labd.mjs`의 `instanceDir`).
+  - 랩 소켓이 응답하면 labd가 그 디렉터리를 `0750`으로 닫습니다. 그 뒤로 랩은 호스트 `/run`에 파일을 더 만들 수 없습니다.
 
 ## 2. 인스턴스 모델
 
@@ -51,7 +53,8 @@ backend ──unix 소켓+공유 비밀──> coms-labd (인스턴스 시작/�
 | 시작당 이미지 | 랩당 이미지 1개, 읽기 전용 |
 
 - **수명주기:** `요청 → authz/쿼터 검사 → DB 행 INSERT(state=starting) → labd start → 헬스 확인(소켓 응답) → running → 만료 또는 중지 → labd stop → 행 state=stopped`.
-  - PR 2~4에는 labd가 없어서 행을 바로 `running`으로 넣습니다. `starting` 상태는 PR 5가 labd와 함께 더합니다.
+  - PR 2~4에는 labd가 없어서 행을 바로 `running`으로 넣었습니다. `starting` 상태는 PR 5가 labd와 함께 더합니다(V172).
+  - 헬스 확인은 labd의 `start` 안에서 합니다(PR 5). labd가 랩 소켓 디렉터리를 가진 쪽이라, backend에 랩 소켓 마운트를 주지 않아도 됩니다. `start`는 랩 소켓이 HTTP 요청에 한 바이트라도 답할 때까지(최대 15초) 기다렸다가 성공을 돌려주고, 답이 없으면 컨테이너를 지우고 실패를 돌려줍니다.
 - **청소:** backend 스케줄러가 1분마다 만료분을 중지합니다. labd 자체에도 같은 일을 하는 안전망을 둡니다(backend가 죽어도 컨테이너가 남지 않게).
 - **자원 한도(컨테이너당)**
 
@@ -117,9 +120,12 @@ backend ──unix 소켓+공유 비밀──> coms-labd (인스턴스 시작/�
   - backend는 파일의 바이트를 그대로 키로 씁니다(`CtfLabFlags`). 경로는 `coms.ctf.lab-key-file`(환경변수 `COMS_CTF_LAB_KEY_FILE`, 기본 `/server-answers/ctf-lab-key`)입니다. 시작할 때 한 번 읽으므로 바꾼 뒤에는 backend를 다시 시작합니다.
   - 파일이 없거나, 디렉터리이거나, 32바이트보다 짧으면 키가 없는 것으로 봅니다. 그때 랩 문제 제출은 `answerDigest`가 없는 문제처럼 503("채점을 준비하고 있어요")으로 답합니다.
 - **인스턴스 플래그 생성:** `flag = "COMS{" + hex(HMAC-SHA256(key, labId | memberId | instanceId))[0..32] + "}"`. 형식이 기존 정규식 `COMS\{[a-z0-9_]{3,80}}`(`CtfService.java:42`)에 맞으므로 클라이언트 입력 검증을 바꾸지 않습니다.
-- **랩이 플래그를 받는 방법:** labd가 시작할 때 `/run/flag`(tmpfs 파일, `0400`, 랩 uid 소유)에 씁니다.
+- **랩이 플래그를 받는 방법:** 랩은 `/run/flag`에서 읽습니다(PR 5).
+  - labd가 호스트 tmpfs(`/run/coms-labd-flags/<id>`)에 파일을 쓰고, 그 파일 하나를 컨테이너의 `/run/flag`로 읽기 전용 바인드합니다. 디스크, 이미지 레이어, 명령행에 닿지 않습니다.
+  - 권한은 `0440`, 그룹은 랩 gid(65532)입니다. labd는 root가 아니라서 파일 소유자를 랩 uid로 바꿀 수 없습니다. 그 대신 자기가 속한 랩 그룹으로 넘깁니다. 이 디렉터리(`0700`)는 다른 컨테이너에 마운트되지 않습니다.
+  - `docker cp`로 컨테이너의 tmpfs에 직접 쓰는 방법은 쓰지 않습니다. Docker가 tmpfs 마운트로의 복사를 지원하지 않기 때문입니다.
   - 환경변수로는 넘기지 않습니다. `docker inspect`와 프로세스 환경에 남기 때문입니다.
-  - 파일은 컨테이너 종료와 함께 사라집니다.
+  - labd가 중지할 때 파일을 지웁니다. 컨테이너가 혼자 끝나면 1분마다 도는 청소가 지웁니다.
   - 일부 랩은 플래그를 앱 내부 데이터(시드)에 한 번 넣습니다. 읽는 쪽은 서버 코드뿐입니다.
 - **제출:** 기존 `POST /api/ctf/challenges/{id}/submissions`를 그대로 씁니다. 랩 카탈로그(`CtfLabCatalog`) 항목이 `challengeId`로 문제를 가리키고, 그 문제에는 `answerDigest`가 없습니다. 문제 JSON에 `labId`를 더하지 않은 이유는 문제 레코드와 그 테스트를 건드리지 않고, 랩 하나가 문제 하나만 채점하게 한곳에서 검사하려는 것입니다. `CtfService.submit`은 문제를 가리키는 랩이 있으면 digest 비교 대신 이렇게 처리합니다.
   1. 제출자의 현재 또는 최근 인스턴스(`ctf_lab_instance`)에서 id를 찾습니다.
@@ -149,9 +155,10 @@ backend ──unix 소켓+공유 비밀──> coms-labd (인스턴스 시작/�
 
 1. 랩 컨테이너 `oom_score_adj=1000`(러너가 jobs에 쓰는 것과 같음). OOM 킬러가 랩부터 죽입니다.
 2. `coms-labs.slice`의 `MemoryMax=2G`, `MemoryHigh=1.6G`로 랩 전체 상한을 둡니다.
-3. labd `pressure()`가 10초마다 `MemAvailable`과 PSI(`/proc/pressure/memory`)를 봅니다.
-   - `MemAvailable < 3GB`이면 새 시작을 거부(503, 안내 문구)하고 유휴 시간이 긴 순서로 중지합니다.
-   - `MemAvailable < 2GB`이면 모든 랩을 중지합니다.
+3. labd가 `MemAvailable`을 봅니다(PR 5).
+   - `MemAvailable < 3GB`이면 새 시작을 거부합니다(backend는 503, 안내 문구). `pressure`가 실행 수와 `MemAvailable`을 알려 줍니다.
+   - 10초마다 확인해서 `MemAvailable < 2GB`이면 모든 랩을 중지합니다.
+   - 유휴 시간이 긴 순서로 고르는 중지와 PSI(`/proc/pressure/memory`)는 아직 없습니다. 유휴 시각은 backend DB에만 있어서, 필요해지면 backend가 `pressure`를 보고 고릅니다.
 4. 전체 랩 중지 스위치(`CTF_LABS_ENABLED=false`)를 둡니다. backend 설정 한 줄로 시작을 막고, labd가 남은 인스턴스를 청소합니다.
 
 ## 7. 랩 카탈로그
