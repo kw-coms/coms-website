@@ -11,6 +11,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.jdbc.datasource.DelegatingDataSource;
 import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -18,6 +20,9 @@ import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
+import javax.sql.DataSource;
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -75,6 +80,7 @@ class CtfLabServiceIntegrationTest {
     @Autowired FakeLabdClient labd;
     @Autowired CtfLabFlags flags;
     @Autowired CtfLabCatalog catalog;
+    @Autowired DataSource dataSource;
 
     @BeforeEach void reset() {
         clock.now = T0;
@@ -126,6 +132,26 @@ class CtfLabServiceIntegrationTest {
         String id = jdbc.sql("SELECT id FROM ctf_lab_instance").query(String.class).single();
         assertThat(state(id)).isEqualTo("stopped");
         assertThat(labd.containers).isEmpty();
+        assertThat(labd.calls).last().isEqualTo("stop " + id);
+    }
+
+    /** labd refused the start and the database went away too: the container is still stopped, and the answer is 503. */
+    @Test void aDatabaseFailureAfterLabdRefusedTheStartStillStopsTheContainer() {
+        String member = member();
+        var down = new java.util.concurrent.atomic.AtomicBoolean();
+        DataSource failing = new DelegatingDataSource(dataSource) {
+            @Override public Connection getConnection() throws SQLException {
+                if (down.get()) throw new SQLException("the database went away");
+                return super.getConnection();
+            }
+        };
+        var service = new CtfLabService(true, 8, catalog, flags, labd, JdbcClient.create(failing),
+                new DataSourceTransactionManager(failing), clock);
+        labd.failStarts = true;
+        labd.duringStart = id -> down.set(true);
+        assertThat(status(() -> service.start(member, "sample"))).isEqualTo(503);
+        String id = jdbc.sql("SELECT id FROM ctf_lab_instance").query(String.class).single();
+        assertThat(state(id)).isEqualTo("starting"); // the sweep ends it after START_TIMEOUT
         assertThat(labd.calls).last().isEqualTo("stop " + id);
     }
 

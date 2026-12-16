@@ -135,7 +135,12 @@ public class CtfLabService {
             labd.start(labId, id, flags.flag(labId, memberId, id));
         } catch (IOException | RuntimeException failed) {
             log.warn("CTF labs: labd did not start instance {}: {}", id, failed.getMessage());
-            end(id, "state = 'starting'", clock.instant());
+            // Like the catch below: a database failure here must not skip the stop, nor turn the 503 into a 500.
+            try {
+                end(id, "state = 'starting'", clock.instant());
+            } catch (RuntimeException alsoFailed) {
+                log.warn("CTF labs: instance {} stays for the sweep to end: {}", id, alsoFailed.getMessage());
+            }
             stopContainer(id);
             throw unavailable();
         }
