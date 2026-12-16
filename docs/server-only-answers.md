@@ -47,6 +47,8 @@ sudo chown root:101  ctf-lab-key         && sudo chmod 0640 ctf-lab-key
    ```sh
    node scripts/ctf-digest.mjs <문제 id>
    ```
+> 라이브 랩이 채점하는 문제(`CtfLabCatalog`에 있는 문제, 예: `web-search-output`)는 digest를 만들지도 넣지도 않습니다. 인스턴스 플래그(`ctf-lab-key`)로 채점합니다.
+
 3. 출력된 줄(`"<id>": "<hex>"`)을 서버의 `secrets/answers/ctf-digests.json`에 더하고 backend를 다시 시작합니다. 그 전까지 이 문제는 목록에 보이지만 제출은 "채점 준비 중"으로 답합니다.
 
 ## 참조 풀이·공식 풀이 추가·변경

@@ -97,7 +97,15 @@ sudo sh -c 'umask 077; head -c 48 /dev/urandom > /etc/coms-labd/labd-secret'
 sudo chown root:coms-labd /etc/coms-labd/labd-secret && sudo chmod 0640 /etc/coms-labd/labd-secret
 
 # 4. 이미지 허용 목록 (kind: web 96m, oracle 128m, network 192m)
-echo '{ "sample": { "tag": "1", "kind": "web" } }' | sudo tee /etc/coms-labd/images.json >/dev/null
+echo '{
+  "sample": { "tag": "1", "kind": "web" },
+  "web-search-output": { "tag": "1", "kind": "web" },
+  "web-login-query": { "tag": "1", "kind": "web" },
+  "web-object-ref": { "tag": "1", "kind": "web" },
+  "web-session": { "tag": "1", "kind": "web" }
+}' | sudo tee /etc/coms-labd/images.json >/dev/null
+#    웹 랩 이미지는 서버에서 직접 빌드합니다(ctf-labs/README.md): 랩마다
+#    docker build --build-arg LAB=<labId> -f ctf-labs/Dockerfile.web -t coms-ctflab-<labId>:1 ctf-labs
 
 # 5. 랩 소켓용 tmpfs, /run 디렉터리, 데몬, 유닛 (마운트 다음에 tmpfiles: 마운트한 루트의 소유자를 tmpfiles가 정합니다)
 sudo install -m 0644 "$DEPLOY/labd/deploy/run-coms\x2dctflab.mount" /etc/systemd/system/
