@@ -34,6 +34,12 @@ export function send(res, status, body, type = 'text/html; charset=utf-8') {
   res.end(bytes)
 }
 
+/** The relative link to the lab's front page from the page at `url` (a nested route needs "../"). */
+export const home = (url) => '../'.repeat(Math.max(0, url.pathname.split('/').length - 2)) || './'
+
+/** `home` for a request, './' when its URL cannot be read. */
+const backFrom = (req) => { try { return home(new URL(req.url, 'http://lab')) } catch { return './' } }
+
 export const notFound = (res) => send(res, 404, page('찾을 수 없음', '없는 주소입니다.', '<p><a href="./">처음으로</a></p>'))
 
 /** A urlencoded form body of at most `max` bytes, or null (and the answer is already sent) when it is larger or malformed. */
@@ -45,7 +51,7 @@ export function readForm(req, res, max = 2048) {
     req.on('data', (chunk) => {
       size += chunk.length
       if (size > max) {
-        if (!over) { over = true; send(res, 413, page('너무 큼', '요청이 너무 큽니다.', '<p><a href="./">처음으로</a></p>')); req.resume() }
+        if (!over) { over = true; send(res, 413, page('너무 큼', '요청이 너무 큽니다.', `<p><a href="${backFrom(req)}">처음으로</a></p>`)); req.resume() }
         return
       }
       chunks.push(chunk)
@@ -63,7 +69,7 @@ export function serve(handler) {
       await handler(req, res, new URL(req.url, 'http://lab'))
     } catch {
       if (res.headersSent) res.destroy()
-      else send(res, 500, page('오류', '요청을 처리하지 못했습니다.', '<p><a href="./">처음으로</a></p>'))
+      else send(res, 500, page('오류', '요청을 처리하지 못했습니다.', `<p><a href="${backFrom(req)}">처음으로</a></p>`))
     }
   })
   server.maxConnections = 64

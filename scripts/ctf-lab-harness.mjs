@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { runArgs } from '../labd/labd.mjs'
 
 export const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-export const LABS = ['web-search-output', 'web-login-query', 'web-object-ref', 'web-session']
+export const LABS = ['web-search-output', 'web-login-query', 'web-object-ref', 'web-session', 'web-file-download', 'web-csrf', 'web-ssrf', 'web-error-debug']
 export const NODE_IMAGE = 'node:24-alpine'
 export const imageOf = (labId) => `coms-ctflab-${labId}:1`
 

@@ -459,7 +459,7 @@ jobs:
       - name: CTF lab location through the frontend image
         run: scripts/test-ctf-lab-nginx.sh coms-frontend:latest
 
-      # The four web labs (ctf-labs/, PR 8): each image builds, runs under labd's real docker flags (runArgs, so this cannot
+      # The eight web labs (ctf-labs/, PRs 8 and 9): each image builds, runs under labd's real docker flags (runArgs, so this cannot
       # drift from the daemon), serves its page on /run/lab/lab.sock, has no shell, no volume and no COMS{ literal, never
       # returns the flag to an honest request and stays under 96 MiB. No skip path; no solutions in the repository.
       - name: Set up Node for the CTF web lab checks

@@ -8,6 +8,10 @@
 | `web-login-query` | `web-login-query` | 파라미터 바인딩 |
 | `web-object-ref` | `web-object-ref` | 서버 쪽 소유자 검사 |
 | `web-session` | `web-session` | 로그인 뒤 세션 번호 재발급 |
+| `web-file-download` | `web-file-download` | 경로 정규화 뒤 기준 폴더 확인, 허용 목록 |
+| `web-csrf` | `web-csrf` | CSRF 토큰, Origin 검사, SameSite |
+| `web-ssrf` | `web-ssrf` | 허용 목록, 주소로 푼 뒤 내부 대역 검사, 이동마다 재검사 |
+| `web-error-debug` | `web-error-debug` | 일반화된 운영 오류, 비밀을 응답에 넣지 않기 |
 
 ## 이미지
 

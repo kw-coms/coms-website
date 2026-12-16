@@ -17,7 +17,7 @@ const packs = [...sections.flatMap((section) => [
   // Reversing and steganography started as their own categories with one balanced pack each.
   ...['reversing', 'stego'].map((section) => ({ section, file: `${section}.json`, expected: { BEGINNER: 4, INTERMEDIATE: 4, ADVANCED: 4 } })),
   // Live labs (docs/ctf-live-labs.md): graded by the lab's per-instance flag (CtfLabCatalog), so their statements ship no answer.
-  { section: 'web', file: 'web-labs.json', expected: { BEGINNER: 3, INTERMEDIATE: 1, ADVANCED: 0 } }]
+  { section: 'web', file: 'web-labs.json', expected: { BEGINNER: 5, INTERMEDIATE: 3, ADVANCED: 0 } }]
 
 test('the CTF categories preserve the first packs and add unique challenges without committed answers', () => {
   assert.deepEqual(readdirSync(directory).filter((file) => file.endsWith('.json')).sort(), [...packs.map((pack) => pack.file), 'attachments.json'].sort())
@@ -70,7 +70,7 @@ test('the CTF categories preserve the first packs and add unique challenges with
       assert.equal(createHash('sha256').update(bytes).digest('hex'), sha256, `${id}/${name}`)
     }
   }
-  assert.equal(ids.size, 248)
+  assert.equal(ids.size, 252)
 })
 
 test('CTF and course progress keep distinct OpenAPI response schemas', () => {
