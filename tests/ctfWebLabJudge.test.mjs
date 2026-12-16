@@ -29,6 +29,8 @@ test('inert markup does not run: unclosed or empty or non-JavaScript script, tem
   none('<script type="application/json">{}</script>')
   none('<script language="vbscript">x()</script>')
   none('<template><img src=x onerror=x()></template>')
+  // A template opened inside svg closes inside svg; the HTML template around it stays inert.
+  none('<template><svg><template></template></svg><img src=x onerror=x()></template>')
   none('<img src="javascript:x()"><video poster="javascript:x()"></video><base href="javascript:x()">')
   none('<p onion=1 online="">a</p><p one="x">b</p>')
   none('<p onclick="">a</p><p onclick="   ">b</p>')
@@ -61,7 +63,9 @@ test('names that exist on Object.prototype are ordinary names', () => {
 })
 
 test('what a browser does not run is not counted: sandboxed srcdoc, an HTML script with href, a script with a type of data', () => {
-  none('<iframe sandbox srcdoc="&lt;img src=x&gt;"></iframe>')
+  // The srcdoc would run without the sandbox, so these exercise the allow-scripts check itself.
+  none('<iframe sandbox srcdoc="&lt;img src=x onerror=x()&gt;"></iframe>')
+  none('<iframe sandbox="allow-forms" srcdoc="&lt;img src=x onerror=x()&gt;"></iframe>')
   none('<script href=x></script>')
   none('<script xlink:href=x></script>')
   none('<svg><script src=x></script></svg>')
