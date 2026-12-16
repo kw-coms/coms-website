@@ -63,8 +63,8 @@ export default function CtfLabPanel({ labId, owner, challengeRef, api = realApi 
   const alive = useRef(true)
   useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
 
-  const finish = useCallback((by: EndedBy) => {
-    saveRun(owner, labId, null)
+  const finish = useCallback((by: EndedBy, persist = true) => {
+    if (persist) saveRun(owner, labId, null)
     setRun(null)
     setEndedBy(by)
     setPhase('ended')
@@ -74,7 +74,8 @@ export default function CtfLabPanel({ labId, owner, challengeRef, api = realApi 
   const turnOff = useCallback(() => { saveRun(owner, labId, null); setRun(null); setPhase('off') }, [owner, labId])
 
   // Check the server's view: after a reload, and whenever the page's own idea of a limit reaches zero.
-  const check = useCallback(async (current: LabRun) => {
+  // `persist: false` is for a record another tab wrote: this tab only looks, it never writes back (a write would wake that tab's listener, which would write back, and so on).
+  const check = useCallback(async (current: LabRun, { persist = true } = {}) => {
     if (probing.current) return
     probing.current = true
     try {
@@ -83,7 +84,7 @@ export default function CtfLabPanel({ labId, owner, challengeRef, api = realApi 
       const at = Date.now()
       // A request that went through is activity for the idle limit; the lifetime limit never moves.
       const next = { ...current, activityAt: at }
-      saveRun(owner, labId, next)
+      if (persist) saveRun(owner, labId, next)
       setRun(next)
       setError(null)
       // A browser clock ahead of the server's would otherwise ask again every second while the server keeps saying yes.
@@ -95,7 +96,7 @@ export default function CtfLabPanel({ labId, owner, challengeRef, api = realApi 
       if (status === 401 || status === 404) {
         // 401 is how the server says this instance has ended (a lost session is renewed or announced by the API client first); 404 is gone.
         setError(null)
-        finish(Date.now() >= current.expiresAt ? 'expired' : 'idle')
+        finish(Date.now() >= current.expiresAt ? 'expired' : 'idle', persist)
       } else {
         // Network trouble or a 5xx: the server could not answer, which says nothing about the lab. Keep it on screen and ask again shortly.
         nextProbe.current = Date.now() + PROBE_RETRY_MS
@@ -115,19 +116,27 @@ export default function CtfLabPanel({ labId, owner, challengeRef, api = realApi 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // The panel's latest phase and run, for the storage listener (which is registered once).
+  const live = useRef({ phase, run })
+  useEffect(() => { live.current = { phase, run } })
+
   // The lab is also started and stopped from its own address page, in another tab: follow that tab's change without a reload.
+  // This path only reads: it never calls saveRun, so two open panels cannot keep waking each other.
   useEffect(() => {
     const key = labRunKey(owner, labId)
     const onStorage = (event: StorageEvent) => {
       if (event.key !== null && event.key !== key) return
+      // This tab's own start or stop is still in flight: its answer decides.
+      if (live.current.phase === 'starting' || live.current.phase === 'stopping') return
       const next = loadRun(owner, labId)
       setCopied(null)
       setError(null)
-      // This tab's own start or stop is still in flight: its answer decides.
-      if (!next) { setRun(null); setPhase((current) => (current === 'starting' || current === 'stopping' ? current : 'idle')); return }
+      if (!next) { setRun(null); setPhase('idle'); return }
+      // The same instance with new times (the other tab's own check): adopt them, nothing to ask.
+      if (live.current.run?.id === next.id) { setRun(next); return }
       setRun(next)
-      setPhase((current) => (current === 'starting' || current === 'stopping' || current === 'running' ? current : 'checking'))
-      void check(next)
+      setPhase((current) => (current === 'running' ? current : 'checking'))
+      void check(next, { persist: false })
     }
     window.addEventListener('storage', onStorage)
     return () => window.removeEventListener('storage', onStorage)

@@ -90,11 +90,12 @@ export function saveRun(owner: string, labId: string, run: LabRun | null) {
   } catch { /* storage full or blocked: the lab still works, it just is not remembered */ }
 }
 
-/** Forget every remembered lab, of every member: on logout and when another member signs in, so one member's instance id never reaches the next. */
-export function clearLabRuns() {
+/** Forget remembered labs: all of them, or all but `keepOwner`'s. On logout and when another member is on the page, so one member's instance id never reaches the next. */
+export function clearLabRuns(keepOwner?: string) {
   try {
     const storage = store()
     if (!storage) return
-    for (const key of Object.keys(storage)) if (key.startsWith(RUN_KEY)) storage.removeItem(key)
+    const keep = keepOwner ? `${RUN_KEY}${keepOwner}:` : null
+    for (const key of Object.keys(storage)) if (key.startsWith(RUN_KEY) && !(keep && key.startsWith(keep))) storage.removeItem(key)
   } catch { /* storage blocked: nothing was remembered */ }
 }

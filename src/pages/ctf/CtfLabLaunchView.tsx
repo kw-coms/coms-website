@@ -44,13 +44,18 @@ export function CtfLabLaunchView({ owner, labId, number, title, problem, api = r
 
   useEffect(() => {
     if (retryUntil <= Date.now()) return
-    const timer = setInterval(() => setNow(Date.now()), 1000)
+    const timer = setInterval(() => {
+      const at = Date.now()
+      setNow(at)
+      if (at >= retryUntil) clearInterval(timer)
+    }, 1000)
     return () => clearInterval(timer)
   }, [retryUntil])
 
   const start = async () => {
     if (!owner) return
     setError(null)
+    setRetryUntil(0)
     setStarting(true)
     try {
       const instance = await api.start(labId)

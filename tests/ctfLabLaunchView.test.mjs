@@ -136,9 +136,11 @@ for (const [label, value] of [
   assert.equal(api.calls.start, 0)
   assert.equal(button('실습 시작'), undefined, 'no start button until the member is known')
   assert.equal(localStorage.length, 1, 'storage untouched')
-  assert.equal(saveRun('', 'sample', run()), undefined)
-  assert.equal(localStorage.length, 1, 'saveRun is a no-op without an owner')
-  assert.equal(loadRun('', 'sample'), null)
+  // A lab nothing has stored yet: without the guard this would add a key.
+  saveRun('', 'fresh-lab', run())
+  assert.equal(localStorage.getItem('coms-ctf-lab:v1::fresh-lab'), null, 'saveRun is a no-op without an owner')
+  assert.equal(localStorage.length, 1, 'no key was added')
+  assert.equal(loadRun('', 'sample'), null, 'and loadRun reads nothing even where a record sits')
   await reset()
 }
 

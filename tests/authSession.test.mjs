@@ -11,6 +11,7 @@ import { request } from '../src/services/apiClient.ts'
 import { queryClient } from '../src/services/queryClient.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
+globalThis.localStorage = window.localStorage
 
 // Toasts arm a 3.2s auto-dismiss timer. Nothing below waits for one, so keep them from holding
 // the process open once the assertions are done.
@@ -25,6 +26,11 @@ const USER = { id: 7, studentId: '2026000001', name: '홍길동', role: 'USER', 
 const CACHE_KEY = ['community', 'posts']
 const DRAW_KEY = 'coms:draw:v2:7'
 window.localStorage.setItem(DRAW_KEY, 'names')
+// Lab records left by a member who closed the tab without logging out, next to this member's own.
+const LAB_OWN = `coms-ctf-lab:v1:${USER.studentId}:sample`
+const LAB_FOREIGN = 'coms-ctf-lab:v1:2020000009:sample'
+window.localStorage.setItem(LAB_OWN, '{"mine":1}')
+window.localStorage.setItem(LAB_FOREIGN, '{"theirs":1}')
 document.cookie = 'comsSession=1; Path=/'
 
 const json = (status, body) => new Response(JSON.stringify(body), {
@@ -84,6 +90,8 @@ await act(async () => {
   root.render(createElement(AuthProvider, null, createElement(Probe), createElement(ToastHost)))
 })
 await settle(signedIn, 'the initial session')
+assert.equal(window.localStorage.getItem(LAB_FOREIGN), null, 'a fresh load by another member drops the previous member\'s lab records')
+assert.equal(window.localStorage.getItem(LAB_OWN), '{"mine":1}', 'and keeps the member\'s own, so a reload still finds a running lab')
 queryClient.setQueryData(CACHE_KEY, [{ id: 1 }])
 
 // ─── 1. A logout the server never confirmed leaves the member signed in ──────
@@ -137,6 +145,7 @@ for (const [label, answer] of [
 
   assert.equal(result, true)
   assert.equal(auth.user, null)
+  assert.equal(window.localStorage.getItem(LAB_OWN), null, 'logout forgets the lab records too')
   assert.ok(!document.cookie.includes('comsSession='), 'logout clears the session hint')
   assert.equal(auth.permissions, null)
   assert.equal(queryClient.getQueryData(CACHE_KEY), undefined, 'the next account must not see cached data')

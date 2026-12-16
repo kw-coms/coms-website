@@ -40,7 +40,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
     // A different member in the same tab (login without a logout in between) must not see the
     // previous member's cached member-only data, whatever query it came from.
     const previousId = userRef.current?.studentId
-    if (previousId && next?.studentId !== previousId) { queryClient.clear(); clearLabRuns() }
+    if (previousId && next?.studentId !== previousId) queryClient.clear()
+    // A fresh load by another member on a shared browser must not inherit a lab the previous one left running; a sign-out clears all.
+    clearLabRuns(next?.studentId ? String(next.studentId) : undefined)
     if (freshLogin || permissionOwner(next) !== permissionOwner(userRef.current)) {
       setPermissionSnapshot(null)
       setSettledPermissionsRequest('')

@@ -224,6 +224,32 @@ test.describe('stable lab address /study/ctf/7/lab', () => {
     await expect(page.getByRole('button', { name: '실습 시작' })).toBeVisible()
   })
 
+  test('two open panels of one lab do not keep waking each other', async ({ page, context }) => {
+    const probes = { a: 0, b: 0 }
+    const handler = (who) => (route) => {
+      const request = route.request()
+      if (request.method() === 'POST') return route.fulfill({ json: instance() })
+      if (new URL(request.url()).pathname.endsWith('/authz')) probes[who]++
+      return route.fulfill({ status: 204 })
+    }
+    await mockCtf(page, handler('a'))
+    const second = await context.newPage()
+    await mockCtf(second, handler('b'))
+    await page.goto('/study/ctf/7')
+    await second.goto('/study/ctf/7')
+    const panelA = page.getByRole('region', { name: '실습 환경' })
+    const panelB = second.getByRole('region', { name: '실습 환경' })
+    await expect(panelB.locator('.ctf-lab-chip')).toHaveText('꺼져 있음')
+    await panelA.getByRole('button', { name: '실습 시작' }).click()
+    await expect(panelA.locator('.ctf-lab-chip')).toHaveText('실행 중')
+    await expect(panelB.locator('.ctf-lab-chip')).toHaveText('실행 중')
+    // A ping-pong would add a probe per hop; let it run long enough to show.
+    await page.waitForTimeout(3000)
+    expect(probes.a, 'the starting page never probes').toBeLessThanOrEqual(2)
+    expect(probes.b, 'the following page probes once for the new instance').toBeLessThanOrEqual(2)
+    expect(probes.b).toBeGreaterThanOrEqual(1)
+  })
+
   test('another tab starting the lab updates the open problem page without a reload', async ({ page }) => {
     await mockCtf(page, (route) => route.fulfill({ status: 204 }))
     await page.goto('/study/ctf/7')

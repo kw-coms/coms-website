@@ -128,10 +128,32 @@ function fakeApi(overrides = {}) {
   assert.deepEqual(api.calls.probe, [], 'other keys are not this lab')
   assert.ok(button('실습 시작'))
   // this lab's key: the record is checked with the server, then shown as running
-  await announce('coms-ctf-lab:v1:2024000001:sample')
+  const KEY = 'coms-ctf-lab:v1:2024000001:sample'
+  const written = localStorage.getItem(KEY)
+  await announce(KEY)
   assert.deepEqual(api.calls.probe, [ID])
   assert.match(host.querySelector('.ctf-lab-chip').textContent, /실행 중/)
   assert.ok(host.querySelector('.ctf-lab-address'))
+  assert.equal(localStorage.getItem(KEY), written, 'following another tab never writes the record back')
+  // the same instance again (the other tab refreshed its times): adopted, nothing asked, nothing written
+  const refreshed = JSON.stringify({ id: ID, expiresAt: Date.now() + 30 * MIN, activityAt: Date.now() - 5000 })
+  localStorage.setItem(KEY, refreshed)
+  await announce(KEY)
+  assert.deepEqual(api.calls.probe, [ID], 'the same id makes no probe')
+  assert.equal(localStorage.getItem(KEY), refreshed, 'and no write')
+  // a different instance: one probe, no write
+  const replaced = JSON.stringify({ id: ID2, expiresAt: Date.now() + 30 * MIN, activityAt: Date.now() - 7000 })
+  localStorage.setItem(KEY, replaced)
+  await announce(KEY)
+  assert.deepEqual(api.calls.probe, [ID, ID2], 'a new id makes exactly one probe')
+  assert.equal(localStorage.getItem(KEY), replaced, 'and no write')
+  // the other tab is gone for good: a probe that fails does not delete the record from here either
+  api.probe = async (id) => { api.calls.probe.push(id); throw apiError(404) }
+  const gone = JSON.stringify({ id: ID, expiresAt: Date.now() + 30 * MIN, activityAt: Date.now() - 9000 })
+  localStorage.setItem(KEY, gone)
+  await announce(KEY)
+  assert.equal(localStorage.getItem(KEY), gone, 'an ended answer is not written back either')
+  api.probe = async (id) => { api.calls.probe.push(id) }
   // the other tab stops it (the record is removed)
   saveRun('2024000001', 'sample', null)
   await announce('coms-ctf-lab:v1:2024000001:sample')
@@ -145,6 +167,21 @@ function fakeApi(overrides = {}) {
   localStorage.clear()
   await announce(null)
   assert.ok(button('실습 시작'), 'a cleared store resets the panel')
+  await reset()
+}
+
+// --- this tab's own start in flight: storage events are ignored completely
+{
+  let release
+  const api = fakeApi({ start: () => new Promise((resolve) => { release = () => resolve({ id: ID, labId: 'sample', expiresAt: Date.now() + 60 * MIN, path: '' }) }) })
+  await mount(api)
+  await act(async () => button('실습 시작').click())
+  saveRun('2024000001', 'sample', { id: ID2, expiresAt: Date.now() + 30 * MIN, activityAt: Date.now() })
+  await act(async () => { window.dispatchEvent(new window.StorageEvent('storage', { key: 'coms-ctf-lab:v1:2024000001:sample' })); await new Promise((resolve) => setTimeout(resolve, 5)) })
+  assert.deepEqual(api.calls.probe, [], 'no probe while starting')
+  assert.match(host.querySelector('.ctf-lab-chip').textContent, /시작하는 중/, 'the start is not clobbered')
+  await act(async () => { release(); await new Promise((resolve) => setTimeout(resolve, 5)) })
+  assert.match(host.querySelector('.ctf-lab-chip').textContent, /실행 중/)
   await reset()
 }
 
