@@ -17,6 +17,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -28,6 +29,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
 /** CtfService.submit's lab branch with a key written to a temp file for this run only. */
@@ -75,6 +77,8 @@ class CtfLabFlagSubmitIntegrationTest {
     @Autowired CtfLabFlags flags;
     @Autowired MemberRepository members;
     @Autowired JdbcClient jdbc;
+    @Autowired PermissionService permissions;
+    @Autowired CtfLabCatalog labCatalog;
     @MockitoBean CtfCatalog catalog;
 
     @BeforeEach void reset() {
@@ -136,6 +140,26 @@ class CtfLabFlagSubmitIntegrationTest {
         assertThat(submit(busy, busyFlag).correct()).isTrue();
         clock.now = T0.plus(CtfLabService.LIFETIME).plus(CtfLabService.FLAG_GRACE);
         assertThat(submit(busy, busyFlag).correct()).isFalse();
+    }
+
+    /** CTF_LABS_ENABLED off is the switch-off: with the key present, a flag from an earlier instance is 503, not graded. */
+    @Test void whileLabsAreOffEvenAValidInstanceFlagIsNotGraded() {
+        var member = member();
+        String flag = flags.flag("sample", member.getId(), labs.start(member.getStudentId(), "sample").id());
+        var labsOff = new CtfLabService(false, 8, labCatalog, flags, jdbc, clock);
+        var ctfOff = new CtfService(catalog, jdbc, members, permissions, clock, labCatalog, labsOff);
+        assertThatThrownBy(() -> ctfOff.submit(member.getStudentId(), CHALLENGE, new CtfSubmission(flag)))
+                .isInstanceOfSatisfying(ResponseStatusException.class, refused -> assertThat(refused.getStatusCode().value()).isEqualTo(503));
+        assertThat(labsOff.acceptsFlag(member.getId(), "sample", flag)).isFalse();
+        assertThat(solves(member)).isZero();
+        // The same flag with labs on: it was a valid flag all along.
+        assertThat(submit(member, flag).correct()).isTrue();
+        assertThat(solves(member)).isEqualTo(1);
+    }
+
+    private int solves(Member member) {
+        return jdbc.sql("SELECT COUNT(*) FROM ctf_solves WHERE student_id = :studentId").param("studentId", member.getStudentId())
+                .query(Integer.class).single();
     }
 
     private com.coms.backend.dto.CtfDto.CtfVerdict submit(Member member, String flag) {

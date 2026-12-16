@@ -248,7 +248,7 @@ public class CtfService {
         var member = requireMember(studentId);
         // A live lab's challenge is graded by the flag of the member's own instance, never by a digest.
         var lab = labCatalog.forChallenge(id);
-        // No digest (for a lab, no key) on this server (see CtfCatalog, CtfLabFlags): say so, count nothing as a wrong attempt, reveal nothing.
+        // No digest (for a lab: labs off, or no key) on this server (see CtfCatalog, CtfLabService): say so, count nothing as a wrong attempt, reveal nothing.
         if (lab == null ? item.answerDigest() == null : !labs.flagsReady())
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "이 문제의 채점을 준비하고 있어요. 잠시 뒤에 다시 제출해 주세요.");
         String candidate = submission == null || submission.flag() == null ? "" : submission.flag().trim();

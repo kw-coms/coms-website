@@ -70,14 +70,15 @@ public class CtfLabService {
             rs.getString("lab_id"), rs.getString("state"), rs.getTimestamp("created_at").toInstant(),
             rs.getTimestamp("expires_at").toInstant(), rs.getTimestamp("last_seen_at").toInstant());
 
-    /** False when this server has no lab key: no lab flag can be graded. */
-    public boolean flagsReady() { return flags.ready(); }
+    /** False while labs are off or this server has no lab key: no lab flag is graded then. */
+    public boolean flagsReady() { return enabled && flags.ready(); }
 
     /**
      * Whether {@code flag} is the one handed to one of this member's instances of {@code labId} that is running or
      * ended less than {@link #FLAG_GRACE} ago. Another member's flag never matches: the member is part of the HMAC.
      */
     public boolean acceptsFlag(long memberId, String labId, String flag) {
+        if (!enabled) return false;
         Instant now = clock.instant();
         byte[] given = flag.getBytes(StandardCharsets.UTF_8);
         // An instance never ends after expires_at, so this bound keeps every instance whose flag can still count.
