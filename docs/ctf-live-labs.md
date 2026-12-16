@@ -30,6 +30,9 @@ backend ──unix 소켓+공유 비밀──> coms-labd (인스턴스 시작/�
   - labd는 인터넷에서 닿는 포트가 없습니다.
   - 허용 동작은 `start(labId, instanceId, flag)`, `stop(instanceId)`, `list`, `pressure`, 네 가지입니다.
   - labd는 이미지 화이트리스트(`coms-ctflab-<labId>:<tag>`, 로컬 빌드만)만 실행합니다. 임의 이미지나 옵션은 받지 않습니다. 그래서 backend가 뚫려도 호스트 권한까지 가려면 labd의 화이트리스트 API를 한 번 더 넘어야 합니다.
+  - 구현(PR 5): `labd/labd.mjs`, 설치와 되돌리기는 `labd/deploy/README.md`입니다. 요청마다 본문의 HMAC-SHA256을 붙이고, labd는 MAC이 없거나 틀린 요청, 30초 넘은 요청, 4KB 넘는 본문을 거절합니다.
+  - backend 쪽은 `LabdClient`입니다. 소켓은 `coms.ctf.labd-socket`(기본 `/run/coms-labd/labd.sock`), 비밀은 `coms.ctf.labd-secret-file`(환경변수 `COMS_CTF_LABD_SECRET_FILE`, 기본 `/server-answers/labd-secret`, 호스트의 `secrets/answers/labd-secret`)입니다. 비밀이 없거나 32바이트보다 짧으면 시작은 503입니다.
+  - PR 6의 compose가 할 일: backend에 `/run/coms-labd` 마운트, `coms-labd` gid `group_add`, `labd-secret` 읽기 전용 마운트. frontend(nginx)에 `/run/coms-ctflab` 읽기 전용 마운트와 gid 65532 `group_add`.
 - **인스턴스 레지스트리는 Postgres 테이블 `ctf_lab_instance`입니다.**
   - 컬럼은 `id`(16hex), `member_id`, `lab_id`, `created_at`, `expires_at`, `last_seen_at`, `state`(`running`/`stopped`), `running_member_id`입니다(V170).
   - 회원당 실행 1개는 DB가 강제합니다. H2에는 부분 유니크 인덱스가 없어서, 실행 중일 때만 `member_id`를 담는 `running_member_id`에 `UNIQUE`와 `CHECK`를 겁니다.
