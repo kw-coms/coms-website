@@ -12,7 +12,7 @@
 - `docker run`의 인자는 코드에 고정되어 있습니다. 요청에서 오는 것은 형식을 검사한 id, 플래그, 허용 목록의 이미지뿐이고 docker 옵션이 되지 않습니다. 셸 없이 `execFile('docker', [...])`로만 실행합니다.
 - 표준 라이브러리만 씁니다. npm 의존성이 없습니다.
 - 코드(`/opt/coms-labd`)는 root 소유 `0644`입니다. labd 계정은 자기 코드를 고칠 수 없습니다.
-- `labd.sock`은 `coms-labd` 그룹만 붙을 수 있습니다(`0660`, 디렉터리 `0750`). 그 그룹을 받는 것은 backend 컨테이너뿐입니다(PR 6).
+- `labd.sock`은 `coms-labd` 그룹(gid 64990)만 붙을 수 있습니다(`0660`, 디렉터리 `0750`). 컨테이너 쪽에서 그 그룹에 든 것은 backend 이미지의 앱 계정 `spring`뿐입니다(`backend/Dockerfile`).
 - 유닛이 unix 소켓 말고는 소켓을 못 열게 하고(`RestrictAddressFamilies=AF_UNIX`), 능력·장치·커널 설정·네임스페이스를 모두 막습니다(`coms-labd.service`).
 
 ## 무엇이 어디에 생기나
@@ -20,14 +20,14 @@
 | 경로 | 소유·권한 | 내용 |
 |---|---|---|
 | `/opt/coms-labd/labd.mjs`, `seccomp.json` | root, 0644 | 데몬과 랩용 seccomp 프로필 |
-| `/etc/coms-labd/` | `root:root` 0755 | 설정 디렉터리 |
+| `/etc/coms-labd/` | `root:root` 0755 | 설정 디렉터리. backend 컨테이너에 디렉터리째 읽기 전용으로 마운트됩니다(아래 "`/etc/coms-labd`는 디렉터리째") |
 | `/etc/coms-labd/images.json` | root, 0644 | 이미지 허용 목록 |
-| `/etc/coms-labd/labd-secret` | `root:coms-labd` 0640 | backend와 같이 쓰는 HMAC 비밀의 원본. backend는 PR 6에서 이 파일을 읽기 전용으로 마운트하고 `coms-labd` 그룹으로 읽습니다 |
+| `/etc/coms-labd/labd-secret` | `root:coms-labd` 0640 | backend와 같이 쓰는 HMAC 비밀의 원본. backend는 같은 경로에서 `coms-labd` 그룹으로 읽습니다 |
 | `/etc/systemd/system/coms-labd.service`, `coms-labs.slice` | root, 0644 | 이 디렉터리의 두 파일 |
 | `/etc/tmpfiles.d/coms-labd.conf` | root, 0644 | `coms-labd.tmpfiles.conf`. 아래 세 `/run` 디렉터리를 부팅 때마다 만듭니다 |
 | `/etc/systemd/system/run-coms\x2dctflab.mount` | root, 0644 | `/run/coms-ctflab`를 따로 붙이는 8 MB·inode 1024개 tmpfs(`noexec,nosuid,nodev`) |
-| `/run/coms-labd/labd.sock` | `coms-labd:coms-labd` 0660, 디렉터리 0750 | backend가 붙는 소켓 |
-| `/run/coms-ctflab/<id>/lab.sock` | 디렉터리 `coms-labd:coms-ctflab` 0750 | 랩이 여는 소켓. nginx가 붙습니다(PR 6). 위의 작은 tmpfs 안에 있습니다 |
+| `/run/coms-labd/labd.sock` | `coms-labd:coms-labd` 0660, 디렉터리 0750 | backend가 붙는 소켓. backend에 디렉터리가 같은 경로로 읽기 전용 마운트됩니다 |
+| `/run/coms-ctflab/<id>/lab.sock` | 디렉터리 `coms-labd:coms-ctflab` 0750 | 랩이 여는 소켓. frontend의 nginx가 붙습니다(`/run/coms-ctflab`를 `rslave`로 읽기 전용 마운트). 위의 작은 tmpfs 안에 있습니다 |
 | `/run/coms-labd-flags/<id>` | `coms-labd:coms-ctflab` 0440, 디렉터리 0700 | 인스턴스 플래그. 컨테이너의 `/run/flag`로 읽기 전용 바인드합니다 |
 
 `/run` 디렉터리를 유닛의 `RuntimeDirectory=`로 만들지 않는 이유: 그 방식은 셋을 모두 `coms-labd:coms-labd`로 만들고 재시작할 때마다 되돌립니다. 그러면 nginx가 `/run/coms-ctflab`에 들어가지 못합니다.
@@ -38,9 +38,12 @@
 
 계정과 그룹은 세 개입니다.
 
-- `coms-labd`(시스템 계정, 기본 그룹 `coms-labd`): 데몬을 돌립니다. 유닛이 `docker`와 `coms-ctflab`을 보조 그룹으로 줍니다.
-- `coms-ctflab`(gid **65532** 고정): 모든 랩 프로세스가 uid·gid 65532로 돕니다. uid 65532인 호스트 계정은 만들지 않습니다. labd는 이 그룹으로 랩 디렉터리와 플래그 파일을 넘깁니다. nginx 컨테이너가 이 gid를 `group_add`로 받아 랩 소켓에 붙습니다(PR 6).
-- backend 컨테이너는 `coms-labd`의 gid를 `group_add`로 받아 `labd.sock`에 붙고 비밀 파일을 읽습니다(PR 6).
+- `coms-labd`(시스템 계정, 기본 그룹 `coms-labd`, gid **64990** 고정): 데몬을 돌립니다. 유닛이 `docker`와 `coms-ctflab`을 보조 그룹으로 줍니다.
+- `coms-ctflab`(gid **65532** 고정): 모든 랩 프로세스가 uid·gid 65532로 돕니다. uid 65532인 호스트 계정은 만들지 않습니다. labd는 이 그룹으로 랩 디렉터리와 플래그 파일을 넘깁니다.
+- 두 gid는 컨테이너 이미지에 박혀 있습니다. compose의 `group_add`로는 안 됩니다(둘 다 실측했습니다).
+  - frontend: nginx worker는 `initgroups()`로 `/etc/group`에 적힌 nginx의 그룹만 남깁니다. 그래서 `Dockerfile.frontend`가 nginx를 gid 65532 그룹에 넣고, worker가 랩 소켓에 붙습니다.
+  - backend: 앱은 `su-exec spring`으로 돌고, su-exec도 `group_add`를 버립니다. 그래서 `backend/Dockerfile`이 spring을 gid 64990 그룹에 넣고, 앱이 `labd.sock`에 붙고 비밀 파일을 읽습니다. `docker exec coms-backend id`가 root로 나오는 것은 exec한 셸이고 앱이 아닙니다(`docker exec coms-backend su-exec spring id`로 봅니다).
+  - gid를 바꾸면 이 문서, 두 Dockerfile, `labd/deploy/run-coms\x2dctflab.mount`를 함께 바꾸고 이미지를 다시 빌드합니다.
 
 ## 요청 형식
 
@@ -79,14 +82,17 @@ DEPLOY=/srv/coms
 # 1. 확인. 셋 다 기대한 값이 아니면 멈추고 확인합니다.
 getent passwd 65532                                 # 아무것도 나오지 않아야 합니다
 getent group 65532                                  # 아무것도 나오지 않아야 합니다
+getent group 64990                                  # 아무것도 나오지 않아야 합니다
 docker info --format '{{.CgroupDriver}}'            # systemd (그래야 --cgroup-parent가 coms-labs.slice를 씁니다)
+findmnt -no PROPAGATION /run                        # shared (frontend의 rslave 마운트가 요구합니다)
 
 # 2. 계정과 그룹
 sudo groupadd --gid 65532 coms-ctflab
-sudo groupadd --system coms-labd
+sudo groupadd --system --gid 64990 coms-labd
 sudo useradd --system --gid coms-labd --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin coms-labd
 
 # 3. 공유 비밀: 원본은 /etc/coms-labd/labd-secret 하나입니다. 저장소 체크아웃 안에 두거나 링크하지 않습니다.
+#    사이트가 먼저 배포됐으면 Docker가 빈 /etc/coms-labd(root:root 0755)를 이미 만들어 두었고, 아래 줄은 그것을 그대로 씁니다.
 sudo install -d -o root -g root -m 0755 /etc/coms-labd
 sudo sh -c 'umask 077; head -c 48 /dev/urandom > /etc/coms-labd/labd-secret'
 sudo chown root:coms-labd /etc/coms-labd/labd-secret && sudo chmod 0640 /etc/coms-labd/labd-secret
@@ -115,7 +121,25 @@ systemctl show coms-labs.slice -p MemoryMax -p CPUQuotaPerSecUSec
 systemctl show coms-labd -p ControlGroup          # /system.slice/coms-labd.service (랩 슬라이스 밖)
 # 첫 랩을 시작한 뒤: 랩 컨테이너가 슬라이스 아래에 있어야 합니다.
 systemd-cgls -u coms-labs.slice                   # docker-<id>.scope 들이 보여야 합니다
+
+# 7. 사이트 쪽(마지막): .env에 CTF_LABS_ENABLED=true를 넣고 backend와 frontend를 다시 만듭니다.
+#    backend는 시작할 때 비밀을 읽고, 새 frontend는 5단계의 tmpfs를 처음부터 읽기 전용으로 붙입니다.
+cd "$DEPLOY" && docker compose --env-file .env -f docker-compose.yml up -d --force-recreate coms-backend coms-frontend
+docker exec coms-backend su-exec spring sh -c 'test -r /etc/coms-labd/labd-secret && test -w /run/coms-labd/labd.sock && echo backend-ok'
+docker exec coms-frontend sh -c 'grep ^Groups /proc/$(pgrep -f "nginx: worker" | head -n 1)/status'   # 65532가 있어야 합니다
+docker exec coms-frontend awk '$2 == "/run/coms-ctflab" {print $3, $4}' /proc/mounts                   # tmpfs ro,...
 ```
+
+순서는 tmpfs 마운트 → tmpfiles → labd → compose up입니다. tmpfiles가 마운트한 tmpfs의 루트에 소유자를 정하고, labd가 그 아래를 쓰고, 사이트는 다 준비된 뒤에 켭니다.
+
+### `/etc/coms-labd`는 디렉터리째, 사이트는 labd 없이도 뜹니다
+
+- backend는 `/etc/coms-labd`를 같은 경로에 읽기 전용으로 받습니다. 비밀 파일 하나만 마운트하지 않습니다. 파일이 없을 때 Docker는 그 자리에 디렉터리를 만들고(`docs/server-only-answers.md`), 그러면 3단계가 비밀을 쓰지 못합니다.
+- labd를 설치하기 전에 사이트를 배포해도 됩니다. Docker가 `/etc/coms-labd`, `/run/coms-labd`, `/run/coms-ctflab`를 빈 디렉터리(`root:root` 0755)로 만들고, backend는 비밀이 없으니 랩 시작에 503으로 답합니다(`CTF_LABS_ENABLED=false`이면 404). 나머지 사이트는 그대로입니다.
+  - 그 뒤 3단계는 그 `/etc/coms-labd`를 쓰고, 5단계의 tmpfiles는 `/run/coms-labd`의 소유자와 권한을 맞춥니다. 같은 디렉터리라서 돌던 backend도 그 안의 파일을 봅니다.
+  - `/run/coms-ctflab`에는 5단계에서 tmpfs가 붙습니다. frontend는 이 경로를 `rslave`로 마운트해서, 컨테이너가 먼저 떠 있어도 나중에 붙은 tmpfs가 안에 보입니다(기본 `rprivate`이면 밑의 빈 디렉터리만 보입니다). 다만 그렇게 나중에 들어온 마운트는 컨테이너 안에서 읽기 전용이 아니라서, 7단계에서 frontend를 다시 만듭니다.
+- 이 디렉터리는 backend가 모두 읽을 수 있습니다. backend가 읽으면 안 되는 파일을 두지 않습니다(지금은 `labd-secret`과 `images.json`뿐입니다).
+- 비밀은 backend가 시작할 때 한 번 읽습니다. 비밀을 바꾸거나, 디렉터리를 지웠다 다시 만들었으면(되돌리기 뒤 재설치) backend를 다시 만듭니다.
 
 Node는 22 이상이어야 합니다(`/usr/bin/node --version`). Ubuntu 26.04의 apt `nodejs`(22.x)로 충분합니다(`sudo apt install nodejs`). 테스트 23개가 Node 22와 26에서 모두 통과했습니다. 데몬은 npm 의존성이 없습니다.
 
@@ -129,8 +153,11 @@ Node는 22 이상이어야 합니다(`/usr/bin/node --version`). Ubuntu 26.04의
 
 메인 사이트는 labd에 의존하지 않으므로 아래 순서로 언제든 걷어낼 수 있습니다.
 
+순서는 사이트 → labd입니다. 먼저 사이트가 랩을 부르지 않게 하고, 그다음 데몬을 멈춥니다.
+
 ```sh
-# 1. backend에서 CTF_LABS_ENABLED=false로 시작을 막습니다(설정 한 줄, backend 재시작).
+# 1. .env에서 CTF_LABS_ENABLED=false로 바꾸고 compose up으로 backend를 다시 만듭니다. 시작과 랩 접속이 모두 404가 됩니다.
+cd "$DEPLOY" && docker compose --env-file .env -f docker-compose.yml up -d coms-backend
 # 2. 데몬을 멈추고 남은 랩 컨테이너를 지웁니다.
 sudo systemctl disable --now coms-labd
 sudo docker ps -aq --filter label=coms.ctflab.instance --filter name=^/coms-ctflab- | xargs -r sudo docker rm -f
@@ -143,3 +170,5 @@ sudo rm -rf /opt/coms-labd /etc/coms-labd /run/coms-labd /run/coms-ctflab /run/c
 sudo userdel coms-labd
 sudo groupdel coms-labd; sudo groupdel coms-ctflab
 ```
+
+compose의 마운트는 그대로 둬도 됩니다. 다음 배포 때 Docker가 빈 디렉터리를 다시 만들 뿐입니다.
