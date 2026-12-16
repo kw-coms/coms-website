@@ -31,8 +31,10 @@ backend ──unix 소켓+공유 비밀──> coms-labd (인스턴스 시작/�
   - 허용 동작은 `start(labId, instanceId, flag)`, `stop(instanceId)`, `list`, `pressure`, 네 가지입니다.
   - labd는 이미지 화이트리스트(`coms-ctflab-<labId>:<tag>`, 로컬 빌드만)만 실행합니다. 임의 이미지나 옵션은 받지 않습니다. 그래서 backend가 뚫려도 호스트 권한까지 가려면 labd의 화이트리스트 API를 한 번 더 넘어야 합니다.
   - 구현(PR 5): `labd/labd.mjs`, 설치와 되돌리기는 `labd/deploy/README.md`입니다. 요청마다 본문의 HMAC-SHA256을 붙이고, labd는 MAC이 없거나 틀린 요청, 30초 넘은 요청, 4KB 넘는 본문을 거절합니다.
-  - backend 쪽은 `LabdClient`입니다. 소켓은 `coms.ctf.labd-socket`(기본 `/run/coms-labd/labd.sock`), 비밀은 `coms.ctf.labd-secret-file`(환경변수 `COMS_CTF_LABD_SECRET_FILE`, 기본 `/server-answers/labd-secret`, 호스트의 `secrets/answers/labd-secret`)입니다. 비밀이 없거나 32바이트보다 짧으면 시작은 503입니다.
-  - PR 6의 compose가 할 일: backend에 `/run/coms-labd` 마운트, `coms-labd` gid `group_add`, `labd-secret` 읽기 전용 마운트. frontend(nginx)에 `/run/coms-ctflab` 읽기 전용 마운트와 gid 65532 `group_add`.
+  - backend 쪽은 `LabdClient`입니다. 소켓은 `coms.ctf.labd-socket`(기본 `/run/coms-labd/labd.sock`), 비밀은 `coms.ctf.labd-secret-file`(환경변수 `COMS_CTF_LABD_SECRET_FILE`, 기본 `/etc/coms-labd/labd-secret`)입니다. 원본은 호스트의 `/etc/coms-labd/labd-secret`(`root:coms-labd` `0640`) 하나이고, backend에는 같은 경로로 읽기 전용 마운트합니다. 비밀이 없거나 32바이트보다 짧으면 시작은 503입니다.
+  - 요청 본문에는 `nonce`(무작위 16바이트 hex)도 넣습니다. 같은 밀리초에 같은 `stop`이나 `list`를 두 번 보내도 labd가 재전송으로 거절하지 않습니다.
+  - `start`는 45초까지 기다립니다(labd는 40초 안에 답합니다). `stop`과 `list`는 20초입니다.
+  - PR 6의 compose가 할 일: backend에 `/run/coms-labd` 마운트, `coms-labd` gid `group_add`(소켓과 비밀 파일을 이 그룹으로 엽니다), `/etc/coms-labd/labd-secret` 같은 경로로 읽기 전용 마운트. frontend(nginx)에 `/run/coms-ctflab` 읽기 전용 마운트와 gid 65532 `group_add`.
 - **인스턴스 레지스트리는 Postgres 테이블 `ctf_lab_instance`입니다.**
   - 컬럼은 `id`(16hex), `member_id`, `lab_id`, `created_at`, `expires_at`, `last_seen_at`, `state`, `running_member_id`입니다(V170). `state`는 `starting`/`running`/`stopped`입니다. `starting`은 PR 5가 더했고(V172), `running`과 같이 회원의 자리와 전역 개수를 차지합니다.
   - 회원당 실행 1개는 DB가 강제합니다. H2에는 부분 유니크 인덱스가 없어서, 실행 중일 때만 `member_id`를 담는 `running_member_id`에 `UNIQUE`와 `CHECK`를 겁니다.
@@ -64,6 +66,9 @@ backend ──unix 소켓+공유 비밀──> coms-labd (인스턴스 시작/�
   - `start` 전체는 40초 안에 답합니다(대기, 이미지 확인, `docker ps`, `docker run`, 준비를 합쳐 35초, 실패 정리 5초). backend는 45초까지 기다립니다. 한쪽을 바꾸면 다른 쪽도 맞춥니다.
   - 진행 중인 `start`에 `stop`이 오면 `start`를 취소합니다. `docker run`이 늦게 끝나 컨테이너가 생겨도 지웁니다.
 - **청소:** backend 스케줄러가 1분마다 만료분을 중지합니다. labd 자체에도 같은 일을 하는 안전망을 둡니다(backend가 죽어도 컨테이너가 남지 않게).
+  - backend는 `starting`을 시작 시각(`created_at`)부터 2분 동안만 자리로 셉니다. 그 뒤에도 `starting`이면 청소가 끝냅니다.
+  - labd가 실습을 띄운 뒤 DB가 실패하면, 행을 끝내고(DB가 받아 주면) 컨테이너를 멈추고 503으로 답합니다.
+  - 한 번의 청소에서 labd 호출이 한 번 실패하면(꺼졌거나 시간 초과) 그 회차는 labd를 더 부르지 않습니다. DB 쪽 끝내기는 그대로 하고, 남은 컨테이너는 다음 회차가 다시 시도합니다.
 - **자원 한도(컨테이너당)**
 
   | 항목 | 값 |
