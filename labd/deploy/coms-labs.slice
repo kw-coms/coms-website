@@ -1,0 +1,16 @@
+# Every CTF live lab and coms-labd itself (docs/ctf-live-labs.md sections 2 and 6). Lab containers join it through
+# `docker run --cgroup-parent coms-labs.slice`; coms-labd through Slice= in its unit. The caps keep the labs, together,
+# out of what the main site needs.
+[Unit]
+Description=COM'S CTF live labs (coms-labd and its lab containers)
+Before=slices.target
+
+[Slice]
+MemoryAccounting=yes
+MemoryHigh=1600M
+MemoryMax=2G
+MemorySwapMax=0
+CPUAccounting=yes
+CPUQuota=100%
+TasksAccounting=yes
+TasksMax=1024

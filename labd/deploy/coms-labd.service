@@ -1,0 +1,39 @@
+# coms-labd: starts and stops CTF lab containers for the backend (docs/ctf-live-labs.md, labd/deploy/README.md).
+# Runs as the unprivileged coms-labd account. Membership of the docker group is the one strong right it has, and the
+# reason it accepts nothing but its four signed operations.
+[Unit]
+Description=COM'S CTF live-lab daemon
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=simple
+User=coms-labd
+Group=coms-labd
+# docker: runs `docker`. coms-ctflab (gid 65532, the lab uid/gid): may hand its directories and flag files to that group.
+SupplementaryGroups=docker coms-ctflab
+Slice=coms-labs.slice
+# Above the site's services, below the labs (1000): under memory pressure the kernel takes labs first, then labd.
+OOMScoreAdjust=500
+ExecStart=/usr/bin/node /opt/coms-labd/labd.mjs
+Environment=LABD_SOCKET=/run/coms-labd/labd.sock
+Environment=LABD_IMAGES_FILE=/etc/coms-labd/images.json
+Environment=LABD_MAX_RUNNING=8
+# systemd (root) reads the shared secret and hands labd a private copy in $CREDENTIALS_DIRECTORY.
+LoadCredential=labd-secret:/etc/coms-labd/labd-secret
+# /run/coms-labd: labd.sock (backend joins group coms-labd). /run/coms-ctflab: lab sockets (nginx joins coms-ctflab).
+# /run/coms-labd-flags: one flag file per instance. All on tmpfs; kept across restarts so running labs keep working.
+RuntimeDirectory=coms-labd coms-ctflab coms-labd-flags
+RuntimeDirectoryMode=0750
+RuntimeDirectoryPreserve=yes
+UMask=0027
+Restart=always
+RestartSec=2
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_UNIX
+
+[Install]
+WantedBy=multi-user.target
