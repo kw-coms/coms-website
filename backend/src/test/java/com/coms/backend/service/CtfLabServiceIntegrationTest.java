@@ -1,0 +1,255 @@
+package com.coms.backend.service;
+
+import com.coms.backend.domain.Member;
+import com.coms.backend.repository.MemberRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+
+@SpringBootTest(properties = {
+        "jwt.secret=test-secret-key-with-at-least-32-chars",
+        "cors.allowed-origins=https://coms.kw.ac.kr",
+        // Racing starts wait on the start lock; H2's default one-second lock timeout is too tight for a slow runner.
+        "spring.datasource.url=jdbc:h2:mem:ctf-lab-service;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;LOCK_TIMEOUT=20000",
+        "spring.sql.init.schema-locations=classpath:db/migration/V120__club_forms.sql,classpath:db/migration/V121__external_opportunities.sql,classpath:db/migration/V136__opportunity_auto_approval.sql,classpath:db/init/attendance_code_lock.sql,classpath:db/migration/V170__ctf_lab_instances.sql,classpath:db/migration/V171__seed_ctf_lab_start_lock.sql",
+        "storage.location=./build/test-uploads/ctf-lab-service",
+        "coms.ctf.labs.enabled=true"
+})
+@Import(CtfLabServiceIntegrationTest.ClockConfig.class)
+class CtfLabServiceIntegrationTest {
+    private static final Instant T0 = Instant.parse("2026-12-16T01:00:00Z");
+    private static final AtomicInteger NEXT_MEMBER = new AtomicInteger();
+
+    static final class TestClock extends Clock {
+        volatile Instant now = T0;
+        @Override public ZoneId getZone() { return ZoneOffset.UTC; }
+        @Override public Clock withZone(ZoneId zone) {
+            TestClock self = this;
+            return new Clock() {
+                @Override public ZoneId getZone() { return zone; }
+                @Override public Clock withZone(ZoneId other) { return self.withZone(other); }
+                @Override public Instant instant() { return self.instant(); }
+            };
+        }
+        @Override public Instant instant() { return now; }
+    }
+
+    @TestConfiguration
+    static class ClockConfig {
+        @Bean @Primary TestClock ctfLabTestClock() { return new TestClock(); }
+    }
+
+    @Autowired TestClock clock;
+    @Autowired CtfLabService labs;
+    @Autowired MemberRepository members;
+    @Autowired JdbcClient jdbc;
+    @Autowired PlatformTransactionManager transactions;
+
+    @BeforeEach void reset() {
+        clock.now = T0;
+        jdbc.sql("DELETE FROM ctf_lab_instance").update();
+    }
+
+    @Test void aStartRunsForTheFixedLifetime() {
+        String member = member();
+        var instance = labs.start(member, "sample");
+        assertThat(instance.id()).matches("[0-9a-f]{16}");
+        assertThat(instance.expiresAt()).isEqualTo(T0.plus(Duration.ofMinutes(60)));
+        assertThat(instance.lastSeenAt()).isEqualTo(T0);
+        assertThat(jdbc.sql("SELECT expires_at FROM ctf_lab_instance WHERE id = :id").param("id", instance.id())
+                .query(java.sql.Timestamp.class).single().toInstant()).isEqualTo(instance.expiresAt());
+        assertThat(instance.usableAt(T0.plus(Duration.ofMinutes(14)))).isTrue();
+    }
+
+    @Test void aMemberStartsSixTimesAnHour() {
+        String member = member();
+        for (int i = 0; i < CtfLabService.STARTS_PER_HOUR; i++) assertThat(status(() -> labs.start(member, "sample"))).isEqualTo(200);
+        assertThat(status(() -> labs.start(member, "sample"))).isEqualTo(429);
+        clock.now = T0.plus(Duration.ofHours(1)).minusMillis(1);
+        assertThat(status(() -> labs.start(member, "sample"))).isEqualTo(429);
+        clock.now = T0.plus(Duration.ofHours(1));
+        assertThat(status(() -> labs.start(member, "sample"))).isEqualTo(200);
+        assertThat(rows("member_id = (SELECT id FROM members WHERE student_id = '" + member + "')")).isEqualTo(7);
+        assertThat(running()).isEqualTo(1);
+    }
+
+    @Test void aNewStartStopsTheMembersPreviousInstance() {
+        String member = member();
+        var first = labs.start(member, "sample");
+        clock.now = T0.plus(Duration.ofMinutes(3));
+        var second = labs.start(member, "sample");
+        assertThat(state(first.id())).isEqualTo("stopped");
+        assertThat(state(second.id())).isEqualTo(CtfLabService.RUNNING);
+        // A stopped instance ended at the stop.
+        assertThat(jdbc.sql("SELECT expires_at FROM ctf_lab_instance WHERE id = :id").param("id", first.id())
+                .query(java.sql.Timestamp.class).single().toInstant()).isEqualTo(clock.now);
+        assertThat(running()).isEqualTo(1);
+    }
+
+    @Test void eightRunInAllAndOnlyInstancesThatHaveNotEndedCount() {
+        List<String> people = new ArrayList<>();
+        for (int i = 0; i < 9; i++) people.add(member());
+        for (int i = 0; i < 8; i++) {
+            String person = people.get(i);
+            assertThat(status(() -> labs.start(person, "sample"))).isEqualTo(200);
+        }
+        assertThat(status(() -> labs.start(people.get(8), "sample"))).isEqualTo(503);
+        // A member who is already running replaces their own instance, so the count stays at eight.
+        assertThat(status(() -> labs.start(people.get(0), "sample"))).isEqualTo(200);
+        assertThat(running()).isEqualTo(8);
+        // Fifteen idle minutes end every instance even though no cleanup has marked them stopped yet.
+        clock.now = T0.plus(CtfLabService.IDLE);
+        assertThat(status(() -> labs.start(people.get(8), "sample"))).isEqualTo(200);
+    }
+
+    @Test void aMemberAtTheHourlyLimitIsRefusedWithoutWaitingForTheStartLock() throws Exception {
+        String member = member();
+        for (int i = 0; i < CtfLabService.STARTS_PER_HOUR; i++) labs.start(member, "sample");
+        var held = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        try (var executor = Executors.newSingleThreadExecutor()) {
+            var holder = executor.submit(() -> new TransactionTemplate(transactions).execute(status -> {
+                jdbc.sql("SELECT id FROM ctf_lab_start_lock WHERE id = 1 FOR UPDATE").query(Integer.class).single();
+                held.countDown();
+                try { release.await(); } catch (InterruptedException stop) { Thread.currentThread().interrupt(); }
+                return null;
+            }));
+            assertThat(held.await(10, TimeUnit.SECONDS)).isTrue();
+            try {
+                // Another transaction holds the start lock: a start that took it would wait out the 20-second lock timeout.
+                assertTimeoutPreemptively(Duration.ofSeconds(5), () -> assertThat(status(() -> labs.start(member, "sample"))).isEqualTo(429));
+            } finally {
+                release.countDown();
+            }
+            holder.get();
+        }
+    }
+
+    @Test void theAccessCheckEndsExactlyAtTheIdleCutoff() {
+        String alive = member();
+        var kept = labs.start(alive, "sample");
+        clock.now = T0.plus(CtfLabService.IDLE).minusMillis(1);
+        assertThat(status(() -> labs.authorize(alive, kept.id()))).isEqualTo(200);
+        assertThat(lastSeen(kept.id())).isEqualTo(clock.now);
+
+        clock.now = T0;
+        String idle = member();
+        var ended = labs.start(idle, "sample");
+        clock.now = T0.plus(CtfLabService.IDLE);
+        assertThat(status(() -> labs.authorize(idle, ended.id()))).isEqualTo(401);
+        assertThat(lastSeen(ended.id())).isEqualTo(T0);
+    }
+
+    /** The access check reads "running", then a stop commits before its write: the write sees the stop and answers 401. */
+    @Test void aStopThatLandsBetweenTheReadAndTheWriteIsNotUndone() throws Exception {
+        String member = member();
+        var instance = labs.start(member, "sample");
+        clock.now = T0.plus(java.time.Duration.ofMinutes(1)); // past SEEN_EVERY, so the check writes
+        var held = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var stopper = executor.submit(() -> new TransactionTemplate(transactions).execute(status -> {
+                jdbc.sql("UPDATE ctf_lab_instance SET state = 'stopped', running_member_id = NULL, expires_at = :at WHERE id = :id")
+                        .param("at", java.sql.Timestamp.from(clock.now)).param("id", instance.id()).update();
+                held.countDown();
+                try { release.await(); } catch (InterruptedException stop) { Thread.currentThread().interrupt(); }
+                return null;
+            }));
+            assertThat(held.await(10, TimeUnit.SECONDS)).isTrue();
+            var check = executor.submit(() -> status(() -> labs.authorize(member, instance.id())));
+            Thread.sleep(500); // the check reads the committed "running" row, then waits on the stop's row lock
+            release.countDown();
+            stopper.get();
+            assertThat(check.get(20, TimeUnit.SECONDS)).isEqualTo(401);
+        }
+        assertThat(state(instance.id())).isEqualTo("stopped");
+        assertThat(lastSeen(instance.id())).isEqualTo(T0);
+    }
+
+    @Test void racingStartsNeverPassTheCaps() throws Exception {
+        List<String> people = new ArrayList<>();
+        for (int i = 0; i < 12; i++) people.add(member());
+        assertThat(race(people.stream().<Callable<Integer>>map(person -> () -> status(() -> labs.start(person, "sample"))).toList()))
+                .containsOnly(200, 503).filteredOn(code -> code == 200).hasSize(8);
+        assertThat(running()).isEqualTo(8);
+
+        jdbc.sql("DELETE FROM ctf_lab_instance").update();
+        String one = people.get(0);
+        List<Callable<Integer>> same = new ArrayList<>();
+        for (int i = 0; i < 10; i++) same.add(() -> status(() -> labs.start(one, "sample")));
+        assertThat(race(same)).containsOnly(200, 429).filteredOn(code -> code == 200).hasSize(CtfLabService.STARTS_PER_HOUR);
+        assertThat(running()).isEqualTo(1);
+        assertThat(rows("1 = 1")).isEqualTo(CtfLabService.STARTS_PER_HOUR);
+    }
+
+    private static List<Integer> race(List<Callable<Integer>> calls) throws Exception {
+        var go = new CountDownLatch(1);
+        try (var executor = Executors.newFixedThreadPool(calls.size())) {
+            var futures = calls.stream().map(call -> executor.submit(() -> { go.await(); return call.call(); })).toList();
+            go.countDown();
+            List<Integer> codes = new ArrayList<>();
+            for (var future : futures) codes.add(future.get());
+            return codes;
+        }
+    }
+
+    private static int status(Runnable call) {
+        try {
+            call.run();
+            return 200;
+        } catch (ResponseStatusException refused) {
+            return refused.getStatusCode().value();
+        }
+    }
+
+    private int running() { return rows("state = 'running'"); }
+
+    private int rows(String where) {
+        return jdbc.sql("SELECT COUNT(*) FROM ctf_lab_instance WHERE " + where).query(Integer.class).single();
+    }
+
+    private Instant lastSeen(String id) {
+        return jdbc.sql("SELECT last_seen_at FROM ctf_lab_instance WHERE id = :id").param("id", id).query(java.sql.Timestamp.class).single().toInstant();
+    }
+
+    private String state(String id) {
+        return jdbc.sql("SELECT state FROM ctf_lab_instance WHERE id = :id").param("id", id).query(String.class).single();
+    }
+
+    private String member() {
+        String studentId = "20991" + String.format("%05d", NEXT_MEMBER.incrementAndGet());
+        Member member = new Member();
+        member.setStudentId(studentId);
+        member.setName("가상 회원");
+        member.setEmail(studentId + "@example.invalid");
+        member.setPassword("unused");
+        member.setRole(Member.Role.ASSOCIATE);
+        members.saveAndFlush(member);
+        return studentId;
+    }
+}

@@ -31,7 +31,10 @@ backend ──unix 소켓+공유 비밀──> coms-labd (인스턴스 시작/�
   - 허용 동작은 `start(labId, instanceId, flag)`, `stop(instanceId)`, `list`, `pressure`, 네 가지입니다.
   - labd는 이미지 화이트리스트(`coms-ctflab-<labId>:<tag>`, 로컬 빌드만)만 실행합니다. 임의 이미지나 옵션은 받지 않습니다. 그래서 backend가 뚫려도 호스트 권한까지 가려면 labd의 화이트리스트 API를 한 번 더 넘어야 합니다.
 - **인스턴스 레지스트리는 Postgres 테이블 `ctf_lab_instance`입니다.**
-  - 컬럼은 `id`(16hex), `member_id`, `lab_id`, `started_at`, `expires_at`, `last_seen_at`, `state`입니다.
+  - 컬럼은 `id`(16hex), `member_id`, `lab_id`, `created_at`, `expires_at`, `last_seen_at`, `state`(`running`/`stopped`), `running_member_id`입니다(V170).
+  - 회원당 실행 1개는 DB가 강제합니다. H2에는 부분 유니크 인덱스가 없어서, 실행 중일 때만 `member_id`를 담는 `running_member_id`에 `UNIQUE`와 `CHECK`를 겁니다.
+  - 시작은 `ctf_lab_start_lock`의 한 행(V171)을 `FOR UPDATE`로 먼저 잡습니다. 그래서 시간당 횟수와 전역 개수를 세고 넣는 일이 한 번에 하나씩 일어나고, 동시에 시작해도 상한을 넘지 않습니다.
+  - 멈춘 인스턴스는 `expires_at`을 멈춘 시각으로 당깁니다. 끝난 시각은 `min(expires_at, last_seen_at + 15분)`입니다.
   - 상태를 한곳(DB)에만 두고, labd는 컨테이너 라벨로 실제 상태를 맞춥니다. 재시작 때 DB에 없는 컨테이너는 정리합니다.
 - **프록시 경로는 `/ctf-lab/i/<16hex>/...`입니다.** 소켓은 `/run/coms-ctflab/<id>.sock`입니다. nginx location은 `^~ /ctf-lab/i/([0-9a-f]{16})/`로 제한하고, 캡처한 id만 소켓 경로에 넣습니다. `..`나 `/`가 소켓 경로에 들어갈 수 없습니다. 이 규칙은 nginx 설정 테스트로 고정합니다.
 
@@ -48,6 +51,7 @@ backend ──unix 소켓+공유 비밀──> coms-labd (인스턴스 시작/�
 | 시작당 이미지 | 랩당 이미지 1개, 읽기 전용 |
 
 - **수명주기:** `요청 → authz/쿼터 검사 → DB 행 INSERT(state=starting) → labd start → 헬스 확인(소켓 응답) → running → 만료 또는 중지 → labd stop → 행 state=stopped`.
+  - PR 2~4에는 labd가 없어서 행을 바로 `running`으로 넣습니다. `starting` 상태는 PR 5가 labd와 함께 더합니다.
 - **청소:** backend 스케줄러가 1분마다 만료분을 중지합니다. labd 자체에도 같은 일을 하는 안전망을 둡니다(backend가 죽어도 컨테이너가 남지 않게).
 - **자원 한도(컨테이너당)**
 
@@ -94,8 +98,14 @@ backend ──unix 소켓+공유 비밀──> coms-labd (인스턴스 시작/�
 - **id 생성:** `SecureRandom` 8바이트 = 16hex(64비트). DB에 `member_id`와 함께 저장합니다. id만 알아서는 소유자가 될 수 없습니다.
 - **접근 검사 (요청마다):** nginx의 `auth_request /ctf-lab/_authz`가 backend `GET /api/ctf/labs/authz`를 호출합니다.
   - 전달: 쿠키(이 서브요청에만), `X-Lab-Id: $1`(nginx가 URI에서 캡처한 값).
-  - backend는 세션을 확인하고 `instance.member_id == 로그인 멤버`이고 `state=running`이며 만료 전인지 확인합니다. 아니면 401, 403, 404입니다. 이때 `last_seen_at`도 갱신합니다.
-  - 소유자가 아니면 404로 답합니다(존재 여부를 알리지 않음).
+  - backend는 세션을 확인하고 `instance.member_id == 로그인 멤버`이고 `state=running`이며 만료 전인지 확인합니다. 통과하면 204이고, 이때 `last_seen_at`도 갱신합니다(같은 인스턴스는 30초에 한 번만 씁니다).
+  - 답은 이렇게 나뉩니다(PR 4).
+    - 비로그인: 401(다른 회원 API와 같음). 준회원 미만: 403.
+    - 소유자가 아님, 모르는 id, 형식이 틀린 id(16자리 소문자 hex가 아님, 너무 김, 헤더 없음): 모두 404. 형식은 DB 조회 전에 거르고, 소유자 판정은 회원 조건을 건 조회 한 번으로 하므로 id의 존재 여부를 알리지 않습니다.
+    - 소유자의 인스턴스가 멈췄거나 끝남(60분 수명 또는 15분 유휴): 401.
+    - `CTF_LABS_ENABLED=false`: 로그인한 회원에게도 404.
+  - **nginx 주의(PR 6):** `auth_request`는 2xx만 통과시키고 401·403은 그대로 돌려주지만, 그 밖의 코드(404 포함)는 오류로 보고 500을 냅니다. 랩 location에서 `auth_request_set $lab_authz $upstream_status;`와 `error_page 500 =404 ...`처럼 404를 404로 바꿔 돌려줘야 합니다.
+  - **nginx 주의(PR 6):** `X-Lab-Id`는 nginx가 경로에서 캡처한 값으로 반드시 덮어씁니다. 랩 location에서 `set $lab_instance $1;`, `_authz`에서 `proxy_set_header X-Lab-Id $lab_instance;`로 둡니다. 그러지 않으면 클라이언트가 보낸 헤더가 그대로 가서, 자기 인스턴스 id로 검사를 통과한 요청이 다른 회원의 경로로 갈 수 있습니다.
   - 랩 location의 `limit_req`는 `auth_request`보다 먼저 돕니다(`nginx.frontend.conf:11`).
 - **로그인한 멤버 전용:** 비로그인이나 비멤버는 시작도 접근도 안 됩니다. `/lab/_auth`(`:338`)와 같은 backend 판정을 재사용합니다.
 - **WebSocket(네트워크 랩):** 같은 location에서 `Upgrade`를 허용하고, 업그레이드 요청에도 `auth_request`가 걸립니다. 연결이 열려 있는 동안은 재검사하지 않으므로 절대 수명 만료 때 labd가 컨테이너를 끊습니다.
@@ -104,12 +114,14 @@ backend ──unix 소켓+공유 비밀──> coms-labd (인스턴스 시작/�
 
 - **저장소에는 비밀이 없습니다.** 저장소에는 랩 카탈로그(제목, 설명, 난이도, 포인트, `labId`)만 둡니다. 비밀은 서버 전용입니다(`docs/server-only-answers.md`의 방식).
 - **서버 비밀 `ctf-lab-key`:** `secrets/answers/` 아래 새 파일(예: `ctf-lab-key`, 32바이트 이상 무작위). backend 컨테이너에만 읽기 전용으로 마운트하고, labd와 랩에는 주지 않습니다. 기존 `ctf-digests.json` 마운트와 같은 방식입니다.
+  - backend는 파일의 바이트를 그대로 키로 씁니다(`CtfLabFlags`). 경로는 `coms.ctf.lab-key-file`(환경변수 `COMS_CTF_LAB_KEY_FILE`, 기본 `/server-answers/ctf-lab-key`)입니다. 시작할 때 한 번 읽으므로 바꾼 뒤에는 backend를 다시 시작합니다.
+  - 파일이 없거나, 디렉터리이거나, 32바이트보다 짧으면 키가 없는 것으로 봅니다. 그때 랩 문제 제출은 `answerDigest`가 없는 문제처럼 503("채점을 준비하고 있어요")으로 답합니다.
 - **인스턴스 플래그 생성:** `flag = "COMS{" + hex(HMAC-SHA256(key, labId | memberId | instanceId))[0..32] + "}"`. 형식이 기존 정규식 `COMS\{[a-z0-9_]{3,80}}`(`CtfService.java:42`)에 맞으므로 클라이언트 입력 검증을 바꾸지 않습니다.
 - **랩이 플래그를 받는 방법:** labd가 시작할 때 `/run/flag`(tmpfs 파일, `0400`, 랩 uid 소유)에 씁니다.
   - 환경변수로는 넘기지 않습니다. `docker inspect`와 프로세스 환경에 남기 때문입니다.
   - 파일은 컨테이너 종료와 함께 사라집니다.
   - 일부 랩은 플래그를 앱 내부 데이터(시드)에 한 번 넣습니다. 읽는 쪽은 서버 코드뿐입니다.
-- **제출:** 기존 `POST /api/ctf/challenges/{id}/submissions`를 그대로 씁니다. 랩 문제는 카탈로그 항목에 `labId`가 있고 `answerDigest`가 없습니다. `CtfService.submit`에서 `labId`가 있으면 digest 비교 대신 이렇게 처리합니다.
+- **제출:** 기존 `POST /api/ctf/challenges/{id}/submissions`를 그대로 씁니다. 랩 카탈로그(`CtfLabCatalog`) 항목이 `challengeId`로 문제를 가리키고, 그 문제에는 `answerDigest`가 없습니다. 문제 JSON에 `labId`를 더하지 않은 이유는 문제 레코드와 그 테스트를 건드리지 않고, 랩 하나가 문제 하나만 채점하게 한곳에서 검사하려는 것입니다. `CtfService.submit`은 문제를 가리키는 랩이 있으면 digest 비교 대신 이렇게 처리합니다.
   1. 제출자의 현재 또는 최근 인스턴스(`ctf_lab_instance`)에서 id를 찾습니다.
   2. 같은 HMAC을 다시 계산해 `MessageDigest.isEqual`로 비교합니다.
   3. 종료된 인스턴스의 플래그도 수명 만료 후 10분까지는 인정합니다(제출 직전 만료 방지).
@@ -121,7 +133,7 @@ backend ──unix 소켓+공유 비밀──> coms-labd (인스턴스 시작/�
 
 | 항목 | 기본값 | 구현 위치 |
 |---|---|---|
-| 멤버당 시작 횟수 | 6회/시간, 20회/일 | backend (DB 카운트, 계정 잠금으로 직렬화) |
+| 멤버당 시작 횟수 | 6회/시간 (20회/일은 아직 없음) | backend (DB 카운트, 시작 잠금 행으로 직렬화) |
 | 멤버당 동시 인스턴스 | 1 | backend |
 | 전역 동시 인스턴스 | 8 (`CTF_LAB_MAX_GLOBAL`) | backend + labd 이중 검사 |
 | 랩으로 가는 요청률 | 멤버당 20 r/s, 버스트 40, IP당 별도 존 | nginx `limit_req` (`:11-30`와 같은 구조) |

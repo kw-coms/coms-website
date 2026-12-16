@@ -1,6 +1,7 @@
 package com.coms.backend.controller;
 
 import com.coms.backend.dto.CtfDto.*;
+import com.coms.backend.service.CtfLabService;
 import com.coms.backend.service.CtfService;
 import org.springframework.http.CacheControl;
 import org.springframework.core.io.Resource;
@@ -18,8 +19,12 @@ import java.util.List;
 @RestController
 public class CtfController {
     private final CtfService ctf;
+    private final CtfLabService labs;
 
-    public CtfController(CtfService ctf) { this.ctf = ctf; }
+    public CtfController(CtfService ctf, CtfLabService labs) {
+        this.ctf = ctf;
+        this.labs = labs;
+    }
 
     @GetMapping("/api/ctf/challenges")
     public ResponseEntity<List<CtfSummary>> listCtfChallenges() {
@@ -95,5 +100,29 @@ public class CtfController {
     public ResponseEntity<Void> deleteCtfComment(@PathVariable String id, @PathVariable String commentId, Authentication auth) {
         ctf.deleteComment(auth.getName(), id, commentId);
         return ResponseEntity.noContent().build();
+    }
+
+    /** Live labs (docs/ctf-live-labs.md). All three answer 404 while CTF_LABS_ENABLED is off. */
+    @PreAuthorize("hasRole('ASSOCIATE')")
+    @PostMapping("/api/ctf/labs/{labId}/instances")
+    public ResponseEntity<CtfLabInstance> startCtfLab(@PathVariable String labId, Authentication auth) {
+        var instance = labs.start(auth.getName(), labId);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore().cachePrivate())
+                .body(new CtfLabInstance(instance.id(), instance.labId(), instance.expiresAt().toEpochMilli(), "/ctf-lab/i/" + instance.id() + "/"));
+    }
+
+    @PreAuthorize("hasRole('ASSOCIATE')")
+    @DeleteMapping("/api/ctf/labs/{labId}/instances/{instanceId}")
+    public ResponseEntity<Void> stopCtfLab(@PathVariable String labId, @PathVariable String instanceId, Authentication auth) {
+        labs.stop(auth.getName(), labId, instanceId);
+        return ResponseEntity.noContent().build();
+    }
+
+    /** nginx auth_request for each lab request; X-Lab-Id is the instance id nginx captured from the path. 204 lets it through. */
+    @PreAuthorize("hasRole('ASSOCIATE')")
+    @GetMapping("/api/ctf/labs/authz")
+    public ResponseEntity<Void> authorizeCtfLab(@RequestHeader(name = "X-Lab-Id", required = false) String instanceId, Authentication auth) {
+        labs.authorize(auth.getName(), instanceId);
+        return ResponseEntity.noContent().cacheControl(CacheControl.noStore().cachePrivate()).build();
     }
 }

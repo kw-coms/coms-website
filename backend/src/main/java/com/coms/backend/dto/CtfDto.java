@@ -51,4 +51,7 @@ public final class CtfDto {
     public record CtfComments(boolean canView, boolean canPost, int total, List<CtfComment> comments) {}
 
     public record CtfCommentRequest(String content) {}
+
+    /** A started live lab: {@code path} opens it, {@code expiresAt} (epoch milliseconds) is the end of its fixed lifetime. */
+    public record CtfLabInstance(String id, String labId, long expiresAt, String path) {}
 }
