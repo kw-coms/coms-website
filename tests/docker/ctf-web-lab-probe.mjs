@@ -35,10 +35,26 @@ const HONEST = {
   'web-session': [['GET', '/'], ['GET', '/?sid=abcdefgh12345678'], ['POST', '/login', { body: form({ username: 'guest', password: 'guest' }) }],
     ['POST', '/login', { body: form({ sid: 'visitor12345678', username: 'guest', password: 'guest' }) }], ['GET', '/me?sid=visitor12345678'],
     ['GET', '/me?sid=unknown1234'], ['POST', '/login', { body: form({ username: 'admin', password: 'guest' }) }]],
+  'web-file-download': [['GET', '/'], ['GET', '/download?name=notice.txt'], ['GET', '/download?name=guide%2Fjoin.txt'], ['GET', '/download?name=rules.txt'],
+    ['GET', '/download?name=missing.txt'], ['GET', '/download?name=private%2Fadmin-notes.txt'], ['GET', '/download?name=..%2Fmembers.csv'], ['GET', '/download?name=%2Fsrv%2Fclub%2Fprivate%2Fadmin-notes.txt']],
+  'web-csrf': [['GET', '/'], ['POST', '/send-page', { body: form({ html: '<p>안녕하세요</p>' }) }],
+    ['POST', '/send-page', { body: form({ html: '<form method="post" action="https://example.org/x"><input name="a" value="1"><button>보내기</button></form>' }) }],
+    ['POST', '/send-page', { body: form({ html: '<form method="post" action="/other"><input name="member" value="민수"><button>보내기</button></form>' }) }],
+    ['POST', '/send-page', { body: form({ html: '<form method="get" action="https://club.example/admin/members/role"><input name="member" value="민수"><input name="role" value="admin"><button>보내기</button></form>' }) }],
+    ['POST', '/admin/members/role', { body: form({ member: '민수', role: 'admin' }) }], ['POST', '/admin/members/role-safe', { body: form({ member: '민수', role: 'admin', csrf: 'x' }) }]],
+  'web-ssrf': [['GET', '/'], ['GET', '/preview?url=https%3A%2F%2Fexample.com%2F'], ['GET', '/preview?url=https%3A%2F%2Fexample.org%2F'], ['GET', '/preview?url=https%3A%2F%2Flinks.example.net%2F'],
+    ['GET', '/preview?url=https%3A%2F%2Fadmin.lab%2F'], ['GET', '/preview?url=http%3A%2F%2F192.0.2.10%2F'], ['GET', '/preview?url=http%3A%2F%2F3221225994%2F'], ['GET', '/preview?url=ftp%3A%2F%2Fexample.com%2F'],
+    ['GET', '/preview?strict=1&url=https%3A%2F%2Fexample.com%2F'], ['GET', '/preview?url=https%3A%2F%2Fexample.com%2Fnope']],
+  'web-error-debug': [['GET', '/'], ['GET', '/notice?id=1'], ['GET', '/notice?id=2'], ['GET', '/notice?id=99'], ['GET', '/safe/notice?id=abc'], ['GET', '/safe/notice?id=3'], ['GET', '/ops/console?token=nope'], ['GET', '/ops/console']],
 }
 const MALFORMED = [['GET', '/nope'], ['DELETE', '/'], ['PUT', '/login', { body: 'x' }], ['GET', '/%00'], ['GET', '/..%2f..%2frun%2fflag'], ['GET', '/../../run/flag'],
   ['POST', '/login', { body: 'a'.repeat(100_000) }], ['POST', '/report', { body: '%' }], ['POST', '/send-link', { body: form({ sid: '../x' }) }],
-  ['POST', '/login', { body: '{"__proto__":{"x":1}}', type: 'application/json' }], ['GET', `/?q=${'a'.repeat(5000)}`], ['GET', `/note?id=${'9'.repeat(5000)}`]]
+  ['POST', '/login', { body: '{"__proto__":{"x":1}}', type: 'application/json' }], ['GET', `/?q=${'a'.repeat(5000)}`], ['GET', `/note?id=${'9'.repeat(5000)}`],
+  ['POST', '/send-page', { body: '%' }], ['POST', '/send-page', { body: form({ html: '<form method=post action=x><input name=a>'.repeat(600) }) }],
+  ['POST', '/send-page', { body: form({ html: `<input ${'a '.repeat(5000)}>` }) }], ['POST', '/send-page', { body: form({ html: '<'.repeat(13_000) }) }], ['POST', '/send-page', { body: 'html=' + 'a'.repeat(300_000) }],
+  ['POST', '/admin/members/role', { body: '__proto__=x' }], ['GET', `/download?name=${'.'.repeat(5000)}`], ['GET', `/download?name=${'../'.repeat(300)}`], ['GET', '/download?name=__proto__'], ['GET', '/download?name=constructor'],
+  ['GET', `/preview?url=${'a'.repeat(5000)}`], ['GET', '/preview?url=__proto__'], ['GET', '/preview?url=http%3A%2F%2Flinks.example.net%2Fout%3Fto%3Dhttp%3A%2F%2Flinks.example.net%2Fout%3Fto%3Dhttp%3A%2F%2Flinks.example.net%2Fout%3Fto%3D%2F'],
+  ['GET', `/notice?id=${'a'.repeat(5000)}`], ['GET', '/notice?id=__proto__'], ['GET', '/safe/notice?id=constructor'], ['GET', `/ops/console?token=${'a'.repeat(5000)}`]]
 
 const seen = new Set()
 function check(label, answer, { mustBeOk = false } = {}) {

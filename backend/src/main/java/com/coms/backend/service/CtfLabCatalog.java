@@ -20,7 +20,9 @@ public class CtfLabCatalog {
     /** {@code sample} is the isolation probe page (ctf-labs/sample): it holds no flag, so no challenge. */
     private static final List<Lab> LABS = List.of(new Lab("sample", null),
             new Lab("web-search-output", "web-search-output"), new Lab("web-login-query", "web-login-query"),
-            new Lab("web-object-ref", "web-object-ref"), new Lab("web-session", "web-session"));
+            new Lab("web-object-ref", "web-object-ref"), new Lab("web-session", "web-session"),
+            new Lab("web-file-download", "web-file-download"), new Lab("web-csrf", "web-csrf"),
+            new Lab("web-ssrf", "web-ssrf"), new Lab("web-error-debug", "web-error-debug"));
 
     /** {@code challengeId} is the CTF challenge whose flag this lab hands out, or null for a lab without one. */
     public record Lab(String id, String challengeId) {}
