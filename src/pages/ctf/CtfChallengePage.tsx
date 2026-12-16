@@ -20,6 +20,8 @@ import ProblemHelp from '../study/exercises/ProblemHelp'
 import { MiniMarkdown } from '../study/exercises/markdown'
 import ProblemReport from '../study/exercises/ProblemReport'
 import RelatedChapters from '../study/RelatedChapters'
+import CtfLabPanel from './CtfLabPanel'
+import { labForChallenge } from './ctfLabs'
 import { CTF_CATEGORIES, CTF_CATEGORY_GUIDES } from './ctfLabels'
 import { parseServerTime, relativeTime } from './ctfTime'
 import { CTF_MAX_TIER, ctfPath, ctfTierFamily, ctfVoted, filterCtf, parseCtfFilters } from './ctfFilter'
@@ -160,6 +162,7 @@ function MemberChallenge({ id, studentId, catalog, search, view, favorites }: { 
     // The catalog badge uses the median once enough members voted; drop a list request that may have read the old votes.
     onSaved: () => void client.cancelQueries({ queryKey: ['ctf', 'challenges'] }).then(() => client.invalidateQueries({ queryKey: ['ctf', 'challenges'] })),
   }} />
+  const labId = labForChallenge(id)
   const lesson = current ? CTF_CATEGORY_GUIDES[current.category].lesson : undefined
   const serverFiles = detail.data?.attachments ?? []
   const statement = detail.isPending ? <p role="status" className="ctf-state">문제 자료를 불러오는 중…</p>
@@ -223,7 +226,7 @@ function MemberChallenge({ id, studentId, catalog, search, view, favorites }: { 
       post: (content) => postCtfReview(id, content),
       remove: (commentId) => deleteCtfReview(id, commentId),
     }} />
-      : <>{statement}{flagForm}</>
+      : <>{statement}{labId && detail.isSuccess && <CtfLabPanel labId={labId} owner={studentId} />}{flagForm}</>
 
   return <div className="pj-body" data-view={view}>
     <div className="pj-main">{main}</div>
