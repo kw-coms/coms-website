@@ -38,6 +38,8 @@ test('inert markup does not run: unclosed or empty or non-JavaScript script, tem
 
 test('a CDATA section in foreign content is text', () => {
   none('<svg><![CDATA[ <img src=x onerror=x()> ]]></svg>')
+  // A stray </template> with no HTML template open is ignored: the CDATA after it is still in svg.
+  none('<svg></template><![CDATA[ x ><img src=x onerror=x()> ]]></svg>')
 })
 
 test('the tokenizer reads text-only elements, quotes and foreign content', () => {

@@ -42,6 +42,7 @@ export function tokenize(html) {
   let i = 0
   let foreign = 0 // depth inside <svg>/<math>, where style, title and the like are not text-only elements
   let foreignTemplates = 0 // <template> elements opened inside svg/math (ordinary foreign elements there)
+  let htmlTemplates = 0 // HTML <template> elements open
   const n = html.length
   while (i < n) {
     const lt = html.indexOf('<', i)
@@ -78,18 +79,21 @@ export function tokenize(html) {
       i = tag.next
       if (end) {
         if ((tag.name === 'svg' || tag.name === 'math') && foreign > 0) foreign -= 1
-        // </template> in svg/math closes a foreign template if one is open; otherwise the parser leaves foreign content
-        // and closes the enclosing HTML <template> (<template><svg></template> ends the template).
-        if (tag.name === 'template' && foreign > 0) {
-          if (foreignTemplates > 0) foreignTemplates -= 1
-          else foreign = 0
+        let foreignEnd = foreign > 0
+        if (tag.name === 'template') {
+          // In svg/math, </template> closes a template opened there. Failing that it leaves foreign content only to close
+          // an open HTML <template> (<template><svg></template>); with neither open the parser ignores it and stays in svg.
+          if (foreign > 0 && foreignTemplates > 0) foreignTemplates -= 1
+          else if (htmlTemplates > 0) { foreign = 0; htmlTemplates -= 1; foreignEnd = false }
+          else if (foreign > 0) continue
         }
         if (foreign === 0) foreignTemplates = 0
-        tokens.push({ kind: 'end', name: tag.name, foreign: foreign > 0 })
+        tokens.push({ kind: 'end', name: tag.name, foreign: foreignEnd })
         continue
       }
       if (foreign > 0 && BREAKOUT.has(tag.name)) { foreign = 0; foreignTemplates = 0 }
       if (foreign > 0 && tag.name === 'template' && !tag.selfClosing) foreignTemplates += 1
+      if (foreign === 0 && tag.name === 'template') htmlTemplates += 1
       const token = { kind: 'start', name: tag.name, attrs: tag.attrs, foreign: foreign > 0 }
       tokens.push(token)
       if (tag.name === 'svg' || tag.name === 'math') { if (!tag.selfClosing) foreign += 1; continue }
