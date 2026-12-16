@@ -19,6 +19,7 @@ import java.nio.channels.SocketChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.GeneralSecurityException;
+import java.security.SecureRandom;
 import java.time.Duration;
 import java.util.HashSet;
 import java.util.HexFormat;
@@ -29,19 +30,26 @@ import java.util.Set;
 /**
  * The backend's side of coms-labd (labd/labd.mjs, labd/deploy/README.md): one signed request per connection over its
  * unix socket. A request is {@code "<hex HMAC-SHA256(secret, body)> <body>\n"}, where body is a JSON object with
- * {@code op} and {@code ts} (ms); labd answers one JSON line. The secret is the raw bytes of a server-only file
- * ({@code coms.ctf.labd-secret-file}, env {@code COMS_CTF_LABD_SECRET_FILE}), read once at startup. Without it the
- * client is not ready and no lab starts. Neither the secret nor a flag is ever logged.
+ * {@code op}, {@code ts} (ms) and {@code nonce} (16 random bytes as hex, so two identical requests in the same
+ * millisecond are not refused as replays); labd answers one JSON line. The secret is the raw bytes of a server-only file
+ * ({@code coms.ctf.labd-secret-file}, env {@code COMS_CTF_LABD_SECRET_FILE}; on the host /etc/coms-labd/labd-secret,
+ * mounted at the same path), read once at startup. Without it the client is not ready and no lab starts. Neither the
+ * secret nor a flag is ever logged.
  */
 @Component
 public class LabdClient {
     static final int MIN_SECRET_BYTES = 32;
     private static final long MAX_SECRET_BYTES = 4096;
-    /** labd runs the container and then waits up to 15 s for the lab's socket to answer. */
+    /**
+     * labd answers a start within 40 s (labd.mjs START_BUDGET_MS 35 s, plus 5 s to remove a failed container). Keep
+     * this above that: a start that outlives it is ended here and its container stopped, and labd cancels the start.
+     */
     static final Duration START_TIMEOUT = Duration.ofSeconds(45);
-    static final Duration CALL_TIMEOUT = Duration.ofSeconds(15);
+    /** labd gives each docker call at most 15 s. */
+    static final Duration CALL_TIMEOUT = Duration.ofSeconds(20);
     private static final int MAX_REPLY_BYTES = 1 << 20;
     private static final ObjectMapper JSON = new ObjectMapper();
+    private static final SecureRandom RANDOM = new SecureRandom();
     private static final Logger log = LoggerFactory.getLogger(LabdClient.class);
 
     private final Path socket;
@@ -49,7 +57,7 @@ public class LabdClient {
 
     @Autowired
     public LabdClient(@Value("${coms.ctf.labd-socket:/run/coms-labd/labd.sock}") String socket,
-                      @Value("${coms.ctf.labd-secret-file:/server-answers/labd-secret}") String secretFile) {
+                      @Value("${coms.ctf.labd-secret-file:/etc/coms-labd/labd-secret}") String secretFile) {
         this(Path.of(socket), read(Path.of(secretFile)));
     }
 
@@ -93,6 +101,9 @@ public class LabdClient {
         if (secret == null) throw new IOException("no labd secret");
         Map<String, Object> request = new LinkedHashMap<>(fields);
         request.put("ts", System.currentTimeMillis());
+        byte[] nonce = new byte[16];
+        RANDOM.nextBytes(nonce);
+        request.put("nonce", HexFormat.of().formatHex(nonce));
         byte[] line = frame(secret, JSON.writeValueAsBytes(request));
         long deadline = System.nanoTime() + timeout.toNanos();
         try (SocketChannel channel = SocketChannel.open(StandardProtocolFamily.UNIX)) {

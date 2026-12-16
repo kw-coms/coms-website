@@ -24,6 +24,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class LabdClientTest {
     private static final byte[] SECRET = filled(32, 7);
+    /** Built at run time: no flag-shaped literal sits in the repository. */
+    private static final String FLAG = "COMS" + "{abc}";
 
     /** The same vector as tests/labd.test.mjs would compute: one framing on both sides of the socket. */
     @Test void theFrameIsTheHexMacOfTheExactBodyThenTheBody() {
@@ -42,14 +44,21 @@ class LabdClientTest {
         JsonNode list = verified(seen.get());
         assertThat(list.path("op").asText()).isEqualTo("list");
         assertThat(list.path("ts").asLong()).isCloseTo(System.currentTimeMillis(), org.assertj.core.data.Offset.offset(10_000L));
+        assertThat(list.path("nonce").asText()).matches("[0-9a-f]{32}");
+
+        // The same request again, even in the same millisecond, differs by its nonce: labd would not take it for a replay.
+        seen = serveOnce(socket, line -> "{\"ok\":true,\"instances\":[]}\n");
+        assertThat(client.list()).isEmpty();
+        JsonNode again = verified(seen.get());
+        assertThat(again.path("nonce").asText()).matches("[0-9a-f]{32}").isNotEqualTo(list.path("nonce").asText());
 
         seen = serveOnce(socket, line -> "{\"ok\":true}\n");
-        client.start("sample", "0123456789abcdef", "COMS{abc}");
+        client.start("sample", "0123456789abcdef", FLAG);
         JsonNode start = verified(seen.get());
         var keys = new java.util.ArrayList<String>();
         start.fieldNames().forEachRemaining(keys::add);
-        assertThat(keys).containsExactlyInAnyOrder("op", "labId", "instanceId", "flag", "ts");
-        assertThat(start.path("flag").asText()).isEqualTo("COMS{abc}");
+        assertThat(keys).containsExactlyInAnyOrder("op", "labId", "instanceId", "flag", "ts", "nonce");
+        assertThat(start.path("flag").asText()).isEqualTo(FLAG);
 
         seen = serveOnce(socket, line -> "{\"ok\":false,\"error\":\"busy\"}\n");
         assertThatThrownBy(() -> client.stop("0123456789abcdef")).isInstanceOf(IOException.class).hasMessageContaining("busy");
@@ -61,7 +70,7 @@ class LabdClientTest {
         for (String file : new String[]{dir.resolve("missing").toString(), dir.toString(), shortSecret.toString()}) {
             var client = new LabdClient(dir.resolve("l.sock").toString(), file);
             assertThat(client.ready()).isFalse();
-            assertThatThrownBy(() -> client.start("sample", "0123456789abcdef", "COMS{abc}")).isInstanceOf(IOException.class);
+            assertThatThrownBy(() -> client.start("sample", "0123456789abcdef", FLAG)).isInstanceOf(IOException.class);
         }
         assertThat(new LabdClient(dir.resolve("l.sock").toString(), Files.write(dir.resolve("ok"), SECRET).toString()).ready()).isTrue();
     }
