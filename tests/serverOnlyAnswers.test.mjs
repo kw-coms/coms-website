@@ -38,9 +38,12 @@ test('docker-compose gives each container only the one answers file it needs, re
   const mounts = compose.match(/^\s+- \$\{COMS_ANSWERS_DIR:-\.\/secrets\/answers\}.*$/gm) ?? []
   assert.deepEqual(mounts.map((line) => line.trim()), [
     '- ${COMS_ANSWERS_DIR:-./secrets/answers}/ctf-digests.json:/server-answers/ctf-digests.json:ro',
+    '- ${COMS_ANSWERS_DIR:-./secrets/answers}/ctf-lab-key:/server-answers/ctf-lab-key:ro',
     '- ${COMS_ANSWERS_DIR:-./secrets/answers}/answers.json:/server-answers/answers.json:ro',
   ])
-  assert.ok(compose.indexOf(mounts[0]) < compose.indexOf('coms-study-runner:\n') && compose.indexOf(mounts[1]) > compose.indexOf('coms-study-runner:\n'))
+  // The backend (before the runner's block) gets the CTF digests and the lab flag key; the runner gets only answers.json.
+  const runner = compose.indexOf('coms-study-runner:\n')
+  assert.ok(compose.indexOf(mounts[0]) < runner && compose.indexOf(mounts[1]) < runner && compose.indexOf(mounts[2]) > runner)
 })
 
 const tracked = execFileSync('git', ['ls-files', 'runner', 'backend/src/main/resources/ctf'], { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean)

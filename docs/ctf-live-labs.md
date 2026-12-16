@@ -257,7 +257,7 @@ PR 1~4는 랩 실행 없이도 병합 가능하고(기능 플래그 `CTF_LABS_EN
 - **`/etc/coms-labd`는 디렉터리째 마운트합니다.** 비밀 파일 하나만 마운트하면, 파일이 없을 때 Docker가 그 자리에 디렉터리를 만들고(`docs/server-only-answers.md:13`) 설치가 비밀을 쓰지 못합니다. 디렉터리가 없으면 Docker가 빈 디렉터리(`root:root` 0755, 설치가 원하는 것)를 만들고 backend는 비밀 없음(랩 503)으로 뜹니다. 이 디렉터리에는 backend가 읽어도 되는 것만 둡니다(`labd-secret`, `images.json`). 비밀은 시작할 때 읽으므로 바꾸면 backend를 다시 만듭니다.
 - labd가 없는 서버에 PR 6을 배포해도 됩니다. compose의 세 경로는 모두 빈 디렉터리로 생기고 메인 사이트는 그대로입니다(CI의 "Production images build & boot"가 같은 상황에서 확인합니다).
 - 롤백: `.env`에서 `CTF_LABS_ENABLED=false` → compose up(backend 재생성) → labd 중지(`systemctl disable --now coms-labd`)와 남은 랩 컨테이너 삭제(`labd/deploy/README.md` 되돌리기). 메인 사이트에는 영향이 없습니다.
-- 아직 compose에 없는 것: backend의 `secrets/answers/ctf-lab-key` 마운트(§5). 이것이 없으면 랩 문제 제출은 503입니다.
+- backend는 `secrets/answers/ctf-lab-key`를 `/server-answers/ctf-lab-key`로 읽기 전용 마운트합니다(§5). 키 파일이 없으면 Docker가 그 자리에 빈 디렉터리를 만들고 랩 문제 제출은 503입니다. 설치 7단계에서 키를 만들기 전에 그런 디렉터리가 있으면 지웁니다.
 
 ## 11. 열린 질문 (진짜 선택이 필요한 것만)
 

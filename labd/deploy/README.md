@@ -124,6 +124,11 @@ systemd-cgls -u coms-labs.slice                   # docker-<id>.scope 들이 보
 
 # 7. 사이트 쪽(마지막): .env에 CTF_LABS_ENABLED=true를 넣고 backend와 frontend를 다시 만듭니다.
 #    backend는 시작할 때 비밀을 읽고, 새 frontend는 5단계의 tmpfs를 처음부터 읽기 전용으로 붙입니다.
+#    그 전에 플래그 키를 만듭니다(docs/server-only-answers.md). backend(gid 101)만 읽습니다. compose가 키 없이 먼저 돌았다면
+#    그 자리에 Docker가 만든 빈 디렉터리가 있으니 지웁니다.
+sudo rmdir "$DEPLOY/secrets/answers/ctf-lab-key" 2>/dev/null || true
+sudo sh -c 'umask 077 && head -c 48 /dev/urandom > "$1"' sh "$DEPLOY/secrets/answers/ctf-lab-key"
+sudo chown root:101 "$DEPLOY/secrets/answers/ctf-lab-key" && sudo chmod 0640 "$DEPLOY/secrets/answers/ctf-lab-key"
 cd "$DEPLOY" && docker compose --env-file .env -f docker-compose.yml up -d --force-recreate coms-backend coms-frontend
 docker exec coms-backend su-exec spring sh -c 'test -r /etc/coms-labd/labd-secret && test -w /run/coms-labd/labd.sock && echo backend-ok'
 docker exec coms-frontend sh -c 'grep ^Groups /proc/$(pgrep -f "nginx: worker" | head -n 1)/status'   # 65532가 있어야 합니다
