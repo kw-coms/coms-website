@@ -69,7 +69,8 @@ class CtfLabFlagsTest {
         when(members.findByStudentId("2099000001")).thenReturn(Optional.of(member));
         var jdbc = mock(JdbcClient.class);
         var labCatalog = new CtfLabCatalog(List.of(new CtfLabCatalog.Lab("sample", "lab-challenge")));
-        var labs = new CtfLabService(true, 8, labCatalog, new CtfLabFlags(dir.resolve("absent")), jdbc, Clock.systemUTC());
+        var labs = new CtfLabService(true, 8, labCatalog, new CtfLabFlags(dir.resolve("absent")), mock(LabdClient.class), jdbc,
+                mock(org.springframework.transaction.PlatformTransactionManager.class), Clock.systemUTC());
         var ctf = new CtfService(catalog, jdbc, members, mock(PermissionService.class), Clock.systemUTC(), labCatalog, labs);
         // Built at run time so no flag-shaped literal sits in the repository; the 503 comes before the flag is read.
         String wellFormed = "COMS{" + "a".repeat(32) + "}";

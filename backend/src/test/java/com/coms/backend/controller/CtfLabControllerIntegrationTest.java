@@ -31,12 +31,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "jwt.secret=test-secret-key-with-at-least-32-chars",
         "cors.allowed-origins=https://coms.kw.ac.kr",
         "spring.datasource.url=jdbc:h2:mem:ctf-lab-api;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
-        "spring.sql.init.schema-locations=classpath:db/migration/V120__club_forms.sql,classpath:db/migration/V121__external_opportunities.sql,classpath:db/migration/V136__opportunity_auto_approval.sql,classpath:db/init/attendance_code_lock.sql,classpath:db/migration/V170__ctf_lab_instances.sql,classpath:db/migration/V171__seed_ctf_lab_start_lock.sql",
+        "spring.sql.init.schema-locations=classpath:db/migration/V120__club_forms.sql,classpath:db/migration/V121__external_opportunities.sql,classpath:db/migration/V136__opportunity_auto_approval.sql,classpath:db/init/attendance_code_lock.sql,classpath:db/migration/V170__ctf_lab_instances.sql,classpath:db/migration/V171__seed_ctf_lab_start_lock.sql,classpath:db/migration/V172__ctf_lab_instance_starting.sql",
         "storage.location=./build/test-uploads/ctf-lab-api",
         "coms.ctf.labs.enabled=true"
 })
 @AutoConfigureMockMvc
 @Transactional
+@org.springframework.context.annotation.Import(com.coms.backend.service.FakeLabdClient.Config.class)
 class CtfLabControllerIntegrationTest {
     private static final String ORIGIN = "https://coms.kw.ac.kr";
 

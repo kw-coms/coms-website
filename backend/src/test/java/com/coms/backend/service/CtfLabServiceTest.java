@@ -33,8 +33,10 @@ class CtfLabServiceTest {
 
     @Test void offUnknownLabsAndMalformedOrOverlongIdsAreNotFoundBeforeAnyQuery() {
         JdbcClient jdbc = mock(JdbcClient.class);
-        var off = new CtfLabService(false, 8, new CtfLabCatalog(), new CtfLabFlags(Path.of("missing-ctf-lab-key")), jdbc, Clock.systemUTC());
-        var on = new CtfLabService(true, 8, new CtfLabCatalog(), new CtfLabFlags(Path.of("missing-ctf-lab-key")), jdbc, Clock.systemUTC());
+        LabdClient labd = mock(LabdClient.class);
+        var transactions = mock(org.springframework.transaction.PlatformTransactionManager.class);
+        var off = new CtfLabService(false, 8, new CtfLabCatalog(), new CtfLabFlags(Path.of("missing-ctf-lab-key")), labd, jdbc, transactions, Clock.systemUTC());
+        var on = new CtfLabService(true, 8, new CtfLabCatalog(), new CtfLabFlags(Path.of("missing-ctf-lab-key")), labd, jdbc, transactions, Clock.systemUTC());
         String tooLong = "0123456789abcdef".repeat(1000);
         for (Runnable start : new Runnable[]{() -> off.start("2099000001", "sample"), () -> on.start("2099000001", "missing"),
                 () -> on.start("2099000001", null),
@@ -45,7 +47,7 @@ class CtfLabServiceTest {
                 () -> on.stop("2099000001", "missing", "0123456789abcdef")})
             assertThatThrownBy(start::run).isInstanceOfSatisfying(ResponseStatusException.class,
                     refused -> assertThat(refused.getStatusCode().value()).isEqualTo(404));
-        verifyNoInteractions(jdbc);
+        verifyNoInteractions(jdbc, labd, transactions);
     }
 
     @Test void theCatalogueRefusesBadAndDuplicateIds() {
