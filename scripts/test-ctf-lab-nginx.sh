@@ -135,6 +135,13 @@ check "the authz subrequest of a POST is a GET without a body" grep -q 'method=G
 # ---- The lab cannot steer nginx ----
 status="$(code -H "$member" "$site/ctf-lab/i/$A/accel")"
 check "X-Accel-Redirect from a lab is ignored" test "$status" = 200 -a "$(head -n 1 "$work/body")" = 'GET /accel'
+# A 1xx status line, then a second response of the lab's own (ctflab.js): only nginx's 502 with nginx's headers.
+for interim in 100 101 102 103 199; do
+  check "a lab's $interim is a 502" test "$(code -H "$member" "$site/ctf-lab/i/$A/raw1xx/$interim")" = 502
+  check "... with no Set-Cookie or HSTS from the bytes after the $interim" \
+    test -z "$(header set-cookie)$(header strict-transport-security)"
+  check "... and with the sandbox CSP" sandboxed
+done
 
 # ---- authz answers come through as they are ----
 check "authz 401 -> 401" test "$(code -H "$member" "$site/ctf-lab/i/4010000000000000/")" = 401
@@ -176,5 +183,10 @@ codes="$(curl -s -H "$member" -w '%{http_code} %header{content-security-policy}\
 check "the instance limit answers 429 past its burst" grep -q '^429 ' <<< "$codes"
 check "... after letting the burst through" test "$(grep -c '^200 ' <<< "$codes")" -ge 40
 check "every 200 and 429 carries the sandbox CSP" test -z "$(grep -vxF -e "200 $csp" -e "429 $csp" <<< "$codes")"
+
+# ---- Loading njs and the lab location leave the site as it was ----
+check "the site still answers with its shell" test "$(code "$site/")" = 200
+check "... the SPA shell" grep -q 'id="root"' "$work/body"
+check "... and its own CSP, not the sandbox" grep -q "^Content-Security-Policy: default-src 'self';" <<< "$(header content-security-policy)"
 
 echo "all $checks checks passed"

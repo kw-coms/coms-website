@@ -75,6 +75,11 @@ COPY security-headers.conf /etc/nginx/security-headers.conf
 COPY security-headers-common.conf /etc/nginx/security-headers-common.conf
 COPY security-headers-lab.conf /etc/nginx/security-headers-lab.conf
 COPY ctf-lab-headers.conf /etc/nginx/ctf-lab-headers.conf
+# njs, shipped in this official image, for the one header filter of the CTF lab location (ctflab.js). load_module
+# belongs to the main context of nginx.conf; the grep fails the build if the line did not land there.
+COPY ctflab.js /etc/nginx/ctflab.js
+RUN sed -i '1i load_module modules/ngx_http_js_module.so;' /etc/nginx/nginx.conf \
+    && head -n 1 /etc/nginx/nginx.conf | grep -qx 'load_module modules/ngx_http_js_module.so;'
 COPY --from=build /app/dist /usr/share/nginx/html
 COPY --from=lab-build /lab/dist /usr/share/nginx/html/lab
 

@@ -31,6 +31,13 @@ for (const id of (process.env.LAB_IDS ?? '').split(' ').filter(Boolean)) {
     req.on('data', (chunk) => body.push(chunk))
     req.on('end', () => {
       log('lab', id, req.method, req.url)
+      // A raw 1xx status line, then a whole second response with the headers nginx hides (ctflab.js says why).
+      const interim = req.url.match(/^\/raw1xx\/(1\d\d)$/)
+      if (interim) {
+        req.socket.end(`HTTP/1.1 ${interim[1]} Interim\r\n\r\nHTTP/1.1 200 OK\r\nContent-Type: text/html\r\n` +
+          'Set-Cookie: token=planted; Path=/\r\nStrict-Transport-Security: max-age=0\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok')
+        return
+      }
       // The lab tries everything ctf-lab-headers.conf takes away from it.
       const headers = {
         'Content-Type': 'text/plain',
