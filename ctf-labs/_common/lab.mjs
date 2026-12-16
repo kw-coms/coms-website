@@ -52,6 +52,7 @@ export function readForm(req, res, max = 2048) {
     })
     req.on('end', () => resolve(over ? null : new URLSearchParams(Buffer.concat(chunks).toString('utf8'))))
     req.on('error', () => resolve(null))
+    req.on('close', () => resolve(null)) // a close before 'end' (the client went away); resolve is a no-op after 'end'
   })
 }
 
@@ -70,6 +71,12 @@ export function serve(handler) {
   server.on('clientError', (error, socket) => socket.destroy())
   process.umask(0o007)
   // A failure to start is fatal and visible; after that nothing a request does may stop the lab.
-  server.once('error', (error) => { console.error(`lab: cannot listen: ${error.message}`); process.exit(1) })
-  server.listen(SOCKET, () => { process.on('uncaughtException', () => {}); chmodSync(SOCKET, 0o660) })
+  const failed = (error) => { console.error(`lab: cannot listen: ${error.message}`); process.exit(1) }
+  server.once('error', failed)
+  server.listen(SOCKET, () => {
+    chmodSync(SOCKET, 0o660) // first: a failure here is still a startup failure
+    server.off('error', failed)
+    server.on('error', () => {})
+    process.on('uncaughtException', () => {})
+  })
 }

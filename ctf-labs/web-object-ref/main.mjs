@@ -4,16 +4,17 @@ import { FLAG, esc, notFound, page, send, serve } from '../_common/lab.mjs'
 
 const ME = '민수'
 const LEARN = '번호만 알면 자료를 가져오는 주소에서, 서버가 "그 자료가 요청한 사람의 것인가"를 확인하지 않으면 생기는 문제를 봅니다.'
-const OWNERS = ['민수', '지우', '하은', '도윤', '서연', '관리자']
+const OTHERS = ['지우', '하은', '도윤', '서연']
 const TOPICS = ['스터디 준비물', '세미나 발표 순서', '장비 점검 기록', '회식 장소 후보', '프로젝트 일정', '동아리방 청소 당번']
 
-// 40 toy notes, ids 1001..1040. The administrator's maintenance note holds the flag; the visitor owns three others.
+// 40 toy notes, ids 1001..1040. The visitor owns exactly three, the administrator's maintenance note holds the flag,
+// and the rest belong to the four other members.
+const MINE = new Set([1003, 1011, 1024])
 const NOTES = new Map()
 for (let id = 1001; id <= 1040; id += 1) {
-  const owner = OWNERS[(id * 7) % 5]
+  const owner = MINE.has(id) ? ME : OTHERS[id % OTHERS.length]
   NOTES.set(id, { id, owner, title: `${TOPICS[id % TOPICS.length]} ${id}`, body: `${owner}의 연습용 메모입니다.` })
 }
-for (const id of [1003, 1011, 1024]) NOTES.get(id).owner = ME
 NOTES.set(1017, { id: 1017, owner: '관리자', title: '서버 점검 메모', body: `점검 확인 코드: ${FLAG}` })
 
 const DEFENSE = '<div class="win"><strong>방어</strong><ul>'

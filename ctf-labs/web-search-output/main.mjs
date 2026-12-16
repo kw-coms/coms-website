@@ -24,7 +24,7 @@ const DEFENSE = '<div class="win"><strong>방어</strong><ul>'
   + '<li>사용자 입력으로 URL을 만들 때는 허용한 스킴(<code>https:</code>)인지 확인합니다.</li></ul></div>'
 
 async function report(req, res) {
-  const form = await readForm(req, res, 1024)
+  const form = await readForm(req, res, 4096)
   if (!form) return
   const q = form.get('q') ?? ''
   if (q.length > MAX_QUERY) return send(res, 400, page('검색어가 깁니다', LEARN, `<p>검색어는 ${MAX_QUERY}자까지 보낼 수 있습니다.</p><p><a href="./">돌아가기</a></p>`))

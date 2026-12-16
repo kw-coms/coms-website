@@ -1,19 +1,46 @@
 // The "관리자에게 링크 보내기" judge: lists where an HTML document would run script, using an HTML tokenizer
 // (the tokenizer states of the HTML Standard, enough for this lab) instead of searching for substrings. Text that an
-// escaped page shows as "<script>" is character data to the tokenizer, so it never counts.
-// Ceiling: foreign content (svg/math) is tokenized like HTML, and script text rules like "<!--" inside a script are
-// not modelled. Neither makes a document execute that the browser would not, in this lab's page.
+// escaped page shows as "<script>" is character data to the tokenizer, so it never counts. Only contexts a browser
+// really executes count: a closed script element with code and a JavaScript type, a real event-handler attribute with a
+// value, a javascript: URL in an attribute that navigates or loads it (after character references are decoded), and
+// the same inside an iframe's srcdoc. The known gaps are listed in README.md.
 
 const RAW_TEXT = new Set(['script', 'style', 'xmp', 'iframe', 'noembed', 'noframes', 'noscript'])
 const RCDATA = new Set(['textarea', 'title'])
-const URL_ATTRS = new Set(['href', 'src', 'action', 'formaction', 'data', 'xlink:href', 'poster'])
-const SCRIPT_TYPE = /^(?:(?:text|application)\/(?:x-)?(?:java|ecma|j|live)script(?:1\.[0-5])?|module)$/
+// Start tags that end foreign (svg/math) content in the HTML parser; this judge returns to HTML content on any of them.
+const BREAKOUT = new Set(['b', 'big', 'blockquote', 'body', 'br', 'center', 'code', 'dd', 'div', 'dl', 'dt', 'em', 'embed', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+  'head', 'hr', 'i', 'img', 'li', 'listing', 'menu', 'meta', 'nobr', 'ol', 'p', 'pre', 'ruby', 's', 'small', 'span', 'strong', 'strike', 'sub', 'sup', 'table', 'tt', 'u', 'ul', 'var'])
+const JS_TYPE = /^(?:(?:text|application)\/(?:x-)?(?:java|ecma|j|live)script(?:1\.[0-5])?|module)$/
+const JS_LANGUAGE = /^(?:java|ecma|j|live)script(?:1\.[0-5])?$/
 const SPACE = /[\t\n\f\r ]/
+const EVENTS = new Set(`abort afterprint animationend animationiteration animationstart auxclick beforeinput beforematch beforeprint beforetoggle beforeunload
+  begin blur cancel canplay canplaythrough change click close command contextlost contextmenu contextrestored copy cuechange cut dblclick drag dragend dragenter
+  dragleave dragover dragstart drop durationchange emptied end ended error focus focusin focusout formdata fullscreenchange gotpointercapture hashchange input
+  invalid keydown keypress keyup languagechange load loadeddata loadedmetadata loadstart lostpointercapture message messageerror mousedown mouseenter mouseleave
+  mousemove mouseout mouseover mouseup mousewheel offline online pagehide pagereveal pageshow pageswap paste pause play playing pointercancel pointerdown
+  pointerenter pointerleave pointermove pointerout pointerover pointerrawupdate pointerup popstate progress ratechange readystatechange rejectionhandled repeat
+  reset resize scroll scrollend search securitypolicyviolation seeked seeking select selectionchange selectstart slotchange stalled storage submit suspend
+  timeupdate toggle touchcancel touchend touchmove touchstart transitioncancel transitionend transitionrun transitionstart unhandledrejection unload
+  volumechange waiting webkitanimationend webkitanimationiteration webkitanimationstart webkittransitionend wheel`.split(/\s+/))
+// Attributes a browser follows or loads as a URL, by element: only these can run a javascript: URL.
+const URL_PAIRS = { a: ['href', 'xlink:href'], area: ['href'], iframe: ['src'], frame: ['src'], embed: ['src'], object: ['data'], form: ['action'], button: ['formaction'], input: ['formaction'] }
+const NAMED = { Tab: '\t', NewLine: '\n', colon: ':', amp: '&', AMP: '&', lt: '<', gt: '>', quot: '"', apos: "'", lpar: '(', rpar: ')', sol: '/', nbsp: '\u00a0' }
+const NAMED_WITHOUT_SEMICOLON = new Set(['amp', 'lt', 'gt', 'quot'])
+
+/** Character references in an attribute value, decoded once (so "&amp;#106;" stays "&#106;" as in a browser). */
+export function decodeReferences(value) {
+  return value.replace(/&(?:#[xX]([0-9a-fA-F]{1,8})|#([0-9]{1,8})|([A-Za-z][A-Za-z0-9]{1,9}))(;?)/g, (whole, hex, dec, name, semicolon) => {
+    if (name) return Object.hasOwn(NAMED, name) && (semicolon || NAMED_WITHOUT_SEMICOLON.has(name)) ? NAMED[name] : whole
+    const code = hex ? parseInt(hex, 16) : parseInt(dec, 10)
+    return code === 0 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff) ? '\ufffd' : String.fromCodePoint(code)
+  })
+}
 
 /** Tokens: { kind: 'start', name, attrs: [[name, value]] } | { kind: 'end', name } | { kind: 'text' } | { kind: 'comment' }. */
 export function tokenize(html) {
   const tokens = []
   let i = 0
+  let foreign = 0 // depth inside <svg>/<math>, where style, title and the like are not text-only elements
   const n = html.length
   while (i < n) {
     const lt = html.indexOf('<', i)
@@ -21,7 +48,12 @@ export function tokenize(html) {
     if (lt > i) tokens.push({ kind: 'text' })
     i = lt
     const next = html[i + 1]
-    if (next === '!' && html.startsWith('<!--', i)) {
+    if (next === '!' && foreign > 0 && html.startsWith('<![CDATA[', i)) {
+      // Foreign content: a CDATA section is character data.
+      const close = html.indexOf(']]>', i + 9)
+      tokens.push({ kind: 'text' })
+      i = close < 0 ? n : close + 3
+    } else if (next === '!' && html.startsWith('<!--', i)) {
       // "<!-->" and "<!--->" are empty comments; otherwise a comment ends at the first "-->" (or "--!>").
       let end = i + 4
       if (html[end] === '>') end += 1
@@ -43,15 +75,26 @@ export function tokenize(html) {
       const end = next === '/'
       const tag = readTag(html, i + (end ? 2 : 1))
       i = tag.next
-      if (end) { tokens.push({ kind: 'end', name: tag.name }); continue }
-      tokens.push({ kind: 'start', name: tag.name, attrs: tag.attrs })
-      if (tag.name === 'plaintext') { tokens.push({ kind: 'text' }); break }
-      if (RAW_TEXT.has(tag.name) || RCDATA.has(tag.name)) {
+      if (end) {
+        if ((tag.name === 'svg' || tag.name === 'math') && foreign > 0) foreign -= 1
+        tokens.push({ kind: 'end', name: tag.name })
+        continue
+      }
+      if (foreign > 0 && BREAKOUT.has(tag.name)) foreign = 0
+      const token = { kind: 'start', name: tag.name, attrs: tag.attrs }
+      tokens.push(token)
+      if (tag.name === 'svg' || tag.name === 'math') { if (!tag.selfClosing) foreign += 1; continue }
+      if (tag.name === 'plaintext' && foreign === 0) { tokens.push({ kind: 'text' }); break }
+      // In foreign content only script keeps text-only handling here (its code is plain text in practice).
+      if (foreign === 0 ? RAW_TEXT.has(tag.name) || RCDATA.has(tag.name) : tag.name === 'script') {
         // Everything up to the matching end tag is text, whatever tags it seems to contain.
         const close = new RegExp(`</${tag.name}(?=[\\t\\n\\f\\r />])`, 'ig')
         close.lastIndex = i
         const found = close.exec(html)
-        if (found) { if (found.index > i) tokens.push({ kind: 'text' }); i = found.index } else { tokens.push({ kind: 'text' }); i = n }
+        token.closed = Boolean(found)
+        token.text = html.slice(i, found ? found.index : n)
+        if (token.text) tokens.push({ kind: 'text' })
+        i = found ? found.index : n
       }
     } else {
       tokens.push({ kind: 'text' })
@@ -95,24 +138,38 @@ function readTag(html, from) {
     // The first attribute with a name wins, as in a browser.
     if (!attrs.some(([existing]) => existing === attrName)) attrs.push([attrName, value])
   }
-  return { name, attrs, next: i }
+  return { name, attrs, next: i, selfClosing: html[i - 2] === '/' }
 }
 
 /** What a URL attribute's value is to a browser: leading control/space and any tab or newline dropped, then the scheme. */
-const isScriptUrl = (value) => /^javascript:/i.test(value.replace(/[\t\n\r]/g, '').replace(/^[\u0000- ]+/, ''))
+const isScriptUrl = (value) => /^javascript:/i.test(value.replace(/[\t\n\r]/g, '').replace(/^[\u0000-\u0020]+/, ''))
 
-/** Where the document runs script: script elements, event-handler attributes and javascript: URLs. */
-export function executingContexts(html) {
+const attr = (token, name) => token.attrs.find(([candidate]) => candidate === name)?.[1]
+
+/** A script element runs when it is closed, has code or a source, and its type (or language) is JavaScript. */
+function runs(token) {
+  if (!token.closed) return false
+  const type = attr(token, 'type')?.trim().toLowerCase()
+  const language = attr(token, 'language')?.trim().toLowerCase()
+  if (type ? !JS_TYPE.test(type) : language && !JS_LANGUAGE.test(language)) return false
+  return /\S/.test(token.text ?? '') || Boolean(attr(token, 'src')?.trim() || attr(token, 'href')?.trim() || attr(token, 'xlink:href')?.trim())
+}
+
+/** Where the document runs script: script elements, event-handler attributes and javascript: URLs, also inside a srcdoc. */
+export function executingContexts(html, depth = 0) {
   const found = []
+  let template = 0
   for (const token of tokenize(html)) {
+    if (token.kind === 'end' && token.name === 'template') template = Math.max(0, template - 1)
     if (token.kind !== 'start') continue
-    if (token.name === 'script') {
-      const type = token.attrs.find(([name]) => name === 'type')?.[1].trim().toLowerCase()
-      if (!type || SCRIPT_TYPE.test(type)) found.push({ kind: 'script', tag: 'script' })
-    }
-    for (const [name, value] of token.attrs) {
-      if (/^on/.test(name)) found.push({ kind: 'handler', tag: token.name, attr: name })
-      else if (URL_ATTRS.has(name) && isScriptUrl(value)) found.push({ kind: 'js-url', tag: token.name, attr: name })
+    if (token.name === 'template') { template += 1; continue }
+    if (template > 0) continue // the contents of a template are inert
+    if (token.name === 'script' && runs(token)) found.push({ kind: 'script', tag: 'script' })
+    for (const [name, raw] of token.attrs) {
+      const value = decodeReferences(raw)
+      if (/^on[a-z]+$/.test(name) && EVENTS.has(name.slice(2)) && /\S/.test(value)) found.push({ kind: 'handler', tag: token.name, attr: name })
+      else if (URL_PAIRS[token.name]?.includes(name) && isScriptUrl(value)) found.push({ kind: 'js-url', tag: token.name, attr: name })
+      else if (token.name === 'iframe' && name === 'srcdoc' && depth < 2 && executingContexts(value, depth + 1).length) found.push({ kind: 'srcdoc', tag: 'iframe', attr: name })
     }
   }
   return found

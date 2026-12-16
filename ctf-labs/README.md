@@ -20,6 +20,7 @@ docker build --build-arg LAB=web-search-output -f ctf-labs/Dockerfile.web -t com
 - 빌드는 공식 `node:24-alpine`, 최종 단계는 `FROM scratch`입니다. node 실행 파일, 그것이 링크하는 musl·libstdc++·libgcc, 랩 파일만 들어 있습니다. 셸, 패키지 관리자, curl이 없고 `VOLUME`도 없으며 `USER 65532:65532`입니다.
 - node는 `--permission`으로 시작합니다. 랩은 자기 파일과 `/run/flag`만 읽고 `/run/lab`에만 쓰며, 다른 프로세스나 worker를 만들 수 없습니다. `--disable-proto=delete`로 `Object.prototype.__proto__`를 없앱니다.
 - 플래그는 `/run/flag`에서 시작할 때 한 번 읽습니다. 환경변수, 명령행, 이미지에는 없습니다. 상태는 메모리에만 두고 늘어나는 저장소마다 상한이 있습니다(`web-session`의 세션 256개 등).
+- `node:sqlite`의 파일 DB는 `--permission`을 우회하므로 랩은 `:memory:` DB만 씁니다.
 - 소켓은 `/run/lab/lab.sock`, 그룹이 쓸 수 있게 0660입니다. 링크와 리다이렉트는 상대 경로입니다(nginx가 id 뒤의 경로만 넘깁니다).
 - 랩 페이지는 무엇을 배우는지를 항상 보여 주고, 플래그를 준 뒤에만 방어 설명을 보여 줍니다.
 

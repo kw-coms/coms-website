@@ -1,35 +1,53 @@
+// Public checks of the web-search-output judge: what must NOT count, and how the tokenizer reads markup.
+// The inputs that DO award the flag are kept out of the public repository (secrets/answers/ctf-lab-solvers/,
+// run by scripts/check-ctf-lab-solvers.mjs).
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { executingContexts } from '../ctf-labs/web-search-output/judge.mjs'
+import { decodeReferences, executingContexts, tokenize } from '../ctf-labs/web-search-output/judge.mjs'
 
-const kinds = (html) => executingContexts(html).map(({ kind }) => kind)
+const none = (html) => assert.deepEqual(executingContexts(html), [], html)
 
-test('markup that runs script is found by what the tokenizer sees, not by substrings', () => {
-  assert.deepEqual(kinds('<p>hi</p><script>x()</script>'), ['script'])
-  assert.deepEqual(kinds('<SCRIPT src=a.js></SCRIPT>'), ['script'])
-  assert.deepEqual(kinds('<img src=x onerror=x()>'), ['handler'])
-  assert.deepEqual(kinds('<input value="a" autofocus onfocus="x()">'), ['handler'])
-  assert.deepEqual(kinds('<a href="  java\tscript:x()">a</a>'), ['js-url'])
-  assert.deepEqual(kinds('<a href=JavaScript:x()>a</a>'), ['js-url'])
+test('escaped text and plain words never count', () => {
+  none('<p>&lt;script&gt;x()&lt;/script&gt; and onerror=x() and javascript:x()</p>')
+  none('<p>1 < 2 and a<b</p>')
+  none('<input value="&quot; onfocus=&quot;x()">')
+  none('<a href="https://example.com/?javascript:x()">a</a>')
 })
 
-test('text that merely contains the words does not count', () => {
-  assert.deepEqual(kinds('<p>&lt;script&gt;x()&lt;/script&gt; and onerror=x() and javascript:x()</p>'), [])
-  assert.deepEqual(kinds('<p>1 < 2 and a<b</p>'), [])
-  assert.deepEqual(kinds('<input value="&quot; onfocus=&quot;x()">'), [])
-  assert.deepEqual(kinds('<input value="a &quot;onfocus=x()"> <a href="https://example.com/?javascript:x()">'), [])
+test('a quoted value, a comment and a text-only element hide what they contain', () => {
+  none('<input value="<img src=x onerror=x()>">')
+  none('<!-- <img src=x onerror=x()> --><p>a</p>')
+  none('<textarea><img src=x onerror=x()></textarea>')
+  none('<title><img src=x onerror=x()></title>')
+  none('<style>a{}</style><p>b</p>')
 })
 
-test('a quoted attribute value, a comment and text-only elements hide what they contain', () => {
-  assert.deepEqual(kinds('<input value="<script>x()</script>">'), [])
-  assert.deepEqual(kinds('<!-- <script>x()</script> --><p>a</p>'), [])
-  assert.deepEqual(kinds('<textarea><script>x()</script></textarea>'), [])
-  assert.deepEqual(kinds('<title><img src=x onerror=x()></title>'), [])
-  assert.deepEqual(kinds('<style>a{}</style><script type="application/json">{}</script>'), [])
-  assert.deepEqual(kinds('<textarea></textarea><script>x()</script>'), ['script'])
+test('inert markup does not run: unclosed or empty or non-JavaScript script, template, wrong attribute pairs, non-event on* names', () => {
+  none('<p>a</p><script>x()')
+  none('<script>   </script>')
+  none('<script src=""></script>')
+  none('<script type="application/json">{}</script>')
+  none('<script language="vbscript">x()</script>')
+  none('<template><img src=x onerror=x()></template>')
+  none('<img src="javascript:x()"><video poster="javascript:x()"></video><base href="javascript:x()">')
+  none('<p onion=1 online="">a</p><p one="x">b</p>')
+  none('<p onclick="">a</p><p onclick="   ">b</p>')
 })
 
-test('an attribute that is repeated counts once, and a script of a script type runs', () => {
-  assert.deepEqual(kinds('<a href="https://example.com" href="javascript:x()">a</a>'), [])
-  assert.deepEqual(kinds('<script type="module">x()</script><script type="text/javascript">x()</script>'), ['script', 'script'])
+test('a CDATA section in foreign content is text', () => {
+  none('<svg><![CDATA[ <img src=x onerror=x()> ]]></svg>')
+})
+
+test('the tokenizer reads text-only elements, quotes and foreign content', () => {
+  assert.deepEqual(tokenize('<p a="b>c" d>x</p>').map((token) => token.kind), ['start', 'text', 'end'])
+  assert.equal(tokenize('<p a="b>c" d>').find((token) => token.kind === 'start').attrs.length, 2)
+  assert.deepEqual(tokenize('<textarea><p></textarea>').map((token) => token.kind), ['start', 'text', 'end'])
+  // Inside svg a style element is not text-only; after <svg/> it is again.
+  assert.deepEqual(tokenize('<svg><style><b>').map((token) => token.kind), ['start', 'start', 'start'])
+  assert.deepEqual(tokenize('<svg/><style><b>').map((token) => token.kind), ['start', 'start', 'text'])
+})
+
+test('character references decode once', () => {
+  assert.equal(decodeReferences('a&Tab;b&amp;#106;c&#x41;&#66;'), 'a\tb&#106;cAB')
+  assert.equal(decodeReferences('&tab;&unknown;&amp'), '&tab;&unknown;&')
 })
