@@ -34,14 +34,17 @@ backend ──unix 소켓+공유 비밀──> coms-labd (인스턴스 시작/�
   - backend 쪽은 `LabdClient`입니다. 소켓은 `coms.ctf.labd-socket`(기본 `/run/coms-labd/labd.sock`), 비밀은 `coms.ctf.labd-secret-file`(환경변수 `COMS_CTF_LABD_SECRET_FILE`, 기본 `/server-answers/labd-secret`, 호스트의 `secrets/answers/labd-secret`)입니다. 비밀이 없거나 32바이트보다 짧으면 시작은 503입니다.
   - PR 6의 compose가 할 일: backend에 `/run/coms-labd` 마운트, `coms-labd` gid `group_add`, `labd-secret` 읽기 전용 마운트. frontend(nginx)에 `/run/coms-ctflab` 읽기 전용 마운트와 gid 65532 `group_add`.
 - **인스턴스 레지스트리는 Postgres 테이블 `ctf_lab_instance`입니다.**
-  - 컬럼은 `id`(16hex), `member_id`, `lab_id`, `created_at`, `expires_at`, `last_seen_at`, `state`(`running`/`stopped`), `running_member_id`입니다(V170).
+  - 컬럼은 `id`(16hex), `member_id`, `lab_id`, `created_at`, `expires_at`, `last_seen_at`, `state`, `running_member_id`입니다(V170). `state`는 `starting`/`running`/`stopped`입니다. `starting`은 PR 5가 더했고(V172), `running`과 같이 회원의 자리와 전역 개수를 차지합니다.
   - 회원당 실행 1개는 DB가 강제합니다. H2에는 부분 유니크 인덱스가 없어서, 실행 중일 때만 `member_id`를 담는 `running_member_id`에 `UNIQUE`와 `CHECK`를 겁니다.
   - 시작은 `ctf_lab_start_lock`의 한 행(V171)을 `FOR UPDATE`로 먼저 잡습니다. 그래서 시간당 횟수와 전역 개수를 세고 넣는 일이 한 번에 하나씩 일어나고, 동시에 시작해도 상한을 넘지 않습니다.
   - 멈춘 인스턴스는 `expires_at`을 멈춘 시각으로 당깁니다. 끝난 시각은 `min(expires_at, last_seen_at + 15분)`입니다.
   - 상태를 한곳(DB)에만 두고, labd는 컨테이너 라벨로 실제 상태를 맞춥니다. 재시작 때 DB에 없는 컨테이너는 정리합니다.
 - **프록시 경로는 `/ctf-lab/i/<16hex>/...`입니다.** 소켓은 `/run/coms-ctflab/<id>/lab.sock`입니다. nginx location은 `^~ /ctf-lab/i/([0-9a-f]{16})/`로 제한하고, 캡처한 id만 소켓 경로에 넣습니다. `..`나 `/`가 소켓 경로에 들어갈 수 없습니다. 이 규칙은 nginx 설정 테스트로 고정합니다.
   - 인스턴스마다 디렉터리를 두는 이유(PR 5): 컨테이너는 마운트된 디렉터리 안에만 소켓을 만들 수 있습니다. `/run/coms-ctflab` 전체를 마운트하면 랩이 다른 랩의 소켓을 보고 붙을 수 있으므로, labd가 `<id>/` 하나만 컨테이너의 `/run/lab`으로 바인드합니다. labd도 같은 규칙을 씁니다: id가 16자리 소문자 hex가 아니면 거절하고, 만든 경로가 `/run/coms-ctflab` 바로 아래가 아니면 거절합니다(`labd/labd.mjs`의 `instanceDir`).
-  - 랩 소켓이 응답하면 labd가 그 디렉터리를 `0750`으로 닫습니다. 그 뒤로 랩은 호스트 `/run`에 파일을 더 만들 수 없습니다.
+  - 소켓의 그룹: 랩 프로세스(uid·gid 65532)가 `lab.sock`을 `0660`으로 만듭니다. 호스트에서 gid 65532는 `coms-ctflab` 그룹이고, nginx 컨테이너가 `group_add`로 이 gid를 받아 붙습니다(PR 6). `/run/coms-ctflab`과 `<id>/`는 `coms-labd:coms-ctflab` `0750`입니다(`labd/deploy/coms-labd.tmpfiles.conf`).
+  - 랩이 소켓을 만들면 labd는 **먼저** 디렉터리를 `0750`으로 닫습니다. 그다음 디렉터리에 `lab.sock` 하나만 있는지, 그것이 링크가 아닌 소켓인지, 소유자가 65532인지 확인하고, 그 뒤에야 접속해 봅니다. 하나라도 어긋나면 컨테이너를 지우고 실패로 답합니다.
+    - 닫기 전에 확인하면, 랩이 확인과 접속 사이에 `lab.sock`을 `../<다른 id>/lab.sock`을 가리키는 링크로 바꿔 nginx를 다른 회원의 랩으로 보낼 수 있습니다. 닫은 뒤에는 랩이 그 디렉터리에서 아무것도 만들거나 바꾸거나 지울 수 없습니다. 호스트 `/run`에 파일을 더 만들 수도 없습니다.
+    - labd가 다시 시작할 때와 1분마다 도는 청소도 살아 있는 컨테이너마다 같은 닫기와 확인을 하고, 어긋나면 중지합니다.
 
 ## 2. 인스턴스 모델
 
@@ -50,14 +53,16 @@ backend ──unix 소켓+공유 비밀──> coms-labd (인스턴스 시작/�
 | 항목 | 값 (환경변수로 조정) |
 |---|---|
 | 멤버당 동시 실행 | 1 (새로 시작하면 이전 것을 중지) |
-| 전역 동시 실행 | 웹 6, 오라클 4, 네트워크 4 중 합계 8 |
+| 전역 동시 실행 | 합계 8. 종류별 상한(웹 6, 오라클 4, 네트워크 4)은 아직 없습니다. 랩이 종류별로 여러 개 생기면 backend와 labd에 함께 더합니다 |
 | 유휴 만료 | 15분 (마지막 프록시 요청 기준, nginx 로그가 아니라 `authz` 호출로 `last_seen_at` 갱신) |
 | 절대 수명 | 60분, 연장 불가 (다시 시작은 가능) |
 | 시작당 이미지 | 랩당 이미지 1개, 읽기 전용 |
 
 - **수명주기:** `요청 → authz/쿼터 검사 → DB 행 INSERT(state=starting) → labd start → 헬스 확인(소켓 응답) → running → 만료 또는 중지 → labd stop → 행 state=stopped`.
   - PR 2~4에는 labd가 없어서 행을 바로 `running`으로 넣었습니다. `starting` 상태는 PR 5가 labd와 함께 더합니다(V172).
-  - 헬스 확인은 labd의 `start` 안에서 합니다(PR 5). labd가 랩 소켓 디렉터리를 가진 쪽이라, backend에 랩 소켓 마운트를 주지 않아도 됩니다. `start`는 랩 소켓이 HTTP 요청에 한 바이트라도 답할 때까지(최대 15초) 기다렸다가 성공을 돌려주고, 답이 없으면 컨테이너를 지우고 실패를 돌려줍니다.
+  - 헬스 확인은 labd의 `start` 안에서 합니다(PR 5). labd가 랩 소켓 디렉터리를 가진 쪽이라, backend에 랩 소켓 마운트를 주지 않아도 됩니다. `start`는 소켓 디렉터리를 닫고 확인한 뒤(§1), 랩 소켓이 HTTP 요청에 한 바이트라도 답할 때까지(최대 10초) 기다렸다가 성공을 돌려주고, 답이 없으면 컨테이너를 지우고 실패를 돌려줍니다.
+  - `start` 전체는 40초 안에 답합니다(대기, 이미지 확인, `docker ps`, `docker run`, 준비를 합쳐 35초, 실패 정리 5초). backend는 45초까지 기다립니다. 한쪽을 바꾸면 다른 쪽도 맞춥니다.
+  - 진행 중인 `start`에 `stop`이 오면 `start`를 취소합니다. `docker run`이 늦게 끝나 컨테이너가 생겨도 지웁니다.
 - **청소:** backend 스케줄러가 1분마다 만료분을 중지합니다. labd 자체에도 같은 일을 하는 안전망을 둡니다(backend가 죽어도 컨테이너가 남지 않게).
 - **자원 한도(컨테이너당)**
 
@@ -75,8 +80,10 @@ backend ──unix 소켓+공유 비밀──> coms-labd (인스턴스 시작/�
   | 로그 | json-file, `max-size 1m`, `max-file 2` |
 
   - 쓰기가 필요한 랩의 SQLite 같은 상태는 tmpfs 안에 둡니다. 종료하면 사라집니다.
-  - 합계 상한은 약 1.2GB입니다(8 × 약 150MB). labd 자체와 전체 합산 상한은 `coms-labs.slice`(systemd `MemoryMax=2G`, `CPUQuota=100%`)로 이중으로 막습니다. 11GB 여유 중 메인 사이트가 쓰는 부분을 침범하지 않게 하는 안전선입니다.
-- **네트워크:** 랩 컨테이너는 NIC가 없습니다. nginx와는 공유 볼륨의 unix 소켓으로만 통신합니다. docker 네트워크도 만들지 않고 호스트 포트도 열지 않습니다. 그래서 외부로 나가는 길과 다른 랩, backend, DB로 가는 길이 모두 없습니다. 소켓은 `nginx` 그룹 `0660`입니다(study-runner와 같은 방식).
+  - 합계 상한은 약 1.2GB입니다(8 × 약 150MB). 전체 합산 상한은 `coms-labs.slice`(systemd `MemoryMax=2G`, `CPUQuota=100%`)로 한 번 더 막습니다. 11GB 여유 중 메인 사이트가 쓰는 부분을 침범하지 않게 하는 안전선입니다.
+  - labd는 이 슬라이스 밖(`system.slice`)에서 자기 상한(`MemoryMax=384M`)과 `OOMScoreAdjust=0`으로 돕니다. 랩이 슬라이스를 다 채워도 labd와 청소가 굶거나 OOM으로 죽지 않습니다.
+  - 컨테이너마다 `--shm-size 1m`, `--ulimit nofile=1024:1024`, `core=0:0`, `memlock=65536:65536`을 더 겁니다. `VOLUME`을 선언한 이미지는 실행하지 않습니다.
+- **네트워크:** 랩 컨테이너는 NIC가 없습니다. nginx와는 공유 볼륨의 unix 소켓으로만 통신합니다. docker 네트워크도 만들지 않고 호스트 포트도 열지 않습니다. 그래서 외부로 나가는 길과 다른 랩, backend, DB로 가는 길이 모두 없습니다. 소켓은 랩 그룹(gid 65532, 호스트의 `coms-ctflab`) `0660`이고, nginx가 이 gid를 받아 붙습니다(§1).
 
 ## 3. 메인 사이트와의 격리
 

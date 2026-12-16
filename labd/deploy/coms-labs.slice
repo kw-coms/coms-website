@@ -1,8 +1,8 @@
-# Every CTF live lab and coms-labd itself (docs/ctf-live-labs.md sections 2 and 6). Lab containers join it through
-# `docker run --cgroup-parent coms-labs.slice`; coms-labd through Slice= in its unit. The caps keep the labs, together,
-# out of what the main site needs.
+# Every CTF live lab container (docs/ctf-live-labs.md sections 2 and 6), joined through
+# `docker run --cgroup-parent coms-labs.slice`. coms-labd itself runs outside it, so the labs cannot starve it. The
+# caps keep the labs, together, out of what the main site needs.
 [Unit]
-Description=COM'S CTF live labs (coms-labd and its lab containers)
+Description=COM'S CTF live lab containers
 Before=slices.target
 
 [Slice]
