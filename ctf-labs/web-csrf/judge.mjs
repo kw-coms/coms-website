@@ -1,149 +1,162 @@
 // The "관리자에게 내 페이지 보내기" judge: lists the requests an administrator's browser would send when it opens a submitted
 // HTML page, using the shared HTML tokenizer (ctf-labs/_common/html.mjs) instead of searching for substrings.
-// What counts is what a browser really does with a form: the page's URL and <base href> decide where a relative action goes,
-// the method and encoding come from the form (or from the clicked button's formmethod/formenctype/formaction), only successful
-// controls are sent (named, not disabled, checked when a checkbox or radio), and a form is sent when the administrator
-// clicks one of its submit buttons or when a script submits it as the page is parsed. The known gaps are listed in README.md.
+//
+// It judges ONLY a strict, documented subset (README.md). A form or script outside the subset is "not judged": it produces no
+// request and `notes` says why in one line. That keeps every award a request a browser really sends; what a browser would send
+// from a page outside the subset is a documented miss, never an award.
+//   Page: no svg, math, template, base, iframe, frame, frameset, object, embed or table element, at most MAX_FORMS forms.
+//   Form: method absent/get/post (ASCII case-insensitive, no trimming), enctype absent or urlencoded, a plain ASCII action,
+//         only <input> (type absent/text/hidden/submit) and <button> (type absent/submit) controls, none of them disabled,
+//         required, pattern, form=, on*, form*=, command(for) or named/identified "submit"; no nested form.
+//   Sent: an administrator click on each submit button of a counted form (at most MAX_REQUESTS), and at most one script
+//         submission: an inline classic script whose whole text is exactly one document.forms[N] / forms['name'] /
+//         getElementById('id') .submit() call.
 import { decodeReferences, tokenize } from '../_common/html.mjs'
 
 export const PAGE_URL = 'https://club-fun.example/page.html'
 const MAX_FORMS = 10
-const MAX_CONTROLS = 200
+const MAX_CONTROLS = 200 // fields sent per form
+const MAX_SEEN_CONTROLS = 1000 // controls read per form before it is not judged
+const MAX_SCRIPTS = 20
 const MAX_REQUESTS = 8
-const CONTROLS = new Set(['input', 'textarea', 'select', 'button'])
-const NOT_SENT = new Set(['submit', 'image', 'button', 'reset', 'file'])
-// Only the whole text of a script that is exactly one of these calls is understood; any other script is not run.
-const SUBMIT_CALL = /^(?:document\.forms\[(\d{1,3})\]|document\.forms\[(["'])([\w-]{1,40})\2\]|document\.forms\.([A-Za-z_$][\w$]{0,39})|document\.getElementById\((["'])([\w-]{1,40})\5\))\.submit\(\)\s*;?$/
+const MAX_NOTES = 8
+export { MAX_CONTROLS, MAX_REQUESTS }
+
+const REFUSED_TAGS = new Set(['svg', 'math', 'template', 'base', 'iframe', 'frame', 'frameset', 'object', 'embed', 'table'])
+const OTHER_CONTROLS = new Set(['select', 'textarea', 'fieldset', 'output', 'meter', 'progress', 'img', 'keygen', 'datalist'])
+const BAD_CONTROL_ATTRS = new Set(['disabled', 'required', 'pattern', 'form', 'command', 'commandfor', 'popovertarget', 'popovertargetaction', 'dirname', 'multiple', 'list', 'minlength'])
+const BAD_FORM_ATTRS = new Set(['target', 'accept-charset', 'rel'])
+const JS_TYPES = new Set(['text/javascript', 'application/javascript'])
+const ONE = '(?:0|[1-9]\\d{0,2})'
+const NAME = '[^\'"\\\\\\n\\r]{1,60}'
+const SUBMIT_CALL = new RegExp(`^document\\.(?:forms\\[(${ONE})\\]|forms\\[(["'])(${NAME})\\2\\]|getElementById\\((["'])(${NAME})\\4\\))\\.submit\\(\\)\\s*;?$`)
 
 const attr = (token, name) => token.attrs.find(([candidate]) => candidate === name)?.[1]
 const has = (token, name) => token.attrs.some(([candidate]) => candidate === name)
 const value = (token, name) => { const raw = attr(token, name); return raw === undefined ? undefined : decodeReferences(raw) }
-const lower = (token, name) => value(token, name)?.trim().toLowerCase()
 
-/** The form's method: "post", "dialog" and anything else as a browser reads it ("get" for an invalid value). */
-const methodOf = (text) => (text === 'post' ? 'POST' : text === 'dialog' ? 'DIALOG' : 'GET')
-const encodingOf = (text) => (text === 'multipart/form-data' || text === 'text/plain' ? text : 'application/x-www-form-urlencoded')
-
-/** Parses the page: forms with their controls, the document base and the submit calls its scripts make. */
-function parse(html) {
-  const forms = []
-  const controls = []
-  const calls = []
-  let base = null
-  let current = null // the "form element pointer": a form start tag inside an open form is ignored
-  let template = 0
-  let select = null // the <select> being read, and the <option> whose label is being collected
-  let option = null
-  tokenize(html).forEach((token, index) => {
-    if (token.kind === 'text' && option) option.label += token.text ?? ''
-    if (token.kind === 'end' && !token.foreign) {
-      if (token.name === 'template') template = Math.max(0, template - 1)
-      else if (token.name === 'form') current = null
-      else if (token.name === 'select') select = option = null
-      else if (token.name === 'option') option = null
-    }
-    if (token.kind !== 'start' || token.foreign) return
-    if (token.name === 'template') { template += 1; return }
-    if (template > 0) return // the contents of a template are inert
-    if (token.name === 'base' && base === null && has(token, 'href')) base = value(token, 'href')
-    else if (token.name === 'form') {
-      if (current || forms.length >= MAX_FORMS) return
-      current = { token, id: attr(token, 'id'), name: attr(token, 'name'), controls: [], at: index }
-      forms.push(current)
-    } else if (token.name === 'script' && token.closed) {
-      const type = lower(token, 'type')
-      if (type && !/^(?:text\/javascript|application\/javascript|module)$/.test(type)) return
-      const call = SUBMIT_CALL.exec((token.text ?? '').trim())
-      if (call) calls.push({ index, by: call[1] !== undefined ? ['index', Number(call[1])] : call[3] !== undefined ? ['name', call[3]] : call[4] !== undefined ? ['name', call[4]] : ['id', call[6]] })
-    } else if (token.name === 'option' && select) {
-      option = { token, label: '' }
-      select.options.push(option)
-    } else if (CONTROLS.has(token.name)) {
-      const control = { token, tag: token.name, index, form: current, formId: has(token, 'form') ? value(token, 'form') : undefined, options: [] }
-      if (token.name === 'select') select = control
-      controls.push(control)
-    }
-  })
-  // The form attribute overrides the surrounding form; an id that names no form leaves the control without one.
-  for (const control of controls.slice(0, MAX_CONTROLS * MAX_FORMS)) {
-    const owner = control.formId === undefined ? control.form : forms.find((form) => form.id && form.id === control.formId)
-    owner?.controls.push(control)
+/** Why this control or form is outside the subset, or null. `kind` is "form" or "control". */
+function outside(token, kind) {
+  for (const [name] of token.attrs) {
+    if (/^on/.test(name)) return '이벤트 속성(on…)이 있음'
+    if (kind === 'form' ? BAD_FORM_ATTRS.has(name) : BAD_CONTROL_ATTRS.has(name) || /^form[a-z]+$/.test(name)) return `${name} 속성이 있음`
   }
-  return { forms, base, calls }
+  return null
 }
 
-/** The entries a form sends: successful controls in tree order, as of `limit` (a script runs while the page is still parsing). */
-function entries(form, submitter, limit = Infinity) {
-  const out = []
-  for (const control of form.controls.filter((candidate) => candidate.index < limit).slice(0, MAX_CONTROLS)) {
-    const { token, tag } = control
-    const name = value(token, 'name')
-    if (has(token, 'disabled') || !name) continue
-    const type = tag === 'input' ? lower(token, 'type') ?? 'text' : tag
-    if (control === submitter) {
-      if (type === 'image') out.push([`${name}.x`, '0'], [`${name}.y`, '0'])
-      else out.push([name, value(token, 'value') ?? ''])
-    } else if (tag === 'input' && !NOT_SENT.has(type)) {
-      if ((type === 'checkbox' || type === 'radio') && !has(token, 'checked')) continue
-      out.push([name, value(token, 'value') ?? (type === 'checkbox' || type === 'radio' ? 'on' : '')])
-    } else if (tag === 'textarea') {
-      out.push([name, (token.text ?? '').replace(/^\r?\n/, '')])
-    } else if (tag === 'select') {
-      const usable = control.options.filter((option) => !has(option.token, 'disabled'))
-      const chosen = usable.filter((option) => has(option.token, 'selected'))
-      const picked = has(token, 'multiple') ? chosen : (chosen.length ? chosen.slice(-1) : usable.slice(0, 1))
-      for (const option of picked) out.push([name, value(option.token, 'value') ?? decodeReferences(option.label).trim().replace(/\s+/g, ' ')])
+/** Reads the page once. Returns { forms, calls, notes, refused } where each form carries its own verdict (`why` is null when it is counted). */
+function parse(html) {
+  const forms = []
+  const calls = []
+  const notes = []
+  const ids = new Map() // first element index per id
+  const refs = new Set() // ids named by a form= attribute outside any form
+  const note = (text) => { if (notes.length < MAX_NOTES) notes.push(text) }
+  const tokens = tokenize(html)
+  let current = null
+  let scripts = 0
+  for (let index = 0; index < tokens.length; index += 1) {
+    const token = tokens[index]
+    if (token.kind === 'end' && token.name === 'form') { current = null; continue }
+    if (token.kind !== 'start') continue
+    if (REFUSED_TAGS.has(token.name)) return { forms: [], calls: [], notes: [`페이지에 <${token.name}> 태그가 있어 관리자 봇이 이 페이지를 판정하지 않습니다.`], refused: true }
+    const id = value(token, 'id')
+    if (id !== undefined && !ids.has(id)) ids.set(id, index)
+    if (token.name === 'form') {
+      if (current) { current.why ??= '폼 안에 폼이 있음'; continue }
+      if (forms.length >= MAX_FORMS) return { forms: [], calls: [], notes: [`폼이 ${MAX_FORMS}개를 넘어 관리자 봇이 이 페이지를 판정하지 않습니다.`], refused: true }
+      const method = value(token, 'method')
+      const enctype = value(token, 'enctype')
+      const action = value(token, 'action')
+      let why = outside(token, 'form')
+      if (!why && method !== undefined && !/^(?:get|post)$/i.test(method)) why = 'method가 get·post가 아님(공백 포함)'
+      if (!why && enctype !== undefined && enctype !== 'application/x-www-form-urlencoded') why = 'enctype이 urlencoded가 아님'
+      if (!why && action !== undefined && !/^[\x21-\x7e]*$/.test(action)) why = 'action에 공백이나 ASCII가 아닌 글자가 있음'
+      current = { token, id, name: value(token, 'name'), method: method?.toLowerCase() === 'post' ? 'POST' : 'GET', action, controls: [], at: index, why, number: forms.length }
+      forms.push(current)
+      continue
     }
+    if (token.name === 'script') {
+      scripts += 1
+      if (scripts > MAX_SCRIPTS || !token.closed) continue
+      const type = value(token, 'type')
+      if (has(token, 'src') || has(token, 'nomodule') || has(token, 'language') || has(token, 'for') || has(token, 'event') || (type !== undefined && !JS_TYPES.has(type))) continue
+      const call = SUBMIT_CALL.exec((token.text ?? '').trim())
+      if (call) calls.push({ index, by: call[1] !== undefined ? ['index', Number(call[1])] : call[3] !== undefined ? ['name', call[3]] : ['id', call[5]] })
+      continue
+    }
+    if (!current && (token.name === 'input' || token.name === 'button') && has(token, 'form')) refs.add(value(token, 'form'))
+    if (!current) continue
+    // Inside a form: anything that could change what is sent or whether it is sent puts the form outside the subset.
+    if (value(token, 'id') === 'submit' || value(token, 'name') === 'submit') current.why ??= '이름이나 id가 submit인 요소가 있음'
+    if (has(token, 'disabled') || attr(token, 'form') !== undefined) current.why ??= '비활성(disabled)이거나 form= 속성이 있음'
+    if (OTHER_CONTROLS.has(token.name)) current.why ??= `<${token.name}> 컨트롤이 있음`
+    if (token.name !== 'input' && token.name !== 'button') continue
+    if (current.controls.length >= MAX_SEEN_CONTROLS) { current.why ??= '컨트롤이 너무 많음'; continue }
+    const type = value(token, 'type')
+    const allowed = token.name === 'input' ? [undefined, 'text', 'hidden', 'submit'] : [undefined, 'submit']
+    current.why ??= outside(token, 'control') ?? (allowed.includes(type) ? null : `type=${type ?? ''} 컨트롤이 있음`)
+    const kind = type ?? (token.name === 'input' ? 'text' : 'submit')
+    const name = value(token, 'name')
+    const fieldValue = value(token, 'value')
+    if (token.name === 'input' && kind === 'text' && /[\r\n]/.test(fieldValue ?? '')) current.why ??= '글자 입력의 값에 줄바꿈이 있음'
+    if (kind === 'hidden' && name === '_charset_') current.why ??= '_charset_ 숨은 입력이 있음'
+    if (token.name === 'input' && kind === 'submit' && name && fieldValue === undefined) current.why ??= '이름이 있는 제출 입력에 value가 없음'
+    current.controls.push({ token, kind, name, value: fieldValue, index, submits: kind === 'submit' })
+  }
+  for (const form of forms) if (!form.why && form.id !== undefined && refs.has(form.id)) form.why = '다른 컨트롤이 form= 속성으로 이 폼을 가리킴'
+  for (const form of forms) if (form.why) note(`폼 ${form.number + 1}번은 단순한 폼이 아니어서(${form.why}) 판정하지 않았습니다.`)
+  return { forms, calls, notes, ids }
+}
+
+/** The fields a form sends: named text and hidden inputs as of `limit` (a script runs while the page is still parsing), then the clicked button. */
+function entries(form, submitter, limit) {
+  const out = []
+  for (const control of form.controls) {
+    if (control.index >= limit || out.length >= MAX_CONTROLS) break
+    if (!control.name) continue
+    if (control === submitter) out.push([control.name, control.value ?? ''])
+    else if (!control.submits) out.push([control.name, control.value ?? ''])
   }
   return out
 }
 
-/** Whether the browser's own validation stops a click: a required text control without a value, or an unchecked required checkbox. */
-function blocked(form, submitter) {
-  if (has(form.token, 'novalidate') || has(submitter.token, 'formnovalidate')) return false
-  return form.controls.some(({ token, tag }) => {
-    if (!has(token, 'required') || has(token, 'disabled')) return false
-    const type = tag === 'input' ? lower(token, 'type') ?? 'text' : tag
-    if (type === 'checkbox') return !has(token, 'checked')
-    if (tag === 'textarea') return !(token.text ?? '').length
-    return tag === 'input' && !NOT_SENT.has(type) && type !== 'radio' && type !== 'hidden' && !(value(token, 'value') ?? '').length
-  })
+/**
+ * Judges a page. `requests` are what the administrator's browser sends, with a resolved absolute URL:
+ * { method, url, type, body, origin }; `notes` are one-line reasons for what was not judged.
+ */
+export function judge(html, pageUrl = PAGE_URL) {
+  const { forms, calls, notes, ids } = parse(String(html))
+  const requests = []
+  const origin = new URL(pageUrl).origin
+  const send = (form, submitter, limit) => {
+    if (requests.length >= MAX_REQUESTS) return
+    let url
+    try { url = new URL(form.action ?? '', pageUrl) } catch { return }
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return
+    const body = new URLSearchParams(entries(form, submitter, limit)).toString()
+    if (form.method === 'GET') url.search = body
+    requests.push({ method: form.method, url: url.href, type: 'application/x-www-form-urlencoded', body: form.method === 'POST' ? body : '', origin })
+  }
+  const counted = forms.filter((form) => !form.why)
+  for (const form of counted) {
+    for (const control of form.controls) {
+      if (requests.length >= MAX_REQUESTS) break
+      if (control.submits) send(form, control, Infinity)
+    }
+  }
+  if (calls.length > 1) notes.push('폼을 제출하는 스크립트가 둘 이상이라 스크립트 제출은 판정하지 않았습니다.')
+  else if (calls.length === 1) {
+    const [{ index, by: [kind, key] }] = calls
+    let target
+    if (kind === 'index') target = forms[key]
+    else if (kind === 'id') target = ids.has(key) && ids.get(key) < index ? forms.find((form) => form.at === ids.get(key)) : undefined
+    else { const named = forms.filter((form) => form.name === key || form.id === key); target = named.length === 1 ? named[0] : undefined }
+    if (target && !target.why && target.at < index) send(target, null, index)
+    else notes.push('스크립트가 제출하려는 폼을 판정할 수 없거나 판정 대상이 아닙니다.')
+  }
+  return { requests, notes }
 }
 
-/**
- * The requests the administrator's browser sends from this page: { method, url, type, body, origin } with a resolved absolute URL.
- * Each submit button is one click on a freshly opened page; a script that submits a form is one more. At most MAX_REQUESTS.
- */
-export function submissions(html, pageUrl = PAGE_URL) {
-  const { forms, base, calls } = parse(String(html))
-  let baseUrl
-  try { baseUrl = base === null ? new URL(pageUrl) : new URL(base.trim(), pageUrl) } catch { baseUrl = new URL(pageUrl) }
-  const origin = new URL(pageUrl).origin
-  const requests = []
-  const send = (form, submitter, limit) => {
-    const method = methodOf(submitter && has(submitter.token, 'formmethod') ? lower(submitter.token, 'formmethod') : lower(form.token, 'method'))
-    if (method === 'DIALOG') return
-    const type = encodingOf(submitter && has(submitter.token, 'formenctype') ? lower(submitter.token, 'formenctype') : lower(form.token, 'enctype'))
-    const raw = submitter && has(submitter.token, 'formaction') ? value(submitter.token, 'formaction') : value(form.token, 'action')
-    let url
-    try { url = raw === undefined || raw.trim() === '' ? new URL(pageUrl) : new URL(raw.trim(), baseUrl) } catch { return }
-    if (url.protocol !== 'https:' && url.protocol !== 'http:') return
-    const body = new URLSearchParams(entries(form, submitter, limit))
-    if (method === 'GET') { url.search = body.toString(); url.hash = '' }
-    requests.push({ method, url: url.href, type, body: method === 'POST' ? body.toString() : '', origin })
-  }
-  forms.forEach((form, number) => {
-    for (const control of form.controls) {
-      const type = lower(control.token, 'type')
-      const submits = (control.tag === 'button' && type !== 'button' && type !== 'reset') || (control.tag === 'input' && (type === 'submit' || type === 'image'))
-      if (!submits || has(control.token, 'disabled') || blocked(form, control)) continue
-      send(form, control, Infinity)
-    }
-    for (const call of calls) {
-      const [kind, key] = call.by
-      const hit = kind === 'index' ? number === key : kind === 'id' ? form.id === key : (form.name === key || form.id === key)
-      if (hit && form.at < call.index) send(form, null, call.index)
-    }
-  })
-  return requests.slice(0, MAX_REQUESTS)
-}
+/** The requests alone, for callers (and tests) that do not need the notes. */
+export const submissions = (html, pageUrl = PAGE_URL) => judge(html, pageUrl).requests

@@ -34,6 +34,9 @@ export function send(res, status, body, type = 'text/html; charset=utf-8') {
   res.end(bytes)
 }
 
+/** The relative link to the lab's front page from the page at `url` (a nested route needs "../"). */
+export const home = (url) => '../'.repeat(Math.max(0, url.pathname.split('/').length - 2)) || './'
+
 export const notFound = (res) => send(res, 404, page('찾을 수 없음', '없는 주소입니다.', '<p><a href="./">처음으로</a></p>'))
 
 /** A urlencoded form body of at most `max` bytes, or null (and the answer is already sent) when it is larger or malformed. */

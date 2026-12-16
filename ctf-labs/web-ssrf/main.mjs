@@ -18,7 +18,8 @@ const HOSTS = new Map([
   ['example.com', { ip: '203.0.113.10', pages: new Map([['/', html('Example Domain', '이 도메인은 문서의 예시로 쓰입니다.')], ['/about', html('소개', '동아리 소개 페이지의 예시입니다.')]]) }],
   ['example.org', { ip: '203.0.113.11', pages: new Map([['/', html('Example Organization', '공개된 예시 기관 페이지입니다.')]]) }],
   ['links.example.net', { ip: '203.0.113.13', pages: new Map([
-    ['/', html('링크 이동 서비스', '외부 링크를 한 번 거쳐 가는 서비스입니다. 주소는 /out?to=목적지 입니다.')],
+    ['/', html('링크 이동 서비스', '외부 링크를 한 번 거쳐 가는 서비스입니다. 주소는 /out?to=목적지 입니다. /hop?n=숫자는 그 수만큼 이동한 뒤 example.com으로 보냅니다.')],
+    ['/hop', (query) => { const n = Number(query.get('n') ?? ''); return Number.isInteger(n) && n >= 0 && n <= 20 ? redirect(n ? `/hop?n=${n - 1}` : 'http://example.com/') : NOT_FOUND }],
     ['/out', (query) => { const to = query.get('to') ?? ''; return to && to.length <= MAX_URL ? redirect(to) : NOT_FOUND }],
   ]) }],
   ['admin.lab', { ip: '192.0.2.10', pages: new Map([['/', html('내부 관리 콘솔', `내부망 전용 화면입니다. 관리자 메모: ${FLAG}`)]]) }],
@@ -78,7 +79,7 @@ function front(message = '') {
     + '<form method="get" action="preview"><p><label>주소 <input type="text" name="url" maxlength="300" value="https://example.com/" autocomplete="off"></label></p><button>미리보기</button></form>'
     + '<form method="get" action="preview"><input type="hidden" name="strict" value="1"><p><label>주소 <input type="text" name="url" maxlength="300" value="https://example.com/" autocomplete="off"></label></p><button>안전한 미리보기</button></form>'
     + '<h2>미리볼 수 있는 공개 페이지</h2><ul><li><code>https://example.com/</code></li><li><code>https://example.org/</code></li><li><code>https://links.example.net/</code></li></ul>'
-    + '<p><small>내부망(<code>192.0.2.0/24</code>)에는 서버 안에서만 닿는 서비스가 있다고 봅니다. 주소는 모두 문서용 예시입니다.</small></p>')
+    + '<p><small>내부망(<code>192.0.2.0/24</code>)에는 서버 안에서만 닿는 서비스(내부 관리 콘솔 <code>admin.lab</code>, 내부 위키 <code>wiki.lab</code>)가 있다고 봅니다. 주소는 모두 문서용 예시입니다.</small></p>')
 }
 
 serve(async (req, res, url) => {

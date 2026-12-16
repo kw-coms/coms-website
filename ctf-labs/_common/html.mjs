@@ -108,6 +108,7 @@ function readTag(html, from) {
   while (i < n && !SPACE.test(html[i]) && html[i] !== '/' && html[i] !== '>') i += 1
   const name = html.slice(from, i).toLowerCase()
   const attrs = []
+  const seen = new Set()
   while (i < n) {
     while (i < n && (SPACE.test(html[i]) || html[i] === '/')) i += 1
     if (i >= n) break
@@ -133,7 +134,7 @@ function readTag(html, from) {
       }
     }
     // The first attribute with a name wins, as in a browser.
-    if (!attrs.some(([existing]) => existing === attrName)) attrs.push([attrName, value])
+    if (!seen.has(attrName)) { seen.add(attrName); attrs.push([attrName, value]) }
   }
   return { name, attrs, next: i, selfClosing: html[i - 2] === '/' }
 }

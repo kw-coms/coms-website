@@ -1,7 +1,7 @@
 // 랩 8: 에러와 디버그 노출. 잘못된 요청에 디버그용 상세 오류 화면(스택, 설정 덤프)을 그대로 보여 준다(가르치려는 약점은 이것 하나).
 // 점검 화면(/ops/console)은 서버가 시작할 때 만든 무작위 토큰이 있어야 열립니다. 토큰을 아는 길은 상세 오류 화면의 설정 덤프뿐입니다.
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
-import { FLAG, esc, notFound, page, send, serve } from '../_common/lab.mjs'
+import { FLAG, esc, home, notFound, page, send, serve } from '../_common/lab.mjs'
 
 const LEARN = '오류가 났을 때 서버가 화면에 무엇을 보여 주는지가 핵심입니다. 이 서버는 개발할 때 쓰던 상세 오류 화면을 그대로 켜 둔 채 운영합니다.'
 const OPS_TOKEN = randomBytes(18).toString('base64url')
@@ -12,7 +12,7 @@ const NOTICES = new Map([
 ])
 let reference = 0
 
-class InvalidIdError extends Error {}
+class InvalidIdError extends Error { name = 'InvalidIdError' }
 
 function parseId(raw) {
   if (!/^[0-9]{1,6}$/.test(raw)) throw new InvalidIdError(`id must be an integer: "${raw.slice(0, 40)}"`)
@@ -20,18 +20,18 @@ function parseId(raw) {
 }
 
 /** The debug screen: the lab's weakness. A production error page says only that something went wrong. */
-function verbose(error, request) {
+function verbose(error, request, back) {
   return page('오류 (디버그 모드)', LEARN,
     `<h2>${esc(error.name)}: ${esc(error.message)}</h2><h3>스택</h3><pre>${esc(
       'at parseId (/srv/club-app/src/notices/parse.js:18:11)\nat getNotice (/srv/club-app/src/notices/index.js:42:5)\nat handle (/srv/club-app/src/server.js:77:9)')}</pre>`
     + `<h3>요청</h3><pre>${esc(request)}</pre><h3>설정</h3><pre>${esc(
       `NODE_ENV=development\nDEBUG=true\nDB_URL=sqlite:///srv/club-app/data/club.db\nOPS_CONSOLE_PATH=/ops/console\nOPS_TOKEN=${OPS_TOKEN}`)}</pre>`
-    + '<p><a href="./">처음으로</a></p>')
+    + `<p><a href="${back}">처음으로</a></p>`)
 }
 
-const generic = () => {
+const generic = (back) => {
   reference += 1
-  return page('요청을 처리하지 못했습니다', LEARN, `<p>요청을 처리하지 못했습니다. 문제가 계속되면 오류 번호 <code>E-${reference % 100_000}</code>를 알려 주세요.</p><p><a href="./">처음으로</a></p>`)
+  return page('요청을 처리하지 못했습니다', LEARN, `<p>요청을 처리하지 못했습니다. 문제가 계속되면 오류 번호 <code>E-${reference % 100_000}</code>를 알려 주세요.</p><p><a href="${back}">처음으로</a></p>`)
 }
 
 const DEFENSE = '<div class="win"><strong>방어</strong><ul>'
@@ -47,14 +47,15 @@ function front(message = '') {
 }
 
 function notice(url, safe) {
+  const back = home(url)
   const raw = url.searchParams.get('id') ?? ''
   try {
     const found = NOTICES.get(parseId(raw))
-    if (!found) return { status: 404, body: page('공지 없음', LEARN, '<p>그런 공지가 없습니다.</p><p><a href="./">처음으로</a></p>') }
-    return { status: 200, body: page(found[0], LEARN, `<p>${esc(found[1])}</p><p><a href="./">처음으로</a></p>`) }
+    if (!found) return { status: 404, body: page('공지 없음', LEARN, `<p>그런 공지가 없습니다.</p><p><a href="${back}">처음으로</a></p>`) }
+    return { status: 200, body: page(found[0], LEARN, `<p>${esc(found[1])}</p><p><a href="${back}">처음으로</a></p>`) }
   } catch (error) {
     if (!(error instanceof InvalidIdError)) throw error
-    return { status: 400, body: safe ? generic() : verbose(error, `GET /notice?id=${raw.slice(0, 40)}`) }
+    return { status: 400, body: safe ? generic(back) : verbose(error, `GET /notice?id=${raw.slice(0, 40)}`, back) }
   }
 }
 
@@ -71,8 +72,8 @@ serve(async (req, res, url) => {
     return send(res, status, body)
   }
   if (url.pathname === '/ops/console') {
-    if (!sameToken(url.searchParams.get('token') ?? '')) return send(res, 403, page('접근할 수 없음', LEARN, '<p>점검 화면에 들어갈 수 없습니다.</p><p><a href="./">처음으로</a></p>'))
-    return send(res, 200, page('점검 화면', LEARN, `<p>점검 메모: <code>${esc(FLAG)}</code></p>${DEFENSE}<p><a href="./">처음으로</a></p>`))
+    if (!sameToken(url.searchParams.get('token') ?? '')) return send(res, 403, page('접근할 수 없음', LEARN, `<p>점검 화면에 들어갈 수 없습니다.</p><p><a href="${home(url)}">처음으로</a></p>`))
+    return send(res, 200, page('점검 화면', LEARN, `<p>점검 메모: <code>${esc(FLAG)}</code></p>${DEFENSE}<p><a href="${home(url)}">처음으로</a></p>`))
   }
   notFound(res)
 })

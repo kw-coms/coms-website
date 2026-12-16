@@ -1,8 +1,8 @@
 // 랩 6: CSRF. 권한을 바꾸는 요청이 CSRF 토큰도 Origin 검사도 없이 로그인 쿠키만 보고 처리된다(가르치려는 약점은 이것 하나).
 // 같은 일을 하는 두 번째 요청(role-safe)은 토큰과 Origin을 검사합니다. 관리자의 브라우저는 서버가 흉내 냅니다(judge.mjs).
-import { randomBytes } from 'node:crypto'
-import { FLAG, esc, notFound, page, readForm, send, serve } from '../_common/lab.mjs'
-import { PAGE_URL, submissions } from './judge.mjs'
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
+import { FLAG, esc, home, notFound, page, readForm, send, serve } from '../_common/lab.mjs'
+import { PAGE_URL, judge } from './judge.mjs'
 
 const LAB_ORIGIN = 'https://club.example'
 const ME = '민수'
@@ -11,6 +11,7 @@ const LEARN = '로그인한 사람의 브라우저가 다른 사이트의 페이
 const ROLES = new Map([[ME, 'member'], ['지우', 'member'], ['하은', 'member']])
 const ADMIN_CSRF = randomBytes(18).toString('base64url') // what the real admin page would carry; a page from another site cannot read it
 const URLENCODED = 'application/x-www-form-urlencoded'
+const digest = (text) => createHash('sha256').update(text).digest()
 
 /** Applies the change as `actor` would. `request` is { origin, type, body }. Returns { ok, text }. */
 function setRole(request, actor, safe) {
@@ -21,7 +22,7 @@ function setRole(request, actor, safe) {
   if (safe) {
     const sent = form.get('csrf') ?? ''
     if (request.origin !== LAB_ORIGIN) return { ok: false, text: `403: Origin이 ${request.origin}이라 거절했습니다(이 사이트의 Origin만 받습니다).` }
-    if (sent !== ADMIN_CSRF) return { ok: false, text: '403: CSRF 토큰이 맞지 않아 거절했습니다.' }
+    if (!timingSafeEqual(digest(sent), digest(ADMIN_CSRF))) return { ok: false, text: '403: CSRF 토큰이 맞지 않아 거절했습니다.' }
   }
   const member = form.get('member') ?? ''
   const role = form.get('role') ?? ''
@@ -49,7 +50,9 @@ function front(message = '') {
     `${message}<p>${esc(ME)}님의 권한: <strong>${ROLES.get(ME) === 'admin' ? '관리자' : '일반 회원'}</strong></p>${adminNote()}`
     + '<h2>관리자에게 내 페이지 보내기</h2>'
     + '<p>관리자는 이 사이트에 로그인해 있고, 브라우저가 쿠키를 자동으로 붙인다고 봅니다(쿠키에 <code>SameSite</code>가 없습니다). 아래에 HTML 페이지를 보내면 관리자가 <strong>다른 사이트 (<code>https://club-fun.example</code>)에서 그 페이지를 열고</strong>, '
-    + '페이지의 제출 버튼을 한 번씩 누릅니다. 스크립트가 <code>document.forms[0].submit()</code> 한 줄처럼 폼을 바로 제출하는 경우도 따릅니다. 이 사이트의 주소는 <code>https://club.example</code>입니다.</p>'
+    + '페이지의 제출 버튼을 한 번씩 누릅니다. 이 사이트의 주소는 <code>https://club.example</code>입니다.</p>'
+    + '<p><small>관리자 봇은 단순한 폼만 이해합니다. 폼은 <code>method</code>가 get·post이고 글자·숨은 입력과 제출 버튼만 있어야 하고, 스크립트는 <code>document.forms[0].submit()</code>처럼 폼을 제출하는 한 줄만 이해합니다. '
+    + 'svg·template·base·iframe 같은 태그가 있는 페이지와 select·체크박스 같은 컨트롤이 있는 폼은 판정하지 않고, 판정하지 않은 이유를 알려 줍니다.</small></p>'
     + '<form method="post" action="send-page"><p><label>HTML <textarea name="html" rows="8" cols="60" maxlength="12000"></textarea></label></p><button>관리자에게 보내기</button></form>'
     + '<h2>이 사이트가 받는 요청</h2><ul><li><code>POST /admin/members/role</code>: 필드 <code>member</code>, <code>role</code> (<code>member</code> 또는 <code>admin</code>). 관리자만 할 수 있습니다.</li>'
     + '<li><code>POST /admin/members/role-safe</code>: 같은 일을 하되 <code>csrf</code> 필드와 Origin을 검사합니다.</li></ul>'
@@ -61,7 +64,7 @@ async function sendPage(req, res) {
   if (!form) return
   const html = form.get('html') ?? ''
   if (!html.trim() || html.length > MAX_PAGE) return send(res, 400, front(`<p>페이지는 1~${MAX_PAGE}자입니다.</p>`))
-  const requests = submissions(html, PAGE_URL)
+  const { requests, notes } = judge(html, PAGE_URL)
   const lines = requests.map((request) => {
     const url = new URL(request.url)
     if (url.origin !== LAB_ORIGIN) return `${request.method} ${url.origin}${url.pathname}: 이 사이트가 아닌 곳으로 갔습니다. 영향 없음.`
@@ -71,6 +74,7 @@ async function sendPage(req, res) {
   })
   const solved = ROLES.get(ME) === 'admin'
   const body = `<p>관리자 브라우저가 보낸 요청 ${requests.length}개</p><ul>${lines.map((line) => `<li>${esc(line)}</li>`).join('')}</ul>`
+    + (notes.length ? `<ul>${notes.map((line) => `<li><small>${esc(line)}</small></li>`).join('')}</ul>` : '')
   send(res, 200, page('관리자 확인 결과', LEARN, `${body}${adminNote()}${solved ? DEFENSE : ''}<p><a href="./">돌아가기</a></p>`))
 }
 
@@ -82,7 +86,7 @@ serve(async (req, res, url) => {
   if (route) {
     const form = await readForm(req, res, 2048)
     if (!form) return
-    return send(res, 403, page('거절', LEARN, `<p>${esc(route({ origin: req.headers.origin ?? '', type: URLENCODED, body: form.toString() }, 'member').text)}</p><p><a href="./">돌아가기</a></p>`))
+    return send(res, 403, page('거절', LEARN, `<p>${esc(route({ origin: req.headers.origin ?? '', type: URLENCODED, body: form.toString() }, 'member').text)}</p><p><a href="${home(url)}">돌아가기</a></p>`))
   }
   notFound(res)
 })

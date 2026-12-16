@@ -6,13 +6,14 @@
 
 ## 관리자 봇
 
-랩이 관리자의 브라우저를 서버에서 흉내 냅니다(`judge.mjs`, 공용 HTML 토크나이저 `_common/html.mjs`). 페이지에 문자열 검색을 하지 않고, 브라우저가 실제로 보낼 요청을 만들어서 이 사이트의 요청 표(`ROUTES`)에 적용합니다.
+랩이 관리자의 브라우저를 서버에서 흉내 냅니다(`judge.mjs`, 공용 HTML 토크나이저 `_common/html.mjs`). 페이지에 문자열 검색을 하지 않고, 브라우저가 보낼 요청을 만들어서 이 사이트의 요청 표(`ROUTES`)에 적용합니다. 페이지의 URL은 `https://club-fun.example/page.html`, 이 사이트는 `https://club.example`입니다.
 
-- 페이지 주소는 `https://club-fun.example/page.html`, 이 사이트는 `https://club.example`입니다. 폼의 `action`은 `<base href>`와 페이지 주소를 기준으로 풀립니다. 이 사이트가 아닌 곳으로 가는 폼은 영향이 없습니다.
-- 메서드(`method`, 버튼의 `formmethod`), 인코딩(`enctype`, `formenctype`), 주소(`formaction`)는 브라우저처럼 읽습니다. 이 사이트는 `application/x-www-form-urlencoded`만 읽으므로 다른 인코딩은 415입니다.
-- 보내는 값은 이름이 있고 `disabled`가 아닌 컨트롤(`input`, `textarea`, `select`, 누른 버튼)이고, 체크박스·라디오는 `checked`일 때만입니다. `form="id"` 속성과 폼 안의 `<form>` 무시도 따릅니다. 주석, `<template>`, `<textarea>` 안의 글자는 마크업이 아닙니다.
-- 제출은 두 가지입니다. 하나는 관리자가 제출 버튼(`<button>`, `type=submit`·`image`)을 한 번씩 누르는 것으로, 최대 8개이고 `required`가 비어 있으면 브라우저가 막듯이 막습니다. 다른 하나는 스크립트 전체가 `document.forms[N].submit()`, `document.forms["이름"].submit()`, `document.getElementById("id").submit()` 한 줄뿐인 경우로, 그 스크립트가 있는 시점까지 읽힌 컨트롤로 제출합니다.
+**관리자 봇은 단순한 폼만 이해합니다.** 아래 범위 밖은 "판정하지 않음"입니다. 요청을 만들지 않고, 랩 화면이 이유를 한 줄로 알려 줍니다. 범위 밖의 페이지를 실제 브라우저가 보낼 수 있어도 그것은 문서화된 놓침일 뿐 플래그를 주지 않습니다.
 
-**알려진 한계.** 일부러 단순하게 둔 부분입니다. 스크립트는 위의 한 줄 호출만 이해하고 다른 코드는 실행하지 않습니다. CSS(숨김, 겹침)는 보지 않고, `pattern`·`min`·`type=email` 같은 다른 검증, `fieldset disabled`, 암묵적 제출(Enter), `target`, 리다이렉트는 다루지 않습니다. `select`의 `required`도 보지 않습니다. 이 한계가 판정을 더 후하게 만들 수는 있어도(브라우저가 막을 요청을 보내는 경우), 플래그로 가는 길은 이 사이트 요청 하나뿐입니다.
+- **페이지:** `svg`, `math`, `template`, `base`, `iframe`, `frame`, `frameset`, `object`, `embed`, `table` 태그가 하나라도 있으면 판정하지 않습니다(외부 콘텐츠와 표 안의 폼은 파서 규칙이 달라 다루지 않습니다). 폼은 10개까지입니다.
+- **폼:** `method`가 없거나 `get`·`post`(ASCII 대소문자 무시, 공백 다듬지 않음), `enctype`이 없거나 `application/x-www-form-urlencoded`, `action`은 공백 없는 ASCII 그대로 페이지 URL을 기준으로 풉니다. 컨트롤은 `<input>`(type 없음·`text`·`hidden`·`submit`)과 `<button>`(type 없음·`submit`)뿐입니다. 다른 컨트롤(select, textarea, 체크박스, 라디오, 숫자 …), `disabled`·`required`·`pattern`·`form=`·`on…`·`formaction` 같은 `form…` 속성, 이름이나 id가 `submit`인 요소, 폼 안의 폼이 있으면 그 폼은 판정하지 않습니다. 값은 속성의 디코딩된 값 그대로 보냅니다.
+- **제출:** 관리자가 판정 대상 폼의 제출 버튼을 한 번씩 누릅니다(최대 8개). 그리고 페이지에 스크립트 제출이 **하나뿐**이면 따릅니다. 스크립트는 `src`·`nomodule`·`language`·`for`·`event`가 없는 인라인 클래식 스크립트이고, 내용 전체가 `document.forms[N].submit()`, `document.forms['이름'].submit()`, `document.getElementById('id').submit()` 중 하나(공백과 끝의 `;`만 허용)여야 합니다. id나 이름이 겹치면 판정하지 않고, 폼이 스크립트보다 먼저 나와야 하며 그 시점까지 읽힌 컨트롤로 제출합니다.
 
-페이지는 12,000자, 폼은 10개, 컨트롤은 폼마다 200개, 요청은 8개까지입니다.
+**알려진 한계(놓침).** 위 범위 밖은 모두 놓칩니다: 외부 콘텐츠(`svg`·`math`·`foreignObject`), `<base>`, select·textarea·체크박스 폼, `formaction`·`formmethod` 같은 버튼 속성, 다른 스크립트와 이벤트 핸들러, 암묵적 제출(Enter). CSS(숨김, 겹침), `target`, 리다이렉트도 다루지 않습니다. 범위 안에서는 브라우저가 보내는 요청만 만들지만, 스크립트가 아닌 다른 방법으로 폼의 값을 바꾸는 페이지는 흉내 내지 않습니다.
+
+페이지는 12,000자, 폼은 10개, 컨트롤은 폼마다 200개까지 보내고, 요청은 8개까지입니다.
