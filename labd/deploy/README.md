@@ -128,7 +128,7 @@ systemd-cgls -u coms-labs.slice                   # docker-<id>.scope 들이 보
 sudo rmdir "$DEPLOY/secrets/answers/ctf-lab-key" 2>/dev/null || true
 sudo sh -c 'umask 077 && head -c 48 /dev/urandom > "$1"' sh "$DEPLOY/secrets/answers/ctf-lab-key"
 sudo chown root:101 "$DEPLOY/secrets/answers/ctf-lab-key" && sudo chmod 0640 "$DEPLOY/secrets/answers/ctf-lab-key"
-cd "$DEPLOY" && docker compose --env-file .env -f docker-compose.yml up -d --force-recreate coms-backend coms-frontend
+cd "$DEPLOY" && docker compose --env-file .env -f docker-compose.yml up -d --force-recreate --no-deps coms-backend coms-frontend
 docker exec coms-backend su-exec spring sh -c 'test -r /etc/coms-labd/labd-secret && test -w /run/coms-labd/labd.sock && echo backend-ok'
 docker exec coms-frontend sh -c 'grep ^Groups /proc/$(pgrep -f "nginx: worker" | head -n 1)/status'   # 65532가 있어야 합니다
 docker exec coms-frontend awk '$2 == "/run/coms-ctflab" {print $3, $4}' /proc/mounts                   # tmpfs ro,...
