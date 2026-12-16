@@ -41,7 +41,8 @@ test('the CTF categories preserve the first packs and add unique challenges with
       levels[difficulty] += 1
       assert.equal(Object.hasOwn(exercise, 'answerDigest'), false, `${id}: digests live only on the server`)
       for (const text of [title, briefing, summary, hint, flagFormat]) assert.ok(text?.trim(), id)
-      assert.ok(artifacts.length > 0, id)
+      // A live-lab challenge (web-labs.json) carries no file: its material is the running lab.
+      assert.ok(artifacts.length > 0 || file === 'web-labs.json', id)
       const filenames = new Set()
       for (const { name, content } of artifacts) {
         assert.match(name, /^[a-zA-Z0-9_-]+\.[a-zA-Z0-9.]+$/)

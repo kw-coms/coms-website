@@ -42,6 +42,11 @@ public class CtfLabCatalog {
         }
     }
 
+    /** Whether a live lab hands out this challenge's flag; such a challenge needs no files of its own. */
+    static boolean isLabChallenge(String challengeId) {
+        return LABS.stream().anyMatch(lab -> lab.challengeId() != null && lab.challengeId().equals(challengeId));
+    }
+
     /** Null for an unknown id. */
     public Lab get(String id) { return id == null ? null : labs.get(id); }
 
