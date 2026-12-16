@@ -111,8 +111,8 @@ check "authz got the session cookie" grep -q 'cookie="token=member; other=site-c
 check "authz is GET /api/ctf/labs/authz" grep -q '^authz method=GET url=/api/ctf/labs/authz ' <<< "$last_authz"
 
 csp="$(sed -n 's/^add_header Content-Security-Policy "\(.*\)" always;$/\1/p' "$root/ctf-lab-headers.conf")"
-check "exactly one CSP, the sandbox of ctf-lab-headers.conf (the lab's own is replaced)" \
-  test "$(header content-security-policy)" = "Content-Security-Policy: $csp"
+sandboxed() { test "$(header content-security-policy)" = "Content-Security-Policy: $csp"; }
+check "exactly one CSP, the sandbox of ctf-lab-headers.conf (the lab's own is replaced)" sandboxed
 check "the sandbox CSP never allows the site origin" not grep -q allow-same-origin <<< "$csp"
 for name in set-cookie access-control-allow-origin access-control-allow-credentials clear-site-data link refresh \
   strict-transport-security nel x-frame-options; do
@@ -137,10 +137,11 @@ check "X-Accel-Redirect from a lab is ignored" test "$status" = 200 -a "$(head -
 
 # ---- authz answers come through as they are ----
 check "authz 401 -> 401" test "$(code -H "$member" "$site/ctf-lab/i/4010000000000000/")" = 401
-check "the 401 carries the sandbox CSP" test "$(header content-security-policy)" = "Content-Security-Policy: $csp"
+check "the 401 carries the sandbox CSP" sandboxed
 check "authz 403 -> 403" test "$(code -H "$member" "$site/ctf-lab/i/4030000000000000/")" = 403
+check "the 403 carries the sandbox CSP" sandboxed
 check "authz 404 -> 404, not 500" test "$(code -H "$member" "$site/ctf-lab/i/4040000000000000/")" = 404
-check "the authz 404 carries the sandbox CSP" test "$(header content-security-policy)" = "Content-Security-Policy: $csp"
+check "the authz 404 carries the sandbox CSP" sandboxed
 check "no session -> 401" test "$(code "$site/ctf-lab/i/$A/")" = 401
 
 # ---- Anything but /ctf-lab/i/<16 lowercase hex>/<clean path> is 404 before any upstream call ----
@@ -151,10 +152,11 @@ for path in /ctf-lab/_authz /ctf-lab/ /ctf-lab/x /ctf-lab/i/ /ctf-lab/i/0123/ /c
   "/ctf-lab/i/$A" "/ctf-lab/i/$A%2f" "/ctf-lab/i/$A%2Fx" "/ctf-lab/i/$A/a%2fb" "/ctf-lab/i/$A/%2e%2e/" \
   "/ctf-lab/i/$A/../$A/" "/ctf-lab/i/$A/a/../b" "/ctf-lab/i/x/../$A/" "/ctf-lab/i/$F/../$A/" "/ctf-lab/i/$A/%2E./x"; do
   check "404 for $path" test "$(code --path-as-is -H "$member" "$site$path")" = 404
+  check "... not the SPA shell" not grep -q 'id="root"' "$work/body"
+  check "... with the sandbox CSP" sandboxed
 done
-check "the 404 is not the SPA shell" not grep -q 'id="root"' "$work/body"
-check "the 404 carries the sandbox CSP" test "$(header content-security-policy)" = "Content-Security-Policy: $csp"
 check "a body over 64k is 413" test "$(head -c 70000 /dev/zero | code -H "$member" --data-binary @- "$site/ctf-lab/i/$A/big")" = 413
+check "the 413 carries the sandbox CSP" sandboxed
 code -H "$member" "$site/ctf-lab/i/$A/marker" >/dev/null
 wait_lab 'GET /marker'
 check "none of them reached authz (only the marker after them did)" test "$(count authz_lines)" -eq $((authz_before + 1))
@@ -162,14 +164,16 @@ check "none of them reached a lab (only the marker after them did)" test "$(coun
 
 # ---- The socket's group is what lets nginx in ----
 check "a 0660 socket in a group nginx is not in: 502" test "$(code -H "$member" "$site/ctf-lab/i/$F/")" = 502
+check "the 502 carries the sandbox CSP" sandboxed
 check "... refused by the kernel, not by nginx" grep -q "connect() to unix:/run/coms-ctflab/$F/lab.sock failed (13: Permission denied)" <<< "$(docker logs "$ngx" 2>&1)"
 # The 200s above already went through the 0660 socket in group 65532.
 
 # ---- Rate limit per instance (20 r/s, burst 40): 100 back-to-back requests on one connection ----
 args=()
 for i in $(seq 1 100); do args+=(-o /dev/null "$site/ctf-lab/i/$A/rate$i"); done
-codes="$(curl -s -H "$member" -w '%{http_code}\n' "${args[@]}")"
-check "the instance limit answers 429 past its burst" grep -qx 429 <<< "$codes"
-check "... after letting the burst through" test "$(grep -cx 200 <<< "$codes")" -ge 40
+codes="$(curl -s -H "$member" -w '%{http_code} %header{content-security-policy}\n' "${args[@]}")"
+check "the instance limit answers 429 past its burst" grep -q '^429 ' <<< "$codes"
+check "... after letting the burst through" test "$(grep -c '^200 ' <<< "$codes")" -ge 40
+check "every 200 and 429 carries the sandbox CSP" test -z "$(grep -vxF -e "200 $csp" -e "429 $csp" <<< "$codes")"
 
 echo "all $checks checks passed"
