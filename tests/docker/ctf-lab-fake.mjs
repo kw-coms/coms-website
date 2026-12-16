@@ -61,16 +61,19 @@ for (const id of (process.env.LAB_IDS ?? '').split(' ').filter(Boolean)) {
         'X-Lab-Kept': 'yes',
       }
       if (req.url === '/accel') headers['X-Accel-Redirect'] = '/index.html'
-      // Answers an Upgrade with a raw 101 and echoes whatever comes after it (a tunnel, if nginx let it through).
+      // Answers with a raw 101. If nginx then opens a tunnel, whatever the client sends next reaches this server as a
+      // broken request, and the clientError handler below sends it back (both ways, so a tunnel).
       if (req.url === '/upgrade') {
         req.socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\nTUNNEL-OPEN\n')
-        req.socket.on('data', (data) => req.socket.write(`echo:${data}`))
         return
       }
       // The echo: request line, then every header as received, then the body size.
       const lines = [`${req.method} ${req.url}`, ...Object.entries(req.headers).map(([k, v]) => `${k}: ${v}`), `body-bytes: ${Buffer.concat(body).length}`]
       res.writeHead(200, headers).end(`${lines.join('\n')}\n`)
     })
+  }).on('clientError', (err, sock) => {
+    log('lab', id, 'raw', JSON.stringify(String(err.rawPacket ?? '')))
+    if (sock.writable) sock.end(`echo:${err.rawPacket ?? ''}`)
   }).listen(socket, () => {
     chmodSync(socket, 0o660)
     if (id === process.env.FOREIGN_GROUP_ID) chownSync(socket, -1, 65533)

@@ -165,11 +165,24 @@ for path in /ctf-lab/_authz /ctf-lab/ /ctf-lab/x /ctf-lab/i/ /ctf-lab/i/0123/ /c
 done
 check "a body over 64k is 413" test "$(head -c 70000 /dev/zero | code -H "$member" --data-binary @- "$site/ctf-lab/i/$A/big")" = 413
 check "the 413 carries the sandbox CSP" sandboxed
-# Until PR 12: a lab answering 101 to an upgrade would get a tunnel past authz and the limits.
-status="$(code -H "$member" -H 'Upgrade: websocket' -H 'Connection: Upgrade' -H 'Sec-WebSocket-Version: 13' \
-  -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' --max-time 5 "$site/ctf-lab/i/$A/upgrade" || true)"
-check "an Upgrade is 400" test "$status" = 400
-check "the 400 carries the sandbox CSP" sandboxed
+# Until PR 12: a lab answering 101 to an upgrade would get a tunnel past authz and the limits. Any Upgrade header counts,
+# also `0` and an empty one (nginx's `if` takes both as false, but the proxy still tunnels after a 101). On a raw
+# connection: the request, then `ping` once nginx has answered, then all that comes back within 2 seconds.
+raw_upgrade() (
+  trap '' PIPE
+  exec 3<>"/dev/tcp/127.0.0.1/${site##*:}"
+  printf 'GET /ctf-lab/i/%s/upgrade HTTP/1.1\r\nHost: x\r\n%s\r\nConnection: Upgrade\r\n%s\r\n\r\n' "$A" "$member" "$1" >&3
+  sleep 0.5
+  printf 'ping\n' >&3 2>/dev/null || true
+  while IFS= read -r -t 2 line <&3; do printf '%s\n' "${line%$'\r'}"; done
+)
+for upgrade in 'Upgrade: websocket' 'Upgrade: h2c' 'Upgrade: 0' 'Upgrade:'; do
+  answer="$(raw_upgrade "$upgrade")"
+  check "[$upgrade] is 400" test "$(head -n 1 <<< "$answer")" = 'HTTP/1.1 400 Bad Request'
+  check "... with the sandbox CSP" grep -qxF "Content-Security-Policy: $csp" <<< "$answer"
+  check "... and no tunnel (nothing of the lab's comes back, the client's ping is not echoed)" \
+    not grep -qe TUNNEL-OPEN -e echo: <<< "$answer"
+done
 code -H "$member" "$site/ctf-lab/i/$A/marker" >/dev/null
 wait_lab 'GET /marker'
 check "none of them reached authz (only the marker after them did)" test "$(count authz_lines)" -eq $((authz_before + 1))

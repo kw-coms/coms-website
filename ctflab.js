@@ -11,4 +11,11 @@ function noInterim(r) {
   if (r.status < 200) r.status = 502
 }
 
-export default { noInterim }
+// The proxy tunnels after a lab's 101 whenever the request had an Upgrade header, whatever its value (nginx keeps the
+// header itself, r->headers_in.upgrade). `if ($http_upgrade)` in nginx's config is false for an empty value and for
+// `0`, so the lab location asks this instead: "1" if any header is named Upgrade, in any case, else "".
+function hasUpgrade(r) {
+  return r.rawHeadersIn.some((h) => h[0].toLowerCase() === 'upgrade') ? '1' : ''
+}
+
+export default { noInterim, hasUpgrade }
