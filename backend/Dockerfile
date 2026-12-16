@@ -36,10 +36,13 @@ WORKDIR /app
 # BACKUP_READ_GID: spring also joins a dedicated group that may read the daily DB dumps (read-only mount in
 # docker-compose.yml) for the encrypted backup mail. Baked in because su-exec drops group_add. It is the same
 # value scripts/db-backup.sh chgrps the dumps to (COMS_BACKUP_READ_GID); changing it means rebuilding the image.
+# gid 64990 = the host's coms-labd group (labd/deploy/README.md): CTF live labs, labd.sock (0660) and the shared secret
+# /etc/coms-labd/labd-secret (0640), both mounted read-only in docker-compose.yml. Baked in for the same su-exec reason.
 ARG BACKUP_READ_GID=23117
 RUN apk add --no-cache su-exec && \
     addgroup -S -g 101 spring && adduser -S spring -G spring && \
-    addgroup -S -g "$BACKUP_READ_GID" backupread && addgroup spring backupread
+    addgroup -S -g "$BACKUP_READ_GID" backupread && addgroup spring backupread && \
+    addgroup -S -g 64990 coms-labd && addgroup spring coms-labd
 
 COPY --from=build /app/build/libs/*.jar app.jar
 COPY entrypoint.sh /entrypoint.sh

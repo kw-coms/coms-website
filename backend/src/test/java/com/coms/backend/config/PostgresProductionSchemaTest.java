@@ -65,6 +65,7 @@ import static org.assertj.core.api.Assertions.assertThat;
         "storage.location=./build/test-uploads/postgres-production-schema"
 })
 @WithMockUser(roles = "ADMIN")
+@org.springframework.context.annotation.Import(com.coms.backend.service.FakeLabdClient.Config.class)
 class PostgresProductionSchemaTest {
 
     private static final String POLL_ID = "poll-pg-1";

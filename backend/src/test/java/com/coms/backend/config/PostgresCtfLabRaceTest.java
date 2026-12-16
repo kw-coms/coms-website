@@ -41,6 +41,7 @@ import static org.assertj.core.api.Assertions.assertThat;
         "spring.datasource.hikari.maximum-pool-size=40",
         "storage.location=./build/test-uploads/postgres-ctf-lab-race"
 })
+@org.springframework.context.annotation.Import(com.coms.backend.service.FakeLabdClient.Config.class)
 class PostgresCtfLabRaceTest {
     @DynamicPropertySource
     static void postgres(DynamicPropertyRegistry registry) {

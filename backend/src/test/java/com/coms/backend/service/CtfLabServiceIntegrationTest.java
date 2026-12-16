@@ -11,10 +11,18 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.jdbc.datasource.DelegatingDataSource;
+import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
+import javax.sql.DataSource;
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -36,11 +44,11 @@ import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
         "cors.allowed-origins=https://coms.kw.ac.kr",
         // Racing starts wait on the start lock; H2's default one-second lock timeout is too tight for a slow runner.
         "spring.datasource.url=jdbc:h2:mem:ctf-lab-service;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;LOCK_TIMEOUT=20000",
-        "spring.sql.init.schema-locations=classpath:db/migration/V120__club_forms.sql,classpath:db/migration/V121__external_opportunities.sql,classpath:db/migration/V136__opportunity_auto_approval.sql,classpath:db/init/attendance_code_lock.sql,classpath:db/migration/V170__ctf_lab_instances.sql,classpath:db/migration/V171__seed_ctf_lab_start_lock.sql",
+        "spring.sql.init.schema-locations=classpath:db/migration/V120__club_forms.sql,classpath:db/migration/V121__external_opportunities.sql,classpath:db/migration/V136__opportunity_auto_approval.sql,classpath:db/init/attendance_code_lock.sql,classpath:db/migration/V170__ctf_lab_instances.sql,classpath:db/migration/V171__seed_ctf_lab_start_lock.sql,classpath:db/migration/V172__ctf_lab_instance_starting.sql",
         "storage.location=./build/test-uploads/ctf-lab-service",
         "coms.ctf.labs.enabled=true"
 })
-@Import(CtfLabServiceIntegrationTest.ClockConfig.class)
+@Import({CtfLabServiceIntegrationTest.ClockConfig.class, FakeLabdClient.Config.class})
 class CtfLabServiceIntegrationTest {
     private static final Instant T0 = Instant.parse("2026-12-16T01:00:00Z");
     private static final AtomicInteger NEXT_MEMBER = new AtomicInteger();
@@ -69,10 +77,178 @@ class CtfLabServiceIntegrationTest {
     @Autowired MemberRepository members;
     @Autowired JdbcClient jdbc;
     @Autowired PlatformTransactionManager transactions;
+    @Autowired FakeLabdClient labd;
+    @Autowired CtfLabFlags flags;
+    @Autowired CtfLabCatalog catalog;
+    @Autowired DataSource dataSource;
 
     @BeforeEach void reset() {
         clock.now = T0;
         jdbc.sql("DELETE FROM ctf_lab_instance").update();
+        labd.reset();
+    }
+
+    @Test void aStartIsStartingWhileLabdWorksAndRunningOnceItAnswers() {
+        String member = member();
+        List<String> during = new ArrayList<>();
+        labd.duringStart = id -> during.add(state(id));
+        var instance = labs.start(member, "sample");
+        assertThat(during).containsExactly(CtfLabService.STARTING);
+        assertThat(instance.state()).isEqualTo(CtfLabService.RUNNING);
+        assertThat(state(instance.id())).isEqualTo(CtfLabService.RUNNING);
+        long memberId = jdbc.sql("SELECT id FROM members WHERE student_id = :s").param("s", member).query(Long.class).single();
+        assertThat(labd.calls).containsExactly("start sample " + instance.id() + " " + flags.flag("sample", memberId, instance.id()));
+        assertThat(labd.containers).containsExactly(instance.id());
+    }
+
+    @Test void aStartLabdRefusesIsStoppedAndAnswered503() {
+        String member = member();
+        labd.failStarts = true;
+        assertThat(status(() -> labs.start(member, "sample"))).isEqualTo(503);
+        String id = jdbc.sql("SELECT id FROM ctf_lab_instance").query(String.class).single();
+        assertThat(state(id)).isEqualTo("stopped");
+        assertThat(labd.calls).last().isEqualTo("stop " + id);
+        assertThat(running()).isZero();
+        // The member's slot is free again.
+        labd.failStarts = false;
+        assertThat(status(() -> labs.start(member, "sample"))).isEqualTo(200);
+    }
+
+    /** labd started the lab, then the database failed: the start is 503, the row ends and the container stops. */
+    @Test void aDatabaseFailureAfterLabdStartedEndsTheRowAndStopsTheContainer() {
+        String member = member();
+        var down = new java.util.concurrent.atomic.AtomicBoolean();
+        PlatformTransactionManager failing = new PlatformTransactionManager() {
+            @Override public TransactionStatus getTransaction(TransactionDefinition definition) {
+                if (down.get()) throw new CannotCreateTransactionException("the database went away");
+                return transactions.getTransaction(definition);
+            }
+            @Override public void commit(TransactionStatus status) { transactions.commit(status); }
+            @Override public void rollback(TransactionStatus status) { transactions.rollback(status); }
+        };
+        var service = new CtfLabService(true, 8, catalog, flags, labd, jdbc, failing, clock);
+        labd.duringStart = id -> down.set(true);
+        assertThat(status(() -> service.start(member, "sample"))).isEqualTo(503);
+        String id = jdbc.sql("SELECT id FROM ctf_lab_instance").query(String.class).single();
+        assertThat(state(id)).isEqualTo("stopped");
+        assertThat(labd.containers).isEmpty();
+        assertThat(labd.calls).last().isEqualTo("stop " + id);
+    }
+
+    /** labd refused the start and the database went away too: the container is still stopped, and the answer is 503. */
+    @Test void aDatabaseFailureAfterLabdRefusedTheStartStillStopsTheContainer() {
+        String member = member();
+        var down = new java.util.concurrent.atomic.AtomicBoolean();
+        DataSource failing = new DelegatingDataSource(dataSource) {
+            @Override public Connection getConnection() throws SQLException {
+                if (down.get()) throw new SQLException("the database went away");
+                return super.getConnection();
+            }
+        };
+        var service = new CtfLabService(true, 8, catalog, flags, labd, JdbcClient.create(failing),
+                new DataSourceTransactionManager(failing), clock);
+        labd.failStarts = true;
+        labd.duringStart = id -> down.set(true);
+        assertThat(status(() -> service.start(member, "sample"))).isEqualTo(503);
+        String id = jdbc.sql("SELECT id FROM ctf_lab_instance").query(String.class).single();
+        assertThat(state(id)).isEqualTo("starting"); // the sweep ends it after START_TIMEOUT
+        assertThat(labd.calls).last().isEqualTo("stop " + id);
+    }
+
+    /** A start holds a place for START_TIMEOUT after it began, however recent its last_seen_at. */
+    @Test void aStartThatNeverFinishedStopsCountingAfterTheStartTimeout() {
+        for (int i = 0; i < 8; i++) {
+            jdbc.sql("""
+                    INSERT INTO ctf_lab_instance (id, member_id, lab_id, state, running_member_id, created_at, expires_at, last_seen_at)
+                    SELECT :id, id, 'sample', 'starting', id, :at, :expires, :at FROM members WHERE student_id = :s""")
+                    .param("id", "%016x".formatted(0xc0ffee00L + i)).param("s", member()).param("at", java.sql.Timestamp.from(T0))
+                    .param("expires", java.sql.Timestamp.from(T0.plus(CtfLabService.LIFETIME))).update();
+        }
+        clock.now = T0.plus(CtfLabService.START_TIMEOUT).minusMillis(1);
+        assertThat(status(() -> labs.start(member(), "sample"))).isEqualTo(503);
+        clock.now = T0.plus(CtfLabService.START_TIMEOUT);
+        assertThat(status(() -> labs.start(member(), "sample"))).isEqualTo(200);
+    }
+
+    @Test void theSweepStopsCallingLabdAfterItsFirstFailure() {
+        var first = labs.start(member(), "sample");
+        var second = labs.start(member(), "sample");
+        clock.now = T0.plus(CtfLabService.IDLE);
+        labd.failStops = true;
+        labd.calls.clear();
+        labs.sweep();
+        // The database still ends both; labd is asked once, then left alone until the next run.
+        assertThat(state(first.id())).isEqualTo("stopped");
+        assertThat(state(second.id())).isEqualTo("stopped");
+        assertThat(labd.calls).hasSize(1).first().asString().startsWith("stop ");
+        labd.failStops = false;
+        labs.sweep();
+        assertThat(labd.calls).contains("list", "stop " + first.id(), "stop " + second.id());
+        assertThat(labd.containers).isEmpty();
+    }
+
+    @Test void withoutTheLabdSecretNoStartIsTakenOrCounted() {
+        String member = member();
+        labd.ready = false;
+        assertThat(status(() -> labs.start(member, "sample"))).isEqualTo(503);
+        assertThat(rows("1 = 1")).isZero();
+        assertThat(labd.calls).isEmpty();
+    }
+
+    @Test void stoppingAnInstanceAndReplacingItStopTheirContainers() {
+        String member = member();
+        var first = labs.start(member, "sample");
+        var second = labs.start(member, "sample");
+        assertThat(labd.containers).containsExactly(second.id());
+        labs.stop(member, "sample", second.id());
+        assertThat(labd.containers).isEmpty();
+        assertThat(labd.calls).filteredOn(call -> call.startsWith("stop ")).containsExactly("stop " + first.id(), "stop " + second.id());
+    }
+
+    /** A second start of the same member lands while labd is still starting the first: the first ends, its container too. */
+    @Test void aNewerStartWhileLabdIsStartingEndsTheOlderOne() {
+        String member = member();
+        List<CtfLabService.Instance> newer = new ArrayList<>();
+        var once = new java.util.concurrent.atomic.AtomicBoolean();
+        labd.duringStart = id -> { if (once.compareAndSet(false, true)) newer.add(labs.start(member, "sample")); };
+        var older = labs.start(member, "sample");
+        assertThat(older.state()).isEqualTo("stopped");
+        assertThat(state(newer.get(0).id())).isEqualTo(CtfLabService.RUNNING);
+        assertThat(labd.containers).containsExactly(newer.get(0).id());
+        assertThat(running()).isEqualTo(1);
+    }
+
+    @Test void theSweepEndsInstancesAndReconcilesWithLabd() {
+        var idle = labs.start(member(), "sample");
+        clock.now = T0.plus(Duration.ofMinutes(10));
+        var crashed = labs.start(member(), "sample");
+        var kept = labs.start(member(), "sample");
+        labd.containers.remove(crashed.id());
+        labd.containers.add("aaaaaaaaaaaaaaaa"); // a container with no row
+        String cutShort = "bbbbbbbbbbbbbbbb";
+        jdbc.sql("""
+                INSERT INTO ctf_lab_instance (id, member_id, lab_id, state, running_member_id, created_at, expires_at, last_seen_at)
+                SELECT :id, id, 'sample', 'starting', id, :at, :expires, :at FROM members WHERE student_id = :s""")
+                .param("id", cutShort).param("s", member()).param("at", java.sql.Timestamp.from(T0.plus(Duration.ofMinutes(14))))
+                .param("expires", java.sql.Timestamp.from(T0.plus(Duration.ofMinutes(74)))).update();
+        clock.now = T0.plus(CtfLabService.IDLE); // the first is idle now; the others are not
+        labs.sweep();
+        assertThat(state(idle.id())).isEqualTo("stopped");
+        assertThat(state(crashed.id())).isEqualTo("stopped");
+        assertThat(state(kept.id())).isEqualTo(CtfLabService.RUNNING);
+        assertThat(state(cutShort)).isEqualTo(CtfLabService.STARTING);
+        assertThat(labd.containers).containsExactly(kept.id());
+        assertThat(labd.calls).contains("stop " + idle.id(), "stop " + crashed.id(), "stop aaaaaaaaaaaaaaaa");
+
+        clock.now = T0.plus(Duration.ofMinutes(14)).plus(CtfLabService.START_TIMEOUT);
+        labs.sweep();
+        assertThat(state(cutShort)).isEqualTo("stopped");
+        assertThat(state(kept.id())).isEqualTo(CtfLabService.RUNNING);
+        // labd unreachable: the database still ends what has ended.
+        labd.ready = false;
+        clock.now = T0.plus(Duration.ofMinutes(10)).plus(CtfLabService.IDLE);
+        labs.sweep();
+        assertThat(state(kept.id())).isEqualTo("stopped");
     }
 
     @Test void aStartRunsForTheFixedLifetime() {

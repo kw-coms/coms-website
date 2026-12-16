@@ -192,6 +192,9 @@ for (const [scheme, perf] of [['light', 'full'], ['dark', 'full'], ['light', 'li
     await page.addInitScript(([key, value]) => localStorage.setItem(key, value), [`coms-cert:v1:${OWNER}:sqld`, JSON.stringify({ q: { [sqld.questions[0].id]: 0, [sqld.questions[1].id]: 1 }, p: [] })])
     await openTrack(page)
     const scan = async (label) => {
+      // In the full look a tab's colours ease over: axe once read the old text colour on the new blue (3.58:1) mid-change
+      // in CI. Measure the settled screen. Only transitions are awaited; they end, unlike looping decorations.
+      await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished.catch(() => {}))))
       const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
       expect(result.violations.filter((item) => ['serious', 'critical'].includes(item.impact)), label).toEqual([])
     }

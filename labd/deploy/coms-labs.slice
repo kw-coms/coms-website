@@ -1,0 +1,16 @@
+# Every CTF live lab container (docs/ctf-live-labs.md sections 2 and 6), joined through
+# `docker run --cgroup-parent coms-labs.slice`. coms-labd itself runs outside it, so the labs cannot starve it. The
+# caps keep the labs, together, out of what the main site needs.
+[Unit]
+Description=COM'S CTF live lab containers
+Before=slices.target
+
+[Slice]
+MemoryAccounting=yes
+MemoryHigh=1600M
+MemoryMax=2G
+MemorySwapMax=0
+CPUAccounting=yes
+CPUQuota=100%
+TasksAccounting=yes
+TasksMax=1024

@@ -1,0 +1,58 @@
+# coms-labd: starts and stops CTF lab containers for the backend (docs/ctf-live-labs.md, labd/deploy/README.md).
+# Runs as the unprivileged coms-labd account, but membership of the docker group is as good as root on this host
+# (README, "권한"). That is why it accepts nothing but its four signed operations and runs with everything else shut.
+[Unit]
+Description=COM'S CTF live-lab daemon
+Requires=docker.service
+After=docker.service
+# The labs' slice (docker run --cgroup-parent). labd itself stays outside it, in system.slice with its own limits
+# below, so labs that fill their slice cannot starve labd or get it and its janitor OOM-killed.
+Wants=coms-labs.slice
+After=coms-labs.slice
+# /run/coms-ctflab is its own 8 MB tmpfs (run-coms\x2dctflab.mount): mounted before labd starts, or labd does not start.
+RequiresMountsFor=/run/coms-ctflab
+
+[Service]
+Type=simple
+User=coms-labd
+Group=coms-labd
+# docker: runs `docker`. coms-ctflab (gid 65532, the lab uid/gid): may hand its directories and flag files to that group.
+SupplementaryGroups=docker coms-ctflab
+# Node and at most four docker CLI processes (labd's MAX_DOCKER) fit well inside these.
+MemoryHigh=256M
+MemoryMax=384M
+TasksMax=128
+CPUQuota=50%
+# Like the site's services: under memory pressure the labs (1000) go first, never labd.
+OOMScoreAdjust=0
+ExecStart=/usr/bin/node /opt/coms-labd/labd.mjs
+Environment=LABD_SOCKET=/run/coms-labd/labd.sock
+Environment=LABD_IMAGES_FILE=/etc/coms-labd/images.json
+Environment=LABD_MAX_RUNNING=8
+# systemd (root) reads the shared secret and hands labd a private copy in $CREDENTIALS_DIRECTORY.
+LoadCredential=labd-secret:/etc/coms-labd/labd-secret
+# The three directories come from /etc/tmpfiles.d/coms-labd.conf, not RuntimeDirectory=: they need different groups
+# and modes (nginx reaches /run/coms-ctflab through group coms-ctflab), and a restart must not reset them.
+# ProtectSystem=strict leaves only these writable.
+ReadWritePaths=/run/coms-labd /run/coms-ctflab /run/coms-labd-flags
+UMask=0027
+Restart=always
+RestartSec=2
+# The docker CLI is a client of /run/docker.sock and needs none of what is shut below.
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+RestrictSUIDSGID=yes
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

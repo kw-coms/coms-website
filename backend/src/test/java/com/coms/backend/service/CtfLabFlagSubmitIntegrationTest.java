@@ -37,7 +37,7 @@ import static org.mockito.Mockito.when;
         "jwt.secret=test-secret-key-with-at-least-32-chars",
         "cors.allowed-origins=https://coms.kw.ac.kr",
         "spring.datasource.url=jdbc:h2:mem:ctf-lab-flag;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
-        "spring.sql.init.schema-locations=classpath:db/migration/V120__club_forms.sql,classpath:db/migration/V121__external_opportunities.sql,classpath:db/migration/V136__opportunity_auto_approval.sql,classpath:db/init/attendance_code_lock.sql,classpath:db/migration/V139__ctf_solves.sql,classpath:db/migration/V141__ctf_votes_comments.sql,classpath:db/migration/V170__ctf_lab_instances.sql,classpath:db/migration/V171__seed_ctf_lab_start_lock.sql",
+        "spring.sql.init.schema-locations=classpath:db/migration/V120__club_forms.sql,classpath:db/migration/V121__external_opportunities.sql,classpath:db/migration/V136__opportunity_auto_approval.sql,classpath:db/init/attendance_code_lock.sql,classpath:db/migration/V139__ctf_solves.sql,classpath:db/migration/V141__ctf_votes_comments.sql,classpath:db/migration/V170__ctf_lab_instances.sql,classpath:db/migration/V171__seed_ctf_lab_start_lock.sql,classpath:db/migration/V172__ctf_lab_instance_starting.sql",
         "storage.location=./build/test-uploads/ctf-lab-flag",
         "coms.ctf.labs.enabled=true"
 })
@@ -69,6 +69,7 @@ class CtfLabFlagSubmitIntegrationTest {
     static class Config {
         @Bean @Primary CtfLabServiceIntegrationTest.TestClock ctfLabFlagTestClock() { return new CtfLabServiceIntegrationTest.TestClock(); }
         @Bean @Primary CtfLabCatalog ctfLabFlagCatalog() { return new CtfLabCatalog(List.of(new CtfLabCatalog.Lab("sample", CHALLENGE))); }
+        @Bean @Primary FakeLabdClient ctfLabFlagLabd() { return new FakeLabdClient(); }
     }
 
     @Autowired CtfLabServiceIntegrationTest.TestClock clock;
@@ -79,6 +80,8 @@ class CtfLabFlagSubmitIntegrationTest {
     @Autowired JdbcClient jdbc;
     @Autowired PermissionService permissions;
     @Autowired CtfLabCatalog labCatalog;
+    @Autowired FakeLabdClient labd;
+    @Autowired org.springframework.transaction.PlatformTransactionManager transactions;
     @MockitoBean CtfCatalog catalog;
 
     @BeforeEach void reset() {
@@ -146,7 +149,7 @@ class CtfLabFlagSubmitIntegrationTest {
     @Test void whileLabsAreOffEvenAValidInstanceFlagIsNotGraded() {
         var member = member();
         String flag = flags.flag("sample", member.getId(), labs.start(member.getStudentId(), "sample").id());
-        var labsOff = new CtfLabService(false, 8, labCatalog, flags, jdbc, clock);
+        var labsOff = new CtfLabService(false, 8, labCatalog, flags, labd, jdbc, transactions, clock);
         var ctfOff = new CtfService(catalog, jdbc, members, permissions, clock, labCatalog, labsOff);
         assertThatThrownBy(() -> ctfOff.submit(member.getStudentId(), CHALLENGE, new CtfSubmission(flag)))
                 .isInstanceOfSatisfying(ResponseStatusException.class, refused -> assertThat(refused.getStatusCode().value()).isEqualTo(503));
@@ -161,7 +164,7 @@ class CtfLabFlagSubmitIntegrationTest {
     @Test void theChallengeDetailCarriesTheLabIdOnlyWhileLabsAreOn() {
         var member = member();
         assertThat(ctf.challenge(member.getStudentId(), CHALLENGE).labId()).isEqualTo("sample");
-        var ctfOff = new CtfService(catalog, jdbc, members, permissions, clock, labCatalog, new CtfLabService(false, 8, labCatalog, flags, jdbc, clock));
+        var ctfOff = new CtfService(catalog, jdbc, members, permissions, clock, labCatalog, new CtfLabService(false, 8, labCatalog, flags, labd, jdbc, transactions, clock));
         assertThat(ctfOff.challenge(member.getStudentId(), CHALLENGE).labId()).isNull();
     }
 
