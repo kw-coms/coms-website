@@ -116,6 +116,15 @@ class CtfCatalogTest {
         });
     }
 
+    @Test void aChallengeWithNeitherTextNorFileIsRejected() throws Exception {
+        var validate = CtfCatalog.class.getDeclaredMethod("validate", CtfCatalog.Source.class);
+        validate.setAccessible(true);
+        var text = java.util.List.of(new com.coms.backend.dto.CtfDto.CtfArtifact("a.txt", "x"));
+        validate.invoke(null, new CtfCatalog.Source("web-a", 1, "t", "WEB", "BEGINNER", 1, "s", "b", "h", "f", text, null, java.util.List.of()));
+        assertThatThrownBy(() -> validate.invoke(null, new CtfCatalog.Source("web-a", 1, "t", "WEB", "BEGINNER", 1, "s", "b", "h", "f", java.util.List.of(), null, java.util.List.of())))
+                .hasCauseInstanceOf(IllegalStateException.class);
+    }
+
     /** Load itself verifies every listed file (present, size, SHA-256, within 5 MB); this also rejects files nobody lists. */
     @Test void everyPackagedAttachmentIsListedAndWithinTheLimit() throws Exception {
         var catalog = new CtfCatalog(dir.resolve("absent.json"));
