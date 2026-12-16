@@ -1,15 +1,7 @@
 /** Live labs on the CTF problem page (docs/ctf-live-labs.md). Pure helpers: the panel and its tests share them. */
 
-/**
- * Which live lab belongs to which challenge. The server keeps the same pairing (`CtfLabCatalog`) but does not send
- * it with the challenge, and a challenge with no lab has no panel. `lab-sample` is the isolation probe page
- * (ctf-labs/sample): no real challenge is published under that id, so nothing shows today. The web labs (PR 8)
- * add their challenge ids here.
- */
-export const CTF_LAB_BY_CHALLENGE: Readonly<Record<string, string>> = { 'lab-sample': 'sample' }
-
-export const labForChallenge = (challengeId: string, map: Readonly<Record<string, string>> = CTF_LAB_BY_CHALLENGE): string | undefined =>
-  Object.hasOwn(map, challengeId) ? map[challengeId] : undefined
+/** The server's lab id pattern (CtfLabCatalog.ID). Only a well-formed id from the challenge detail may reach a request path. */
+export const validLabId = (value: unknown): value is string => typeof value === 'string' && /^[a-z][a-z0-9-]{1,31}$/.test(value)
 
 /** Server limits (CtfLabService.LIFETIME / IDLE), used for the bars and the idle estimate. */
 export const LAB_LIFETIME_MS = 60 * 60_000
@@ -69,7 +61,6 @@ export function retryText(sec?: number): string {
 }
 
 const RUN_KEY = 'coms-ctf-lab:v1:'
-const OFF_KEY = 'coms-ctf-lab-off:v1'
 const store = () => { try { return typeof sessionStorage === 'undefined' ? null : sessionStorage } catch { return null } }
 
 /** The running lab survives a reload of the tab (per member and lab), and is checked with the server before it is shown. */
@@ -86,6 +77,3 @@ export function saveRun(owner: string, labId: string, run: LabRun | null) {
     else store()?.removeItem(`${RUN_KEY}${owner}:${labId}`)
   } catch { /* storage full or blocked: the lab still works, it just is not remembered */ }
 }
-/** A 404 from start means labs are off on this server; remember it for the tab so the note shows without another click. */
-export const labsKnownOff = (): boolean => store()?.getItem(OFF_KEY) === '1'
-export function rememberLabsOff() { try { store()?.setItem(OFF_KEY, '1') } catch { /* ignore */ } }

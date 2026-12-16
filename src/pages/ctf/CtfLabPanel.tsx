@@ -3,8 +3,8 @@ import { Link } from 'react-router-dom'
 import { CircleAlert, CircleCheck, CirclePause, Clock, ExternalLink, FlaskConical, Hourglass, LoaderCircle, LogIn, Play, RotateCcw, Square, Timer, TriangleAlert, Wrench, WifiOff } from 'lucide-react'
 import { probeCtfLab, startCtfLab, stopCtfLab } from '../../services/ctfLabApi'
 import {
-  LAB_IDLE_MS, LAB_LIFETIME_MS, LAB_URGENT_MS, classifyLabError, formatRemaining, idleEndsAt, labPath, labsKnownOff, loadRun,
-  rememberLabsOff, retryText, saveRun, speakRemaining, type LabError, type LabRun,
+  LAB_IDLE_MS, LAB_LIFETIME_MS, LAB_URGENT_MS, classifyLabError, formatRemaining, idleEndsAt, labPath, loadRun,
+  retryText, saveRun, speakRemaining, type LabError, type LabRun,
 } from './ctfLabs'
 
 type Phase = 'checking' | 'idle' | 'starting' | 'running' | 'stopping' | 'ended' | 'off'
@@ -46,10 +46,9 @@ function ErrorNote({ error, retryLeftSec }: { error: LabError; retryLeftSec: num
 
 /** A live lab on a CTF problem: start it, work in the sandboxed frame, stop it. Flags still go through the page's own submit form. */
 export default function CtfLabPanel({ labId, owner, api = realApi }: { labId: string; owner: string; api?: CtfLabApi }) {
-  const [off] = useState(labsKnownOff)
   // A remembered run already past its lifetime is not worth asking the server about.
-  const [saved] = useState(() => { const run = off ? null : loadRun(owner, labId); return run && run.expiresAt > Date.now() ? run : null })
-  const [phase, setPhase] = useState<Phase>(off ? 'off' : saved ? 'checking' : 'idle')
+  const [saved] = useState(() => { const run = loadRun(owner, labId); return run && run.expiresAt > Date.now() ? run : null })
+  const [phase, setPhase] = useState<Phase>(saved ? 'checking' : 'idle')
   const [run, setRun] = useState<LabRun | null>(saved)
   const [error, setError] = useState<LabError | null>(null)
   const [endedBy, setEndedBy] = useState<EndedBy>('stopped')
@@ -68,7 +67,8 @@ export default function CtfLabPanel({ labId, owner, api = realApi }: { labId: st
     setPhase('ended')
   }, [owner, labId])
 
-  const turnOff = useCallback(() => { rememberLabsOff(); saveRun(owner, labId, null); setRun(null); setPhase('off') }, [owner, labId])
+  // The server lists the lab, so a 404 here means the flag was switched off while the page was open.
+  const turnOff = useCallback(() => { saveRun(owner, labId, null); setRun(null); setPhase('off') }, [owner, labId])
 
   // Check the server's view: after a reload, and whenever the page's own idea of a limit reaches zero.
   const check = useCallback(async (current: LabRun) => {

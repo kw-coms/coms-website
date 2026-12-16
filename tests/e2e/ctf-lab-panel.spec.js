@@ -1,19 +1,18 @@
 import { expect, test } from '@playwright/test'
 import { asMember, mockOptionalApis } from './visualSupport.js'
 
-// The frontend of the live labs (docs/ctf-live-labs.md PR 7) against a mocked API. `lab-sample` is the challenge id the
-// panel maps to the sample lab (src/pages/ctf/ctfLabs.ts).
+// The frontend of the live labs (docs/ctf-live-labs.md PR 7) against a mocked API. The challenge detail carries `labId`.
 const ID = '0123456789abcdef'
 const challenge = { id: 'lab-sample', number: 7, title: '실습 환경 확인', category: 'WEB', difficulty: 'BEGINNER', points: 100, summary: '가상 서버를 직접 띄워 봅니다.', solvedCount: 0, tier: 3 }
 const themes = ['standard', 'room403', 'folio', 'terminal', 'retro', 'blueprint']
 
-async function mockCtf(page, labs) {
+async function mockCtf(page, labs, detail = { labId: 'sample' }) {
   await mockOptionalApis(page)
   await asMember(page)
   await page.addInitScript(() => sessionStorage.setItem('coms.intro.played:v1', '1'))
   await page.route('**/api/ctf/challenges', (route) => route.fulfill({ json: [challenge] }))
   await page.route('**/api/ctf/progress', (route) => route.fulfill({ json: { solvedIds: [] } }))
-  await page.route('**/api/ctf/challenges/lab-sample', (route) => route.fulfill({ json: { challenge, briefing: '가상 서버에서 플래그를 찾으세요.', hint: '첫 화면을 보세요.', flagFormat: 'COMS{...}', artifacts: [] } }))
+  await page.route('**/api/ctf/challenges/lab-sample', (route) => route.fulfill({ json: { challenge, briefing: '가상 서버에서 플래그를 찾으세요.', hint: '첫 화면을 보세요.', flagFormat: 'COMS{...}', artifacts: [], ...detail } }))
   await page.route('**/api/ctf/challenges/lab-sample/vote', (route) => route.fulfill({ json: { count: 0, median: null, ownVote: null, canVote: false } }))
   await page.route('**/api/ctf/labs/**', labs)
   // The lab itself is served by the lab container in production; here a stand-in page.
@@ -62,7 +61,7 @@ test('member starts a lab, works in the sandboxed frame, then stops it', async (
   expect(calls).toEqual(['POST /api/ctf/labs/sample/instances', `DELETE /api/ctf/labs/sample/instances/${ID}`])
 })
 
-test('labs switched off: the panel gives way to a quiet note', async ({ page }) => {
+test('labs switched off mid-session: the panel gives way to a quiet note', async ({ page }) => {
   await mockCtf(page, (route) => route.fulfill({ status: 404, json: { message: 'Not Found' } }))
   await page.goto('/study/ctf/7')
   await page.getByRole('button', { name: '실습 시작' }).click()
@@ -71,6 +70,16 @@ test('labs switched off: the panel gives way to a quiet note', async ({ page }) 
   await expect(page.locator('iframe')).toHaveCount(0)
   await expect(page.getByRole('alert')).toHaveCount(0)
   await expect(page.getByRole('heading', { name: '플래그 제출' })).toBeVisible()
+})
+
+test('a challenge without labId (labs off or no lab) shows no panel and no note', async ({ page }) => {
+  const calls = []
+  await mockCtf(page, (route) => { calls.push(route.request().url()); return route.fulfill({ status: 404 }) }, {})
+  await page.goto('/study/ctf/7')
+  await expect(page.getByRole('heading', { name: '플래그 제출' })).toBeVisible()
+  await expect(page.getByRole('region', { name: '실습 환경' })).toHaveCount(0)
+  await expect(page.getByText('실습 준비 중')).toHaveCount(0)
+  expect(calls).toEqual([])
 })
 
 test('a full quota shows the wait and keeps the page usable in every theme', async ({ page }) => {

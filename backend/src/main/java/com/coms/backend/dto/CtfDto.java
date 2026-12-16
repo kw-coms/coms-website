@@ -28,12 +28,14 @@ public final class CtfDto {
     /**
      * The member-only detail. {@code explanation} is sent only to a member who solved the challenge; {@code firstBlood}
      * and {@code recentSolvers} (newest first, at most 5) are the same names the solvers list shows. Credits are optional in the catalog.
+     * {@code labId} names the live lab of this challenge, and is absent unless labs are on and the catalog has one.
      */
     public record CtfDetail(CtfSummary challenge, String briefing, String hint, String flagFormat,
                          List<CtfArtifact> artifacts, List<CtfAttachment> attachments,
                          String author, @JsonInclude(JsonInclude.Include.NON_NULL) String source, @JsonInclude(JsonInclude.Include.NON_NULL) String sourceUrl,
                          @JsonInclude(JsonInclude.Include.NON_NULL) String publishedAt, @JsonInclude(JsonInclude.Include.NON_NULL) String explanation,
-                         @JsonInclude(JsonInclude.Include.NON_NULL) CtfSolver firstBlood, List<CtfSolver> recentSolvers) {}
+                         @JsonInclude(JsonInclude.Include.NON_NULL) CtfSolver firstBlood, List<CtfSolver> recentSolvers,
+                         @JsonInclude(JsonInclude.Include.NON_NULL) String labId) {}
 
     public record CtfProgress(List<String> solvedIds) {}
 

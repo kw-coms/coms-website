@@ -1,13 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { CTF_LAB_BY_CHALLENGE, LAB_IDLE_MS, classifyLabError, formatRemaining, idleEndsAt, labForChallenge, labPath, retryText, speakRemaining } from '../src/pages/ctf/ctfLabs.ts'
+import { LAB_IDLE_MS, classifyLabError, formatRemaining, idleEndsAt, labPath, retryText, speakRemaining, validLabId } from '../src/pages/ctf/ctfLabs.ts'
 
-test('a challenge maps to its lab; a challenge with none, or a prototype name, does not', () => {
-  assert.equal(labForChallenge('lab-sample'), 'sample')
-  assert.equal(labForChallenge('web-session-order'), undefined)
-  for (const name of ['__proto__', 'constructor', 'toString', '']) assert.equal(labForChallenge(name), undefined)
-  assert.equal(labForChallenge('web-x', { 'web-x': 'web-1' }), 'web-1')
-  assert.ok(Object.values(CTF_LAB_BY_CHALLENGE).every((lab) => /^[a-z][a-z0-9-]{1,31}$/.test(lab)), 'lab ids follow the server catalog pattern')
+test('only a well-formed lab id from the server may name a lab', () => {
+  for (const good of ['sample', 'web-1', 'ab']) assert.equal(validLabId(good), true, good)
+  for (const bad of [undefined, null, 5, '', 'a', 'Sample', '1abc', '../x', 'a/b', 'x'.repeat(33)]) assert.equal(validLabId(bad), false, String(bad))
 })
 
 test('only a 16-hex id becomes a frame address', () => {

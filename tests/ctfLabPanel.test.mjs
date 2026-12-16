@@ -223,7 +223,7 @@ for (const [failure, title, extra] of errorCases) {
   await reset()
 }
 
-// --- 404 on start: labs are off, the panel disappears for a quiet note
+// --- 404 on start (the flag was switched off mid-session): the panel gives way to a quiet note
 {
   const api = fakeApi({ start: async () => { throw apiError(404) } })
   await mount(api)
@@ -236,13 +236,6 @@ for (const [failure, title, extra] of errorCases) {
   const note = host.querySelector('.ctf-lab-off')
   assert.match(note.textContent, /실습 준비 중/)
   assert.ok(note.querySelector('svg'))
-  // the same tab shows the note straight away, with no further request
-  await act(async () => root.render(null))
-  const again = fakeApi()
-  await mount(again)
-  assert.ok(host.querySelector('.ctf-lab-off'))
-  assert.equal(host.querySelector('section.ctf-lab'), null)
-  assert.equal(again.calls.start + again.calls.probe.length, 0)
   await reset()
 }
 
