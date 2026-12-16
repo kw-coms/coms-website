@@ -36,7 +36,7 @@ backend ──unix 소켓+공유 비밀──> coms-labd (인스턴스 시작/�
   - `start`는 45초까지 기다립니다(labd는 40초 안에 답합니다). `stop`과 `list`는 20초입니다.
   - compose(PR 6, `docker-compose.yml`)
     - backend: `/run/coms-labd`와 `/etc/coms-labd`를 같은 경로로 읽기 전용 마운트합니다. 환경변수는 `CTF_LABS_ENABLED`(기본 `false`), `CTF_LAB_MAX_GLOBAL`(기본 8), `COMS_CTF_LABD_SOCKET`, `COMS_CTF_LABD_SECRET_FILE`입니다. 뒤의 둘은 두 마운트의 경로로 고정합니다.
-    - frontend: `/run/coms-ctflab`를 읽기 전용, `rslave`로 마운트합니다. 이 경로는 호스트에서 따로 붙는 tmpfs라서, 컨테이너가 먼저 떠 있으면 기본 `rprivate`로는 나중에 붙은 tmpfs가 보이지 않습니다(실측). Docker Desktop은 공유 마운트가 없어 `rslave`를 거절하므로 `.env`에 `COMS_CTFLAB_PROPAGATION=rprivate`를 둡니다.
+    - frontend: `/run/coms-ctflab`를 읽기 전용, `rprivate`로 마운트합니다. 이 경로는 호스트에서 따로 붙는 tmpfs이고, 컨테이너는 만들어질 때 붙어 있던 마운트만 읽기 전용으로 봅니다. 나중에 붙은 tmpfs는 보이지 않습니다(실측). `rslave`라면 보이기는 하지만 컨테이너 안에서 쓰기가 됩니다(실측). 부팅 때는 마운트 유닛이 docker보다 먼저이고, 설치는 tmpfs를 붙인 뒤 frontend를 다시 만듭니다. 그래서 규칙은 하나입니다: 돌고 있는 호스트에서 `/run/coms-ctflab`를 다시 붙였으면 coms-frontend를 다시 만듭니다(`labd/deploy/README.md`).
     - 세 경로 모두 `create_host_path`입니다. labd가 없는 서버에서도 compose up이 실패하지 않고 빈 디렉터리가 생깁니다(§10).
   - 그룹은 compose `group_add`로 주지 않고 이미지에 넣습니다. 둘 다 실측했습니다.
     - nginx worker는 `initgroups()`로 nginx 계정의 그룹만 남겨 `group_add`를 잃습니다(master에만 남습니다). `Dockerfile.frontend`가 nginx를 gid 65532(`coms-ctflab`) 그룹에 넣습니다.

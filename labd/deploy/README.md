@@ -27,7 +27,7 @@
 | `/etc/tmpfiles.d/coms-labd.conf` | root, 0644 | `coms-labd.tmpfiles.conf`. 아래 세 `/run` 디렉터리를 부팅 때마다 만듭니다 |
 | `/etc/systemd/system/run-coms\x2dctflab.mount` | root, 0644 | `/run/coms-ctflab`를 따로 붙이는 8 MB·inode 1024개 tmpfs(`noexec,nosuid,nodev`) |
 | `/run/coms-labd/labd.sock` | `coms-labd:coms-labd` 0660, 디렉터리 0750 | backend가 붙는 소켓. backend에 디렉터리가 같은 경로로 읽기 전용 마운트됩니다 |
-| `/run/coms-ctflab/<id>/lab.sock` | 디렉터리 `coms-labd:coms-ctflab` 0750 | 랩이 여는 소켓. frontend의 nginx가 붙습니다(`/run/coms-ctflab`를 `rslave`로 읽기 전용 마운트). 위의 작은 tmpfs 안에 있습니다 |
+| `/run/coms-ctflab/<id>/lab.sock` | 디렉터리 `coms-labd:coms-ctflab` 0750 | 랩이 여는 소켓. frontend의 nginx가 붙습니다(`/run/coms-ctflab`를 `rprivate`로 읽기 전용 마운트). 위의 작은 tmpfs 안에 있습니다 |
 | `/run/coms-labd-flags/<id>` | `coms-labd:coms-ctflab` 0440, 디렉터리 0700 | 인스턴스 플래그. 컨테이너의 `/run/flag`로 읽기 전용 바인드합니다 |
 
 `/run` 디렉터리를 유닛의 `RuntimeDirectory=`로 만들지 않는 이유: 그 방식은 셋을 모두 `coms-labd:coms-labd`로 만들고 재시작할 때마다 되돌립니다. 그러면 nginx가 `/run/coms-ctflab`에 들어가지 못합니다.
@@ -84,7 +84,6 @@ getent passwd 65532                                 # 아무것도 나오지 않
 getent group 65532                                  # 아무것도 나오지 않아야 합니다
 getent group 64990                                  # 아무것도 나오지 않아야 합니다
 docker info --format '{{.CgroupDriver}}'            # systemd (그래야 --cgroup-parent가 coms-labs.slice를 씁니다)
-findmnt -no PROPAGATION /run                        # shared (frontend의 rslave 마운트가 요구합니다)
 
 # 2. 계정과 그룹
 sudo groupadd --gid 65532 coms-ctflab
@@ -142,7 +141,8 @@ docker exec coms-frontend awk '$2 == "/run/coms-ctflab" {print $3, $4}' /proc/mo
 - backend는 `/etc/coms-labd`를 같은 경로에 읽기 전용으로 받습니다. 비밀 파일 하나만 마운트하지 않습니다. 파일이 없을 때 Docker는 그 자리에 디렉터리를 만들고(`docs/server-only-answers.md`), 그러면 3단계가 비밀을 쓰지 못합니다.
 - labd를 설치하기 전에 사이트를 배포해도 됩니다. Docker가 `/etc/coms-labd`, `/run/coms-labd`, `/run/coms-ctflab`를 빈 디렉터리(`root:root` 0755)로 만들고, backend는 비밀이 없으니 랩 시작에 503으로 답합니다(`CTF_LABS_ENABLED=false`이면 404). 나머지 사이트는 그대로입니다.
   - 그 뒤 3단계는 그 `/etc/coms-labd`를 쓰고, 5단계의 tmpfiles는 `/run/coms-labd`의 소유자와 권한을 맞춥니다. 같은 디렉터리라서 돌던 backend도 그 안의 파일을 봅니다.
-  - `/run/coms-ctflab`에는 5단계에서 tmpfs가 붙습니다. frontend는 이 경로를 `rslave`로 마운트해서, 컨테이너가 먼저 떠 있어도 나중에 붙은 tmpfs가 안에 보입니다(기본 `rprivate`이면 밑의 빈 디렉터리만 보입니다). 다만 그렇게 나중에 들어온 마운트는 컨테이너 안에서 읽기 전용이 아니라서, 7단계에서 frontend를 다시 만듭니다.
+  - `/run/coms-ctflab`에는 5단계에서 tmpfs가 붙습니다. frontend는 이 경로를 `rprivate`로 마운트하므로, 먼저 떠 있던 frontend는 그 밑의 빈 디렉터리만 계속 봅니다. 7단계에서 frontend를 다시 만들면 tmpfs가 읽기 전용으로 보입니다. `rslave`를 쓰지 않는 이유는 나중에 들어온 마운트가 컨테이너 안에서 읽기 전용이 아니기 때문입니다(실측).
+  - **규칙: 돌고 있는 호스트에서 `/run/coms-ctflab`를 다시 붙였으면(`systemctl restart 'run-coms\x2dctflab.mount'`, 손으로 한 umount·mount) coms-frontend를 다시 만듭니다.** `cd "$DEPLOY" && docker compose --env-file .env -f docker-compose.yml up -d --force-recreate --no-deps coms-frontend`. 그러지 않으면 frontend는 예전 tmpfs를 계속 보고, 새 랩의 소켓에 닿지 못해 502를 냅니다. 재부팅은 해당하지 않습니다. 마운트 유닛이 `local-fs.target` 전, 곧 docker보다 먼저 붙습니다.
 - 이 디렉터리는 backend가 모두 읽을 수 있습니다. backend가 읽으면 안 되는 파일을 두지 않습니다(지금은 `labd-secret`과 `images.json`뿐입니다).
 - 비밀은 backend가 시작할 때 한 번 읽습니다. 비밀을 바꾸거나, 디렉터리를 지웠다 다시 만들었으면(되돌리기 뒤 재설치) backend를 다시 만듭니다.
 

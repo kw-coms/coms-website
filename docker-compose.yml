@@ -312,18 +312,18 @@ services:
       - ${COMS_REWARD_ART_DIR:-../coms-reward-art}:/usr/share/nginx/reward-art:ro
       # CTF live lab sockets (/run/coms-ctflab/<id>/lab.sock, 0660 in group coms-ctflab, gid 65532). nginx's workers are
       # in that group through the image (Dockerfile.frontend): group_add would be lost in them. On the host this path is
-      # its own tmpfs (labd/deploy/run-coms\x2dctflab.mount), which may be mounted after this container started (the
-      # first install, a remount). rslave shows that mount in here; the default rprivate keeps showing the empty
-      # directory underneath. A mount that arrives that way is not read-only in here (Docker's read_only covers what is
-      # mounted at start), so the install recreates this container afterwards. create_host_path: a host without labd
-      # gets an empty directory, not a failed start. Docker Desktop has no shared mounts and refuses rslave: set
-      # COMS_CTFLAB_PROPAGATION=rprivate in .env there.
+      # its own tmpfs (labd/deploy/run-coms\x2dctflab.mount). rprivate: this container sees the mount that was there
+      # when it was created, read-only, and never a later one. rslave would show a later mount too, but writable in
+      # here (read_only covers only what is mounted at start). The tmpfs is there first at boot (the unit comes before
+      # local-fs.target, so before docker) and the install recreates this container after mounting it. So: whenever
+      # /run/coms-ctflab is (re)mounted on a running host, recreate coms-frontend (labd/deploy/README.md).
+      # create_host_path: a host without labd gets an empty directory, not a failed start.
       - type: bind
         source: /run/coms-ctflab
         target: /run/coms-ctflab
         read_only: true
         bind:
-          propagation: ${COMS_CTFLAB_PROPAGATION:-rslave}
+          propagation: rprivate
           create_host_path: true
     healthcheck:
       # nginx:1.28-alpine has BusyBox wget but no curl. Use 127.0.0.1, not

@@ -177,8 +177,6 @@ cd backend
 docker compose --env-file .env up -d --build
 ```
 
-Docker Desktop(Windows·macOS)에서는 `.env`에 `COMS_CTFLAB_PROPAGATION=rprivate`를 넣습니다. frontend의 CTF 랩 소켓 마운트는 기본값이 `rslave`인데, 공유 마운트가 없는 Docker Desktop은 이것을 거절해서 frontend가 시작하지 않습니다(`docs/ctf-live-labs.md` §1).
-
 기본 포트는 다음과 같습니다.
 
 | 서비스 | 주소 |

@@ -460,8 +460,8 @@ jobs:
         run: scripts/test-ctf-lab-nginx.sh coms-frontend:latest
 
       # The labs' compose wiring on a host without coms-labd, like a server before the install: the stack above came up,
-      # and Docker made the three host paths as empty directories. Then the labs' tmpfs is mounted after coms-frontend
-      # started, as the first install does: rslave must show it inside. The app users are in the socket groups.
+      # and Docker made the three host paths as empty directories. Then the install's order: the labs' tmpfs is mounted
+      # and coms-frontend is recreated, which must see that tmpfs read-only. The app users are in the socket groups.
       - name: CTF lab mounts and groups in the running stack
         run: |
           set -euo pipefail
@@ -469,8 +469,18 @@ jobs:
           [ "$(docker exec coms-backend printenv CTF_LABS_ENABLED)" = false ]
           sudo mount -t tmpfs -o size=1m,mode=0750,gid=65532 tmpfs /run/coms-ctflab
           trap 'sudo umount /run/coms-ctflab || true' EXIT
-          sudo touch /run/coms-ctflab/propagated
-          docker exec coms-frontend test -e /run/coms-ctflab/propagated
+          docker compose --env-file .env -f docker-compose.yml up -d --force-recreate --no-deps coms-frontend
+          for attempt in $(seq 1 30); do
+            curl -fsS -o /dev/null http://127.0.0.1:3000/ && break
+            if [ "$attempt" -eq 30 ]; then echo "::error::coms-frontend did not come back after the recreate."; exit 1; fi
+            sleep 1
+          done
+          sudo touch /run/coms-ctflab/visible
+          docker exec coms-frontend test -e /run/coms-ctflab/visible
+          docker exec coms-frontend awk '$2 == "/run/coms-ctflab" {print $1, $4}' /proc/mounts | grep -q '^tmpfs ro,'
+          if docker exec -u 0 coms-frontend touch /run/coms-ctflab/written 2>/dev/null; then
+            echo "::error::/run/coms-ctflab is writable inside coms-frontend."; exit 1
+          fi
           docker exec coms-frontend sh -c 'grep ^Groups /proc/$(pgrep -f "nginx: worker" | head -n 1)/status' | grep -qw 65532
           docker exec coms-backend su-exec spring id -G | tr ' ' '\n' | grep -qx 64990
 
