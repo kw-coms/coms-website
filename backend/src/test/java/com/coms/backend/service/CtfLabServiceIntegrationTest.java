@@ -150,6 +150,47 @@ class CtfLabServiceIntegrationTest {
         }
     }
 
+    @Test void theAccessCheckEndsExactlyAtTheIdleCutoff() {
+        String alive = member();
+        var kept = labs.start(alive, "sample");
+        clock.now = T0.plus(CtfLabService.IDLE).minusMillis(1);
+        assertThat(status(() -> labs.authorize(alive, kept.id()))).isEqualTo(200);
+        assertThat(lastSeen(kept.id())).isEqualTo(clock.now);
+
+        clock.now = T0;
+        String idle = member();
+        var ended = labs.start(idle, "sample");
+        clock.now = T0.plus(CtfLabService.IDLE);
+        assertThat(status(() -> labs.authorize(idle, ended.id()))).isEqualTo(401);
+        assertThat(lastSeen(ended.id())).isEqualTo(T0);
+    }
+
+    /** The access check reads "running", then a stop commits before its write: the write sees the stop and answers 401. */
+    @Test void aStopThatLandsBetweenTheReadAndTheWriteIsNotUndone() throws Exception {
+        String member = member();
+        var instance = labs.start(member, "sample");
+        clock.now = T0.plus(java.time.Duration.ofMinutes(1)); // past SEEN_EVERY, so the check writes
+        var held = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var stopper = executor.submit(() -> new TransactionTemplate(transactions).execute(status -> {
+                jdbc.sql("UPDATE ctf_lab_instance SET state = 'stopped', running_member_id = NULL, expires_at = :at WHERE id = :id")
+                        .param("at", java.sql.Timestamp.from(clock.now)).param("id", instance.id()).update();
+                held.countDown();
+                try { release.await(); } catch (InterruptedException stop) { Thread.currentThread().interrupt(); }
+                return null;
+            }));
+            assertThat(held.await(10, TimeUnit.SECONDS)).isTrue();
+            var check = executor.submit(() -> status(() -> labs.authorize(member, instance.id())));
+            Thread.sleep(500); // the check reads the committed "running" row, then waits on the stop's row lock
+            release.countDown();
+            stopper.get();
+            assertThat(check.get(20, TimeUnit.SECONDS)).isEqualTo(401);
+        }
+        assertThat(state(instance.id())).isEqualTo("stopped");
+        assertThat(lastSeen(instance.id())).isEqualTo(T0);
+    }
+
     @Test void racingStartsNeverPassTheCaps() throws Exception {
         List<String> people = new ArrayList<>();
         for (int i = 0; i < 12; i++) people.add(member());
@@ -190,6 +231,10 @@ class CtfLabServiceIntegrationTest {
 
     private int rows(String where) {
         return jdbc.sql("SELECT COUNT(*) FROM ctf_lab_instance WHERE " + where).query(Integer.class).single();
+    }
+
+    private Instant lastSeen(String id) {
+        return jdbc.sql("SELECT last_seen_at FROM ctf_lab_instance WHERE id = :id").param("id", id).query(java.sql.Timestamp.class).single().toInstant();
     }
 
     private String state(String id) {

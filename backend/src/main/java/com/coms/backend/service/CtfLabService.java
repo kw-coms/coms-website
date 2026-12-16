@@ -150,8 +150,17 @@ public class CtfLabService {
         Instant now = clock.instant();
         if (!instance.usableAt(now)) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         if (instance.lastSeenAt().isAfter(now.minus(SEEN_EVERY))) return;
-        jdbc.sql("UPDATE ctf_lab_instance SET last_seen_at = :now WHERE id = :id AND last_seen_at < :now")
-                .param("now", Timestamp.from(now)).param("id", instanceId).update();
+        // The write repeats the check, so a stop or the idle cutoff that lands after the read above cannot be undone
+        // by this request: an instance that has ended is never revived, and the answer is then 401, not 204.
+        // GREATEST, not a "last_seen_at < :now" condition: a parallel request of the same page that wrote a later
+        // time first must not turn this one into a 401.
+        int seen = jdbc.sql("""
+                UPDATE ctf_lab_instance SET last_seen_at = GREATEST(last_seen_at, :now)
+                WHERE id = :id AND member_id = :memberId AND state = 'running' AND expires_at > :now
+                AND last_seen_at > :idleSince""")
+                .param("now", Timestamp.from(now)).param("id", instanceId).param("memberId", instance.memberId())
+                .param("idleSince", Timestamp.from(now.minus(IDLE))).update();
+        if (seen == 0) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
     }
 
     /** Stops the member's own running instance; anything else (another member's, unknown, already stopped) is 404. */
