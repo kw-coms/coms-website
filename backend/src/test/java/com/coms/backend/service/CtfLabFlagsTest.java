@@ -71,7 +71,9 @@ class CtfLabFlagsTest {
         var labCatalog = new CtfLabCatalog(List.of(new CtfLabCatalog.Lab("sample", "lab-challenge")));
         var labs = new CtfLabService(true, 8, labCatalog, new CtfLabFlags(dir.resolve("absent")), jdbc, Clock.systemUTC());
         var ctf = new CtfService(catalog, jdbc, members, mock(PermissionService.class), Clock.systemUTC(), labCatalog, labs);
-        assertThatThrownBy(() -> ctf.submit("2099000001", "lab-challenge", new CtfSubmission("COMS{0123456789abcdef0123456789abcdef}")))
+        // Built at run time so no flag-shaped literal sits in the repository; the 503 comes before the flag is read.
+        String wellFormed = "COMS{" + "a".repeat(32) + "}";
+        assertThatThrownBy(() -> ctf.submit("2099000001", "lab-challenge", new CtfSubmission(wellFormed)))
                 .isInstanceOfSatisfying(ResponseStatusException.class, refused -> assertThat(refused.getStatusCode().value()).isEqualTo(503));
         verifyNoInteractions(jdbc);
     }
