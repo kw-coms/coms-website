@@ -170,7 +170,8 @@ function MemberChallenge({ id, studentId, catalog, search, view, favorites }: { 
       : <article className="pj-statement ctf-brief">
         <section><h2>상황</h2><p className="ctf-briefing">{detail.data.briefing}</p></section>
         <section><h2>분석할 자료</h2>
-          <ProblemAttachments
+          {labId && current?.number !== undefined && <CtfLabPanel labId={labId} owner={studentId} number={current.number} />}
+          {(!labId || serverFiles.length + detail.data.artifacts.length > 0) && <ProblemAttachments
             files={[
               ...serverFiles,
               // A server file wins a name clash: it is the real file, and one list key per name.
@@ -182,7 +183,7 @@ function MemberChallenge({ id, studentId, catalog, search, view, favorites }: { 
               // Text clues ship inside the problem, so they download without another request.
               const text = detail.data.artifacts.find((artifact) => artifact.name === name)
               return Promise.resolve(new Blob([text?.content ?? ''], { type: 'text/plain;charset=utf-8' }))
-            }} />
+            }} />}
         </section>
         <details className="ctf-hint"><summary>힌트 보기</summary><p>{detail.data.hint}</p></details>
       </article>
@@ -226,7 +227,7 @@ function MemberChallenge({ id, studentId, catalog, search, view, favorites }: { 
       post: (content) => postCtfReview(id, content),
       remove: (commentId) => deleteCtfReview(id, commentId),
     }} />
-      : <>{statement}{labId && detail.isSuccess && <CtfLabPanel labId={labId} owner={studentId} />}{flagForm}</>
+      : <>{statement}{flagForm}</>
 
   return <div className="pj-body" data-view={view}>
     <div className="pj-main">{main}</div>

@@ -61,9 +61,9 @@ export function retryText(sec?: number): string {
 }
 
 const RUN_KEY = 'coms-ctf-lab:v1:'
-const store = () => { try { return typeof sessionStorage === 'undefined' ? null : sessionStorage } catch { return null } }
+const store = () => { try { return typeof localStorage === 'undefined' ? null : localStorage } catch { return null } }
 
-/** The running lab survives a reload of the tab (per member and lab), and is checked with the server before it is shown. */
+/** The running lab is remembered per member and lab, in storage shared by tabs so the lab's own address page finds it; it is checked with the server before it is used. */
 export function loadRun(owner: string, labId: string): LabRun | null {
   try {
     const value = JSON.parse(store()?.getItem(`${RUN_KEY}${owner}:${labId}`) ?? 'null') as Partial<LabRun> | null

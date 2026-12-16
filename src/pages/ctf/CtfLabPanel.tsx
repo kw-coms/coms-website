@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CircleAlert, CircleCheck, CirclePause, Clock, ExternalLink, FlaskConical, Hourglass, LoaderCircle, LogIn, Play, RotateCcw, Square, Timer, TriangleAlert, Wrench, WifiOff } from 'lucide-react'
+import { CircleAlert, CircleCheck, CirclePause, Clock, Copy, ExternalLink, FlaskConical, Hourglass, LoaderCircle, LogIn, Play, RotateCcw, Square, Timer, TriangleAlert, Wrench, WifiOff } from 'lucide-react'
 import { probeCtfLab, startCtfLab, stopCtfLab } from '../../services/ctfLabApi'
 import {
   LAB_IDLE_MS, LAB_LIFETIME_MS, LAB_URGENT_MS, classifyLabError, formatRemaining, idleEndsAt, labPath, loadRun,
@@ -32,7 +32,7 @@ const ENDED_TEXT: Record<EndedBy, string> = {
   stopped: '실습 환경을 껐어요.',
 }
 
-function ErrorNote({ error, retryLeftSec }: { error: LabError; retryLeftSec: number }) {
+export function ErrorNote({ error, retryLeftSec }: { error: LabError; retryLeftSec: number }) {
   const Icon = error.kind === 'network' ? WifiOff : error.kind === 'login' || error.kind === 'members' ? LogIn : CircleAlert
   const retry = retryLeftSec > 0 ? retryText(retryLeftSec) : ''
   return <div className="ctf-lab-error" role="alert" data-kind={error.kind}>
@@ -45,8 +45,8 @@ function ErrorNote({ error, retryLeftSec }: { error: LabError; retryLeftSec: num
   </div>
 }
 
-/** A live lab on a CTF problem: start it, work in the sandboxed frame, stop it. Flags still go through the page's own submit form. */
-export default function CtfLabPanel({ labId, owner, api = realApi }: { labId: string; owner: string; api?: CtfLabApi }) {
+/** A live lab on a CTF problem: start it, open it from its stable address (`/study/ctf/<number>/lab`) in a tab of its own, stop it. Flags still go through the page's own submit form. */
+export default function CtfLabPanel({ labId, owner, number, api = realApi }: { labId: string; owner: string; number: number; api?: CtfLabApi }) {
   // A remembered run already past its lifetime is not worth asking the server about.
   const [saved] = useState(() => { const run = loadRun(owner, labId); return run && run.expiresAt > Date.now() ? run : null })
   const [phase, setPhase] = useState<Phase>(saved ? 'checking' : 'idle')
@@ -55,7 +55,7 @@ export default function CtfLabPanel({ labId, owner, api = realApi }: { labId: st
   const [endedBy, setEndedBy] = useState<EndedBy>('stopped')
   const [now, setNow] = useState(() => Date.now())
   const [retryUntil, setRetryUntil] = useState(0)
-  const frame = useRef<HTMLIFrameElement>(null)
+  const [copied, setCopied] = useState<'done' | 'failed' | null>(null)
   const probing = useRef(false)
   const nextProbe = useRef(0)
   const alive = useRef(true)
@@ -125,22 +125,6 @@ export default function CtfLabPanel({ labId, owner, api = realApi }: { labId: st
     if (now >= idleEndsAt(run) && now >= nextProbe.current) void check(run)
   }, [now, phase, run, check])
 
-  // Clicks inside the lab move focus to the frame and blur the page: that is the member using it, so the idle estimate restarts.
-  useEffect(() => {
-    if (phase !== 'running') return
-    const onBlur = () => {
-      if (document.activeElement !== frame.current) return
-      setRun((current) => {
-        if (!current) return current
-        const next = { ...current, activityAt: Date.now() }
-        saveRun(owner, labId, next)
-        return next
-      })
-    }
-    window.addEventListener('blur', onBlur)
-    return () => window.removeEventListener('blur', onBlur)
-  }, [phase, owner, labId])
-
   const start = async () => {
     const previous = run
     setError(null)
@@ -184,6 +168,10 @@ export default function CtfLabPanel({ labId, owner, api = realApi }: { labId: st
     }
   }
 
+  const copy = async (text: string) => {
+    try { await navigator.clipboard.writeText(text); setCopied('done') } catch { setCopied('failed') }
+  }
+
   if (phase === 'off') {
     return <p className="ctf-lab-off" role="note"><Wrench size={16} aria-hidden="true" />실습 준비 중 <span>이 문제의 실습 환경은 아직 열리지 않았어요.</span></p>
   }
@@ -193,6 +181,8 @@ export default function CtfLabPanel({ labId, owner, api = realApi }: { labId: st
   const retryLeftSec = Math.max(0, Math.ceil((retryUntil - now) / 1000))
   const waiting = retryLeftSec > 0
   const startLabel = phase === 'running' ? '다시 시작' : phase === 'ended' ? '다시 시작하기' : '실습 시작'
+  // The lab's own address changes with every start; this one always leads to the running lab.
+  const stable = `${window.location.origin}/study/ctf/${number}/lab`
   const address = run ? labPath(run.id) : null
   const left = run ? Math.max(0, run.expiresAt - now) : 0
   const idleLeft = run ? Math.max(0, idleEndsAt(run) - now) : 0
@@ -228,13 +218,18 @@ export default function CtfLabPanel({ labId, owner, api = realApi }: { labId: st
         </div>
         {urgent && <p className="ctf-lab-urgent"><TriangleAlert size={16} aria-hidden="true" />곧 꺼져요. 찾은 플래그가 있으면 먼저 제출하세요.</p>}
       </div>
+      <div className="ctf-lab-address">
+        <label htmlFor="ctf-lab-addr">실습 주소</label>
+        <div className="ctf-lab-addr-row">
+          <input id="ctf-lab-addr" type="text" readOnly value={stable} onFocus={(event) => event.currentTarget.select()} />
+          <button type="button" className="ui-btn ui-btn--secondary" onClick={() => void copy(stable)}><Copy size={16} aria-hidden="true" />주소 복사</button>
+        </div>
+        <p className="ctf-lab-copied" role="status">{copied === 'done' ? <><CircleCheck size={14} aria-hidden="true" />주소를 복사했어요.</> : copied === 'failed' ? <><CircleAlert size={14} aria-hidden="true" />복사하지 못했어요. 주소를 선택해서 직접 복사해 주세요.</> : null}</p>
+      </div>
       <div className="ctf-lab-actions">
-        <a className="ui-btn ui-btn--secondary" href={address} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} aria-hidden="true" />새 탭에서 열기<span className="sr-only"> (새 탭)</span></a>
+        <a className="ui-btn ui-btn--primary" href={stable} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} aria-hidden="true" />새 탭에서 열기<span className="sr-only"> (새 탭)</span></a>
         <button type="button" className="ui-btn ui-btn--secondary" onClick={() => void start()} disabled={busy || waiting}><RotateCcw size={16} aria-hidden="true" />다시 시작</button>
         <button type="button" className="ui-btn ui-btn--secondary ctf-lab-stop" onClick={() => void stop()} disabled={busy}><Square size={16} aria-hidden="true" />{phase === 'stopping' ? '끄는 중…' : '중지'}</button>
-      </div>
-      <div className="ctf-lab-frame">
-        <iframe ref={frame} title="실습 환경" src={address} sandbox="allow-scripts allow-forms" referrerPolicy="no-referrer" />
       </div>
       <p className="ctf-lab-note">일부러 취약하게 만든 연습용 서버예요. 이 사이트의 로그인 정보는 이 화면에서 보이지 않아요. 찾은 플래그는 아래에서 제출하세요.</p>
     </>}

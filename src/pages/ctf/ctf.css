@@ -83,8 +83,15 @@
 .ctf-problem .ctf-lab-clock[data-urgent] .ctf-lab-meter { border-style: dashed; border-width: 2px; border-color: var(--app-text); }
 .ctf-problem .ctf-lab-urgent { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; font-weight: 700; }
 .ctf-problem .ctf-lab-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.ctf-problem .ctf-lab-frame { border: 1px solid var(--app-hairline-strong); border-radius: var(--r-md); background: #fff; overflow: hidden; }
-.ctf-problem .ctf-lab-frame iframe { display: block; width: 100%; height: clamp(300px, 52vh, 520px); border: 0; }
+.ctf-problem .ctf-lab-address { display: grid; gap: 6px; }
+.ctf-problem .ctf-lab-address label { font-size: 13px; font-weight: 600; color: var(--app-muted); }
+.ctf-problem .ctf-lab-addr-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.ctf-problem .ctf-lab-addr-row input { flex: 1 1 220px; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--app-hairline-strong); border-radius: var(--r-md); background: var(--app-bg); color: var(--app-text); font: 14px/1.4 var(--study-mono); }
+.ctf-problem .ctf-lab-addr-row input:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
+.ctf-problem .ctf-lab-copied { display: flex; align-items: center; gap: 6px; min-height: 20px; margin: 0; font-size: 13px; font-weight: 600; }
+.ctf-problem .ctf-lab-launch-card { max-width: 560px; margin: 24px auto 0; }
+.ctf-problem .ctf-lab-launch-card h1 { margin: 0; font-size: 22px; line-height: 1.3; }
+.ctf-problem .ctf-lab-launch-kicker { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; font-weight: 700; color: var(--app-muted); }
 .ctf-problem .ctf-lab-error { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--app-text); border-left-width: 4px; border-radius: var(--r-md); background: var(--app-bg); }
 .ctf-problem .ctf-lab-error svg { flex: none; margin-top: 2px; }
 .ctf-problem .ctf-lab-error strong { display: block; font-size: 14px; }
@@ -99,5 +106,4 @@
   .ctf-problem .ctf-lab { padding: 12px; }
   .ctf-problem .ctf-lab-clock { grid-template-columns: 1fr; }
   .ctf-problem .ctf-lab-actions .ui-btn { flex: 1 1 140px; }
-  .ctf-problem .ctf-lab-frame iframe { height: 340px; }
 }

@@ -3,6 +3,7 @@ import { asMember, mockOptionalApis } from './visualSupport.js'
 
 // The frontend of the live labs (docs/ctf-live-labs.md PR 7) against a mocked API. The challenge detail carries `labId`.
 const ID = '0123456789abcdef'
+const STUDENT_ID = '2023000002'
 const challenge = { id: 'lab-sample', number: 7, title: '실습 환경 확인', category: 'WEB', difficulty: 'BEGINNER', points: 100, summary: '가상 서버를 직접 띄워 봅니다.', solvedCount: 0, tier: 3 }
 const themes = ['standard', 'room403', 'folio', 'terminal', 'retro', 'blueprint']
 
@@ -19,7 +20,7 @@ async function mockCtf(page, labs, detail = { labId: 'sample' }) {
   await page.route('**/ctf-lab/i/**', (route) => route.fulfill({ contentType: 'text/html; charset=utf-8', body: '<!doctype html><title>lab</title><h1>가상 실습 서버</h1>' }))
 }
 
-test('member starts a lab, works in the sandboxed frame, then stops it', async ({ page }) => {
+test('member starts a lab, gets its stable address, then stops it', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   const calls = []
   await mockCtf(page, (route) => {
@@ -33,15 +34,19 @@ test('member starts a lab, works in the sandboxed frame, then stops it', async (
   await expect(panel).toBeVisible()
   await expect(panel.locator('.ctf-lab-chip')).toHaveText('꺼져 있음')
   await expect(panel.locator('iframe')).toHaveCount(0)
+  // A lab challenge ships no file: the lab is the material, so no empty attachments block.
+  await expect(page.getByRole('heading', { name: '분석할 자료' })).toBeVisible()
+  await expect(page.locator('.ctf-brief section').filter({ hasText: '분석할 자료' }).getByRole('region', { name: '실습 환경' })).toBeVisible()
 
   await panel.getByRole('button', { name: '실습 시작' }).click()
   await expect(panel.locator('.ctf-lab-chip')).toHaveText('실행 중')
-  const frame = panel.locator('iframe')
-  await expect(frame).toHaveAttribute('src', `/ctf-lab/i/${ID}/`)
-  await expect(frame).toHaveAttribute('sandbox', 'allow-scripts allow-forms')
-  await expect(frame).toHaveAttribute('referrerpolicy', 'no-referrer')
-  await expect(page.frameLocator('iframe[title="실습 환경"]').getByRole('heading', { name: '가상 실습 서버' })).toBeVisible()
-  await expect(panel.getByRole('link', { name: /새 탭에서 열기/ })).toHaveAttribute('href', `/ctf-lab/i/${ID}/`)
+  await expect(panel.locator('iframe')).toHaveCount(0)
+  const stable = `${new URL(page.url()).origin}/study/ctf/7/lab`
+  await expect(panel.getByLabel('실습 주소')).toHaveValue(stable)
+  const open = panel.getByRole('link', { name: /새 탭에서 열기/ })
+  await expect(open).toHaveAttribute('href', stable)
+  await expect(open).toHaveAttribute('target', '_blank')
+  await expect(open).toHaveAttribute('rel', 'noopener noreferrer')
   const timers = panel.getByRole('timer')
   await expect(timers).toHaveCount(2)
   await expect(timers.first()).toHaveText(/^(59:5\d|60:00)$/)
@@ -56,9 +61,22 @@ test('member starts a lab, works in the sandboxed frame, then stops it', async (
 
   await panel.getByRole('button', { name: '중지' }).click()
   await expect(panel.locator('.ctf-lab-chip')).toHaveText('끝남')
-  await expect(panel.locator('iframe')).toHaveCount(0)
+  await expect(panel.getByLabel('실습 주소')).toHaveCount(0)
   await expect(panel.getByRole('button', { name: '다시 시작하기' })).toBeVisible()
   expect(calls).toEqual(['POST /api/ctf/labs/sample/instances', `DELETE /api/ctf/labs/sample/instances/${ID}`])
+})
+
+test('copy puts the stable address on the clipboard and says so', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await mockCtf(page, (route) => route.request().method() === 'POST'
+    ? route.fulfill({ json: { id: ID, labId: 'sample', expiresAt: Date.now() + 60 * 60_000, path: `/ctf-lab/i/${ID}/` } })
+    : route.fulfill({ status: 204 }))
+  await page.goto('/study/ctf/7')
+  const panel = page.getByRole('region', { name: '실습 환경' })
+  await panel.getByRole('button', { name: '실습 시작' }).click()
+  await panel.getByRole('button', { name: '주소 복사' }).click()
+  await expect(panel.getByRole('status').filter({ hasText: '주소를 복사했어요' })).toBeVisible()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${new URL(page.url()).origin}/study/ctf/7/lab`)
 })
 
 test('labs switched off mid-session: the panel gives way to a quiet note', async ({ page }) => {
@@ -102,4 +120,77 @@ test('a full quota shows the wait and keeps the page usable in every theme', asy
     expect(box.height, `${theme} start button is a 44px target`).toBeGreaterThanOrEqual(43.5)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${theme} has no sideways scroll`).toBe(0)
   }
+})
+
+test.describe('stable lab address /study/ctf/7/lab', () => {
+  const instance = () => ({ id: ID, labId: 'sample', expiresAt: Date.now() + 60 * 60_000, path: `/ctf-lab/i/${ID}/` })
+  const remember = (page) => page.evaluate(([id]) => {
+    const key = Object.keys(localStorage).find((name) => name.startsWith('coms-ctf-lab:v1:'))
+    return key ? JSON.parse(localStorage.getItem(key)).id === id : false
+  }, [ID])
+
+  test('not running: shows the start page, starts, then lands on the lab address', async ({ page }) => {
+    const calls = []
+    await mockCtf(page, (route) => { calls.push(route.request().method()); return route.fulfill({ json: instance() }) })
+    await page.goto('/study/ctf/7/lab')
+    await expect(page.getByRole('heading', { level: 1, name: challenge.title })).toBeVisible()
+    await expect(page.getByText('일부러 취약하게 만든 연습용 서버')).toBeVisible()
+    await expect(page.getByRole('link', { name: '문제로 돌아가기' })).toHaveAttribute('href', '/study/ctf/7')
+    expect(calls).toEqual([])
+    await page.getByRole('button', { name: '실습 시작' }).click()
+    await expect(page).toHaveURL(new RegExp(`/ctf-lab/i/${ID}/$`))
+    await expect(page.getByRole('heading', { name: '가상 실습 서버' })).toBeVisible()
+    expect(calls).toEqual(['POST'])
+    expect(await remember(page)).toBe(true)
+  })
+
+  test('running (remembered, still alive): replaces the page with the lab without starting again', async ({ page }) => {
+    const calls = []
+    await mockCtf(page, (route) => { calls.push(`${route.request().method()} ${new URL(route.request().url()).pathname}`); return route.fulfill({ status: 204 }) })
+    await page.addInitScript(([id, who]) => localStorage.setItem(`coms-ctf-lab:v1:${who}:sample`, JSON.stringify({ id, expiresAt: Date.now() + 30 * 60_000, activityAt: Date.now() })), [ID, STUDENT_ID])
+    await page.goto('/study/ctf/7/lab')
+    await expect(page).toHaveURL(new RegExp(`/ctf-lab/i/${ID}/$`))
+    expect(calls).toContain('GET /api/ctf/labs/authz')
+    expect(calls.some((call) => call.startsWith('POST'))).toBe(false)
+  })
+
+  test('start refused: shows the existing message and stays, with the way back', async ({ page }) => {
+    await mockCtf(page, (route) => route.fulfill({ status: 503, headers: { 'Retry-After': '90' }, json: { message: 'busy' } }))
+    await page.goto('/study/ctf/7/lab')
+    await page.getByRole('button', { name: '실습 시작' }).click()
+    const alert = page.getByRole('alert').filter({ hasText: '실습 자리가 모두 찼어요' })
+    await expect(alert).toBeVisible()
+    await expect(alert.locator('svg')).toBeVisible()
+    await expect(page).toHaveURL(/\/study\/ctf\/7\/lab$/)
+    await expect(page.getByRole('link', { name: '문제로 돌아가기' })).toBeVisible()
+  })
+
+  test('start 429 shows the quota message', async ({ page }) => {
+    await mockCtf(page, (route) => route.fulfill({ status: 429, headers: { 'Retry-After': '600' }, json: { message: 'q' } }))
+    await page.goto('/study/ctf/7/lab')
+    await page.getByRole('button', { name: '실습 시작' }).click()
+    await expect(page.getByRole('alert').filter({ hasText: '시작 횟수를 모두 썼어요' })).toContainText('약 10분 뒤')
+  })
+
+  test('labs off (404 on start) and a challenge without a lab show the not-found state with a link back', async ({ page }) => {
+    await mockCtf(page, (route) => route.fulfill({ status: 404, json: { message: 'Not Found' } }))
+    await page.goto('/study/ctf/7/lab')
+    await page.getByRole('button', { name: '실습 시작' }).click()
+    await expect(page.getByRole('heading', { name: '실습 환경을 찾을 수 없어요' })).toBeVisible()
+    await expect(page.getByRole('link', { name: '문제로 돌아가기' })).toHaveAttribute('href', '/study/ctf/7')
+  })
+
+  test('a challenge that is not a lab', async ({ page }) => {
+    await mockCtf(page, (route) => route.fulfill({ status: 404 }), {})
+    await page.goto('/study/ctf/7/lab')
+    await expect(page.getByRole('heading', { name: '실습 환경을 찾을 수 없어요' })).toBeVisible()
+    await expect(page.getByRole('link', { name: '문제로 돌아가기' })).toHaveAttribute('href', '/study/ctf/7')
+  })
+
+  test('login is required', async ({ page }) => {
+    await mockOptionalApis(page)
+    await page.route('**/api/ctf/challenges', (route) => route.fulfill({ json: [challenge] }))
+    await page.goto('/study/ctf/7/lab')
+    await expect(page.getByRole('button', { name: '실습 시작' })).toHaveCount(0)
+  })
 })
