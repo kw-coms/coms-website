@@ -42,6 +42,7 @@ backend ──unix 소켓+공유 비밀──> coms-labd (인스턴스 시작/�
   - 랩이 소켓을 만들면 labd는 **먼저** 디렉터리를 `0750`으로 닫습니다. 그다음 디렉터리에 `lab.sock` 하나만 있는지, 그것이 링크가 아닌 소켓인지, 소유자가 65532인지 확인하고, 그 뒤에야 접속해 봅니다. 하나라도 어긋나면 컨테이너를 지우고 실패로 답합니다.
     - 닫기 전에 확인하면, 랩이 확인과 접속 사이에 `lab.sock`을 `../<다른 id>/lab.sock`을 가리키는 링크로 바꿔 nginx를 다른 회원의 랩으로 보낼 수 있습니다. 닫은 뒤에는 랩이 그 디렉터리에서 아무것도 만들거나 바꾸거나 지울 수 없습니다. 호스트 `/run`에 파일을 더 만들 수도 없습니다.
     - labd가 다시 시작할 때와 1분마다 도는 청소도 살아 있는 컨테이너마다 같은 닫기와 확인을 하고, 어긋나면 중지합니다.
+  - 닫기 전에는 랩이 디렉터리에 쓸 수 있어서, labd가 들어갈 수 없는 하위 디렉터리를 남길 수 있습니다. 그래서 `/run/coms-ctflab`는 따로 붙인 8 MB·inode 1024개 tmpfs입니다(`labd/deploy/run-coms\x2dctflab.mount`). 절반을 넘으면 labd가 새 시작을 거절하고, 지우지 못한 인스턴스는 로그에 한 번 남겨 root가 지웁니다.
 
 ## 2. 인스턴스 모델
 
@@ -163,7 +164,7 @@ backend ──unix 소켓+공유 비밀──> coms-labd (인스턴스 시작/�
 1. 랩 컨테이너 `oom_score_adj=1000`(러너가 jobs에 쓰는 것과 같음). OOM 킬러가 랩부터 죽입니다.
 2. `coms-labs.slice`의 `MemoryMax=2G`, `MemoryHigh=1.6G`로 랩 전체 상한을 둡니다.
 3. labd가 `MemAvailable`을 봅니다(PR 5).
-   - `MemAvailable < 3GB`이면 새 시작을 거부합니다(backend는 503, 안내 문구). `pressure`가 실행 수와 `MemAvailable`을 알려 줍니다.
+   - `MemAvailable < 3GB`이면 새 시작을 거부합니다(backend는 503, 안내 문구). `pressure`가 실행 수, `MemAvailable`, 랩 소켓 마운트 사용률(`socketRootUse`, 절반을 넘으면 새 시작 거부)을 알려 줍니다.
    - 10초마다 확인해서 `MemAvailable < 2GB`이면 모든 랩을 중지합니다.
    - 유휴 시간이 긴 순서로 고르는 중지와 PSI(`/proc/pressure/memory`)는 아직 없습니다. 유휴 시각은 backend DB에만 있어서, 필요해지면 backend가 `pressure`를 보고 고릅니다.
 4. 전체 랩 중지 스위치(`CTF_LABS_ENABLED=false`)를 둡니다. backend 설정 한 줄로 시작을 막고, labd가 남은 인스턴스를 청소합니다.

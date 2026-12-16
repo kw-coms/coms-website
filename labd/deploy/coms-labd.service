@@ -9,6 +9,8 @@ After=docker.service
 # below, so labs that fill their slice cannot starve labd or get it and its janitor OOM-killed.
 Wants=coms-labs.slice
 After=coms-labs.slice
+# /run/coms-ctflab is its own 8 MB tmpfs (run-coms\x2dctflab.mount): mounted before labd starts, or labd does not start.
+RequiresMountsFor=/run/coms-ctflab
 
 [Service]
 Type=simple
