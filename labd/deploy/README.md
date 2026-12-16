@@ -117,7 +117,7 @@ systemctl show coms-labd -p ControlGroup          # /system.slice/coms-labd.serv
 systemd-cgls -u coms-labs.slice                   # docker-<id>.scope 들이 보여야 합니다
 ```
 
-Node는 24 이상이어야 합니다(`/usr/bin/node --version`). 데몬은 npm 의존성이 없습니다.
+Node는 22 이상이어야 합니다(`/usr/bin/node --version`). Ubuntu 26.04의 apt `nodejs`(22.x)로 충분합니다(`sudo apt install nodejs`). 테스트 23개가 Node 22와 26에서 모두 통과했습니다. 데몬은 npm 의존성이 없습니다.
 
 유닛의 보안 설정(`CapabilityBoundingSet=`, `PrivateDevices=`, `ProtectKernelTunables=`, `ProtectKernelModules=`, `ProtectControlGroups=`, `RestrictNamespaces=`, `LockPersonality=`, `RestrictSUIDSGID=`, `SystemCallArchitectures=native`)은 docker CLI가 `/run/docker.sock`에 붙는 클라이언트일 뿐이라 쓰지 않는 것들입니다. 서버에서 처음 켤 때 6단계의 journal로 확인합니다(시작 직후의 정리가 `docker ps`를 부릅니다).
 

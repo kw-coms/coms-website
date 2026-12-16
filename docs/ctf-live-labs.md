@@ -24,7 +24,7 @@
 backend ──unix 소켓+공유 비밀──> coms-labd (인스턴스 시작/중지/청소, 유일한 docker 권한자)
 ```
 
-- **새 구성요소는 `coms-labd` 하나입니다.** 컨테이너를 만들고 지우는 일만 하는 작은 데몬(Node 24)입니다.
+- **새 구성요소는 `coms-labd` 하나입니다.** 컨테이너를 만들고 지우는 일만 하는 작은 데몬(Node 22 이상, 서버는 Ubuntu apt `nodejs`)입니다.
   - 호스트 상시 서비스(systemd)로 두는 것을 권장합니다. 전용 비특권 계정이 docker를 쓰고, `labd.sock`을 `0660`으로 열어 backend 컨테이너의 그룹에만 허용합니다.
   - docker 소켓을 backend나 frontend 컨테이너에 마운트하는 일은 없습니다.
   - labd는 인터넷에서 닿는 포트가 없습니다.
