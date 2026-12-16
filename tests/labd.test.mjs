@@ -63,8 +63,8 @@ function harness({
       if (args[0] === 'image') return inspectFails ? answer(new Error('inspect'), '', 'Error: No such image') : answer(null, `${volumes}\n`, '');
       if (args[0] === 'run') {
         if (runFails) return answer(Object.assign(new Error('failed'), { code: 125 }), '', 'docker: Error response from daemon');
-        // A stop may have removed the directory while this run was in flight.
-        try { lab(/source=([^,]+),target=\/run\/lab$/.exec(args.find(arg => arg.endsWith('target=/run/lab')))[1]); } catch {}
+        try { lab(/source=([^,]+),target=\/run\/lab$/.exec(args.find(arg => arg.endsWith('target=/run/lab')))[1]); }
+        catch { /* a stop removed the directory while this run was in flight */ }
       }
       if (args[0] === 'rm' && !containers.some(c => args[2] === `coms-ctflab-${c.instanceId}`)) return answer(new Error('rm'), '', 'Error: No such container: x');
       answer(null, '', '');
