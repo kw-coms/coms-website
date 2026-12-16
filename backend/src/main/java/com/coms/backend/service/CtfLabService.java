@@ -101,14 +101,14 @@ public class CtfLabService {
         if (!enabled || catalog.get(labId) == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         long memberId = jdbc.sql("SELECT id FROM members WHERE student_id = :studentId").param("studentId", studentId)
                 .query(Long.class).optional().orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+        // Lock-free first look: a member already at the hourly limit is refused without queuing behind the lock below
+        // (and holding a pooled connection there). The count under the lock stays the verdict.
+        if (recentStarts(memberId, clock.instant()) >= STARTS_PER_HOUR) throw tooManyStarts();
         // ponytail: one lock for every start; starts are a few an hour per member, so serializing them costs nothing.
         // Held to commit, it makes the counts below and the insert one step: two starts cannot both see a free place.
         jdbc.sql("SELECT id FROM ctf_lab_start_lock WHERE id = 1 FOR UPDATE").query(Integer.class).single();
         Instant now = clock.instant();
-        int recent = jdbc.sql("SELECT COUNT(*) FROM ctf_lab_instance WHERE member_id = :memberId AND created_at > :since")
-                .param("memberId", memberId).param("since", Timestamp.from(now.minus(Duration.ofHours(1)))).query(Integer.class).single();
-        if (recent >= STARTS_PER_HOUR)
-            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "실습은 한 시간에 " + STARTS_PER_HOUR + "번까지 시작할 수 있어요. 잠시 뒤에 다시 시도해 주세요.");
+        if (recentStarts(memberId, now) >= STARTS_PER_HOUR) throw tooManyStarts();
         // Rolled back with the rest if the start is refused below, so a refused start keeps the previous instance.
         jdbc.sql("UPDATE ctf_lab_instance SET state = 'stopped', running_member_id = NULL, expires_at = LEAST(expires_at, :now) WHERE running_member_id = :memberId")
                 .param("now", Timestamp.from(now)).param("memberId", memberId).update();
@@ -124,6 +124,15 @@ public class CtfLabService {
                 .param("id", instance.id()).param("memberId", memberId).param("labId", labId)
                 .param("createdAt", Timestamp.from(now)).param("expiresAt", Timestamp.from(instance.expiresAt())).update();
         return instance;
+    }
+
+    private int recentStarts(long memberId, Instant now) {
+        return jdbc.sql("SELECT COUNT(*) FROM ctf_lab_instance WHERE member_id = :memberId AND created_at > :since")
+                .param("memberId", memberId).param("since", Timestamp.from(now.minus(Duration.ofHours(1)))).query(Integer.class).single();
+    }
+
+    private static ResponseStatusException tooManyStarts() {
+        return new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "실습은 한 시간에 " + STARTS_PER_HOUR + "번까지 시작할 수 있어요. 잠시 뒤에 다시 시도해 주세요.");
     }
 
     /**

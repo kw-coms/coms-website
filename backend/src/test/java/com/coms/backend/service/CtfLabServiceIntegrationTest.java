@@ -11,6 +11,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Clock;
@@ -23,9 +25,11 @@ import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 @SpringBootTest(properties = {
         "jwt.secret=test-secret-key-with-at-least-32-chars",
@@ -64,6 +68,7 @@ class CtfLabServiceIntegrationTest {
     @Autowired CtfLabService labs;
     @Autowired MemberRepository members;
     @Autowired JdbcClient jdbc;
+    @Autowired PlatformTransactionManager transactions;
 
     @BeforeEach void reset() {
         clock.now = T0;
@@ -120,6 +125,29 @@ class CtfLabServiceIntegrationTest {
         // Fifteen idle minutes end every instance even though no cleanup has marked them stopped yet.
         clock.now = T0.plus(CtfLabService.IDLE);
         assertThat(status(() -> labs.start(people.get(8), "sample"))).isEqualTo(200);
+    }
+
+    @Test void aMemberAtTheHourlyLimitIsRefusedWithoutWaitingForTheStartLock() throws Exception {
+        String member = member();
+        for (int i = 0; i < CtfLabService.STARTS_PER_HOUR; i++) labs.start(member, "sample");
+        var held = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        try (var executor = Executors.newSingleThreadExecutor()) {
+            var holder = executor.submit(() -> new TransactionTemplate(transactions).execute(status -> {
+                jdbc.sql("SELECT id FROM ctf_lab_start_lock WHERE id = 1 FOR UPDATE").query(Integer.class).single();
+                held.countDown();
+                try { release.await(); } catch (InterruptedException stop) { Thread.currentThread().interrupt(); }
+                return null;
+            }));
+            assertThat(held.await(10, TimeUnit.SECONDS)).isTrue();
+            try {
+                // Another transaction holds the start lock: a start that took it would wait out the 20-second lock timeout.
+                assertTimeoutPreemptively(Duration.ofSeconds(5), () -> assertThat(status(() -> labs.start(member, "sample"))).isEqualTo(429));
+            } finally {
+                release.countDown();
+            }
+            holder.get();
+        }
     }
 
     @Test void racingStartsNeverPassTheCaps() throws Exception {
