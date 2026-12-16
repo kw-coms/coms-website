@@ -118,6 +118,49 @@ function fakeApi(overrides = {}) {
   await reset()
 }
 
+// --- a probe the server cannot answer (5xx, network) never ends the lab; a clock ahead of the server's is not asked every second
+{
+  const api = fakeApi()
+  await mount(api)
+  await act(async () => button('실습 시작').click())
+  api.probe = async (id) => { api.calls.probe.push(id); throw apiError(503) }
+  await tick(15 * MIN)
+  await flush()
+  assert.equal(api.calls.probe.length, 1)
+  assert.ok(host.querySelector('iframe'), 'a 503 keeps the frame')
+  assert.equal(sessionStorage.length, 1, 'and the saved run')
+  assert.match(host.querySelector('[role="alert"]').textContent, /연결하지 못했어요/)
+  await tick(9000)
+  assert.equal(api.calls.probe.length, 1, 'retries wait out the backoff')
+  await tick(2000)
+  await flush()
+  assert.equal(api.calls.probe.length, 2, 'then asks again')
+  assert.ok(host.querySelector('iframe'))
+  for (const status of [500, 502]) {
+    api.probe = async () => { throw apiError(status) }
+    await tick(11_000)
+    await flush()
+    assert.ok(host.querySelector('iframe'), `${status} keeps the frame`)
+  }
+  await reset()
+}
+{
+  // Clock ahead of the server: past the end, the server still says 204.
+  const api = fakeApi({ start: async () => ({ id: ID, labId: 'sample', expiresAt: Date.now() + 2000, path: '' }) })
+  await mount(api)
+  await act(async () => button('실습 시작').click())
+  await tick(2000)
+  await flush()
+  assert.equal(api.calls.probe.length, 1)
+  for (let i = 0; i < 4; i++) await tick(1000)
+  assert.equal(api.calls.probe.length, 1, 'no new probe within 5 s of the last answer')
+  await tick(2000)
+  await flush()
+  assert.equal(api.calls.probe.length, 2, 'asks again after the pause')
+  assert.ok(host.querySelector('iframe'))
+  await reset()
+}
+
 // --- lifetime reaches zero
 {
   const api = fakeApi({ start: async () => ({ id: ID, labId: 'sample', expiresAt: Date.now() + 3000, path: '' }) })

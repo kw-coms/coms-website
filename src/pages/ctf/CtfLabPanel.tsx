@@ -16,6 +16,7 @@ export type CtfLabApi = {
 }
 const realApi: CtfLabApi = { start: startCtfLab, stop: stopCtfLab, probe: probeCtfLab }
 const PROBE_RETRY_MS = 10_000
+const PROBE_PAUSE_MS = 5_000
 
 const CHIP: Record<Exclude<Phase, 'off'>, { label: string; icon: typeof Play }> = {
   checking: { label: '확인 중', icon: LoaderCircle },
@@ -39,7 +40,7 @@ function ErrorNote({ error, retryLeftSec }: { error: LabError; retryLeftSec: num
     <div>
       <strong>{error.title}</strong>
       <p>{error.hint}{retry && ` ${retry}`}</p>
-      {error.kind === 'login' && <Link className="ui-btn ui-btn--secondary ui-btn--sm" to="/login">로그인하러 가기</Link>}
+      {error.kind === 'login' && <Link className="ui-btn ui-btn--secondary" to="/login">로그인하러 가기</Link>}
     </div>
   </div>
 }
@@ -83,19 +84,21 @@ export default function CtfLabPanel({ labId, owner, api = realApi }: { labId: st
       saveRun(owner, labId, next)
       setRun(next)
       setError(null)
+      // A browser clock ahead of the server's would otherwise ask again every second while the server keeps saying yes.
+      nextProbe.current = at + PROBE_PAUSE_MS
       setPhase('running')
     } catch (failure) {
       if (!alive.current) return
-      const info = classifyLabError(failure)
-      if (info.kind === 'network') {
-        // Could not ask: keep the lab on screen and ask again shortly instead of declaring it over.
-        nextProbe.current = Date.now() + PROBE_RETRY_MS
-        setError(info)
-        setPhase('running')
-      } else {
+      const status = (failure as { status?: number } | null)?.status
+      if (status === 401 || status === 404) {
         // 401 is how the server says this instance has ended (a lost session is renewed or announced by the API client first); 404 is gone.
         setError(null)
         finish(Date.now() >= current.expiresAt ? 'expired' : 'idle')
+      } else {
+        // Network trouble or a 5xx: the server could not answer, which says nothing about the lab. Keep it on screen and ask again shortly.
+        nextProbe.current = Date.now() + PROBE_RETRY_MS
+        setError(classifyLabError({ isNetworkError: true }))
+        setPhase('running')
       }
     } finally {
       probing.current = false

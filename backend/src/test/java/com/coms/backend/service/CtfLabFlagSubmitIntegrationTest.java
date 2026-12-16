@@ -37,7 +37,7 @@ import static org.mockito.Mockito.when;
         "jwt.secret=test-secret-key-with-at-least-32-chars",
         "cors.allowed-origins=https://coms.kw.ac.kr",
         "spring.datasource.url=jdbc:h2:mem:ctf-lab-flag;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
-        "spring.sql.init.schema-locations=classpath:db/migration/V120__club_forms.sql,classpath:db/migration/V121__external_opportunities.sql,classpath:db/migration/V136__opportunity_auto_approval.sql,classpath:db/init/attendance_code_lock.sql,classpath:db/migration/V139__ctf_solves.sql,classpath:db/migration/V170__ctf_lab_instances.sql,classpath:db/migration/V171__seed_ctf_lab_start_lock.sql",
+        "spring.sql.init.schema-locations=classpath:db/migration/V120__club_forms.sql,classpath:db/migration/V121__external_opportunities.sql,classpath:db/migration/V136__opportunity_auto_approval.sql,classpath:db/init/attendance_code_lock.sql,classpath:db/migration/V139__ctf_solves.sql,classpath:db/migration/V141__ctf_votes_comments.sql,classpath:db/migration/V170__ctf_lab_instances.sql,classpath:db/migration/V171__seed_ctf_lab_start_lock.sql",
         "storage.location=./build/test-uploads/ctf-lab-flag",
         "coms.ctf.labs.enabled=true"
 })
@@ -155,6 +155,14 @@ class CtfLabFlagSubmitIntegrationTest {
         // The same flag with labs on: it was a valid flag all along.
         assertThat(submit(member, flag).correct()).isTrue();
         assertThat(solves(member)).isEqualTo(1);
+    }
+
+    /** The detail the challenge page loads carries the lab only while labs are on. */
+    @Test void theChallengeDetailCarriesTheLabIdOnlyWhileLabsAreOn() {
+        var member = member();
+        assertThat(ctf.challenge(member.getStudentId(), CHALLENGE).labId()).isEqualTo("sample");
+        var ctfOff = new CtfService(catalog, jdbc, members, permissions, clock, labCatalog, new CtfLabService(false, 8, labCatalog, flags, jdbc, clock));
+        assertThat(ctfOff.challenge(member.getStudentId(), CHALLENGE).labId()).isNull();
     }
 
     private int solves(Member member) {
