@@ -83,7 +83,6 @@
 .ctf-problem .ctf-lab-clock[data-urgent] .ctf-lab-meter { border-style: dashed; border-width: 2px; border-color: var(--app-text); }
 .ctf-problem .ctf-lab-urgent { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; font-weight: 700; }
 .ctf-problem .ctf-lab-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.ctf-problem .ctf-lab-wait { color: var(--app-muted); font-size: 13px; }
 .ctf-problem .ctf-lab-frame { border: 1px solid var(--app-hairline-strong); border-radius: var(--r-md); background: #fff; overflow: hidden; }
 .ctf-problem .ctf-lab-frame iframe { display: block; width: 100%; height: clamp(300px, 52vh, 520px); border: 0; }
 .ctf-problem .ctf-lab-error { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--app-text); border-left-width: 4px; border-radius: var(--r-md); background: var(--app-bg); }

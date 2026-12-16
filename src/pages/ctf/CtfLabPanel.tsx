@@ -156,7 +156,9 @@ export default function CtfLabPanel({ labId, owner, api = realApi }: { labId: st
       if (!alive.current) return
       const info = classifyLabError(failure)
       if (info.kind === 'disabled') { turnOff(); return }
-      if (info.retryAfterSec) setRetryUntil(Date.now() + info.retryAfterSec * 1000)
+      const at = Date.now()
+      setNow(at)
+      if (info.retryAfterSec) setRetryUntil(at + info.retryAfterSec * 1000)
       setError(info)
       // A refused restart keeps the lab that is still running (the server rolls the refused start back).
       setPhase(previous ? 'running' : 'idle')
@@ -239,7 +241,6 @@ export default function CtfLabPanel({ labId, owner, api = realApi }: { labId: st
         {phase === 'starting' ? <LoaderCircle size={16} aria-hidden="true" className="ctf-lab-spin" /> : phase === 'ended' ? <RotateCcw size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
         {phase === 'starting' ? '시작하는 중…' : startLabel}
       </button>
-      {waiting && <span className="ctf-lab-wait">{retryText(retryLeftSec)}</span>}
     </div>}
   </section>
 }
