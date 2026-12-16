@@ -74,6 +74,7 @@ COPY nginx.frontend.conf /etc/nginx/conf.d/default.conf
 COPY security-headers.conf /etc/nginx/security-headers.conf
 COPY security-headers-common.conf /etc/nginx/security-headers-common.conf
 COPY security-headers-lab.conf /etc/nginx/security-headers-lab.conf
+COPY ctf-lab-headers.conf /etc/nginx/ctf-lab-headers.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 COPY --from=lab-build /lab/dist /usr/share/nginx/html/lab
 
@@ -83,5 +84,11 @@ COPY --from=lab-build /lab/dist /usr/share/nginx/html/lab
 # (nginx), 0750. The socket the compiler creates is 0660 in that group, which is what the nginx
 # workers (uid/gid 101) need to connect.
 RUN mkdir -p /run/coms-lab && chown 10001:101 /run/coms-lab && chmod 0750 /run/coms-lab
+
+# CTF live labs: each lab's socket is /run/coms-ctflab/<id>/lab.sock, 0660 in group 65532 (the host's coms-ctflab,
+# labd/deploy/README.md), inside 0750 directories of that group. The workers must be in it, and compose's group_add
+# cannot do that: it reaches only the master, and each worker calls initgroups() for user nginx, which keeps just the
+# groups /etc/group lists for nginx. So the group is listed here. If the base image ever takes gid 65532, this fails the build.
+RUN addgroup -S -g 65532 coms-ctflab && addgroup nginx coms-ctflab
 
 EXPOSE 80
