@@ -110,14 +110,16 @@ backend ──unix 소켓+공유 비밀──> coms-labd (인스턴스 시작/�
    구현(PR 6): 랩 요청은 `proxy_pass_request_headers off`입니다. 클라이언트 헤더 중 `Content-Type`, `Accept`, `Origin`만 넘기고 `Host`는 `lab`으로 고정합니다. 그래서 위의 `Cookie`, `Authorization`과 함께 `X-Lab-Id`, `X-Member-*`, `X-Real-IP`, `X-Forwarded-*`도 랩에 가지 않고, nginx도 신원 헤더를 붙이지 않습니다. 랩이 다른 요청 헤더가 필요하면 이 목록에 더합니다(민감 경로). 경로는 id 뒤의 부분을 클라이언트가 보낸 그대로(쿼리 포함) 넘깁니다.
 2. **응답 쪽 차단.** 랩이 만든 `Set-Cookie`, `Access-Control-*`, `Clear-Site-Data`, `Link`, `Refresh`를 `proxy_hide_header`로 지웁니다. PR 6에서 더한 것:
    - nginx가 붙이는 `Cache-Control`, `Referrer-Policy`, `X-Content-Type-Options`의 랩 쪽 값을 지웁니다. 두 값이 나란히 가면 브라우저에 따라 랩 쪽이 이길 수 있습니다.
-   - 사이트 origin 전체에 남는 `Strict-Transport-Security`(`max-age=0`이면 사이트의 HSTS가 지워집니다), `Alt-Svc`, `NEL`, `Report-To`를 지웁니다.
+   - 사이트 origin 전체에 남는 `Strict-Transport-Security`(`max-age=0`이면 사이트의 HSTS가 지워집니다), `Alt-Svc`, `NEL`, `Report-To`, `Accept-CH`, `Critical-CH`, `Set-Login`을 지웁니다.
+   - 서비스 워커 범위를 넓히는 `Service-Worker-Allowed`, 따로 보고를 보내는 `Content-Security-Policy-Report-Only`와 `Reporting-Endpoints`를 지웁니다.
+   - **1xx는 502로 바꿉니다.** nginx는 upstream의 1xx를 중간 응답으로 다루지 않고 최종 응답처럼 보낸 뒤 나머지 바이트를 그대로 흘립니다. 브라우저는 1xx를 중간 응답으로 보고 그 뒤 바이트를 진짜 응답으로 읽으므로, 랩이 `103` 뒤에 자기 상태 줄과 헤더를 보내면 위의 지우기와 CSP를 모두 건너뜁니다(리뷰 실측: 사이트 origin에 쿠키, HSTS `max-age=0`). 그래서 공식 이미지에 든 njs를 불러와(`Dockerfile.frontend`의 `load_module`) 랩 location에 `js_header_filter ctflab.noInterim`(`ctflab.js`)을 둡니다. 1xx는 502가 되고, 뒤의 바이트는 그 502의 본문일 뿐이며 헤더는 nginx 것만 남습니다. 랩은 Early Hints(`103`)를 쓸 수 없습니다.
    - `X-Accel-*`는 `proxy_ignore_headers`로 무시합니다. 그러지 않으면 랩이 `X-Accel-Redirect`로 nginx의 내부 location을 열 수 있습니다.
    - 랩 응답은 frontend 컨테이너 디스크에 쌓지 않습니다(`proxy_max_temp_file_size 0`).
  랩이 쿠키 상태가 필요하면(세션 개념을 가르치는 랩) 랩 전용 상태 토큰을 본문이나 URL 조각으로 다룹니다. 쿠키를 설정하게 하지 않습니다.
 3. **CSP `sandbox`로 불투명 origin 강제.** 랩 location은 `security-headers.conf`를 쓰지 않고 자체 헤더를 둡니다(`:199-221` 패턴).
    - `Content-Security-Policy: sandbox allow-scripts allow-forms; default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'self'`
    - `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store`
-   - 랩 응답이 자기 CSP를 덮어쓰지 못하게 `proxy_hide_header Content-Security-Policy` 후 nginx가 `always`로 붙입니다. nginx가 직접 만드는 401·403·404·413·429에도 같은 헤더가 붙습니다.
+   - 랩 응답이 자기 CSP를 덮어쓰지 못하게 `proxy_hide_header Content-Security-Policy` 후 nginx가 `always`로 붙입니다. nginx가 직접 만드는 400·401·403·404·413·429·502에도 같은 헤더가 붙습니다. 밖에서 부른 `/ctf-lab/_authz`(`internal`이라 404)도 `ctf-lab-headers.conf`를 넣어 같은 헤더를 받습니다.
    - 랩 location은 자기 `add_header`(`ctf-lab-headers.conf`)를 가지므로 server나 SPA의 헤더를 물려받지 않습니다. 그래서 `X-Frame-Options: DENY`와 사이트 CSP의 `frame-ancestors 'none'`이 랩에는 없고, iframe에 뜹니다.
    - `allow-same-origin`은 절대 넣지 않습니다. 넣으면 사이트 origin의 쿠키와 저장소가 열립니다. 이것이 테스트의 핵심 항목입니다.
 4. **별도 origin은 보류합니다.** `labs.<도메인>` 같은 별도 사이트가 더 강하지만 DNS, TLS, 호스트 nginx 변경이 필요합니다. `sandbox`가 이미 opaque origin과 쿠키·저장소 차단을 제공합니다. 별도 origin은 §11 질문 1에 둡니다.
@@ -145,7 +147,8 @@ backend ──unix 소켓+공유 비밀──> coms-labd (인스턴스 시작/�
   - `/ctf-lab/_authz`는 `internal`이고, 본문 없는 `GET`입니다(`proxy_method GET`, `proxy_pass_request_body off`). 쿠키는 이 서브요청에만 갑니다.
   - 랩 location의 `limit_req`는 `auth_request`보다 먼저 돕니다(`nginx.frontend.conf:11`). 영역은 셋입니다. IP당 30 r/s(버스트 200), 인스턴스당 20 r/s(버스트 40, 동시 10. 인스턴스는 회원 한 명의 것이라 §6의 멤버당 한도입니다), 전체 100 r/s(버스트 600). 넘으면 429입니다.
 - **로그인한 멤버 전용:** 비로그인이나 비멤버는 시작도 접근도 안 됩니다. `/lab/_auth`(`:338`)와 같은 backend 판정을 재사용합니다.
-- **WebSocket(네트워크 랩, PR 12):** 같은 location에서 `Upgrade`를 허용하고, 업그레이드 요청에도 `auth_request`가 걸립니다. PR 6의 location은 아직 `Upgrade`를 넘기지 않습니다. 연결이 열려 있는 동안은 재검사하지 않으므로 절대 수명 만료 때 labd가 컨테이너를 끊습니다.
+- **WebSocket(네트워크 랩, PR 12):** 같은 location에서 `Upgrade`를 허용하고, 업그레이드 요청에도 `auth_request`가 걸립니다. 연결이 열려 있는 동안은 재검사하지 않으므로 절대 수명 만료 때 labd가 컨테이너를 끊습니다.
+  - PR 6의 location은 `Upgrade` 헤더가 있는 요청을 id 확인 바로 뒤에서 400으로 끝냅니다(authz와 랩에 닿지 않습니다). 그러지 않으면 랩이 `101`로 답해 터널이 열리고, 그 터널은 요청마다 하는 authz를 건너뛰며 열려 있는 동안 `limit_conn` 자리를 잡습니다. PR 12는 이 줄을 바꿉니다.
 
 ## 5. 플래그
 
