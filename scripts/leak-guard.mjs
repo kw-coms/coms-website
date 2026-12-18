@@ -30,15 +30,17 @@ const FLAG_LITERAL = /COMS\{([A-Za-z0-9_]*)\}/gi
 // Bundle only: COMS + an escaped `{` (\x7b, {, &#123;, &#x7b;) + inner + `}` or an escaped `}`.
 const ESCAPED_FLAG = /COMS(?:\\x7b|\\u007b|&#0*123;|&#x0*7b;)([A-Za-z0-9_]+)(?:\}|\\x7d|\\u007d|&#0*125;|&#x0*7d;)/gi
 
+// Prefix-specific patterns carry no boundary: a token is caught wherever it appears (after `_`, `-`, `\n`).
+// Only the generic `sk-` form needs a leading boundary, so it does not match inside longer identifiers.
 export const SECRET_PATTERNS = [
   ['private-key', /-----BEGIN [A-Z ]*PRIVATE KEY-----/g],
-  ['github-token', /(?<![A-Za-z0-9_-])gh[pousr]_[A-Za-z0-9]{36,}(?![A-Za-z0-9_-])/g],
-  ['github-pat', /(?<![A-Za-z0-9_-])github_pat_[A-Za-z0-9_]{50,}(?![A-Za-z0-9_-])/g],
-  ['aws-access-key', /(?<![A-Za-z0-9_-])AKIA[0-9A-Z]{16}(?![A-Za-z0-9_-])/g],
-  ['slack-token', /(?<![A-Za-z0-9_-])xox[abprs]-[A-Za-z0-9-]{10,}(?![A-Za-z0-9_-])/g],
-  ['google-api-key', /(?<![A-Za-z0-9_-])AIza[0-9A-Za-z_-]{35}(?![A-Za-z0-9_-])/g],
-  ['anthropic-key', /(?<![A-Za-z0-9_-])sk-ant-[A-Za-z0-9_-]{20,}(?![A-Za-z0-9_-])/g],
-  ['openai-key', /(?<![A-Za-z0-9_-])sk-(?:(?:proj|svcacct|admin)-[A-Za-z0-9_-]{32,}|[A-Za-z0-9]{32,})(?![A-Za-z0-9_-])/g],
+  ['github-token', /gh[pousr]_[A-Za-z0-9]{36,}/g],
+  ['github-pat', /github_pat_[A-Za-z0-9_]{50,}/g],
+  ['aws-access-key', /AKIA[0-9A-Z]{16}/g],
+  ['slack-token', /xox[abprs]-[A-Za-z0-9-]{10,}/g],
+  ['google-api-key', /AIza[0-9A-Za-z_-]{35}/g],
+  ['anthropic-key', /sk-ant-[A-Za-z0-9_-]{20,}/g],
+  ['openai-key', /sk-(?:proj|svcacct|admin)-[A-Za-z0-9_-]{32,}|(?<![A-Za-z0-9_-])sk-[A-Za-z0-9]{32,}/g],
 ]
 
 const FORBIDDEN_BASENAMES = new Set(['ctf-digests.json', 'ctf-lab-key', 'labd-secret', 'answers.json'])

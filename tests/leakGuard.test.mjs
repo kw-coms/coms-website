@@ -95,9 +95,13 @@ assert.deepEqual(scanRepo([file(PUZZLE + 'net/cert.pem', secrets['private-key'] 
 assert.deepEqual(rules(scanRepo([file(PUZZLE + 'a/chal.py', flag('temp_leak_probe'))])), ['concrete-flag'])
 assert.deepEqual(rules(scanRepo([file(PUZZLE + 'a/chal.py', secrets['github-token'])])), ['github-token'])
 assert.deepEqual(scanRepo([file(PUZZLE + 'crypto-digest-candidates/chal.py', 'print("<password>_<salt>")')]), [])
-// Secret boundaries: no hit inside base64 data or a long identifier; every hit on a minified line is reported.
-assert.deepEqual(scanRepo([file('a.js', 'data:image/png;base64,Zx' + secrets['github-token'] + 'Q')]), [])
+// Secret boundaries: prefixed tokens are caught anywhere; only the generic sk- form needs a leading boundary; every hit on a minified line is reported.
+assert.deepEqual(rules(scanRepo([file('a.js', 'data:image/png;base64,Zx' + secrets['github-token'] + 'Q')])), ['github-token'])
 assert.deepEqual(scanRepo([file('a.js', 'task-' + 'a'.repeat(32))]), [])
+assert.deepEqual(scanRepo([file('a.js', 'x' + 'sk' + '-' + 'a'.repeat(32))]), [], 'generic sk- inside a longer run')
+for (const [rule, secret] of Object.entries(secrets).filter(([r]) => r !== 'private-key')) {
+  for (const lead of ['foo-', 'x_', '\\n', '\\t']) assert.ok(rules(scanRepo([file('a.js', lead + secret)])).includes(rule), `${rule} after ${lead}`)
+}
 for (const key of ['sk' + '-proj-' + 'a_b-'.repeat(10), 'sk' + '-svcacct-' + 'a'.repeat(40), 'sk' + '-admin-' + 'a'.repeat(40)]) assert.deepEqual(rules(scanRepo([file('a.js', key)])), ['openai-key'], key.slice(0, 8))
 assert.equal(scanRepo([file('a.js', `${secrets['github-token']} ${secrets['aws-access-key']} ${secrets['github-token']}`)]).length, 3, 'all matches on a line')
 
