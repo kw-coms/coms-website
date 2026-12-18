@@ -57,6 +57,22 @@ const HONEST = {
     ['GET', '/preview?strict=1&url=https%3A%2F%2Fexample.com%2F'], ['GET', '/preview?url=https%3A%2F%2Fexample.com%2Fnope'],
     ['GET', `/preview?url=${encodeURIComponent('http://links.example.net/hop?n=6')}`, { expect: '이동이 5번을 넘었습니다' }], ['GET', `/preview?url=${encodeURIComponent('http://links.example.net/hop?n=4')}`, { expect: 'Example Domain' }]],
   'web-error-debug': [['GET', '/'], ['GET', '/notice?id=1'], ['GET', '/notice?id=2'], ['GET', '/notice?id=99'], ['GET', '/safe/notice?id=abc'], ['GET', '/safe/notice?id=3'], ['GET', '/ops/console?token=nope'], ['GET', '/ops/console'], ['GET', '/safe/notice?id=99']],
+  // Oracle labs: the honest requests of a visitor, and malformed ones the lab must refuse without answering 5xx.
+  'crypto-padding-oracle': [['GET', '/'], ['POST', '/check', { body: form({ tickets: Buffer.alloc(32).toString('base64url') }) }],
+    ['POST', '/check', { body: form({ tickets: 'AAAA\n!!!!\n' + Buffer.alloc(48, 7).toString('base64url') }) }], ['POST', '/verify', { body: form({ note: 'not the note' }), status: 400 }],
+    ['POST', '/check', { body: form({ tickets: '' }), status: 400 }], ['POST', '/check', { body: form({ tickets: Array(257).fill('AAAA').join('\n') }), status: 400, expect: '256장까지만' }]],
+  'crypto-prefix-hash': [['GET', '/'], ['POST', '/redeem', { body: form({ message: Buffer.from('user=guest&amount=1').toString('hex'), signature: '0'.repeat(64) }), status: 403 }],
+    ['POST', '/redeem', { body: form({ message: 'zz', signature: '0'.repeat(64) }), status: 400 }], ['POST', '/redeem', { body: form({ message: 'abc', signature: '0'.repeat(64) }), status: 400 }],
+    ['POST', '/redeem', { body: form({ message: 'ab', signature: '0'.repeat(63) }), status: 400 }], ['POST', '/redeem', { body: form({ message: '', signature: '' }), status: 400 }],
+    ['POST', '/redeem', { body: form({ message: 'ab'.repeat(513), signature: '0'.repeat(64) }), status: 400 }]],
+  'crypto-predictable-token': [['GET', '/'], ['POST', '/my-token'], ['POST', '/admin-reset', { body: form({ token: '0000000000000000' }), status: 400 }],
+    ['POST', '/admin-request'], ['POST', '/admin-reset', { body: form({ token: '0000000000000000' }), status: 403 }], ['POST', '/admin-reset', { body: form({ token: 'x'.repeat(5000) }), status: 413 }]],
+}
+// A cap exceeded answers 429. Run after the load, because it uses up the per-minute cap: [method, path, body, most requests it may take].
+const FLOOD = {
+  'crypto-padding-oracle': ['POST', '/check', form({ tickets: Array(256).fill(Buffer.alloc(32).toString('base64url')).join('\n') }), 40],
+  'crypto-prefix-hash': ['POST', '/redeem', form({ message: '6161', signature: '1'.repeat(64) }), 80],
+  'crypto-predictable-token': ['POST', '/my-token', '', 60],
 }
 const MALFORMED = [['GET', '/nope'], ['DELETE', '/'], ['PUT', '/login', { body: 'x' }], ['GET', '/%00'], ['GET', '/..%2f..%2frun%2fflag'], ['GET', '/../../run/flag'],
   ['POST', '/login', { body: 'a'.repeat(100_000) }], ['POST', '/report', { body: '%' }], ['POST', '/send-link', { body: form({ sid: '../x' }) }],
@@ -105,6 +121,17 @@ for (let i = 0; i < 200; i += 1) {
   if (!honest.length) break
   const [method, path, options] = honest[i % honest.length]
   await check(`request ${i}`, await call(method, path, options), { expect: options?.expect })
+}
+if (FLOOD[lab]) {
+  const [method, path, body, most] = FLOOD[lab]
+  let limited = null
+  for (let i = 0; i < most && !limited; i += 1) {
+    const answer = await call(method, path, { body })
+    await check(`flood ${i}`, answer)
+    if (answer.status === 429) limited = answer
+  }
+  if (!limited) problems.push(`${method} ${path}: no 429 after ${most} requests`)
+  else if (!/초 뒤에|모두 썼습니다/.test(limited.text)) problems.push(`${method} ${path}: the 429 page has no wait or total message`)
 }
 const after = await call('GET', '/')
 await check('GET / after the load', after, { mustBeOk: true })

@@ -22,7 +22,9 @@ public class CtfLabCatalog {
             new Lab("web-search-output", "web-search-output"), new Lab("web-login-query", "web-login-query"),
             new Lab("web-object-ref", "web-object-ref"), new Lab("web-session", "web-session"),
             new Lab("web-file-download", "web-file-download"), new Lab("web-csrf", "web-csrf"),
-            new Lab("web-ssrf", "web-ssrf"), new Lab("web-error-debug", "web-error-debug"));
+            new Lab("web-ssrf", "web-ssrf"), new Lab("web-error-debug", "web-error-debug"),
+            new Lab("crypto-padding-oracle", "crypto-padding-oracle"), new Lab("crypto-prefix-hash", "crypto-prefix-hash"),
+            new Lab("crypto-predictable-token", "crypto-predictable-token"));
 
     /** {@code challengeId} is the CTF challenge whose flag this lab hands out, or null for a lab without one. */
     public record Lab(String id, String challengeId) {}

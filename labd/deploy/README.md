@@ -106,7 +106,10 @@ echo '{
   "web-file-download": { "tag": "1", "kind": "web" },
   "web-csrf": { "tag": "1", "kind": "web" },
   "web-ssrf": { "tag": "1", "kind": "web" },
-  "web-error-debug": { "tag": "1", "kind": "web" }
+  "web-error-debug": { "tag": "1", "kind": "web" },
+  "crypto-padding-oracle": { "tag": "1", "kind": "oracle" },
+  "crypto-prefix-hash": { "tag": "1", "kind": "oracle" },
+  "crypto-predictable-token": { "tag": "1", "kind": "oracle" }
 }' | sudo tee /etc/coms-labd/images.json >/dev/null
 #    웹 랩 이미지는 서버에서 직접 빌드합니다(ctf-labs/README.md): 랩마다
 #    docker build --build-arg LAB=<labId> -f ctf-labs/Dockerfile.web -t coms-ctflab-<labId>:1 ctf-labs

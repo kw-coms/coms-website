@@ -2,9 +2,8 @@
 // Called by scripts/test-ctf-web-labs.sh. Needs Docker and node:24-alpine; there is no skip path.
 import { spawnSync } from 'node:child_process'
 import { join } from 'node:path'
-import { LABS, buildImage, docker, imageOf, root, runInLabNetwork, withLab } from './ctf-lab-harness.mjs'
+import { LABS, LAB_KINDS, MEMORY_MIB, buildImage, docker, imageOf, root, runInLabNetwork, withLab } from './ctf-lab-harness.mjs'
 
-const MEMORY_LIMIT_MIB = 96
 let checks = 0
 function check(what, condition, detail = '') {
   if (!condition) { console.error(`FAILED: ${what} ${detail}`); process.exit(1) }
@@ -17,7 +16,10 @@ const mib = (text) => {
   return match ? Number(match[1]) * { B: 1 / 2 ** 20, KiB: 1 / 1024, MiB: 1, GiB: 1024 }[match[2]] : NaN
 }
 
-for (const labId of LABS) {
+// Optional lab ids as arguments check only those labs (CI passes none: every lab).
+const wanted = process.argv.slice(2)
+for (const labId of wanted.length ? wanted : LABS) {
+  if (!LABS.includes(labId)) { console.error(`FAILED: ${labId} is not a lab`); process.exit(1) }
   buildImage(labId)
   check(`${labId}: the image builds`, true)
   const inspected = JSON.parse(docker(['image', 'inspect', imageOf(labId)]))[0]
@@ -48,8 +50,9 @@ for (const labId of LABS) {
     check(`${labId}: GET / answers 200 with the lab page, the honest requests never return the flag, 200 requests are answered`, result.ok, result.problems.join('; '))
     const state = JSON.parse(docker(['inspect', id]))[0].State
     check(`${labId}: still running, not killed for memory after the load`, state.Running && !state.OOMKilled, JSON.stringify({ running: state.Running, oom: state.OOMKilled }))
+    const limit = MEMORY_MIB[LAB_KINDS[labId]]
     const used = mib(docker(['stats', '--no-stream', '--format', '{{.MemUsage}}', id]).split(' / ')[0])
-    check(`${labId}: memory ${used.toFixed(1)} MiB is under ${MEMORY_LIMIT_MIB} MiB after the load`, used < MEMORY_LIMIT_MIB)
+    check(`${labId}: memory ${used.toFixed(1)} MiB is under ${limit} MiB (${LAB_KINDS[labId]} lab) after the load`, used < limit)
     const logs = spawnSync('docker', ['logs', id], { encoding: 'utf8' })
     check(`${labId}: docker logs read`, logs.status === 0, logs.stderr)
     check(`${labId}: the flag is not in the container's stdout or stderr`, !logs.stdout.includes(flag) && !logs.stderr.includes(flag))

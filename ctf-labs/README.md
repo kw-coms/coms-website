@@ -12,6 +12,9 @@
 | `web-csrf` | `web-csrf` | CSRF 토큰, Origin 검사, SameSite |
 | `web-ssrf` | `web-ssrf` | 허용 목록, 주소로 푼 뒤 내부 대역 검사, 이동마다 재검사 |
 | `web-error-debug` | `web-error-debug` | 일반화된 운영 오류, 비밀을 응답에 넣지 않기 |
+| `crypto-padding-oracle` | `crypto-padding-oracle` | 구분되는 복호화 오류 → AEAD(AES-GCM), 일반화된 오류, encrypt-then-MAC |
+| `crypto-prefix-hash` | `crypto-prefix-hash` | SHA-256(비밀 ‖ 메시지) 서명 → HMAC-SHA256, 상수 시간 비교 |
+| `crypto-predictable-token` | `crypto-predictable-token` | 예측 가능한 생성기(java.util.Random) → CSPRNG, 긴 일회용 만료 토큰, 횟수 제한 |
 
 ## 이미지
 
@@ -32,3 +35,7 @@ docker build --build-arg LAB=web-search-output -f ctf-labs/Dockerfile.web -t com
 
 - `scripts/test-ctf-web-labs.sh`(CI "Production images build & boot"): 이미지가 빌드되고, labd의 `runArgs` 그대로 뜨고, 소켓에 `GET /`가 200으로 답하고, 셸이 없고, 볼륨이 없고, uid 65532이고, 이미지에 `COMS{`가 없고, 정직한 요청(과 일부러 틀린 요청) 200여 개에 플래그가 안 나오고, 메모리가 96 MiB 아래인지 봅니다.
 - `node scripts/check-ctf-lab-solvers.mjs`: 비공개 풀이가 있는 PC에서만 돕니다(CI 아님). 임의의 가짜 플래그로 랩을 띄우고 풀이가 `solved`를 내는지만 봅니다. 풀이는 플래그를 출력하지 않습니다.
+
+## 오라클 랩
+
+위 표의 `crypto-*` 랩은 `kind: oracle`(메모리 128 MiB)입니다. 질의 상한(분당, 전체)을 랩 메모리 안에서 세므로(`_common/caps.mjs`, nginx가 쿠키를 지우므로 우회할 수단이 없음) 넘으면 429와 남은 대기 시간을 줍니다. 순수 논리는 `logic.mjs`에 있고 `tests/ctfOracleLab*.test.mjs`가 시험합니다. 방어 설명은 풀린 뒤에만 보입니다.
