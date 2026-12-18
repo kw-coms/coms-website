@@ -51,6 +51,14 @@ sudo chown root:101  ctf-lab-key         && sudo chmod 0640 ctf-lab-key
 
 3. 출력된 줄(`"<id>": "<hex>"`)을 서버의 `secrets/answers/ctf-digests.json`에 더하고 backend를 다시 시작합니다. 그 전까지 이 문제는 목록에 보이지만 제출은 "채점 준비 중"으로 답합니다.
 
+4. 서버 체크아웃에서 공개 글 어디에도 진짜 정답과 같은 플래그 모양 글이 없는지 확인합니다. 저장소의 모든 `COMS{...}` 글을 `sha256(id + "\n" + 글)`로 해시해 서버 digest와 견주고, 같은 것이 있으면 문제 id와 가린 글(앞 6자)만 출력하고 실패합니다. digest 값은 출력하지 않습니다.
+
+   ```sh
+   node scripts/leak-guard.mjs digests <COMS_ANSWERS_DIR>/ctf-digests.json
+   ```
+
+공개 쪽 상시 검사는 `npm test`의 `tests/leakGuard.test.mjs`가 맡습니다. 추적 파일(`ctf/files/` 제외)에 개인 키·토큰, 정답 자료 파일 이름, 허용 목록(`scripts/leak-guard-allow.mjs`) 밖의 구체적인 `COMS{...}` 글이 없는지 보고, CI는 빌드 뒤 `dist/`에도 같은 검사를 돌립니다(번들에는 허용 목록이 없어 자리표시자만 남을 수 있습니다). 새 예시 플래그를 문서나 테스트에 쓰면 허용 목록에 더해야 하며, 진짜 정답과 다른 글이어야 합니다.
+
 ## 참조 풀이·공식 풀이 추가·변경
 
 - **공식 풀이(`answers.json`)**: 문제 소스(`src/pages/study/exercises/problems/*.ts`)에는 `solution`의 언어 키(빈 문자열)와 빈 `explain`만 있고, 풀이·해설 원문은 서버의 `answers.json`이 유일한 원본입니다(만들어 주는 생성기는 없습니다). 서버 파일을 직접 고칩니다. 언어 키는 `c cpp java python javascript html css js`, 값은 비어 있지 않은 문자열이어야 합니다. 새 문제는 소스에 키만 두고 서버 파일에 원문을 더합니다. 올린 뒤 러너를 다시 시작하고, `COMS_ANSWERS_DIR=<디렉터리> node scripts/verify-exercises.mjs --local`로 풀이가 케이스를 통과하는지, `COMS_ANSWERS_DIR=<디렉터리> node scripts/run-unit-tests.mjs judgeAnswers studyExercises`로 서버 파일과 소스가 맞는지 확인합니다.
