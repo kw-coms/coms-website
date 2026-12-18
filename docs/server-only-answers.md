@@ -51,10 +51,10 @@ sudo chown root:101  ctf-lab-key         && sudo chmod 0640 ctf-lab-key
 
 3. 출력된 줄(`"<id>": "<hex>"`)을 서버의 `secrets/answers/ctf-digests.json`에 더하고 backend를 다시 시작합니다. 그 전까지 이 문제는 목록에 보이지만 제출은 "채점 준비 중"으로 답합니다.
 
-4. 서버 체크아웃에서 공개 글 어디에도 진짜 정답과 같은 플래그 모양 글이 없는지 확인합니다. 저장소의 모든 `COMS{...}` 글을 `sha256(id + "\n" + 글)`로 해시해 서버 digest와 견주고, 같은 것이 있으면 문제 id와 가린 글(앞 6자)만 출력하고 실패합니다. digest 값은 출력하지 않습니다.
+4. 서버 체크아웃에서 공개 글 어디에도 진짜 정답과 같은 플래그 모양 글이 없는지 확인합니다. 저장소의 모든 `COMS{...}` 글을 `sha256(id + "\n" + 글)`로 해시해 서버 digest와 견주고, 같은 것이 있으면 문제 id와 가린 글(`COMS{…}(len N)`)만 출력하고 실패합니다. digest 값은 출력하지 않습니다. digest 파일은 경로가 아니라 표준 입력으로 넘깁니다.
 
    ```sh
-   node scripts/leak-guard.mjs digests <COMS_ANSWERS_DIR>/ctf-digests.json
+   node scripts/leak-guard.mjs digests < <COMS_ANSWERS_DIR>/ctf-digests.json
    ```
 
 공개 쪽 상시 검사는 `npm test`의 `tests/leakGuard.test.mjs`가 맡습니다. 추적 파일에 개인 키·토큰, 정답 자료 파일 이름, 허용 목록(`scripts/leak-guard-allow.mjs`) 밖의 구체적인 `COMS{...}` 글(대소문자 무시, 영숫자·밑줄만)이 없는지 봅니다(`ctf/files/`는 개인 키 블록과 키 파일 이름만 면제). CI는 빌드 뒤 `dist/`에도 같은 검사를 돌립니다(번들에는 허용 목록이 없어 자리표시자만 남을 수 있습니다). 새 예시 플래그를 문서나 테스트에 쓰면 허용 목록에 더해야 하며, 진짜 정답과 다른 글이어야 합니다.

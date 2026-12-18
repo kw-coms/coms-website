@@ -174,25 +174,22 @@ function report(findings, what) {
   return 0
 }
 
-function main([mode, arg]) {
+// The CLI takes no paths: `bundle` always scans this checkout's dist/, and `digests` reads the JSON from stdin,
+// so no command-line value ever names a file to read.
+function main([mode]) {
   if (mode === 'repo') return report(scanRepo(trackedFiles()), 'repo')
   if (mode === 'bundle') {
-    const dir = resolve(arg ?? join(repoRoot, 'dist'))
-    if (dir !== repoRoot && !dir.startsWith(repoRoot + sep)) {
-      console.error('leak-guard bundle: the directory must be inside the repository')
-      return 1
-    }
+    const dir = join(repoRoot, 'dist')
     if (!existsSync(dir)) {
-      console.error(`leak-guard bundle: ${dir} is missing, build first`)
+      console.error('leak-guard bundle: dist/ is missing, build first')
       return 1
     }
     return report(scanBundle(dir), 'bundle')
   }
-  if (mode === 'digests' && arg) {
+  if (mode === 'digests') {
     let digests
     try {
-      // codeql[js/path-injection] local CLI: the operator passes the server's COMS_ANSWERS_DIR file on purpose
-      digests = JSON.parse(readFileSync(resolve(arg), 'utf8'))
+      digests = JSON.parse(readFileSync(0, 'utf8'))
     } catch {
       console.error('leak-guard digests: cannot read the file or it is not valid JSON')
       return 1
@@ -207,7 +204,7 @@ function main([mode, arg]) {
     console.log(`ids ${ids}, literals ${literals}, matches ${matches.length}`)
     return matches.length ? 1 : 0
   }
-  console.error('usage: leak-guard.mjs repo | bundle [dir] | digests <file>')
+  console.error('usage: leak-guard.mjs repo | bundle | digests < ctf-digests.json')
   return 2
 }
 

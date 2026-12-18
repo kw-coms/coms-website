@@ -143,10 +143,8 @@ try {
   assert.equal(matchDigests({ 'web-x': '0'.repeat(64) }, trackedFiles(tmp)).matches.length, 0)
   assert.equal(matchDigests({ 'other-id': digest }, trackedFiles(tmp)).matches.length, 0, 'the id is part of the hash')
   assert.ok(!JSON.stringify(hit).includes(digest), 'digests are never returned')
-  const cli = (content) => {
-    writeFileSync(join(tmp, 'digests.json'), content)
-    return spawnSync(process.execPath, [fileURLToPath(new URL('../scripts/leak-guard.mjs', import.meta.url)), 'digests', join(tmp, 'digests.json')], { encoding: 'utf8', cwd: tmp })
-  }
+  // The digests JSON goes in on stdin: the CLI takes no file path.
+  const cli = (content) => spawnSync(process.execPath, [fileURLToPath(new URL('../scripts/leak-guard.mjs', import.meta.url)), 'digests'], { encoding: 'utf8', cwd: tmp, input: content })
   // The CLI scans the real checkout: it must hold COMS{sample} (allowlisted). Counts, ids and masks only; never a digest or literal.
   const real = createHash('sha256').update('web-x\n' + flag('sample')).digest('hex')
   const noHex = (r) => assert.doesNotMatch(r.stdout + r.stderr, /[0-9a-f]{16}|sample/i, 'no hex or literal printed')
@@ -165,8 +163,10 @@ try {
     assert.equal(r.stdout, '')
     assert.doesNotMatch(r.stderr, new RegExp(digest.slice(0, 20)), 'input is never echoed')
   }
-  r = spawnSync(process.execPath, [fileURLToPath(new URL('../scripts/leak-guard.mjs', import.meta.url)), 'digests', join(tmp, 'missing.json')], { encoding: 'utf8' })
+  // Nothing on stdin (the old "missing file" case): a clear failure, not a silent pass.
+  r = cli('')
   assert.equal(r.status, 1)
+  assert.equal(r.stdout, '')
 } finally {
   rmSync(tmp, { recursive: true, force: true })
 }
