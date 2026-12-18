@@ -10,7 +10,13 @@ import { fileURLToPath } from 'node:url'
 import { runArgs } from '../labd/labd.mjs'
 
 export const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-export const LABS = ['web-search-output', 'web-login-query', 'web-object-ref', 'web-session', 'web-file-download', 'web-csrf', 'web-ssrf', 'web-error-debug']
+// Each lab's kind (labd's images.json "kind": it sets the memory limit) is the one source for the lab list and the limits.
+export const LAB_KINDS = {
+  'web-search-output': 'web', 'web-login-query': 'web', 'web-object-ref': 'web', 'web-session': 'web', 'web-file-download': 'web', 'web-csrf': 'web',
+  'web-ssrf': 'web', 'web-error-debug': 'web', 'crypto-padding-oracle': 'oracle', 'crypto-prefix-hash': 'oracle', 'crypto-predictable-token': 'oracle',
+}
+export const LABS = Object.keys(LAB_KINDS)
+export const MEMORY_MIB = { web: 96, oracle: 128 }
 export const NODE_IMAGE = 'node:24-alpine'
 export const imageOf = (labId) => `coms-ctflab-${labId}:1`
 
@@ -40,7 +46,7 @@ export async function withLab(labId, fn) {
     // The lab (65532) makes its socket here, as in labd's instance directory while it is open.
     docker(['run', '--rm', '-v', `${volume}:/d`, NODE_IMAGE, 'sh', '-c', 'chown 65532:65532 /d && chmod 770 /d'])
     const socketDir = join(work, 'sock')
-    const args = runArgs({ labId, instanceId: randomBytes(8).toString('hex'), image: imageOf(labId), kind: 'web', expiresAt: Date.now() + 3_600_000,
+    const args = runArgs({ labId, instanceId: randomBytes(8).toString('hex'), image: imageOf(labId), kind: LAB_KINDS[labId], expiresAt: Date.now() + 3_600_000,
       seccompFile: join(root, 'labd/seccomp.json'), flagFile, socketDir })
     const mount = args.indexOf(`type=bind,source=${socketDir},target=/run/lab`)
     if (mount < 0) throw new Error('runArgs no longer mounts the socket directory as expected')

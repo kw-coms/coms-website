@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Runs each web lab's private solver (secrets/answers/ctf-lab-solvers/<labId>.mjs, never in git) against the real image
+// Runs each lab's private solver (secrets/answers/ctf-lab-solvers/<labId>.mjs, never in git) against the real image
 // under labd's flags with a random fake flag. A solver talks to /run/lab/lab.sock and prints "solved" when the answer
 // held EXPECT_FLAG (the fake flag), else "not solved"; it never prints a flag. Not part of CI: the solvers live on the
 // maintainer's machine. Exit code 1 when a present solver does not say solved; missing solvers are reported and skipped.
@@ -17,7 +17,7 @@ let missing = 0
 
 for (const labId of labs) {
   const solver = join(directory, `${labId}.mjs`)
-  if (!LABS.includes(labId)) { console.log(`${labId}: not a web lab of this repository`); failed = true; continue }
+  if (!LABS.includes(labId)) { console.log(`${labId}: not a lab of this repository`); failed = true; continue }
   if (!existsSync(solver)) { console.log(`${labId}: no solver at ${solver}; skipped`); missing += 1; continue }
   // Cases the lab's judge must award or refuse (kept private with the solver), checked on the host without a container.
   const cases = join(directory, `${labId}.judge-cases.mjs`)

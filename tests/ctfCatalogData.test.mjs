@@ -17,7 +17,8 @@ const packs = [...sections.flatMap((section) => [
   // Reversing and steganography started as their own categories with one balanced pack each.
   ...['reversing', 'stego'].map((section) => ({ section, file: `${section}.json`, expected: { BEGINNER: 4, INTERMEDIATE: 4, ADVANCED: 4 } })),
   // Live labs (docs/ctf-live-labs.md): graded by the lab's per-instance flag (CtfLabCatalog), so their statements ship no answer.
-  { section: 'web', file: 'web-labs.json', expected: { BEGINNER: 5, INTERMEDIATE: 3, ADVANCED: 0 } }]
+  { section: 'web', file: 'web-labs.json', expected: { BEGINNER: 5, INTERMEDIATE: 3, ADVANCED: 0 } },
+  { section: 'crypto', file: 'crypto-labs.json', expected: { BEGINNER: 0, INTERMEDIATE: 1, ADVANCED: 2 } }]
 
 // The challenges the live labs grade (CtfLabCatalog), read from the Java source so this list cannot drift from the server's.
 const labChallenges = new Set([...readFileSync(new URL('../backend/src/main/java/com/coms/backend/service/CtfLabCatalog.java', import.meta.url), 'utf8')
@@ -25,9 +26,9 @@ const labChallenges = new Set([...readFileSync(new URL('../backend/src/main/java
 const hasMaterial = ({ id, artifacts = [], attachments = [] }) => artifacts.length > 0 || attachments.length > 0 || labChallenges.has(id)
 
 test('only a live-lab challenge may ship without text or file material', () => {
-  assert.equal(labChallenges.size, 8)
-  const labPack = JSON.parse(readFileSync(new URL('web-labs.json', directory), 'utf8'))
-  assert.deepEqual(new Set(labPack.map((item) => item.id)), labChallenges, 'web-labs.json holds exactly the lab challenges')
+  assert.equal(labChallenges.size, 11)
+  const labPack = ['web-labs.json', 'crypto-labs.json'].flatMap((file) => JSON.parse(readFileSync(new URL(file, directory), 'utf8')))
+  assert.deepEqual(new Set(labPack.map((item) => item.id)), labChallenges, 'web-labs.json and crypto-labs.json hold exactly the lab challenges')
   assert.equal(hasMaterial({ id: 'web-search-output', artifacts: [] }), true)
   assert.equal(hasMaterial({ id: 'web-not-a-lab', artifacts: [], attachments: [] }), false)
   assert.equal(hasMaterial({ id: 'web-not-a-lab' }), false)
@@ -86,7 +87,7 @@ test('the CTF categories preserve the first packs and add unique challenges with
       assert.equal(createHash('sha256').update(bytes).digest('hex'), sha256, `${id}/${name}`)
     }
   }
-  assert.equal(ids.size, 252)
+  assert.equal(ids.size, 255)
 })
 
 test('CTF and course progress keep distinct OpenAPI response schemas', () => {
