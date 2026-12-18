@@ -57,7 +57,7 @@ sudo chown root:101  ctf-lab-key         && sudo chmod 0640 ctf-lab-key
    node scripts/leak-guard.mjs digests <COMS_ANSWERS_DIR>/ctf-digests.json
    ```
 
-공개 쪽 상시 검사는 `npm test`의 `tests/leakGuard.test.mjs`가 맡습니다. 추적 파일(`ctf/files/` 제외)에 개인 키·토큰, 정답 자료 파일 이름, 허용 목록(`scripts/leak-guard-allow.mjs`) 밖의 구체적인 `COMS{...}` 글이 없는지 보고, CI는 빌드 뒤 `dist/`에도 같은 검사를 돌립니다(번들에는 허용 목록이 없어 자리표시자만 남을 수 있습니다). 새 예시 플래그를 문서나 테스트에 쓰면 허용 목록에 더해야 하며, 진짜 정답과 다른 글이어야 합니다.
+공개 쪽 상시 검사는 `npm test`의 `tests/leakGuard.test.mjs`가 맡습니다. 추적 파일에 개인 키·토큰, 정답 자료 파일 이름, 허용 목록(`scripts/leak-guard-allow.mjs`) 밖의 구체적인 `COMS{...}` 글(대소문자 무시, 영숫자·밑줄만)이 없는지 봅니다(`ctf/files/`는 개인 키 블록과 키 파일 이름만 면제). CI는 빌드 뒤 `dist/`에도 같은 검사를 돌립니다(번들에는 허용 목록이 없어 자리표시자만 남을 수 있습니다). 새 예시 플래그를 문서나 테스트에 쓰면 허용 목록에 더해야 하며, 진짜 정답과 다른 글이어야 합니다.
 
 ## 참조 풀이·공식 풀이 추가·변경
 

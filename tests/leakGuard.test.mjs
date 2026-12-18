@@ -1,16 +1,17 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ALLOWED_FLAG_LITERALS } from '../scripts/leak-guard-allow.mjs'
-import { flagLiterals, forbiddenPathRule, isPlaceholder, mask, matchDigests, scanBundle, scanRepo, trackedFiles } from '../scripts/leak-guard.mjs'
+import { bundleFiles, flagLiterals, forbiddenPathRule, isPlaceholder, mask, maskFlag, matchDigests, scanBundle, scanRepo, trackedFiles } from '../scripts/leak-guard.mjs'
 
 // Secrets below are built at runtime so this file does not trip the scan it tests.
 const file = (path, text) => ({ path, content: Buffer.from(text) })
 const rules = (findings) => findings.map((f) => f.rule)
+const other = (findings) => rules(findings).filter((r) => r !== 'github-token')
 const flag = (inner) => 'COMS' + '{' + inner + '}'
 
 // Flag literals: placeholders pass, concrete ones fail, unterminated prose is no literal.
@@ -20,6 +21,11 @@ assert.deepEqual(rules(scanRepo([file('a.md', `${flag('...')} ${flag('소문자_
 assert.deepEqual(rules(scanRepo([file('a.md', flag('temp_leak_probe'))])), ['concrete-flag'])
 assert.deepEqual(flagLiterals('COMS{ open prose and COMS{abc'), [])
 assert.equal(flagLiterals(`ok\n${flag('abc')}`)[0].line, 2)
+// Case-insensitive prefix; lowercase inner part is a real flag too.
+for (const p of ['coms' + '{x_y}', 'Coms' + '{x_y}', 'COMS' + '{x_y}', flag('abc_DEF')]) assert.deepEqual(rules(scanRepo([file('a.md', p)])), ['concrete-flag'], `caught: ${p}`)
+// No false positives: template literal, f-string, regex text, non-flag characters.
+const quiet = ['`COMS' + '{${x}}`', 'f"COMS' + '{{{x}}}"', 'COMS' + '{[a-z0-9_]{3,80}}', 'COMS' + '{a-b}', 'COMS' + '{ x }']
+for (const t of quiet) assert.deepEqual(scanRepo([file('a.md', t)]), [], `quiet: ${t}`)
 
 // The allowlist applies to the repo only, never to the bundle.
 const allowed = [...ALLOWED_FLAG_LITERALS][0]
@@ -35,6 +41,27 @@ try {
   writeFileSync(join(dist, 'assets', 'b.css'), '/* ' + 'gh' + 'p_' + 'a'.repeat(36) + ' */')
   writeFileSync(join(dist, 'assets', 'c.png'), 'AKIA' + 'A'.repeat(16)) // not a scanned extension
   assert.deepEqual(rules(scanBundle(dist)), ['github-token'])
+  // Escaped braces are caught in the bundle; template literals are not.
+  for (const t of ['COMS' + '\\x7b' + 'x_y}', 'COMS' + '\\x7B' + 'x_y}', 'COMS&#123;x_y}', 'COMS&#x7B;x_y}', 'coms' + '{x_y}']) {
+    writeFileSync(join(dist, 'a.js'), `var x="${t}"`)
+    assert.deepEqual(other(scanBundle(dist)), ['concrete-flag'], `bundle caught: ${t}`)
+  }
+  for (const t of quiet) {
+    writeFileSync(join(dist, 'a.js'), t)
+    assert.deepEqual(other(scanBundle(dist)), [], `bundle quiet: ${t}`)
+  }
+  // A secret file copied into the build fails by name alone; a symlink and a symlink cycle do not crash the walk.
+  rmSync(join(dist, 'assets'), { recursive: true })
+  writeFileSync(join(dist, 'a.js'), 'ok')
+  for (const name of ['answers.json', '.env', 'sub/secrets/x.txt']) {
+    mkdirSync(join(dist, name.includes('/') ? 'sub/secrets' : '.'), { recursive: true })
+    writeFileSync(join(dist, name), '{}')
+    assert.equal(scanBundle(dist).filter((f) => f.rule.startsWith('forbidden-path')).length, 1, `bundle path: ${name}`)
+    rmSync(join(dist, name))
+  }
+  symlinkSync(dist, join(dist, 'loop'))
+  symlinkSync(join(dist, 'missing'), join(dist, 'dangling'))
+  assert.deepEqual(scanBundle(dist), [])
 } finally {
   rmSync(dist, { recursive: true, force: true })
 }
@@ -55,50 +82,102 @@ for (const [rule, secret] of Object.entries(secrets)) {
 }
 assert.deepEqual(scanRepo([file('src/a.js', 'const k = "sk-short"')]), [], 'short strings are not keys')
 
-// Forbidden tracked paths, and the ctf/files exemption.
-const bad = ['secrets/x.txt', 'a/ctf-digests.json', 'ctf-lab-key', 'labd-secret', 'runner/answers.json', 'runner/1.ref.py', '.env', '.env.local', 'a/tls.pem', 'a/b.key', 'a.p12', 'a.pfx', 'a.jks', 'a.keystore', 'id_rsa', 'id_rsa.pub', 'id_ed25519']
+// Forbidden tracked paths: case-insensitive, nested secrets/, and the ctf/files exemption is the key-file rule only.
+const PUZZLE = 'backend/src/main/resources/ctf/files/'
+const bad = ['secrets/x.txt', 'backend/secrets/x', 'a/ctf-digests.json', 'ctf-lab-key', 'labd-secret', 'runner/answers.json', 'Answers.json', 'runner/1.ref.py', '.env', '.ENV', '.env.local', 'a/tls.pem', 'Cert.PEM', 'a/b.key', 'a.p12', 'a.pfx', 'a.jks', 'a.keystore', 'id_rsa', 'ID_RSA', 'id_rsa.pub', 'id_ed25519']
 for (const p of bad) assert.ok(forbiddenPathRule(p), `forbidden path: ${p}`)
-for (const p of ['.env.example', 'src/app.js', 'backend/src/main/resources/ctf/files/net/cert.pem', 'backend/src/main/resources/ctf/files/a.key']) assert.equal(forbiddenPathRule(p), null, `allowed path: ${p}`)
-assert.deepEqual(scanRepo([file('backend/src/main/resources/ctf/files/net/cert.pem', secrets['private-key'] + '\n' + flag('x'))]), [], 'puzzle data is skipped')
+for (const name of ['answers.json', 'ctf-digests.json', 'ctf-lab-key', 'labd-secret', 'x.ref.py', '.env', 'secrets/x', 'Answers.json', '.ENV']) assert.ok(forbiddenPathRule(PUZZLE + name), `forbidden under ctf/files: ${name}`)
+for (const p of ['.env.example', '.env.sample', '.env.template', '.env.d.ts', 'src/app.js', 'src/secretsx/a.js', PUZZLE + 'net/cert.pem', PUZZLE + 'a.key']) assert.equal(forbiddenPathRule(p), null, `allowed path: ${p}`)
+assert.deepEqual(rules(scanRepo([file(PUZZLE + 'net/cert.pem', 'x')])), [], 'puzzle key files are exempt')
 
-// Binary files are skipped.
-assert.deepEqual(scanRepo([{ path: 'a.bin', content: Buffer.concat([Buffer.from([0]), Buffer.from(flag('temp_leak_probe'))]) }]), [])
+// ctf/files text is scanned for flags (allowlist applies) and secret tokens, but not for private-key blocks.
+assert.deepEqual(scanRepo([file(PUZZLE + 'net/cert.pem', secrets['private-key'] + '\n' + flag('x'))]), [], 'PEM block and allowlisted flag pass')
+assert.deepEqual(rules(scanRepo([file(PUZZLE + 'a/chal.py', flag('temp_leak_probe'))])), ['concrete-flag'])
+assert.deepEqual(rules(scanRepo([file(PUZZLE + 'a/chal.py', secrets['github-token'])])), ['github-token'])
+assert.deepEqual(scanRepo([file(PUZZLE + 'crypto-digest-candidates/chal.py', 'print("<password>_<salt>")')]), [])
+// Secret boundaries: no hit inside base64 data or a long identifier; every hit on a minified line is reported.
+assert.deepEqual(scanRepo([file('a.js', 'data:image/png;base64,Zx' + secrets['github-token'] + 'Q')]), [])
+assert.deepEqual(scanRepo([file('a.js', 'task-' + 'a'.repeat(32))]), [])
+for (const key of ['sk' + '-proj-' + 'a_b-'.repeat(10), 'sk' + '-svcacct-' + 'a'.repeat(40), 'sk' + '-admin-' + 'a'.repeat(40)]) assert.deepEqual(rules(scanRepo([file('a.js', key)])), ['openai-key'], key.slice(0, 8))
+assert.equal(scanRepo([file('a.js', `${secrets['github-token']} ${secrets['aws-access-key']} ${secrets['github-token']}`)]).length, 3, 'all matches on a line')
 
-// Masking never prints the whole match.
+// Binary files are skipped by extension; text is never hidden by a NUL byte or UTF-16.
+assert.deepEqual(scanRepo([{ path: 'a.PNG', content: Buffer.from(flag('temp_leak_probe')) }]), [])
+assert.deepEqual(rules(scanRepo([{ path: 'a.txt', content: Buffer.concat([Buffer.from([0]), Buffer.from(flag('temp_leak_probe'))]) }])), ['concrete-flag'], 'NUL prefix')
+const utf16 = Buffer.from(flag('temp_leak_probe'), 'utf16le')
+assert.deepEqual(rules(scanRepo([{ path: 'a.txt', content: Buffer.concat([Buffer.from([0xff, 0xfe]), utf16]) }])), ['concrete-flag'], 'UTF-16LE BOM')
+assert.deepEqual(rules(scanRepo([{ path: 'a.txt', content: Buffer.concat([Buffer.from([0xfe, 0xff]), Buffer.from(utf16).swap16()]) }])), ['concrete-flag'], 'UTF-16BE BOM')
+assert.deepEqual(rules(scanRepo([{ path: 'a.txt', content: utf16 }])), ['concrete-flag'], 'UTF-16 without BOM')
+
+// Masking never prints the whole match: flags show shape and length only, tokens at most 4 characters.
 const finding = scanRepo([file('a.js', secrets['github-token'])])[0]
 assert.equal(finding.match, mask(secrets['github-token']))
-assert.ok(!finding.match.includes(secrets['github-token']) && finding.match.endsWith('…'))
-assert.ok(!scanRepo([file('a.md', flag('temp_leak_probe'))])[0].match.includes('temp_leak_probe'))
+assert.ok(!finding.match.includes(secrets['github-token']) && finding.match.endsWith('…') && finding.match.length <= 5)
+const flagFinding = scanRepo([file('a.md', flag('temp_leak_probe'))])[0]
+assert.equal(flagFinding.match, `COMS{…}(len ${flag('temp_leak_probe').length})`)
+assert.ok(!flagFinding.match.includes('temp'))
+assert.equal(maskFlag(flag('x')), 'COMS{…}(len 7)')
+assert.ok(!scanRepo([file('a.md', flag('x_secret'))])[0].match.includes('x'.repeat(1) + '_'), 'no inner character')
+assert.ok(!maskFlag(flag('x')).includes('x'), 'COMS{x} never prints x')
 
 // digests mode on a temp fixture: a match prints the id and a masked literal, never the digest.
 const tmp = mkdtempSync(join(tmpdir(), 'leak-guard-digests-'))
 try {
-  const git = (...args) => spawnSync('git', args, { cwd: tmp, encoding: 'utf8' })
+  const git = (...args) => {
+    const r = spawnSync('git', args, { cwd: tmp, encoding: 'utf8' })
+    assert.equal(r.status, 0, `git ${args[0]}: ${r.stderr}`)
+    return r
+  }
   git('init', '-q')
   writeFileSync(join(tmp, 'doc.md'), `example ${flag('temp_leak_probe')} and ${flag('...')}`)
   git('add', 'doc.md')
   const digest = createHash('sha256').update('web-x\n' + flag('temp_leak_probe')).digest('hex')
   const hit = matchDigests({ 'web-x': digest }, trackedFiles(tmp))
-  assert.deepEqual(hit.matches, [{ id: 'web-x', match: mask(flag('temp_leak_probe')) }])
-  assert.equal(hit.literals, 2)
+  assert.deepEqual(hit.matches, [{ id: 'web-x', match: maskFlag(flag('temp_leak_probe')) }])
+  assert.equal(hit.literals, 1)
+  assert.equal(matchDigests({ 'web-x': digest.toUpperCase() }, trackedFiles(tmp)).matches.length, 1, 'uppercase hex matches')
   assert.equal(matchDigests({ 'web-x': '0'.repeat(64) }, trackedFiles(tmp)).matches.length, 0)
   assert.equal(matchDigests({ 'other-id': digest }, trackedFiles(tmp)).matches.length, 0, 'the id is part of the hash')
   assert.ok(!JSON.stringify(hit).includes(digest), 'digests are never returned')
-  // CLI on the real checkout: clean digests exit 0 with counts only, no digest or literal printed.
-  writeFileSync(join(tmp, 'digests.json'), JSON.stringify({ 'web-x': digest }))
-  const cli = spawnSync(process.execPath, [fileURLToPath(new URL('../scripts/leak-guard.mjs', import.meta.url)), 'digests', join(tmp, 'digests.json')], { encoding: 'utf8' })
-  assert.equal(cli.status, 0)
-  assert.match(cli.stdout, /^ids 1, literals \d+, matches 0$/m)
+  const cli = (content) => {
+    writeFileSync(join(tmp, 'digests.json'), content)
+    return spawnSync(process.execPath, [fileURLToPath(new URL('../scripts/leak-guard.mjs', import.meta.url)), 'digests', join(tmp, 'digests.json')], { encoding: 'utf8', cwd: tmp })
+  }
+  // The CLI scans the real checkout: it must hold COMS{sample} (allowlisted). Counts, ids and masks only; never a digest or literal.
+  const real = createHash('sha256').update('web-x\n' + flag('sample')).digest('hex')
+  const noHex = (r) => assert.doesNotMatch(r.stdout + r.stderr, /[0-9a-f]{16}|sample/i, 'no hex or literal printed')
+  let r = cli(JSON.stringify({ 'web-x': '0'.repeat(64) }))
+  assert.equal(r.status, 0)
+  assert.match(r.stdout, /^ids 1, literals \d+, matches 0\n$/)
+  noHex(r)
+  r = cli(JSON.stringify({ 'web-x': real }))
+  assert.equal(r.status, 1)
+  assert.equal(r.stderr, `web-x: public text equals the real answer: ${maskFlag(flag('sample'))}\n`)
+  assert.match(r.stdout, /^ids 1, literals \d+, matches 1\n$/)
+  noHex(r)
+  for (const bad of ['{"web-x": "' + digest.slice(0, 20) + '"', '{}', '[]', '{"web-x": 5}', '{"web-x": "not hex"}', 'null']) {
+    r = cli(bad)
+    assert.equal(r.status, 1, `bad digests file: ${bad}`)
+    assert.equal(r.stdout, '')
+    assert.doesNotMatch(r.stderr, new RegExp(digest.slice(0, 20)), 'input is never echoed')
+  }
+  r = spawnSync(process.execPath, [fileURLToPath(new URL('../scripts/leak-guard.mjs', import.meta.url)), 'digests', join(tmp, 'missing.json')], { encoding: 'utf8' })
+  assert.equal(r.status, 1)
 } finally {
   rmSync(tmp, { recursive: true, force: true })
 }
 
 // The real checks: every tracked file, then the build when there is one.
-assert.deepEqual(scanRepo(trackedFiles()), [], 'tracked files hold no flag, key or secret path outside the allowlist')
+const tracked = trackedFiles()
+assert.ok(tracked.length > 0, 'git ls-files returned tracked files')
+assert.deepEqual(scanRepo(tracked), [], 'tracked files hold no flag, key or secret path outside the allowlist')
 
 const distDir = fileURLToPath(new URL('../dist/', import.meta.url))
 // CI runs this again after the build with REQUIRE_DIST=1, so a missing build fails instead of skipping.
-if (process.env.REQUIRE_DIST === '1') assert.ok(existsSync(distDir), 'REQUIRE_DIST=1 but dist/ is missing: build first')
+if (process.env.REQUIRE_DIST === '1') {
+  assert.ok(existsSync(distDir), 'REQUIRE_DIST=1 but dist/ is missing: build first')
+  assert.ok(bundleFiles(distDir).length > 0, 'the build holds at least one file to scan')
+}
 if (existsSync(distDir)) assert.deepEqual(scanBundle(distDir), [], 'the built bundle holds placeholders only')
 
 console.log('leak guard passed')

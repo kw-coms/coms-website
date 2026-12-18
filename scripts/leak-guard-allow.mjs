@@ -37,13 +37,11 @@ export const ALLOWED_FLAG_LITERALS = new Set([
   'COMS{xor_one_byte}',
   'COMS{zip_after_the_jpeg_end}',
   // Catalog format examples and notes (ctf/*.json, labd/deploy/README.md, backend/ctf-gen)
-  'COMS{[a-z0-9_]{3,80}',
   'COMS{input}',
   'COMS{label}',
   'COMS{role_team}',
   'COMS{sample}',
   'COMS{sub_role}',
-  'COMS{{[a-z0-9_]{{3,80}',
   // Test fixtures (backend tests, tests/e2e, tests/labd.test.mjs)
   'COMS{A}',
   'COMS{abc}',
