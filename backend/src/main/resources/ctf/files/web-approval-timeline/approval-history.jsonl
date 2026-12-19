@@ -1,0 +1,9 @@
+{"item":"c","at":"2026-12-08T10:30:00Z","state":"revoked","actor":"han"}
+{"item":"a","at":"2026-12-08T10:00:00Z","state":"granted","actor":"han"}
+{"item":"b","at":"2026-12-08T10:15:00Z","state":"granted","actor":"seo"}
+{"item":"a","at":"2026-12-08T10:10:00Z","state":"revoked","actor":"seo"}
+{"item":"c","at":"2026-12-08T10:05:00Z","state":"granted","actor":"han"}
+{"item":"d","at":"2026-12-08T10:19:00Z","state":"granted","actor":"han"}
+{"item":"d","at":"2026-12-08T10:21:00Z","state":"revoked","actor":"han"}
+{"item":"e","at":"2026-12-08T09:00:00Z","state":"revoked","actor":"seo"}
+{"item":"e","at":"2026-12-08T10:00:00Z","state":"granted","actor":"seo"}

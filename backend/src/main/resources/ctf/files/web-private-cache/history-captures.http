@@ -1,0 +1,46 @@
+$ curl -si https://staging.coms.example/me/history -b 'sid=stg-7f3a'
+HTTP/2 200
+date: Mon, 07 Dec 2026 02:14:09 GMT
+content-type: application/json; charset=utf-8
+cache-control: private, no-store
+vary: Cookie
+x-debug-variant: history_private
+content-length: 39
+
+{"items":[{"id":812,"title":"week 9"}]}
+$ curl -si https://staging.coms.example/me/history?v=2 -b 'sid=stg-7f3a'
+HTTP/2 200
+date: Mon, 07 Dec 2026 02:14:09 GMT
+content-type: application/json; charset=utf-8
+cache-control: private, max-age=120
+vary: Cookie
+x-debug-variant: history_store
+content-length: 39
+
+{"items":[{"id":812,"title":"week 9"}]}
+$ curl -si https://staging.coms.example/static/app.css 
+HTTP/2 200
+date: Mon, 07 Dec 2026 02:14:09 GMT
+content-type: text/css
+cache-control: public, max-age=31536000, immutable
+etag: "6c1e-5f2a"
+content-length: 14
+
+body{margin:0}
+$ curl -si https://staging.coms.example/me/history?v=3 -b 'sid=stg-7f3a'
+HTTP/2 200
+date: Mon, 07 Dec 2026 02:14:09 GMT
+content-type: application/json; charset=utf-8
+cache-control: public, no-store
+x-debug-variant: history_shared
+content-length: 39
+
+{"items":[{"id":812,"title":"week 9"}]}
+$ curl -si https://staging.coms.example/api/health 
+HTTP/2 200
+date: Mon, 07 Dec 2026 02:14:09 GMT
+content-type: application/json
+cache-control: no-cache
+content-length: 15
+
+{"status":"UP"}

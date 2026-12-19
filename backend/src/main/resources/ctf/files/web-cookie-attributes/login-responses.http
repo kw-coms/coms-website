@@ -1,0 +1,28 @@
+HTTP/1.1 200 OK
+Server: nginx/1.24.0
+Date: Sat, 03 Oct 2026 03:00:00 GMT
+Content-Type: text/html; charset=utf-8
+Set-Cookie: session_public=e0506dc919ee0b9844e916cd4350d6c8; Path=/; Max-Age=3600; HttpOnly; SameSite=Lax
+Set-Cookie: session_review=ebd64855667703a0ed5f99dd16a20424; Path=/; Max-Age=3600; Secure; HttpOnly; SameSite=Lax
+Set-Cookie: session_script=72cfb2244e73b1f9fa41cd9c83662f96; Path=/; Max-Age=3600; Secure; SameSite=Lax
+Content-Length: 143
+
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>로그인 완료</title></head><body><h1>로그인 완료</h1></body></html>
+
+HTTP/1.1 200 OK
+Server: nginx/1.24.0
+Date: Sat, 03 Oct 2026 03:00:00 GMT
+Content-Type: text/html; charset=utf-8
+Set-Cookie: session_strict=ea1bca897653a932ff92af0ea802d7b5; Path=/; Max-Age=3600; Secure; HttpOnly; SameSite=Strict
+Set-Cookie: session_embed=57d724b59a54699afd071b3d1fa73330; Path=/; Max-Age=3600; Secure; HttpOnly; SameSite=None
+Content-Length: 137
+
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>연동 설정</title></head><body><h1>연동 설정</h1></body></html>
+
+HTTP/1.1 302 Found
+Server: nginx/1.24.0
+Date: Sat, 03 Oct 2026 03:00:00 GMT
+Content-Type: text/html; charset=utf-8
+Location: /account
+Content-Length: 0
+

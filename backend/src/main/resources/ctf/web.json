@@ -6,14 +6,16 @@
     "category": "WEB",
     "difficulty": "BEGINNER",
     "tier": 1,
-    "summary": "공개 목록에 놓아도 되는 카드 하나를 고릅니다.",
-    "briefing": "가상의 행사 사이트가 공개 카드 세 장을 검토합니다. 공개 가능 여부와 개인정보 포함 여부를 함께 확인해 카드 ID를 플래그 안에 넣으세요. 예를 들어 ID가 sample이면 COMS{sample}입니다.",
-    "hint": "public=true인 행 가운데 personal=false인 행을 찾으세요.",
+    "summary": "브라우저 캡처(HAR)에서 공개 목록에 놓아도 되는 카드 하나를 고릅니다.",
+    "briefing": "가상의 행사 사이트가 공개 카드 세 장을 검토하는 화면을 브라우저 개발자 도구로 저장한 review-session.har입니다. 카드 목록 API(/api/cards) 응답을 찾아 공개 가능 여부와 개인정보 포함 여부를 함께 확인하고, 카드 ID를 플래그 안에 넣으세요. 예를 들어 ID가 sample이면 COMS{sample}입니다.",
+    "hint": "HAR는 JSON입니다. /api/cards 항목의 response.content.text에서 public이 true이고 personal이 false인 카드를 찾으세요. jq로 .log.entries[].response.content.text를 보면 편합니다.",
     "flagFormat": "COMS{소문자_단어}",
-    "artifacts": [
+    "artifacts": [],
+    "attachments": [
       {
-        "name": "cards.csv",
-        "content": "id,public,personal,title\nintro_01,true,true,회원 소개\nevent_02,true,false,공개 세미나\nledger_03,false,false,내부 회계\n"
+        "name": "review-session.har",
+        "size": 8946,
+        "sha256": "e4a0b8a7ebb5e9cb77f68ba5c265be34ba09404e33808e1c6c112687b9370180"
       }
     ]
   },
@@ -24,14 +26,16 @@
     "category": "WEB",
     "difficulty": "BEGINNER",
     "tier": 3,
-    "summary": "개인 화면의 응답 헤더를 확인합니다.",
-    "briefing": "가상의 웹 페이지 세 곳 가운데 회원별 응답을 브라우저 간 공유하지 않도록 설정된 화면의 route_id를 플래그로 제출하세요. 문서의 조건은 Cache-Control에 private와 no-store가 모두 있는 것입니다.",
-    "hint": "헤더 두 값을 동시에 만족하는 행만 남기세요.",
+    "summary": "curl로 저장한 응답에서 회원별 화면의 캐시 헤더를 확인합니다.",
+    "briefing": "가상의 웹 페이지 다섯 곳을 curl -si로 받아 저장한 route-headers.http입니다. 회원별 응답을 브라우저 간 공유하지 않도록 설정된 화면의 X-Route-Id를 플래그로 제출하세요. 조건은 Cache-Control에 private와 no-store가 모두 들어 있는 것입니다. 예를 들어 값이 sample이면 COMS{sample}입니다.",
+    "hint": "응답마다 Cache-Control 줄을 찾아 private와 no-store를 모두 가진 응답의 X-Route-Id를 읽으세요. grep -iE '^(x-route-id|cache-control)'로 줄만 뽑아도 됩니다.",
     "flagFormat": "COMS{소문자_단어}",
-    "artifacts": [
+    "artifacts": [],
+    "attachments": [
       {
-        "name": "responses.csv",
-        "content": "route_id,page,cache_control\nnews_01,공지 목록,public max-age=60\naccount_02,내 계정,private no-store\nhelp_03,도움말,public max-age=600\n"
+        "name": "route-headers.http",
+        "size": 1849,
+        "sha256": "4a744851e0dd3eb0606457ef13d9ef6e8662ed8f00f810d919bcb0a6817b0ff4"
       }
     ]
   },
@@ -42,14 +46,21 @@
     "category": "WEB",
     "difficulty": "BEGINNER",
     "tier": 2,
-    "summary": "웹 요청 기록을 읽고 변경 없는 응답을 찾습니다.",
-    "briefing": "가상 서비스의 기록에서 응답 본문을 다시 내려주지 않고 저장된 문서를 사용하라고 알린 요청은 하나입니다. 그 행의 trace_id를 플래그로 제출하세요.",
-    "hint": "상태 코드 304의 뜻을 떠올려 보세요.",
+    "summary": "nginx 접근 로그에서 변경 없는 응답의 trace_id를 찾습니다.",
+    "briefing": "가상 서비스의 nginx 접근 로그(access.log)입니다. 형식은 nginx-log-format.conf에 있고, 마지막 따옴표 칸이 요청의 trace_id입니다. 응답 본문을 다시 내려주지 않고 저장된 문서를 사용하라고 알린 요청은 하나입니다. 그 요청의 trace_id를 플래그로 제출하세요. 예를 들어 값이 sample이면 COMS{sample}입니다.",
+    "hint": "상태 코드 304의 뜻을 떠올려 보세요. awk '$9==304' access.log처럼 상태 코드 칸으로 걸러 마지막 칸을 읽으면 됩니다.",
     "flagFormat": "COMS{소문자_단어}",
-    "artifacts": [
+    "artifacts": [],
+    "attachments": [
       {
-        "name": "request-log.csv",
-        "content": "trace_id,path,status,note\nt_14,/guide,200,문서 전송\nt_21,/guide,304,변경 없음\nt_25,/missing,404,경로 없음\n"
+        "name": "access.log",
+        "size": 7795,
+        "sha256": "f78dec3866f8ae360389e8e084f226265811edef9cd3cbc9b4aea4df885eb4ee"
+      },
+      {
+        "name": "nginx-log-format.conf",
+        "size": 413,
+        "sha256": "f2b164d21bc0603dc07f1b090df6a0d9bf4398dab27d793c6a4bbdafa60141ed"
       }
     ]
   },
@@ -60,14 +71,21 @@
     "category": "WEB",
     "difficulty": "INTERMEDIATE",
     "tier": 7,
-    "summary": "검토 대기 시간을 기록에서 계산합니다.",
-    "briefing": "가상 행사 공고의 수집 시각과 공개 시각이 UTC로 적혀 있습니다. 수집 뒤 공개까지 30분을 초과한 공고의 id 하나를 플래그로 제출하세요. 분 단위는 두 시각의 차이입니다.",
-    "hint": "각 행의 published_utc에서 collected_utc를 빼세요.",
+    "summary": "수집기 로그와 공개 서버 접근 로그의 시각 차이를 계산합니다.",
+    "briefing": "가상 행사 공고의 수집 기록 collector.log(한국 시각 +09:00)와 공개 기록 publisher-access.log(UTC, nginx 형식)입니다. 수집 시각은 'fetched' 줄, 공개 시각은 /publish 요청이 성공(302)한 줄입니다. 수집 뒤 공개까지 30분을 초과한 공고의 id 하나를 플래그로 제출하세요. 분 단위는 두 시각의 차이이며 id가 sample이면 COMS{sample}입니다.",
+    "hint": "두 파일의 시간대가 다릅니다. 수집 시각에서 9시간을 빼 UTC로 맞춘 뒤 공고마다 공개 시각과 뺄셈하세요. 403으로 실패한 요청은 공개가 아닙니다.",
     "flagFormat": "COMS{소문자_단어}",
-    "artifacts": [
+    "artifacts": [],
+    "attachments": [
       {
-        "name": "publications.csv",
-        "content": "id,collected_utc,published_utc\nnotice_a,2026-10-03T09:20Z,2026-10-03T09:30Z\nnotice_b,2026-10-03T10:10Z,2026-10-03T10:55Z\nnotice_c,2026-10-03T11:00Z,2026-10-03T11:30Z\n"
+        "name": "collector.log",
+        "size": 1340,
+        "sha256": "2e66945c5bdd9f17fb6244cfaaf70dfcf8765b84b49e26d39e6c9b514bac608e"
+      },
+      {
+        "name": "publisher-access.log",
+        "size": 2895,
+        "sha256": "4ab15e0b3c59540282da07989ee03e5e1f17aa17f80e30fefd277f9f5d1c870c"
       }
     ]
   },
@@ -78,18 +96,21 @@
     "category": "WEB",
     "difficulty": "INTERMEDIATE",
     "tier": 7,
-    "summary": "요청과 처리 기록을 같은 식별자로 연결합니다.",
-    "briefing": "가상의 공개 사이트에서 감사 대상 요청 trace_id가 r_203입니다. 요청 기록과 검토 기록을 trace_id로 연결하고 최종 검토 항목의 queue_id를 제출하세요. 기록은 순서가 섞여 있습니다.",
-    "hint": "시간 순서보다 trace_id 연결이 먼저입니다.",
+    "summary": "접근 로그와 검토 큐 기록을 같은 trace_id로 연결합니다.",
+    "briefing": "가상의 공개 사이트에서 감사 대상 요청의 trace_id가 r_203입니다. access.log(nginx 형식, 마지막 칸이 trace_id)에서 그 요청을 확인하고, review-queue.jsonl(한 줄에 JSON 하나, 순서가 섞여 있음)에서 같은 trace_id의 검토 항목을 찾아 queue_id를 제출하세요. 예를 들어 값이 sample이면 COMS{sample}입니다.",
+    "hint": "시간 순서보다 trace_id 연결이 먼저입니다. jq -c 'select(.trace_id==\"r_203\")' review-queue.jsonl로 걸러 보세요.",
     "flagFormat": "COMS{소문자_단어}",
-    "artifacts": [
+    "artifacts": [],
+    "attachments": [
       {
-        "name": "requests.csv",
-        "content": "trace_id,route\nr_201,/events\nr_203,/events/review\nr_204,/guide\n"
+        "name": "access.log",
+        "size": 1378,
+        "sha256": "f1e6fb06cc350d860da777787d0e149fc01f519c94d0cb2cee353d6775381bc2"
       },
       {
-        "name": "review-log.csv",
-        "content": "queue_id,trace_id,state\nq_8,r_204,closed\nq_5,r_203,reviewed\nq_2,r_201,open\n"
+        "name": "review-queue.jsonl",
+        "size": 798,
+        "sha256": "f7527e2907a362e5072efaebbaee8543a35d28a916befe04e3eced88e0907ff7"
       }
     ]
   },
@@ -100,14 +121,16 @@
     "category": "WEB",
     "difficulty": "INTERMEDIATE",
     "tier": 6,
-    "summary": "UTC 기록을 한국 시각으로 바꿉니다.",
-    "briefing": "가상 행사 API의 start_utc를 한국 표준시 UTC+9로 변환하세요. 플래그 안에는 서울 날짜와 시각을 yyyy_mm_dd_hhmm으로 넣습니다. 일광절약시간제는 적용하지 않습니다.",
-    "hint": "UTC 시각에 9시간을 더하면 날짜가 넘어갑니다.",
+    "summary": "HAR에 담긴 행사 API 응답의 UTC 시각을 한국 시각으로 바꿉니다.",
+    "briefing": "가상 행사 API 호출을 저장한 events-api.har입니다. 행사 ev_81의 start_utc를 한국 표준시 UTC+9로 변환하세요. 플래그 안에는 서울 날짜와 시각을 yyyy_mm_dd_hhmm으로 넣습니다. 일광절약시간제는 적용하지 않습니다.",
+    "hint": "UTC 시각에 9시간을 더하면 날짜가 넘어갑니다. 다른 행사의 시각과 섞이지 않게 event_id를 확인하세요.",
     "flagFormat": "COMS{소문자_단어}",
-    "artifacts": [
+    "artifacts": [],
+    "attachments": [
       {
-        "name": "event.json",
-        "content": "{\"event_id\":\"ev_81\",\"start_utc\":\"2026-12-06T16:45:00Z\",\"time_zone\":\"Asia/Seoul\"}\n"
+        "name": "events-api.har",
+        "size": 4477,
+        "sha256": "cc7d3c1c5a225ffa4da276027f3da75cca18e147b51637e402b9fca1188aaf06"
       }
     ]
   },
@@ -118,18 +141,21 @@
     "category": "WEB",
     "difficulty": "ADVANCED",
     "tier": 12,
-    "summary": "데이터 내보내기 정책과 실제 필드를 대조합니다.",
-    "briefing": "가상의 공개 활동 내보내기는 title, date, category만 허용됩니다. 감사 기록에서 허용 범위 밖 필드가 실린 파일 하나를 찾고 그 export_id를 플래그로 제출하세요. 필드는 쉼표로 나뉩니다.",
-    "hint": "허용 목록과 각 행의 fields 집합을 비교하세요.",
+    "summary": "내보내기 정책과 실제 내보낸 CSV의 열을 대조합니다.",
+    "briefing": "가상의 공개 활동 내보내기는 export-policy.json의 allowed_fields(title, date, category)만 허용합니다. exports.tar 안에는 manifest.json과 내보낸 CSV 파일이 들어 있습니다. 파일 첫 줄(열 이름)에 허용 범위 밖 필드가 실린 파일 하나를 찾고, 그 export_id(파일 이름의 e_로 시작하는 부분)를 플래그로 제출하세요. 예를 들어 값이 sample이면 COMS{sample}입니다.",
+    "hint": "tar -xf exports.tar 뒤 head -n1 e_*.csv로 열 이름을 비교하세요. 열 순서가 다르거나 BOM이 붙은 파일도 허용 필드만 쓰면 정상입니다.",
     "flagFormat": "COMS{소문자_단어}",
-    "artifacts": [
+    "artifacts": [],
+    "attachments": [
       {
-        "name": "export-policy.txt",
-        "content": "public_export_fields=title,date,category\n"
+        "name": "exports.tar",
+        "size": 10240,
+        "sha256": "1dd67dc73b72ccce723301128f4759ed4190231557b8c0e6ddbde7dba6683973"
       },
       {
-        "name": "export-audit.csv",
-        "content": "export_id,fields\ne_401,\"title,date\"\ne_402,\"title,date,category\"\ne_403,\"title,date,category,attendee_email\"\n"
+        "name": "export-policy.json",
+        "size": 124,
+        "sha256": "d4c7f7ff682dfe0ce6e4ec13ab4a5b0f3923753b505cba5cb60961ef1a7e6dd5"
       }
     ]
   },
@@ -140,18 +166,21 @@
     "category": "WEB",
     "difficulty": "ADVANCED",
     "tier": 12,
-    "summary": "공개 문서와 인덱스의 일치 여부를 확인합니다.",
-    "briefing": "가상의 사이트가 공개 인덱스와 각 문서의 버전 번호를 따로 저장합니다. 공개 상태이면서 인덱스 버전과 문서 버전이 동일한 문서 가운데 updated_utc가 가장 늦은 doc_id를 플래그로 제출하세요. 시각은 모두 UTC입니다.",
-    "hint": "먼저 상태와 버전 일치를 걸러낸 뒤 시각을 비교하세요.",
+    "summary": "공개 인덱스 JSON과 문서 DB 덤프의 버전을 맞춰 봅니다.",
+    "briefing": "가상의 사이트가 공개 인덱스(public-index.json)와 문서 테이블(documents-dump.sql)에 문서 버전을 따로 저장합니다. 공개(visibility=public) 상태이면서 인덱스의 index_revision과 DB의 revision이 같은 문서 가운데 updated_at이 가장 늦은 doc_id를 플래그로 제출하세요. SQL의 시각에는 시간대 표기(+00, +09)가 붙어 있으니 같은 기준으로 비교하세요. 예를 들어 값이 sample이면 COMS{sample}입니다.",
+    "hint": "먼저 공개 상태와 버전 일치를 걸러낸 뒤, 남은 문서의 updated_at을 UTC로 맞춰 비교하세요.",
     "flagFormat": "COMS{소문자_단어}",
-    "artifacts": [
+    "artifacts": [],
+    "attachments": [
       {
-        "name": "index.csv",
-        "content": "doc_id,visibility,index_revision\nd_11,public,4\nd_12,public,5\nd_13,private,8\nd_14,public,7\n"
+        "name": "public-index.json",
+        "size": 719,
+        "sha256": "607177bb017ca20cde9af397aebad9cb52579b533d72a70f2724c26cf24abfb3"
       },
       {
-        "name": "documents.csv",
-        "content": "doc_id,revision,updated_utc\nd_11,4,2026-09-04T11:00Z\nd_12,4,2026-09-05T12:00Z\nd_13,8,2026-09-06T12:00Z\nd_14,7,2026-09-07T08:00Z\n"
+        "name": "documents-dump.sql",
+        "size": 935,
+        "sha256": "cdd3313a1d5e780b2e4013acb5da7a3289bfcc8ae111c2c5c6f085cc5f346706"
       }
     ]
   }

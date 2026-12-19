@@ -24,6 +24,19 @@ const packs = [...sections.flatMap((section) => [
 const labChallenges = new Set([...readFileSync(new URL('../backend/src/main/java/com/coms/backend/service/CtfLabCatalog.java', import.meta.url), 'utf8')
   .matchAll(/new Lab\("[a-z0-9-]+", "([a-z0-9-]+)"\)/g)].map((match) => match[1]))
 const hasMaterial = ({ id, artifacts = [], attachments = [] }) => artifacts.length > 0 || attachments.length > 0 || labChallenges.has(id)
+// Every listed download is checked byte for byte against ctf/files/<id>/<name>, whichever pack lists it.
+function checkAttachments({ id, attachments = [] }) {
+  const names = new Set()
+  for (const { name, size, sha256 } of attachments) {
+    assert.match(name, /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/)
+    assert.equal(names.has(name), false, `${id}/${name} listed twice`)
+    names.add(name)
+    assert.ok(size > 0 && size <= 5 * 1024 * 1024, `${id}/${name}`)
+    const bytes = readFileSync(new URL(`files/${id}/${name}`, directory))
+    assert.equal(bytes.length, size, `${id}/${name}`)
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), sha256, `${id}/${name}`)
+  }
+}
 
 test('only a live-lab challenge may ship without text or file material', () => {
   assert.equal(labChallenges.size, 11)
@@ -66,6 +79,7 @@ test('the CTF categories preserve the first packs and add unique challenges with
         assert.ok(content?.trim(), `${id}/${name}`)
         filenames.add(name)
       }
+      checkAttachments(exercise)
     }
     assert.deepEqual(levels, expected, file)
   }
@@ -79,13 +93,7 @@ test('the CTF categories preserve the first packs and add unique challenges with
     ids.add(id); titles.add(title)
     assert.equal(Object.hasOwn(exercise, 'answerDigest'), false, `${id}: digests live only on the server`)
     assert.ok(attachments.length > 0, id)
-    for (const { name, size, sha256 } of attachments) {
-      assert.match(name, /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/)
-      assert.ok(size > 0 && size <= 5 * 1024 * 1024, `${id}/${name}`)
-      const bytes = readFileSync(new URL(`files/${id}/${name}`, directory))
-      assert.equal(bytes.length, size, `${id}/${name}`)
-      assert.equal(createHash('sha256').update(bytes).digest('hex'), sha256, `${id}/${name}`)
-    }
+    checkAttachments(exercise)
   }
   assert.equal(ids.size, 255)
 })

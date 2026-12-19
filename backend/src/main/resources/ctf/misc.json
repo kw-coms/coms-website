@@ -6,18 +6,31 @@
     "category": "MISC",
     "difficulty": "BEGINNER",
     "tier": 2,
-    "summary": "파일 첫 바이트와 형식 표를 연결합니다.",
-    "briefing": "첫 4바이트가 PNG 형식인 파일을 찾으세요. 파일명에서 확장자를 뺀 값과 형식 표의 format을 밑줄로 이어 플래그 본문으로 사용합니다.",
-    "hint": "첫 바이트 네 개가 일치하는 형식을 찾아보세요.",
+    "summary": "첫 바이트로 파일 형식을 찾습니다.",
+    "briefing": "네 개의 .dat 파일은 확장자만으로는 형식을 알 수 없습니다. xxd나 file로 첫 4바이트를 확인해 PNG 시그니처(89 50 4e 47)로 시작하는 파일을 찾으세요. 파일명에서 확장자를 뺀 값과 형식 이름(소문자 png)을 밑줄로 이어 플래그 본문으로 제출하세요.",
+    "hint": "파일 안쪽에 PNG라는 글자가 들어 있는 것과 맨 앞 4바이트가 PNG인 것은 다릅니다.",
     "flagFormat": "COMS{소문자_식별자}",
-    "artifacts": [
+    "artifacts": [],
+    "attachments": [
       {
-        "name": "files.csv",
-        "content": "file,first_bytes\nalpha.dat,50 4b 03 04\nbeta.dat,89 50 4e 47\ngamma.dat,25 50 44 46\n"
+        "name": "alpha.dat",
+        "size": 164,
+        "sha256": "3bcd175e19759e5c4af9510022f0c07b2a285d75491d5968e59dc3e8c37cfa3e"
       },
       {
-        "name": "formats.csv",
-        "content": "first_bytes,format\n50 4b 03 04,zip\n89 50 4e 47,png\n25 50 44 46,pdf\n"
+        "name": "beta.dat",
+        "size": 497,
+        "sha256": "a089c3ed7e1d010a89c11a898f99770367e412b6c5709298989be31e5abf3f04"
+      },
+      {
+        "name": "gamma.dat",
+        "size": 337,
+        "sha256": "5e566f47407f09007bd43a7124f81cd11296086feb91b3865fd45c1d3defb6e3"
+      },
+      {
+        "name": "delta.dat",
+        "size": 63,
+        "sha256": "0611f7f18b5f1a110b232124700bfa5deb081797b75e28a4510f3436558ef246"
       }
     ]
   },
@@ -28,14 +41,31 @@
     "category": "MISC",
     "difficulty": "BEGINNER",
     "tier": 2,
-    "summary": "내보낸 표의 열 머리글을 대조합니다.",
-    "briefing": "columns가 id|title|state와 정확히 같은 파일을 고르세요. 파일명에서 확장자를 뺀 값과 세 번째 열 이름을 밑줄로 이어 제출하세요.",
-    "hint": "열의 종류뿐 아니라 순서도 비교합니다.",
+    "summary": "내보낸 TSV의 열 머리글 순서를 대조합니다.",
+    "briefing": "네 개의 .tsv 내보내기 파일 중 첫 줄(머리글)의 열이 id, title, state 순서와 정확히 같은 파일을 고르세요. 파일명에서 확장자를 뺀 값과 세 번째 열 이름을 밑줄로 이어 제출하세요.",
+    "hint": "열 종류가 같아도 순서가 다르면 다른 파일입니다. head -1로 머리글만 비교해 보세요.",
     "flagFormat": "COMS{소문자_식별자}",
-    "artifacts": [
+    "artifacts": [],
+    "attachments": [
       {
-        "name": "exports.csv",
-        "content": "name,columns\nalpha.tsv,id|title|state\nbeta.tsv,id|author|price\ngamma.tsv,title|state|date\n"
+        "name": "alpha.tsv",
+        "size": 280,
+        "sha256": "03f696874d1f3b7847a29d817d45feff822140aa48b5a7d2fb04e297990cbfe2"
+      },
+      {
+        "name": "beta.tsv",
+        "size": 88,
+        "sha256": "fde52c2406d13e3faffd7e8b99aad647d0f101d776275a6411962dd453ef69e0"
+      },
+      {
+        "name": "gamma.tsv",
+        "size": 185,
+        "sha256": "85c641c7b27b0095f00a5ee3f137d6ef429f2e0f68aac7e30c5a32a03e2f27d3"
+      },
+      {
+        "name": "delta.tsv",
+        "size": 138,
+        "sha256": "8eddf31d6bcb7e2896d2d8347153c427797a6caf5b9c8e1a5630ec4214bfa0a4"
       }
     ]
   },
@@ -64,14 +94,26 @@
     "category": "MISC",
     "difficulty": "BEGINNER",
     "tier": 3,
-    "summary": "텍스트 파일의 줄바꿈 집계를 읽습니다.",
-    "briefing": "CRLF가 없고 LF만 들어 있는 파일을 선택하세요. 파일명에서 확장자를 뺀 값 뒤에 _lf를 붙인 문자열을 플래그 본문으로 사용합니다.",
-    "hint": "두 개의 집계 열에서 0과 양수를 함께 확인하세요.",
+    "summary": "텍스트 파일의 줄바꿈 바이트를 읽습니다.",
+    "briefing": "세 텍스트 파일 중 CRLF(0d 0a)가 하나도 없고 LF(0a)만 쓰는 파일을 선택하세요. xxd나 file, grep으로 0d 바이트를 확인하면 됩니다. 파일명에서 확장자를 뺀 값 뒤에 _lf를 붙인 문자열을 플래그 본문으로 사용합니다.",
+    "hint": "줄바꿈이 섞인 파일도 있습니다. CR이 한 번이라도 나오면 LF만 쓰는 파일이 아닙니다.",
     "flagFormat": "COMS{소문자_식별자}",
-    "artifacts": [
+    "artifacts": [],
+    "attachments": [
       {
-        "name": "line_endings.csv",
-        "content": "name,crlf,lf\nnotice.txt,4,0\noutline.txt,0,7\narchive.txt,2,2\n"
+        "name": "notice.txt",
+        "size": 106,
+        "sha256": "3eca2f5c7e7b9e19142044ef2f53366916830e52ec3434de680ef36a1fb544be"
+      },
+      {
+        "name": "outline.txt",
+        "size": 73,
+        "sha256": "698965c7c6321977e2b3be3c04b2c4fd6908ec53a900e2c6535a8c654e225ba7"
+      },
+      {
+        "name": "archive.txt",
+        "size": 65,
+        "sha256": "650e50c82397902bb45d0f743d472b0183361b97ab16101eda6ed7b4b532f09d"
       }
     ]
   },
@@ -82,18 +124,21 @@
     "category": "MISC",
     "difficulty": "BEGINNER",
     "tier": 2,
-    "summary": "가상 파일 색인과 제공 목록을 연결합니다.",
-    "briefing": "asset_id가 같은 행끼리 연결해 available이 no인 자료를 찾으세요. 해당 label과 asset_id를 소문자로 변환한 값을 밑줄로 이어 제출하세요.",
-    "hint": "행 순서 대신 asset_id로 연결하세요.",
+    "summary": "자료 색인과 제공 현황을 asset_id로 연결합니다.",
+    "briefing": "manifest.csv(자료 색인)와 availability.json(동기화 결과)을 asset_id로 연결해 available이 no인 자료를 찾으세요. 해당 label과 asset_id를 소문자로 변환한 값을 밑줄로 이어 제출하세요.",
+    "hint": "두 파일의 행 순서가 다릅니다. jq로 no인 항목을 뽑고 asset_id로 manifest에서 label을 찾으세요.",
     "flagFormat": "COMS{소문자_식별자}",
-    "artifacts": [
+    "artifacts": [],
+    "attachments": [
       {
         "name": "manifest.csv",
-        "content": "asset_id,label\nK11,panel\nK12,manual\nK13,schedule\n"
+        "size": 266,
+        "sha256": "270b79034fd52d81f673df376a82c4e73ed2ce4352d0952b078359dac73743ff"
       },
       {
-        "name": "availability.csv",
-        "content": "asset_id,available\nK11,yes\nK12,no\nK13,yes\n"
+        "name": "availability.json",
+        "size": 1049,
+        "sha256": "08ee068640beb5e36238c31563233fc7a9f563a48a01ff7bca6c07b8b4395212"
       }
     ]
   },
@@ -104,14 +149,31 @@
     "category": "MISC",
     "difficulty": "INTERMEDIATE",
     "tier": 7,
-    "summary": "문자 인코딩 표시와 본문 바이트를 구분합니다.",
-    "briefing": "prefix_hex가 UTF-8 BOM(ef bb bf)인 행 중 body_hex가 더 짧은 파일을 고르세요. body_hex를 ASCII로 읽은 단어 뒤에 _utf8을 붙여 제출하세요. BOM 자체는 본문에 포함하지 않습니다.",
-    "hint": "UTF-8 BOM 행을 먼저 좁힌 다음 본문의 바이트 개수를 비교하세요.",
+    "summary": "문자 인코딩 표시(BOM)와 본문 바이트를 구분합니다.",
+    "briefing": "네 텍스트 파일 중 UTF-8 BOM(ef bb bf)으로 시작하는 파일만 남기고, 그 가운데 BOM을 제외한 본문이 가장 짧은 파일을 고르세요. 본문은 ASCII 단어입니다. 그 단어 뒤에 _utf8을 붙여 제출하세요. BOM 자체는 본문에 포함하지 않습니다.",
+    "hint": "xxd로 앞 3바이트를 확인하세요. ff fe로 시작하는 파일은 UTF-16이라 대상이 아닙니다.",
     "flagFormat": "COMS{소문자_식별자}",
-    "artifacts": [
+    "artifacts": [],
+    "attachments": [
       {
-        "name": "encoding.csv",
-        "content": "file,prefix_hex,body_hex\nmenu.txt,ef bb bf,6d 65 6e 75\nplan.txt,ff fe,70 6c 61 6e\nreport.txt,ef bb bf,72 65 70 6f 72 74\n"
+        "name": "menu.txt",
+        "size": 7,
+        "sha256": "2772e885d69b3f48b413fd68e01508c5ed2459e8d8eac2492d43794366081ee7"
+      },
+      {
+        "name": "plan.txt",
+        "size": 10,
+        "sha256": "0ac81e15f1862d3206d81a5d1fb82a88eafde60454c5adce8c736a338141c4b4"
+      },
+      {
+        "name": "report.txt",
+        "size": 9,
+        "sha256": "14874969a3c71829a74f59f1435dd72067f51d11f9222ee5702487a656c989e7"
+      },
+      {
+        "name": "overview.txt",
+        "size": 11,
+        "sha256": "6a7f89d00a2f51208c73b73efd2f6b8ea8d05bd8dfee72f420a3272d92caed90"
       }
     ]
   },
@@ -123,13 +185,15 @@
     "difficulty": "INTERMEDIATE",
     "tier": 6,
     "summary": "CSV의 인용 필드를 올바르게 읽습니다.",
-    "briefing": "표준 CSV 규칙에서 따옴표 안의 쉼표는 열 구분자가 아닙니다. filename이 guide,new.csv인 행의 label과 id를 밑줄로 이어 제출하세요.",
-    "hint": "한 행의 열은 세 개입니다.",
+    "briefing": "files.csv는 표준 CSV(RFC 4180) 형식으로, 따옴표 안의 쉼표는 열 구분자가 아닙니다. filename이 guide,new.csv인 행(전체가 정확히 일치하는 행)의 label과 id를 밑줄로 이어 제출하세요.",
+    "hint": "단순히 쉼표로 자르면 열 수가 어긋납니다. csv를 읽는 도구나 스프레드시트로 열어 보세요. 비슷한 이름의 행이 더 있습니다.",
     "flagFormat": "COMS{소문자_식별자}",
-    "artifacts": [
+    "artifacts": [],
+    "attachments": [
       {
         "name": "files.csv",
-        "content": "id,filename,label\n01,\"guide,old.csv\",old\n02,\"guide,new.csv\",new\n03,\"source,final.csv\",final\n"
+        "size": 331,
+        "sha256": "abb9f77a9055225f00a40a80e5ff78ddd1a0c0995f1c0d3f7de41334bab45093"
       }
     ]
   },
@@ -140,14 +204,16 @@
     "category": "MISC",
     "difficulty": "INTERMEDIATE",
     "tier": 5,
-    "summary": "버전의 숫자 세 부분을 비교합니다.",
-    "briefing": "state가 ready인 행에서 major.minor.patch를 숫자 순서로 비교해 가장 새 버전을 고르세요. build와 버전의 점을 밑줄로 바꾼 값을 이어 제출하세요.",
-    "hint": "2.10은 2.9보다 뒤에 옵니다.",
+    "summary": "CI 빌드 기록에서 버전의 숫자 세 부분을 비교합니다.",
+    "briefing": "builds.jsonl은 CI 빌드 기록(한 줄에 JSON 하나)입니다. state가 ready인 빌드에서 major.minor.patch를 숫자 순서로 비교해 가장 새 버전을 고르세요. build와 버전의 점을 밑줄로 바꾼 값을 이어 제출하세요.",
+    "hint": "2.10은 2.9보다 뒤에 옵니다. 문자열 정렬이 아니라 숫자 정렬이어야 하고, ready가 아닌 빌드는 제외합니다.",
     "flagFormat": "COMS{소문자_식별자}",
-    "artifacts": [
+    "artifacts": [],
+    "attachments": [
       {
-        "name": "releases.csv",
-        "content": "build,version,state\na,2.9.14,ready\nb,2.10.3,ready\nc,2.11.0,failed\nd,2.10.12,ready\n"
+        "name": "builds.jsonl",
+        "size": 792,
+        "sha256": "91269df8ce0d009ffbb94a349ce08afa0e9341ac5f1188dc98ea63750e66801c"
       }
     ]
   },
@@ -158,14 +224,16 @@
     "category": "MISC",
     "difficulty": "INTERMEDIATE",
     "tier": 6,
-    "summary": "UTC 시각을 한국 날짜로 바꿉니다.",
-    "briefing": "UTC 시각에 9시간을 더해 한국 표준시(KST)의 날짜를 구하세요. KST 날짜가 2026-03-02이고 시각이 가장 빠른 행의 task와 월일(MMDD)을 밑줄로 이어 제출하세요.",
-    "hint": "15:15Z는 KST에서 다음 날 00:15입니다.",
+    "summary": "스케줄러 로그의 UTC 시각을 한국 날짜로 바꿉니다.",
+    "briefing": "scheduler.log의 시각은 UTC입니다. 9시간을 더해 한국 표준시(KST)로 바꾼 뒤 KST 날짜가 2026-03-02이고 시각이 가장 빠른 줄의 task와 월일(MMDD)을 밑줄로 이어 제출하세요.",
+    "hint": "줄 순서는 시간순이 아닙니다. 15:00Z부터는 KST에서 다음 날이 됩니다.",
     "flagFormat": "COMS{소문자_식별자}",
-    "artifacts": [
+    "artifacts": [],
+    "attachments": [
       {
-        "name": "tasks.csv",
-        "content": "task,utc_time\nalpha,2026-03-01T14:50:00Z\nbeta,2026-03-01T15:15:00Z\ngamma,2026-03-01T23:00:00Z\n"
+        "name": "scheduler.log",
+        "size": 726,
+        "sha256": "bd91b05b20a4bb865648dccfd698f34d4ab85bab562359581e42261cc05e9ff6"
       }
     ]
   },
@@ -176,14 +244,16 @@
     "category": "MISC",
     "difficulty": "INTERMEDIATE",
     "tier": 5,
-    "summary": "연속된 일련번호에서 빠진 값을 찾습니다.",
-    "briefing": "sequence의 최솟값과 최댓값 사이에서 누락된 정수를 찾으세요. 누락값 앞에 missing_을 붙여 제출하세요.",
-    "hint": "17부터 21까지 기대되는 수를 적어 비교하세요.",
+    "summary": "HLS 재생목록에서 빠진 조각 번호를 찾습니다.",
+    "briefing": "segments.m3u8은 영상 조각(seg_NNNN.ts)을 나열한 HLS 재생목록입니다. 파일명에 들어 있는 번호 중 최솟값과 최댓값 사이에서 목록에 없는 정수를 찾으세요(앞에 붙은 0은 빼고 씁니다). 그 정수 앞에 missing_을 붙여 제출하세요.",
+    "hint": "조각 파일명의 번호만 뽑아 정렬한 뒤 17부터 21까지 기대되는 수와 비교하세요. grep -o 'seg_[0-9]*' 가 도움이 됩니다.",
     "flagFormat": "COMS{소문자_식별자}",
-    "artifacts": [
+    "artifacts": [],
+    "attachments": [
       {
-        "name": "segments.csv",
-        "content": "part,sequence\na,17\nb,18\nc,20\nd,21\n"
+        "name": "segments.m3u8",
+        "size": 197,
+        "sha256": "5dc5e41da23c466c5af3d4ea509b02349cfdcb2de59a3a2c43b5e92e36f42f5f"
       }
     ]
   },
@@ -194,14 +264,16 @@
     "category": "MISC",
     "difficulty": "INTERMEDIATE",
     "tier": 8,
-    "summary": "중첩 배열과 상위 설정값을 연결합니다.",
-    "briefing": "widgets 배열에서 enabled가 true이고 slot이 activeSlot과 같은 유일한 항목을 고르세요. 해당 id와 slot을 밑줄로 이어 제출하세요.",
-    "hint": "activeSlot은 widgets 바깥에 있습니다.",
+    "summary": "도구가 내보낸 JSON에서 상위 설정값과 위젯 배열을 연결합니다.",
+    "briefing": "layout.json은 대시보드 도구가 내보낸 설정입니다. state.activeSlot 값과 slot이 같고 enabled가 true인 widgets 항목은 하나뿐입니다. 그 항목의 id와 slot을 밑줄로 이어 제출하세요.",
+    "hint": "activeSlot은 widgets 바깥 state 안에 있습니다. previousSlot, defaultSlot은 다른 용도입니다. jq로 select(.enabled and .slot==...)를 써 보세요.",
     "flagFormat": "COMS{소문자_식별자}",
-    "artifacts": [
+    "artifacts": [],
+    "attachments": [
       {
         "name": "layout.json",
-        "content": "{\"widgets\":[{\"id\":\"a\",\"enabled\":false,\"slot\":2},{\"id\":\"b\",\"enabled\":true,\"slot\":3},{\"id\":\"c\",\"enabled\":true,\"slot\":1}],\"activeSlot\":1}"
+        "size": 976,
+        "sha256": "5bdc13ccd148fa16ee7dc7c4aef62d492d089cab6726ad3d6bfa527ea5a6a2fc"
       }
     ]
   },
@@ -212,18 +284,21 @@
     "category": "MISC",
     "difficulty": "ADVANCED",
     "tier": 11,
-    "summary": "버전과 검사 결과를 함께 대조합니다.",
-    "briefing": "id로 두 표를 연결하고 kind가 chart이며 state가 ok인 자료만 남기세요. revision이 가장 큰 행의 id를 소문자로 바꾸고 revision을 밑줄로 이어 제출하세요.",
-    "hint": "revision 5인 행은 승인되지 않았습니다.",
+    "summary": "TSV와 JSON Lines 두 파일을 id로 연결해 승인된 차트를 고릅니다.",
+    "briefing": "manifest.tsv(탭 구분, UTF-8 BOM과 CRLF 줄바꿈)와 checks.jsonl(한 줄에 JSON 하나)을 id로 연결하세요. kind가 chart이고 state가 ok인 자료만 남기고, revision이 가장 큰 행의 id를 소문자로 바꾼 뒤 revision을 밑줄로 이어 제출하세요.",
+    "hint": "revision이 가장 큰 chart 행은 검사에서 통과하지 못했습니다. BOM과 CRLF 때문에 첫 헤더나 줄 끝이 어긋나지 않게 주의하세요.",
     "flagFormat": "COMS{소문자_식별자}",
-    "artifacts": [
+    "artifacts": [],
+    "attachments": [
       {
-        "name": "manifest.csv",
-        "content": "id,kind,revision\nA1,chart,2\nA2,chart,5\nA3,note,7\nA4,chart,4\n"
+        "name": "manifest.tsv",
+        "size": 104,
+        "sha256": "cdb33163fa236a3525e4ea3c2c1aad6ac190eaed8604853277b6500d479ff4dc"
       },
       {
-        "name": "checks.csv",
-        "content": "id,state,checked_at_utc\nA1,ok,2026-07-10T08:00:00Z\nA2,rejected,2026-07-10T10:00:00Z\nA3,ok,2026-07-10T11:00:00Z\nA4,ok,2026-07-10T09:00:00Z\n"
+        "name": "checks.jsonl",
+        "size": 605,
+        "sha256": "2af7c8f93eebfe866c943a6591032756d75a2c35e817af37dbf550ba339a2ee5"
       }
     ]
   },
@@ -234,14 +309,31 @@
     "category": "MISC",
     "difficulty": "ADVANCED",
     "tier": 12,
-    "summary": "바이트 순서에 따라 16비트 값을 비교합니다.",
-    "briefing": "stored_hex의 두 바이트를 endianness에 맞게 부호 없는 16비트 정수로 읽으세요. 값이 26인 파일을 고르고 파일명에서 확장자를 뺀 값과 십진수 값을 밑줄로 이어 제출하세요.",
-    "hint": "little은 낮은 자리 바이트가 먼저 저장됩니다.",
+    "summary": "파일 머리의 바이트 순서 표식에 따라 16비트 값을 읽습니다.",
+    "briefing": "각 .bin 파일은 4바이트입니다. 처음 두 바이트는 바이트 순서 표식(MM은 big-endian, II는 little-endian)이고, 뒤의 두 바이트가 저장된 16비트 정수입니다. 표식에 맞게 부호 없는 정수로 읽어 값이 26인 파일을 고르세요. 파일명에서 확장자를 뺀 값과 십진수 값을 밑줄로 이어 제출하세요.",
+    "hint": "xxd로 각 파일을 열어 보세요. little은 낮은 자리 바이트가 먼저 저장됩니다.",
     "flagFormat": "COMS{소문자_식별자}",
-    "artifacts": [
+    "artifacts": [],
+    "attachments": [
       {
-        "name": "integers.csv",
-        "content": "file,stored_hex,endianness\nalpha.bin,00 19,big\nbeta.bin,19 00,little\ngamma.bin,00 1b,big\ndelta.bin,1a 00,little\n"
+        "name": "alpha.bin",
+        "size": 4,
+        "sha256": "00dc6b15b87d1c71669b23c53b15e7c8f148b10d49fae544a3db6972119c484a"
+      },
+      {
+        "name": "beta.bin",
+        "size": 4,
+        "sha256": "3117b15ba387a07d5a7bdb4ae7912193d34685ed700bb25928e921e9bd907a9a"
+      },
+      {
+        "name": "gamma.bin",
+        "size": 4,
+        "sha256": "ae5a072a837129889f4a633d3a234f926f528f244afade75a0a7cd85957d75c2"
+      },
+      {
+        "name": "delta.bin",
+        "size": 4,
+        "sha256": "0671169a69db9ed116e0f527de03baf0a6b08ae22e7a52eca78c570f36cba726"
       }
     ]
   },
@@ -252,18 +344,21 @@
     "category": "MISC",
     "difficulty": "ADVANCED",
     "tier": 12,
-    "summary": "의존성 표에서 막힌 원인을 따라갑니다.",
-    "briefing": "두 표를 name으로 연결하세요. epsilon을 진행하려면 requires가 가리키는 모든 선행 항목이 ready여야 합니다. ready가 아닌 첫 직접 또는 간접 선행 항목의 name 뒤에 _blocked를 붙여 제출하세요. 순환 참조는 없습니다.",
-    "hint": "epsilon의 두 직접 선행 항목을 각각 살펴보세요.",
+    "summary": "DOT 그래프와 상태 JSON을 연결해 막힌 선행 항목을 찾습니다.",
+    "briefing": "deps.dot의 a -> b는 'a가 끝나야 b를 진행할 수 있다'는 뜻이고, states.json은 항목별 상태입니다. epsilon을 진행하려면 직접 또는 간접 선행 항목이 모두 ready여야 합니다. epsilon의 선행 항목 중 ready가 아닌 항목 하나의 name 뒤에 _blocked를 붙여 제출하세요. 순환 참조는 없고, epsilon의 선행 항목이 아닌 항목은 무시합니다.",
+    "hint": "epsilon으로 들어오는 화살표를 거꾸로 따라가세요. epsilon에서 나가는 화살표 쪽 항목과 무관한 항목은 원인이 아닙니다.",
     "flagFormat": "COMS{소문자_식별자}",
-    "artifacts": [
+    "artifacts": [],
+    "attachments": [
       {
-        "name": "dependencies.csv",
-        "content": "name,requires\nalpha,\nbeta,alpha\ngamma,beta\ndelta,alpha\nepsilon,gamma|delta\n"
+        "name": "deps.dot",
+        "size": 179,
+        "sha256": "7151d498f58c15016afa3002703389770eadc3846a294853f7e6f81a45555086"
       },
       {
-        "name": "states.csv",
-        "content": "name,state\nalpha,ready\nbeta,ready\ngamma,ready\ndelta,blocked\nepsilon,ready\n"
+        "name": "states.json",
+        "size": 474,
+        "sha256": "c18d7c2dcace0f8a3b2f0cb63a43adfee2f17d640f4e694915aa7e185344fc1b"
       }
     ]
   },
@@ -274,14 +369,16 @@
     "category": "MISC",
     "difficulty": "ADVANCED",
     "tier": 10,
-    "summary": "같은 식별자의 여러 버전 중 최신 상태를 고릅니다.",
-    "briefing": "id별 version이 가장 큰 행만 남기세요. 최신 state가 ready인 id만 알파벳 순으로 연결한 뒤 _ready를 붙여 제출하세요. version은 숫자입니다.",
-    "hint": "a의 마지막 파일 행이 최신 버전이라는 보장은 없습니다.",
+    "summary": "JSON Lines 변경 로그에서 id별 최신 상태를 고릅니다.",
+    "briefing": "changes.jsonl은 한 줄에 변경 기록 하나를 담은 로그입니다. id별로 version이 가장 큰 기록만 남기세요. version은 문자열로 적혀 있지만 숫자로 비교합니다. 최신 state가 ready인 id만 알파벳 순으로 연결한 뒤 _ready를 붙여 제출하세요.",
+    "hint": "파일 줄 순서(seq)는 최신 여부와 무관합니다. 9와 10을 문자열로 비교하지 않도록 주의하세요.",
     "flagFormat": "COMS{소문자_식별자}",
-    "artifacts": [
+    "artifacts": [],
+    "attachments": [
       {
-        "name": "changes.csv",
-        "content": "id,version,state\na,1,ready\nb,1,ready\na,3,held\nc,1,ready\nb,2,ready\na,2,ready\nc,2,ready\n"
+        "name": "changes.jsonl",
+        "size": 588,
+        "sha256": "2db107ac290c71b0ba8fe920b5009924f208e796e51ea027cfd57c91bfe0135a"
       }
     ]
   },
@@ -292,14 +389,16 @@
     "category": "MISC",
     "difficulty": "ADVANCED",
     "tier": 13,
-    "summary": "시각 구간과 우선순위를 함께 계산합니다.",
-    "briefing": "UTC 기준 2026-05-02T01:40:00Z 시각을 포함하는 행을 찾으세요. 시작·종료 시각은 모두 포함합니다. 그중 priority 값이 가장 큰 행의 name과 priority를 밑줄로 이어 제출하세요.",
-    "hint": "해당 시각은 blue, green, red 세 구간에 들어 있습니다.",
+    "summary": "iCalendar 일정에서 시각을 포함하는 구간과 우선순위를 계산합니다.",
+    "briefing": "windows.ics는 점검 구간을 담은 iCalendar 파일입니다. UTC 기준 2026-05-02T01:40:00Z를 포함하는 VEVENT를 찾으세요. 시작·종료 시각은 모두 포함하며, TZID가 붙은 시각은 해당 시간대(Asia/Seoul, UTC+9)로 해석합니다. 그중 X-WINDOW-PRIORITY 값이 가장 큰 행의 SUMMARY와 그 값을 밑줄로 이어 제출하세요. 표준 PRIORITY 필드가 아니라 X-WINDOW-PRIORITY이며 클수록 높습니다.",
+    "hint": "Z로 끝나지 않는 시각은 UTC가 아닙니다. 모두 UTC로 바꿔 비교하세요. 시각 구간이 1초 차이로 비껴가는 일정도 있습니다.",
     "flagFormat": "COMS{소문자_식별자}",
-    "artifacts": [
+    "artifacts": [],
+    "attachments": [
       {
-        "name": "windows.csv",
-        "content": "name,starts_utc,ends_utc,priority\nblue,2026-05-02T00:30:00Z,2026-05-02T02:10:00Z,2\ngreen,2026-05-02T01:00:00Z,2026-05-02T01:50:00Z,3\nred,2026-05-02T01:30:00Z,2026-05-02T03:00:00Z,1\nyellow,2026-05-02T02:30:00Z,2026-05-02T04:00:00Z,4\n"
+        "name": "windows.ics",
+        "size": 1389,
+        "sha256": "fc98201b036c29ccfe3f92e4bbedaa1d05058a24e29562a1b3ba40d82253ed69"
       }
     ]
   }

@@ -1,0 +1,40 @@
+{
+  "generated_at": "2026-09-10T00:00:00Z",
+  "documents": [
+    {
+      "doc_id": "d_10",
+      "visibility": "public",
+      "index_revision": 2
+    },
+    {
+      "doc_id": "d_11",
+      "visibility": "public",
+      "index_revision": 4
+    },
+    {
+      "doc_id": "d_12",
+      "visibility": "public",
+      "index_revision": 5
+    },
+    {
+      "doc_id": "d_13",
+      "visibility": "private",
+      "index_revision": 8
+    },
+    {
+      "doc_id": "d_14",
+      "visibility": "public",
+      "index_revision": 7
+    },
+    {
+      "doc_id": "d_15",
+      "visibility": "public",
+      "index_revision": 9
+    },
+    {
+      "doc_id": "d_16",
+      "visibility": "private",
+      "index_revision": 3
+    }
+  ]
+}

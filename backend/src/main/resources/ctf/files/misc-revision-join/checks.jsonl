@@ -1,0 +1,7 @@
+{"id":"A1","state":"ok","checked_at_utc":"2026-07-10T08:00:00Z","checker":"qa-bot"}
+{"id":"A2","state":"rejected","checked_at_utc":"2026-07-10T10:00:00Z","checker":"qa-bot"}
+{"id":"A3","state":"ok","checked_at_utc":"2026-07-10T11:00:00Z","checker":"qa-bot"}
+{"id":"A4","state":"ok","checked_at_utc":"2026-07-10T09:00:00Z","checker":"qa-bot"}
+{"id":"A5","state":"rejected","checked_at_utc":"2026-07-10T12:30:00Z","checker":"qa-bot"}
+{"id":"A6","state":"pending","checked_at_utc":"2026-07-10T13:15:00Z","checker":"qa-bot"}
+{"id":"A7","state":"ok","checked_at_utc":"2026-07-10T14:00:00Z","checker":"qa-bot"}

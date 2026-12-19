@@ -1,0 +1,8 @@
+{"event_id":"ce_0001","account":"acct_c","status":"granted","source":"web","at":"2026-12-04T10:00:00Z"}
+{"event_id":"ce_0002","account":"acct_a","status":"withdrawn","source":"app","at":"2026-12-02T04:00:00-05:00"}
+{"event_id":"ce_0003","account":"acct_b","status":"granted","source":"web","at":"2026-12-03T19:00:00+09:00"}
+{"event_id":"ce_0004","account":"acct_a","status":"granted","source":"app","at":"2026-12-01T18:00:00+09:00"}
+{"event_id":"ce_0005","account":"acct_d","status":"granted","source":"web","at":"2026-12-02T09:30:00Z"}
+{"event_id":"ce_0006","account":"acct_b","status":"withdrawn","source":"app","at":"2026-12-01T05:00:00-05:00"}
+{"event_id":"ce_0007","account":"acct_e","status":"granted","source":"web","at":"2026-12-05T21:00:00+09:00"}
+{"event_id":"ce_0008","account":"acct_d","status":"withdrawn","source":"app","at":"2026-12-05T08:15:00Z"}

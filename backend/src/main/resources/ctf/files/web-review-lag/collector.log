@@ -1,0 +1,15 @@
+2026-10-03T18:20:00+09:00 crawler[2210]: INFO fetched id=notice_a source=https://feed.example/events.xml status=200
+2026-10-03T18:20:07+09:00 crawler[2210]: INFO queued id=notice_a for review
+2026-10-03T18:22:30+09:00 crawler[2210]: DEBUG heartbeat feed_etag="W/6a10"
+2026-10-03T19:10:00+09:00 crawler[2210]: INFO fetched id=notice_b source=https://feed.example/events.xml status=200
+2026-10-03T19:10:07+09:00 crawler[2210]: INFO queued id=notice_b for review
+2026-10-03T19:12:30+09:00 crawler[2210]: DEBUG heartbeat feed_etag="W/6a11"
+2026-10-03T20:00:00+09:00 crawler[2210]: INFO fetched id=notice_c source=https://feed.example/events.xml status=200
+2026-10-03T20:00:07+09:00 crawler[2210]: INFO queued id=notice_c for review
+2026-10-03T20:02:30+09:00 crawler[2210]: DEBUG heartbeat feed_etag="W/6a12"
+2026-10-03T21:05:00+09:00 crawler[2210]: INFO fetched id=notice_d source=https://feed.example/events.xml status=200
+2026-10-03T21:05:07+09:00 crawler[2210]: INFO queued id=notice_d for review
+2026-10-03T21:07:30+09:00 crawler[2210]: DEBUG heartbeat feed_etag="W/6a13"
+2026-10-03T22:40:00+09:00 crawler[2210]: INFO fetched id=notice_e source=https://feed.example/events.xml status=200
+2026-10-03T22:40:07+09:00 crawler[2210]: INFO queued id=notice_e for review
+2026-10-03T22:42:30+09:00 crawler[2210]: DEBUG heartbeat feed_etag="W/6a14"

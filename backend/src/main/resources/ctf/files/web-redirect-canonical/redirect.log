@@ -1,0 +1,8 @@
+192.0.2.11 [03/Oct/2026:09:01:11 +0000] "GET / HTTP/1.1" 200 5120 "events.example" -> "-" rule=-
+192.0.2.12 [03/Oct/2026:09:02:22 +0000] "GET /events/latest HTTP/1.1" 302 169 "old.example" -> "https://docs.example/events/latest" rule=legacy_events
+192.0.2.13 [03/Oct/2026:09:03:33 +0000] "GET /guide HTTP/1.1" 200 8411 "events.example" -> "-" rule=-
+192.0.2.14 [03/Oct/2026:09:04:44 +0000] "GET /events/latest HTTP/1.1" 301 169 "www.example" -> "https://docs.example/events/latest" rule=canonical_events
+192.0.2.15 [03/Oct/2026:09:05:55 +0000] "GET /events/archive HTTP/1.1" 301 169 "events.example" -> "https://docs.example/events/archive" rule=other_events
+192.0.2.16 [03/Oct/2026:09:07:06 +0000] "GET /events/latest HTTP/1.1" 301 169 "m.example" -> "https://m.example/events/latest/" rule=slash_events
+192.0.2.17 [03/Oct/2026:09:08:17 +0000] "GET /static/app.css HTTP/1.1" 200 1204 "events.example" -> "-" rule=-
+192.0.2.18 [03/Oct/2026:09:09:28 +0000] "GET /events/latest HTTP/1.1" 301 169 "events.example" -> "https://www.example/events/latest" rule=www_events
