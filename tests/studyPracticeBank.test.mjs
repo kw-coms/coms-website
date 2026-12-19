@@ -28,6 +28,8 @@ test('every app, Git, prompt and security chapter has answerable practice questi
 test('no lesson quiz gives its answer away by position or length', () => {
   const unique = (lengths, value) => lengths.filter((length) => length === value).length === 1
   for (const [studyId, questions] of Object.entries(courseQuestions)) {
+    // The bank spreads answers by rank modulo the choice count, so a course stays even only while all its questions have three.
+    assert.ok(questions.every((question) => question.choices.length === 3), `${studyId}: every lesson question has three choices`)
     const positions = [0, 1, 2].map((position) => questions.filter((question) => question.answer === position).length)
     assert.ok(Math.max(...positions) - Math.min(...positions) <= 1, `${studyId} answer positions ${positions.join('/')}`)
     // With three choices the answer is the single longest (or shortest) about a third of the time by chance. Too often
