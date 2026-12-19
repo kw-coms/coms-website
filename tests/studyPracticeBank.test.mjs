@@ -25,6 +25,25 @@ test('every app, Git, prompt and security chapter has answerable practice questi
   }
 })
 
+test('no lesson quiz gives its answer away by position or length', () => {
+  const unique = (lengths, value) => lengths.filter((length) => length === value).length === 1
+  for (const [studyId, questions] of Object.entries(courseQuestions)) {
+    // The bank spreads answers by rank modulo the choice count, so a course stays even only while all its questions have three.
+    assert.ok(questions.every((question) => question.choices.length === 3), `${studyId}: every lesson question has three choices`)
+    const positions = [0, 1, 2].map((position) => questions.filter((question) => question.answer === position).length)
+    assert.ok(Math.max(...positions) - Math.min(...positions) <= 1, `${studyId} answer positions ${positions.join('/')}`)
+    // With three choices the answer is the single longest (or shortest) about a third of the time by chance. Too often
+    // gives it away, and so does almost never ("the longest one is wrong"), so both counts stay in a band around that.
+    const lengths = questions.map((question) => question.choices.map((choice) => [...choice].length))
+    const longest = questions.filter((question, i) => lengths[i][question.answer] === Math.max(...lengths[i]) && unique(lengths[i], lengths[i][question.answer]))
+    const shortest = questions.filter((question, i) => lengths[i][question.answer] === Math.min(...lengths[i]) && unique(lengths[i], lengths[i][question.answer]))
+    const [low, high] = [Math.ceil(questions.length * 0.15), Math.floor(questions.length * 0.4)]
+    for (const [what, count] of [['longest', longest.length], ['shortest', shortest.length]]) {
+      assert.ok(count >= low && count <= high, `${studyId}: the answer is the ${what} choice in ${count} of ${questions.length} (allowed ${low}..${high})`)
+    }
+  }
+})
+
 test('each certification session has distinct answerable questions and explanations', () => {
   for (const [track, { questions }] of Object.entries(certificationQuestions)) {
     assert.ok(questions.length >= 6, track)

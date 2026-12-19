@@ -1,12 +1,8 @@
 import type { ChoiceQuestion } from './bank'
 import type { useChoiceAnswers } from './useChoiceAnswers'
 
-function rotatedChoices(question: ChoiceQuestion) {
-  const offset = [...question.id].reduce((sum, character) => sum + character.charCodeAt(0), 0) % question.choices.length
-  return question.choices.map((choice, index) => ({ choice, originalIndex: index })).map((_, index, options) => options[(index + offset) % options.length])
-}
-
-/** One multiple-choice question with its "답 확인" button and explanation; shared by the practice page and the lesson's chapter finish. */
+/** One multiple-choice question with its "답 확인" button and explanation; shared by the practice page and the lesson's chapter finish.
+ * Choices show in bank order: the bank already spreads each course's answers evenly over the positions. */
 export function ChoiceQuestionCard({ question, number, answers }: { question: ChoiceQuestion; number: number; answers: ReturnType<typeof useChoiceAnswers> }) {
   const selected = answers.selections[question.id]
   const isChecked = answers.checked[question.id]
@@ -14,8 +10,8 @@ export function ChoiceQuestionCard({ question, number, answers }: { question: Ch
   return <article className="study-practice-question">
     <h3>{number}. {question.prompt}</h3>
     <div role="group" aria-label={`${number}번 답`} className="study-practice-choices">
-      {rotatedChoices(question).map(({ choice, originalIndex }) => <label key={choice}>
-        <input type="radio" name={question.id} value={originalIndex} checked={selected === originalIndex} onChange={() => answers.select(question, originalIndex)} />
+      {question.choices.map((choice, index) => <label key={choice}>
+        <input type="radio" name={question.id} value={index} checked={selected === index} onChange={() => answers.select(question, index)} />
         <span>{choice}</span>
       </label>)}
     </div>
