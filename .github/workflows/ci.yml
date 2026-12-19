@@ -111,6 +111,9 @@ jobs:
       - name: Build output contract (backdrop-filter)
         run: REQUIRE_DIST=1 node --import tsx tests/backdropFilterBuild.test.mjs
 
+      - name: Leak guard (built bundle)
+        run: REQUIRE_DIST=1 node --import tsx tests/leakGuard.test.mjs
+
   frontend-smoke:
     name: Frontend smoke (${{ matrix.shard }}/4)
     runs-on: ubuntu-24.04
@@ -135,9 +138,10 @@ jobs:
       - name: Install Playwright browser
         timeout-minutes: 17
         run: |
-          # Retain calibrated CJK fonts when a package mirror is unavailable.
+          # Retain calibrated CJK fonts when a package mirror is unavailable. apt falls back only on errors, not on a slow
+          # mirror, so the canonical archive goes first (kernel.org's edge mirror crawled at ~60 kB/s on 2026-12-19).
           if [ -f /etc/apt/apt-mirrors.txt ]; then
-            printf '%s\tpriority:1\n%s\tpriority:2\n' 'https://mirrors.edge.kernel.org/ubuntu/' 'https://archive.ubuntu.com/ubuntu/' | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
+            printf '%s\tpriority:1\n%s\tpriority:2\n' 'https://archive.ubuntu.com/ubuntu/' 'https://mirrors.edge.kernel.org/ubuntu/' | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
           fi
           fc-match :lang=ko
           # The runner image's packages.microsoft.com source stopped being signed (2026-12-12), so every apt-get update
@@ -185,9 +189,10 @@ jobs:
       - name: Install Playwright browser
         timeout-minutes: 17
         run: |
-          # Retain calibrated CJK fonts when a package mirror is unavailable.
+          # Retain calibrated CJK fonts when a package mirror is unavailable. apt falls back only on errors, not on a slow
+          # mirror, so the canonical archive goes first (kernel.org's edge mirror crawled at ~60 kB/s on 2026-12-19).
           if [ -f /etc/apt/apt-mirrors.txt ]; then
-            printf '%s\tpriority:1\n%s\tpriority:2\n' 'https://mirrors.edge.kernel.org/ubuntu/' 'https://archive.ubuntu.com/ubuntu/' | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
+            printf '%s\tpriority:1\n%s\tpriority:2\n' 'https://archive.ubuntu.com/ubuntu/' 'https://mirrors.edge.kernel.org/ubuntu/' | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
           fi
           fc-match :lang=ko
           # The runner image's packages.microsoft.com source stopped being signed (2026-12-12), so every apt-get update
@@ -708,7 +713,7 @@ jobs:
         timeout-minutes: 17
         run: |
           if [ -f /etc/apt/apt-mirrors.txt ]; then
-            printf '%s\tpriority:1\n%s\tpriority:2\n' 'https://mirrors.edge.kernel.org/ubuntu/' 'https://archive.ubuntu.com/ubuntu/' | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
+            printf '%s\tpriority:1\n%s\tpriority:2\n' 'https://archive.ubuntu.com/ubuntu/' 'https://mirrors.edge.kernel.org/ubuntu/' | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
           fi
           # The runner image's packages.microsoft.com source stopped being signed (2026-12-12), so every apt-get update
           # exited 100. Playwright's system packages come from the Ubuntu archive; drop the unused Microsoft source.
@@ -828,7 +833,7 @@ jobs:
         timeout-minutes: 17
         run: |
           if [ -f /etc/apt/apt-mirrors.txt ]; then
-            printf '%s\tpriority:1\n%s\tpriority:2\n' 'https://mirrors.edge.kernel.org/ubuntu/' 'https://archive.ubuntu.com/ubuntu/' | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
+            printf '%s\tpriority:1\n%s\tpriority:2\n' 'https://archive.ubuntu.com/ubuntu/' 'https://mirrors.edge.kernel.org/ubuntu/' | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
           fi
           # The runner image's packages.microsoft.com source stopped being signed (2026-12-12), so every apt-get update
           # exited 100. Playwright's system packages come from the Ubuntu archive; drop the unused Microsoft source.
