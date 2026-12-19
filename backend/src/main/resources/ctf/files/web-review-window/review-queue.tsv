@@ -1,0 +1,6 @@
+trace	reviewer	review_state
+t02	kim	pending
+t03	lee	completed
+t01	kim	completed
+t04	lee	completed
+t06	park	pending

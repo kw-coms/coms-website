@@ -1,0 +1,10 @@
+asset_id,label,type,size_kb,owner
+K07,logo,image,212,design
+K08,pricing,sheet,48,sales
+K09,banner,image,530,design
+K10,faq,doc,36,support
+K11,panel,image,310,design
+K12,manual,doc,1280,support
+K13,schedule,sheet,64,ops
+K14,roster,sheet,22,ops
+K15,photo,image,880,pr

@@ -1,0 +1,71 @@
+{
+  "generated": "2026-12-07T00:00:00Z",
+  "documents": [
+    {
+      "token": "doc_old",
+      "title": "문서 doc_old",
+      "visibility": "public",
+      "policy": {
+        "effective_version": 3
+      },
+      "review": {
+        "reviewer_approved": true
+      }
+    },
+    {
+      "token": "doc_private",
+      "title": "문서 doc_private",
+      "visibility": "private",
+      "policy": {
+        "effective_version": 4
+      },
+      "review": {
+        "reviewer_approved": true
+      }
+    },
+    {
+      "token": "doc_ready",
+      "title": "문서 doc_ready",
+      "visibility": "public",
+      "policy": {
+        "effective_version": 4
+      },
+      "review": {
+        "reviewer_approved": true
+      }
+    },
+    {
+      "token": "doc_pending",
+      "title": "문서 doc_pending",
+      "visibility": "public",
+      "policy": {
+        "effective_version": 4
+      },
+      "review": {
+        "reviewer_approved": false
+      }
+    },
+    {
+      "token": "doc_legacy",
+      "title": "문서 doc_legacy",
+      "visibility": "public",
+      "policy": {
+        "effective_version": 2
+      },
+      "review": {
+        "reviewer_approved": true
+      }
+    },
+    {
+      "token": "doc_internal",
+      "title": "문서 doc_internal",
+      "visibility": "internal",
+      "policy": {
+        "effective_version": 4
+      },
+      "review": {
+        "reviewer_approved": true
+      }
+    }
+  ]
+}

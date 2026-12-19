@@ -1,0 +1,51 @@
+{
+  "generated": "2026-03-01T09:00:00Z",
+  "source": "storage-sync",
+  "items": [
+    {
+      "asset_id": "K15",
+      "available": "yes",
+      "checked_at": "2026-03-01T08:10:00Z"
+    },
+    {
+      "asset_id": "K09",
+      "available": "yes",
+      "checked_at": "2026-03-01T08:13:00Z"
+    },
+    {
+      "asset_id": "K12",
+      "available": "no",
+      "checked_at": "2026-03-01T08:16:00Z"
+    },
+    {
+      "asset_id": "K07",
+      "available": "yes",
+      "checked_at": "2026-03-01T08:19:00Z"
+    },
+    {
+      "asset_id": "K14",
+      "available": "yes",
+      "checked_at": "2026-03-01T08:22:00Z"
+    },
+    {
+      "asset_id": "K11",
+      "available": "yes",
+      "checked_at": "2026-03-01T08:25:00Z"
+    },
+    {
+      "asset_id": "K13",
+      "available": "yes",
+      "checked_at": "2026-03-01T08:28:00Z"
+    },
+    {
+      "asset_id": "K08",
+      "available": "yes",
+      "checked_at": "2026-03-01T08:31:00Z"
+    },
+    {
+      "asset_id": "K10",
+      "available": "yes",
+      "checked_at": "2026-03-01T08:34:00Z"
+    }
+  ]
+}

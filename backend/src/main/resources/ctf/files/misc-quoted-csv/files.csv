@@ -1,0 +1,8 @@
+id,filename,label,size,modified
+01,"guide,old.csv",old,1204,2026-01-12
+02,"guide,new.csv",new,1388,2026-02-09
+03,"source,final.csv",final,9921,2026-02-10
+04,"guide,new.csv.bak",backup,1388,2026-02-09
+05,notes.csv,notes,312,2026-02-11
+06,"guide,newer.csv",newer,1402,2026-02-18
+07,"He said ""hi"",x.csv",quote,77,2026-02-19

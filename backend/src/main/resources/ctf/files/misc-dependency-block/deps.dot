@@ -1,0 +1,11 @@
+digraph build {
+  rankdir=LR;
+  node [shape=box];
+  alpha -> beta;
+  beta -> gamma;
+  alpha -> delta;
+  gamma -> epsilon;
+  delta -> epsilon;
+  alpha -> zeta;
+  epsilon -> eta;
+}
