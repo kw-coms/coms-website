@@ -7,12 +7,14 @@ let handOver = false
 export default function MapFold({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   const ref = useRef<HTMLButtonElement>(null)
   // When the map chunk arrives, the stand-in's toggle is replaced by the map's own (a new element). Removal effects run
-  // before the new toggle's layout effect in the same commit, so focus is handed over without a visible gap.
+  // before the new toggle's layout effect in the same commit, so focus is handed over without a visible gap. Only on the
+  // same page: going Back from the algorithm map to the CTF one can swap pages in one commit, and that is not a hand-over.
   useLayoutEffect(() => {
     const button = ref.current
+    const page = location.pathname
     if (handOver) { handOver = false; button?.focus() }
     return () => {
-      if (button && button === document.activeElement) {
+      if (button && button === document.activeElement && location.pathname === page) {
         handOver = true
         queueMicrotask(() => { handOver = false })
       }
