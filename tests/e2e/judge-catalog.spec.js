@@ -173,6 +173,35 @@ test('algorithm: the fold toggle keeps focus and its place while folding and unf
   await expectMapFoldKeepsFocus(page)
 })
 
+// Under CI load the map chunk sometimes arrived after the fold: the stand-in's toggle gave way to the map's own and
+// focus fell to <body>. Hold the chunk to make that order certain.
+test.describe('map chunk held back', () => {
+  // A service worker would answer the chunk itself and page.route would never see it.
+  test.use({ serviceWorkers: 'block' })
+
+  test('algorithm: focus stays on the fold toggle when the map arrives after it was folded', async ({ page }) => {
+    await mockOptionalApis(page)
+    let release
+    const held = new Promise((resolve) => { release = resolve })
+    await page.route(/\/assets\/ProblemMap-[^/]+\.js$/, async (route) => { await held; await route.continue() })
+    try {
+      await page.goto('/study/algorithms')
+      const fold = page.locator('#problem-map .pm-fold')
+      await expect(fold).toHaveAttribute('aria-expanded', 'true')
+      await expect(page.locator('#pm-title')).toHaveCount(0)
+      await fold.focus()
+      await fold.press('Enter')
+      await expect(fold).toHaveAttribute('aria-expanded', 'false')
+      release()
+      await expect(page.locator('#pm-title')).toHaveCount(1)
+      expect(await fold.evaluate((el) => el === document.activeElement)).toBe(true)
+      await expect(fold).toHaveAttribute('aria-expanded', 'false')
+    } finally {
+      release()
+    }
+  })
+})
+
 for (const width of [1440, 390]) {
   test(`daily and weekly cards keep their inner padding and text inside at ${width}px, also in the 403호 theme`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
