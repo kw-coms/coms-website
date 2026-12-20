@@ -102,13 +102,22 @@ public class CtfController {
         return ResponseEntity.noContent().build();
     }
 
-    /** Live labs (docs/ctf-live-labs.md). All three answer 404 while CTF_LABS_ENABLED is off. */
+    /** Live labs (docs/ctf-live-labs.md). All four answer 404 while CTF_LABS_ENABLED is off. */
     @PreAuthorize("hasRole('ASSOCIATE')")
     @PostMapping("/api/ctf/labs/{labId}/instances")
     public ResponseEntity<CtfLabInstance> startCtfLab(@PathVariable String labId, Authentication auth) {
         var instance = labs.start(auth.getName(), labId);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore().cachePrivate())
                 .body(new CtfLabInstance(instance.id(), instance.labId(), instance.expiresAt().toEpochMilli(), "/ctf-lab/i/" + instance.id() + "/"));
+    }
+
+    /** The caller's own running lab, so another device or browser can find it; 204 when none. */
+    @PreAuthorize("hasRole('ASSOCIATE')")
+    @GetMapping("/api/ctf/labs/instances/current")
+    public ResponseEntity<CtfLabInstance> currentCtfLab(Authentication auth) {
+        var instance = labs.current(auth.getName());
+        if (instance == null) return ResponseEntity.noContent().cacheControl(CacheControl.noStore().cachePrivate()).build();
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore().cachePrivate()).body(new CtfLabInstance(instance.id(), instance.labId(), instance.expiresAt().toEpochMilli(), "/ctf-lab/i/" + instance.id() + "/"));
     }
 
     @PreAuthorize("hasRole('ASSOCIATE')")

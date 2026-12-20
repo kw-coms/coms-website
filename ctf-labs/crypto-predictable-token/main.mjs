@@ -8,6 +8,7 @@ import { JavaRandom, makeToken, sameToken } from './logic.mjs'
 const LEARN = '재설정 토큰이 무작위처럼 보여도, 토큰을 만드는 생성기의 상태를 출력에서 되짚을 수 있으면 다음 토큰을 계산할 수 있습니다. 이 서버는 java.util.Random과 같은 생성기를 씁니다.'
 const RANDOM = new JavaRandom(BigInt(`0x${randomBytes(8).toString('hex')}`))
 const OWN = makeCap({ perMinute: 20, total: 50 })
+const ADMIN_REQUESTS = makeCap({ perMinute: 5, total: 20 })
 const ADMIN_TRIES = makeCap({ perMinute: 5, total: 20 })
 let adminToken = null // the admin's current token: only the latest request counts, and it is used up by the first right answer
 const mine = []
@@ -25,7 +26,7 @@ function front() {
     + '<h2>관리자 재설정</h2><p>관리자 재설정을 요청하면 서버가 같은 생성기에서 관리자의 토큰을 만듭니다. 토큰은 화면에 보이지 않습니다.</p>'
     + '<form method="post" action="admin-request"><button>관리자 재설정 요청</button></form>'
     + '<form method="post" action="admin-reset"><p><label>관리자 토큰 <input type="text" name="token" maxlength="40" autocomplete="off"></label></p><button>관리자 계정 열기</button></form>'
-    + `<p><small>${esc(capLine('내 토큰 요청', OWN))}<br>${esc(capLine('관리자 토큰 시도', ADMIN_TRIES))}</small></p>`)
+    + `<p><small>${esc(capLine('내 토큰 요청', OWN))}<br>${esc(capLine('관리자 재설정 요청', ADMIN_REQUESTS))}<br>${esc(capLine('관리자 토큰 시도', ADMIN_TRIES))}</small></p>`)
 }
 
 const back = (url) => `<p><a href="${home(url)}">처음으로</a></p>`
@@ -43,6 +44,8 @@ serve(async (req, res, url) => {
     return send(res, 200, front())
   }
   if (url.pathname === '/admin-request') {
+    const taken = ADMIN_REQUESTS.take()
+    if (!taken.ok) return refused(res, url, taken)
     adminToken = makeToken(RANDOM)
     return send(res, 200, page('관리자 재설정을 요청했습니다', LEARN, `<p>관리자에게 재설정 토큰을 보냈습니다. 토큰은 여기서 볼 수 없습니다.</p>${back(url)}`))
   }

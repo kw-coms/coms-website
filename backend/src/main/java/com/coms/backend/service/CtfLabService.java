@@ -242,6 +242,14 @@ public class CtfLabService {
         if (seen == 0) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
     }
 
+    /** The member's own running instance that is still usable (not past its lifetime or idle limit), or null. Never another member's. */
+    public Instance current(String studentId) {
+        if (!enabled) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        Instant now = clock.instant();
+        return jdbc.sql("SELECT i.* FROM ctf_lab_instance i JOIN members m ON m.id = i.member_id WHERE m.student_id = :studentId AND i.state = 'running' ORDER BY i.created_at DESC")
+                .param("studentId", studentId).query(INSTANCE).list().stream().filter(i -> i.usableAt(now)).findFirst().orElse(null);
+    }
+
     /**
      * Stops the member's own starting or running instance; anything else (another member's, unknown, already stopped)
      * is 404. The row is stopped first, so the lab is unreachable at once; the container goes after the commit.

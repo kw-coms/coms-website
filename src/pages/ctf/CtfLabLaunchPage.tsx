@@ -3,7 +3,7 @@ import { useLocation, useParams } from 'react-router-dom'
 import { useAuth } from '../../contexts/useAuth'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { getCtfChallenge, listCtfChallenges } from '../../services/ctfApi'
-import { probeCtfLab, startCtfLab, stopCtfLab } from '../../services/ctfLabApi'
+import { currentCtfLab, probeCtfLab, startCtfLab, stopCtfLab } from '../../services/ctfLabApi'
 import { ErrorNote, type CtfLabApi } from './CtfLabPanel'
 import { CtfLabLaunchView, NotFound } from './CtfLabLaunchView'
 import { classifyLabError, validLabId } from './ctfLabs'
@@ -11,7 +11,7 @@ import { ctfPath } from './ctfFilter'
 import '../study/study.css'
 import './ctf.css'
 
-const realApi: CtfLabApi = { start: startCtfLab, stop: stopCtfLab, probe: probeCtfLab }
+const realApi: CtfLabApi = { start: startCtfLab, stop: stopCtfLab, probe: probeCtfLab, current: currentCtfLab }
 const goTo = (path: string) => window.location.replace(path)
 
 /** `/study/ctf/<number>/lab`: the stable address of a challenge's lab. Opens the member's running lab, or offers to start it. */
@@ -32,7 +32,7 @@ export default function CtfLabLaunchPage({ api = realApi, go = goTo }: { api?: C
     : (catalog.isSuccess && !summary) || status === 404 || (detail.isSuccess && !labId) ? <NotFound problem={problem} />
       : detail.isError && (status === 401 || status === 403) ? <ErrorNote error={classifyLabError({ status })} retryLeftSec={0} />
         : detail.isError ? <p role="alert" className="ctf-state">실습 환경 정보를 불러오지 못했습니다. <button type="button" onClick={() => void detail.refetch()}>다시 시도</button></p>
-          : summary && labId && owner ? <CtfLabLaunchView key={`${owner}:${labId}`} owner={owner} labId={labId} number={summary.number} title={summary.title} problem={problem} api={api} go={go} />
+          : summary && labId && owner ? <CtfLabLaunchView key={`${owner}:${labId}`} owner={owner} labId={labId} number={summary.number} title={summary.title} problem={problem} api={api} go={go} labTitle={(id) => catalog.data?.find((item) => item.id === id)?.title} />
             : <p role="status" className="ctf-state">실습 환경을 확인하는 중…</p>
   return <main className="study-page ctf-problem ctf-lab-launch"><div className="ctf-state-wrap">{body}</div></main>
 }
