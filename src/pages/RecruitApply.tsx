@@ -11,6 +11,8 @@ import RecruitAlertSignup from '../components/RecruitAlertSignup'
 import RecruitFaq from '../components/RecruitFaq'
 import { useRecruitClock } from '../hooks/useRecruitClock'
 import { recruitState } from '../utils/recruitState'
+import ErrorState from '../components/common/ErrorState'
+import { SkeletonGroup, Skeleton } from '../components/common/Skeleton'
 
 const INTEREST_OPTIONS = ['웹', '앱', '보안', '알고리즘', '아두이노', '디자인', '기타']
 
@@ -256,7 +258,8 @@ export default function RecruitApply({ onBack }: { onBack: () => void }) {
   const doneRef = useRef<HTMLHeadingElement>(null)
   const [loading, setLoading] = useState(false)
   const queryClient = useQueryClient()
-  const settings = useQuery({ queryKey: ['site-settings', 'public'], queryFn: getPublicSiteSettings }).data
+  const settingsQuery = useQuery({ queryKey: ['site-settings', 'public'], queryFn: getPublicSiteSettings })
+  const settings = settingsQuery.data
   useRecruitClock(settings)
   const recruit = recruitState(settings ?? defaultSiteSettings)
   const applyUrl = settings?.recruitApplyUrl ?? ''
@@ -388,7 +391,20 @@ export default function RecruitApply({ onBack }: { onBack: () => void }) {
         </div>
 
         <div className="grid gap-0 lg:grid-cols-[1fr_320px]">
-          {!recruit.canApply && !submitted ? (
+          {!settings ? (
+            settingsQuery.isError ? (
+              <div className="bg-[var(--app-surface)] p-6 sm:p-8">
+                <ErrorState title="모집 정보를 불러오지 못했습니다." message="모집 기간을 확인할 수 없어 지원서를 열지 않았어요." onRetry={() => settingsQuery.refetch()} />
+              </div>
+            ) : (
+              <div className="bg-[var(--app-surface)] p-6 sm:p-8">
+                <SkeletonGroup label="모집 정보를 불러오는 중">
+                  <Skeleton className="h-6 w-1/3 rounded" />
+                  <Skeleton className="mt-4 h-40 w-full rounded-lg" />
+                </SkeletonGroup>
+              </div>
+            )
+          ) : !recruit.canApply && !submitted ? (
             <div className="grid content-start gap-4 bg-[var(--app-surface)] p-6 text-[var(--app-text)] sm:p-8" data-testid="recruit-closed">
               {error && <p role="alert" className="ui-error ui-error--box">{error}</p>}
               <p className="text-sm leading-6 text-[var(--app-muted)]">

@@ -2,9 +2,11 @@ import PageHeading from '../components/PageHeading'
 import { ArrowLeft, CheckCircle2, Mail, PenLine, Rocket, Users } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import RecruitFacts from '../components/RecruitFacts'
-import { defaultSiteSettings, getPublicSiteSettings } from '../services/siteSettingsApi'
+import { getPublicSiteSettings } from '../services/siteSettingsApi'
 import { useRecruitClock } from '../hooks/useRecruitClock'
 import { recruitState } from '../utils/recruitState'
+import ErrorState from '../components/common/ErrorState'
+import { Skeleton, SkeletonGroup } from '../components/common/Skeleton'
 
 const recruitDetails = [
   {
@@ -32,6 +34,7 @@ export default function RecruitNotice({ onBack, onApply }: { onBack: () => void;
   })
   const siteSettings = siteSettingsQuery.data
   useRecruitClock(siteSettings)
+  const recruit = siteSettings ? recruitState(siteSettings) : null
   const contactLinks = siteSettings?.contactLinks || [{ label: '메일로 문의', href: 'mailto:kwcoms69@gmail.com' }]
 
   return (
@@ -48,17 +51,26 @@ export default function RecruitNotice({ onBack, onApply }: { onBack: () => void;
       <section className="apple-board-shell">
         <div className="apple-board-hero px-6 py-8 sm:px-8 sm:py-10">
           <PageHeading className="apple-display text-4xl sm:text-6xl">COM&apos;s 신입 부원 모집 공지</PageHeading>
-          <p className="apple-copy mt-4 max-w-3xl text-base sm:text-lg">
-            {recruitState(siteSettings ?? defaultSiteSettings).label}
-          </p>
-          <button
-            type="button"
-            onClick={onApply}
-            className="mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[var(--app-text)] px-5 py-3 text-base font-bold text-[var(--app-bg)] transition-colors hover:bg-[var(--theme-body-mid)]"
-          >
-            <PenLine size={17} aria-hidden="true" />
-            {recruitState(siteSettings ?? defaultSiteSettings).canApply ? '지원서 작성하기' : '모집 알림 받기'}
-          </button>
+          {recruit ? (
+            <>
+              <p className="apple-copy mt-4 max-w-3xl text-base sm:text-lg">{recruit.label}</p>
+              <button
+                type="button"
+                onClick={onApply}
+                className="mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[var(--app-text)] px-5 py-3 text-base font-bold text-[var(--app-bg)] transition-colors hover:bg-[var(--theme-body-mid)]"
+              >
+                <PenLine size={17} aria-hidden="true" />
+                {recruit.canApply ? '지원서 작성하기' : '모집 알림 받기'}
+              </button>
+            </>
+          ) : siteSettingsQuery.isError ? (
+            <ErrorState className="mt-4" title="모집 정보를 불러오지 못했습니다." onRetry={() => siteSettingsQuery.refetch()} />
+          ) : (
+            <SkeletonGroup label="모집 정보를 불러오는 중">
+              <Skeleton className="mt-4 h-6 w-48 rounded" />
+              <Skeleton className="mt-6 h-12 w-40 rounded-full" />
+            </SkeletonGroup>
+          )}
         </div>
 
         <div className="grid gap-0 lg:grid-cols-[1fr_320px]">
