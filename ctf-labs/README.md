@@ -12,6 +12,13 @@
 | `web-csrf` | `web-csrf` | CSRF 토큰, Origin 검사, SameSite |
 | `web-ssrf` | `web-ssrf` | 허용 목록, 주소로 푼 뒤 내부 대역 검사, 이동마다 재검사 |
 | `web-error-debug` | `web-error-debug` | 일반화된 운영 오류, 비밀을 응답에 넣지 않기 |
+| `web-jwt-claim` | `web-jwt-claim` | 서명은 숨김이 아님 → 토큰에 비밀을 넣지 않기, 서버 쪽 세션이나 JWE |
+| `web-idor-api` | `web-idor-api` | 무작위 번호는 접근 통제가 아님 → 모든 입구(화면, API, 내보내기)에서 소유자 검사 |
+| `web-sqli-double-decode` | `web-sqli-double-decode` | 검사 뒤 다시 디코딩 → 정확히 한 번 디코딩한 뒤 검사, 파라미터 바인딩 |
+| `web-jwt-none` | `web-jwt-none` | 토큰 header의 alg를 믿음 → 서버가 알고리즘 고정(HS256), none 거절 |
+| `web-sourcemap` | `web-sourcemap` | 공개된 소스맵과 숨긴 화면 → 소스맵 비공개, 숨긴 화면도 서버에서 권한 확인 |
+| `web-cors` | `web-cors` | 끝부분 비교로 Origin 반사와 자격 증명 허용 → 정확히 같은 문자열의 허용 목록 |
+| `web-open-redirect` | `web-open-redirect` | return_to를 앞부분 문자열로 검사 → 파싱한 origin 정확 비교, 등록한 콜백 전체 일치, 상대 경로만 |
 | `crypto-padding-oracle` | `crypto-padding-oracle` | 구분되는 복호화 오류 → AEAD(AES-GCM), 일반화된 오류, encrypt-then-MAC |
 | `crypto-prefix-hash` | `crypto-prefix-hash` | SHA-256(비밀 ‖ 메시지) 서명 → HMAC-SHA256, 상수 시간 비교 |
 | `crypto-predictable-token` | `crypto-predictable-token` | 예측 가능한 생성기(java.util.Random) → CSPRNG, 긴 일회용 만료 토큰, 횟수 제한 |

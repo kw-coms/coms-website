@@ -31,7 +31,8 @@ class CtfCatalogTest {
         var challenges = new CtfCatalog(dir.resolve("absent.json"));
         var labs = new CtfLabCatalog();
         for (String id : java.util.List.of("web-search-output", "web-login-query", "web-object-ref", "web-session", "web-file-download", "web-csrf", "web-ssrf", "web-error-debug",
-                "crypto-padding-oracle", "crypto-prefix-hash", "crypto-predictable-token")) {
+                "crypto-padding-oracle", "crypto-prefix-hash", "crypto-predictable-token",
+                "web-jwt-claim", "web-idor-api", "web-sqli-double-decode", "web-jwt-none", "web-sourcemap", "web-cors", "web-open-redirect")) {
             assertThat(labs.get(id)).as(id).isNotNull();
             assertThat(labs.get(id).challengeId()).isEqualTo(id);
             assertThat(challenges.get(id)).as(id).isNotNull();
@@ -44,24 +45,24 @@ class CtfCatalogTest {
         var catalog = withFile("{\"" + id + "\":\"" + digestOf(id, "COMS{invented_for_this_test}") + "\",\"no-such-challenge\":\"" + "a".repeat(64) + "\"}");
         assertThat(catalog.get(id).answerDigest()).isEqualTo(digestOf(id, "COMS{invented_for_this_test}"));
         assertThat(catalog.get("no-such-challenge")).isNull();
-        assertThat(catalog.all()).hasSize(255);
-        assertThat(catalog.all().stream().filter(item -> item.answerDigest() == null)).hasSize(254);
+        assertThat(catalog.all()).hasSize(262);
+        assertThat(catalog.all().stream().filter(item -> item.answerDigest() == null)).hasSize(261);
     }
 
     @Test void missingOrMalformedDigestFileStillStartsWithEveryChallengeListedUngradable() throws Exception {
         var absent = new CtfCatalog(dir.resolve("absent.json"));
-        assertThat(absent.all()).hasSize(255).allSatisfy(item -> assertThat(item.answerDigest()).isNull());
+        assertThat(absent.all()).hasSize(262).allSatisfy(item -> assertThat(item.answerDigest()).isNull());
         String first = absent.all().get(0).id(), good = "\"" + first + "\":\"" + "a".repeat(64) + "\"";
         for (String broken : new String[]{"", "not json", "[1,2]", "{\"a\":", "null",
                 "{" + good + "," + good + "}",                           // duplicate key
                 "{" + good + "} {\"x\":\"" + "b".repeat(64) + "\"}",   // a second value after the object
                 "{" + good + "} garbage"})
-            assertThat(withFile(broken).all()).as(broken).hasSize(255).allSatisfy(item -> assertThat(item.answerDigest()).isNull());
+            assertThat(withFile(broken).all()).as(broken).hasSize(262).allSatisfy(item -> assertThat(item.answerDigest()).isNull());
         String id = absent.all().get(0).id();
         // A bad value costs only its own entry; a directory in place of the file is simply unreadable.
         var partial = withFile("{\"" + id + "\":\"not-a-digest\"}");
         assertThat(partial.get(id).answerDigest()).isNull();
-        assertThat(new CtfCatalog(dir)).extracting(c -> c.all().size()).isEqualTo(255);
+        assertThat(new CtfCatalog(dir)).extracting(c -> c.all().size()).isEqualTo(262);
     }
 
     /** A live lab's challenge is graded by its instance flag, so it has no digest and the server file holds none for it. */
@@ -80,7 +81,7 @@ class CtfCatalogTest {
         String file = System.getenv("COMS_CTF_DIGESTS_FILE");
         Assumptions.assumeTrue(file != null && Files.isRegularFile(Path.of(file)), "COMS_CTF_DIGESTS_FILE is not set; the digests are server-only");
         var catalog = new CtfCatalog(Path.of(file));
-        assertThat(catalog.all()).hasSize(255);
+        assertThat(catalog.all()).hasSize(262);
         assertEveryChallengeHasAUniqueDigest(catalog);
     }
 
@@ -96,7 +97,7 @@ class CtfCatalogTest {
 
     @Test void loadsEveryAuthoredChallengeWithUniqueIds() throws Exception {
         var catalog = new CtfCatalog(dir.resolve("absent.json"));
-        assertThat(catalog.all()).hasSize(255);
+        assertThat(catalog.all()).hasSize(262);
         assertThat(catalog.all().stream().map(CtfCatalog.Source::id)).doesNotHaveDuplicates();
         assertThat(catalog.all().stream().map(CtfCatalog.Source::number)).doesNotHaveDuplicates().allSatisfy(number -> assertThat(number).isPositive());
         assertThat(catalog.all().stream().map(CtfCatalog.Source::category).distinct())
