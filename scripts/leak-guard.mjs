@@ -64,7 +64,8 @@ function utf32(buf, read) {
   const parts = []
   for (let i = 4; i + 4 <= buf.length; i += 4) {
     const cp = read.call(buf, i)
-    parts.push(cp <= 0x10ffff ? String.fromCodePoint(cp) : '\ufffd')
+    // A surrogate (D800-DFFF) is not a Unicode scalar value in UTF-32: replace it like an out-of-range one.
+    parts.push(cp <= 0x10ffff && (cp < 0xd800 || cp > 0xdfff) ? String.fromCodePoint(cp) : '\ufffd')
   }
   return parts.join('')
 }

@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ALLOWED_FLAG_LITERALS } from '../scripts/leak-guard-allow.mjs'
-import { bundleFiles, flagLiterals, forbiddenPathRule, isPlaceholder, mask, maskFlag, matchDigests, scanBundle, scanRepo, trackedFiles } from '../scripts/leak-guard.mjs'
+import { bundleFiles, decodeText, flagLiterals, forbiddenPathRule, isPlaceholder, mask, maskFlag, matchDigests, scanBundle, scanRepo, trackedFiles } from '../scripts/leak-guard.mjs'
 
 // Secrets below are built at runtime so this file does not trip the scan it tests.
 const file = (path, text) => ({ path, content: Buffer.from(text) })
@@ -69,7 +69,7 @@ try {
 // Escaped spellings of the prefix are caught in the repo too; regex text and plain words are not.
 const esc = ['%7B', '%7b', '\\{', '\\x7B', '\\u007b', '\\u{7b}', '\\u{7B}']
 for (const o of esc) assert.deepEqual(rules(scanRepo([file('a.js', 'COMS' + o + 'x_y}')])), ['concrete-flag'], `repo caught: ${o}`)
-for (const t of ['\\u0043' + 'OMS{x_y}', '\\x43' + 'OMS{x_y}', '\\x43' + 'OMS%7Bx_y%7D', 'COMS%7Bx_y\\}', 'COMS\\{x_y\\}']) assert.deepEqual(rules(scanRepo([file('a.js', t)])), ['concrete-flag'], `repo caught: ${t}`)
+for (const t of ['\\u0043' + 'OMS{x_y}', '\\x43' + 'OMS{x_y}', '\\x43' + 'OMS%7Bx_y%7D', 'COMS' + '%7Bx_y\\}', 'COMS' + '\\{x_y\\}']) assert.deepEqual(rules(scanRepo([file('a.js', t)])), ['concrete-flag'], `repo caught: ${t}`)
 for (const t of ['COMS' + '\\{[a-z]+\\}', 'COMS%7B', 'COMS' + '\\{ x }', '\\u0043OMS is a club', 'COMS' + '%7B%7D']) assert.deepEqual(scanRepo([file('a.js', t)]), [], `repo quiet: ${t}`)
 
 // Every secret pattern is caught.
@@ -111,7 +111,7 @@ for (const [rule, secret] of Object.entries(secrets).filter(([r]) => r !== 'priv
 for (const key of ['sk' + '-proj-' + 'a_b-'.repeat(10), 'sk' + '-svcacct-' + 'a'.repeat(40), 'sk' + '-admin-' + 'a'.repeat(40)]) assert.deepEqual(rules(scanRepo([file('a.js', key)])), ['openai-key'], key.slice(0, 8))
 // Generic sk- right after an escaped newline/tab is caught; ordinary words are not.
 const generic = 'sk' + '-' + 'a'.repeat(32)
-for (const lead of ['\\n', '\\r', '\\t', '\\"']) assert.deepEqual(rules(scanRepo([file('a.js', lead + generic)])), ['openai-key'], `generic sk- after ${lead}`)
+for (const lead of ['\\n', '\\r', '\\t', '\\b', '\\f', '\\v', '\\"']) assert.deepEqual(rules(scanRepo([file('a.js', lead + generic)])), ['openai-key'], `generic sk- after ${lead}`)
 for (const t of ['\\ntask-' + 'a'.repeat(32), 'desk-' + 'a'.repeat(32), '\\nsk-short', 'mask-' + 'a'.repeat(32)]) assert.deepEqual(scanRepo([file('a.js', t)]), [], `generic quiet: ${t}`)
 assert.equal(scanRepo([file('a.js', `${secrets['github-token']} ${secrets['aws-access-key']} ${secrets['github-token']}`)]).length, 3, 'all matches on a line')
 
@@ -130,6 +130,8 @@ const utf32 = (text, be) => {
 assert.deepEqual(rules(scanRepo([{ path: 'a.txt', content: Buffer.concat([Buffer.from([0xff, 0xfe, 0, 0]), utf32(flag('temp_leak_probe'), false)]) }])), ['concrete-flag'], 'UTF-32LE BOM')
 assert.deepEqual(rules(scanRepo([{ path: 'a.txt', content: Buffer.concat([Buffer.from([0, 0, 0xfe, 0xff]), utf32(flag('temp_leak_probe'), true)]) }])), ['concrete-flag'], 'UTF-32BE BOM')
 assert.deepEqual(scanRepo([{ path: 'a.txt', content: Buffer.from([0xff, 0xfe, 0, 0, 0xff, 0xff, 0xff, 0xff, 1]) }]), [], 'UTF-32 out-of-range code point and a trailing partial unit')
+// Surrogates are not scalar values in UTF-32: each becomes U+FFFD and two never fuse into one non-BMP character.
+assert.equal(decodeText(Buffer.concat([Buffer.from([0xff, 0xfe, 0, 0]), utf32('\ud83d\ude00', false)])), '\ufffd\ufffd')
 
 // Masking never prints the whole match: flags show shape and length only, tokens at most 4 characters.
 const finding = scanRepo([file('a.js', secrets['github-token'])])[0]
