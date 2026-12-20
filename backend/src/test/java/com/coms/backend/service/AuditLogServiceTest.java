@@ -79,6 +79,31 @@ class AuditLogServiceTest {
     }
 
     @Test
+    void userAgentLosesInvisibleCharactersAndTheCutNeverSplitsAPair() {
+        // Bidi override, zero-width space, line and paragraph separators.
+        auditLogService.record(null, "LOGIN_FAILURE", "AUTH", null, null, null, "Mozilla\u202e/5.0\u200b (Mac)\u2028\u2029");
+        // 254 letters then an emoji: a plain cut at 255 would keep half of the pair.
+        auditLogService.record(null, "LOGIN_FAILURE", "AUTH", null, null, null, "a".repeat(254) + "\uD83D\uDE00");
+
+        assertThat(jdbcTemplate.queryForList("SELECT user_agent FROM audit_logs ORDER BY id", String.class))
+                .containsExactly("Mozilla/5.0 (Mac)", "a".repeat(254));
+    }
+
+    @Test
+    void everyLoginActionKeepsTheUserAgentAndANullActionStillRecords() {
+        auditLogService.record("2026000001", "ADMIN_LOGIN_SUCCESS", "AUTH", null, null, "10.0.0.1", "Mozilla/5.0 (Admin)");
+        auditLogService.record("2026000001", "LOGIN_FAILURE", "AUTH", null, null, "10.0.0.1", "Mozilla/5.0 (Fail)");
+        auditLogService.record("2026000001", null, "AUTH", null, null, "10.0.0.1", "Mozilla/5.0 (None)");
+
+        assertThat(jdbcTemplate.queryForList("SELECT action, user_agent FROM audit_logs ORDER BY id"))
+                .extracting(row -> row.get("ACTION"), row -> row.get("USER_AGENT"))
+                .containsExactly(
+                        org.assertj.core.groups.Tuple.tuple("ADMIN_LOGIN_SUCCESS", "Mozilla/5.0 (Admin)"),
+                        org.assertj.core.groups.Tuple.tuple("LOGIN_FAILURE", "Mozilla/5.0 (Fail)"),
+                        org.assertj.core.groups.Tuple.tuple("UNKNOWN", null));
+    }
+
+    @Test
     void retentionPurgeClearsTheUserAgentWithTheIpAddress() {
         auditLogService.record("2026000001", "LOGIN_SUCCESS", "AUTH", null, null, "10.0.0.1", "Old/1.0");
         auditLogService.record("2026000001", "LOGIN_FAILURE", "AUTH", null, "bad_credentials", null, "OldNoIp/1.0");

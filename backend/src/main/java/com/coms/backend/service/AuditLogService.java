@@ -117,7 +117,8 @@ public class AuditLogService {
         entry.setTargetId(truncate(blankToNull(targetId), MAX_TARGET_ID_LENGTH));
         entry.setDetail(truncate(blankToNull(detail), MAX_DETAIL_LENGTH));
         entry.setIpAddress(truncate(blankToNull(ipAddress), MAX_IP_ADDRESS_LENGTH));
-        if (LOGIN_ATTEMPT_ACTIONS.contains(action)) {
+        // The stored label, never the raw argument: List.of(...).contains(null) throws.
+        if (LOGIN_ATTEMPT_ACTIONS.contains(entry.getAction())) {
             entry.setUserAgent(sanitizeUserAgent(userAgent));
         }
         auditLogRepository.save(entry);
@@ -206,12 +207,23 @@ public class AuditLogService {
         return value.substring(0, maxLength);
     }
 
-    /** The header is client-controlled: control characters go, then trim, cut to the column, blank is null. */
+    /**
+     * The header is client-controlled: control, invisible format (bidi overrides, zero-width) and line/paragraph separator
+     * characters go, then trim, cut to the column without splitting a surrogate pair, blank is null.
+     */
     private static String sanitizeUserAgent(String value) {
         if (value == null) {
             return null;
         }
-        return blankToNull(truncate(value.replaceAll("\\p{Cc}", "").trim(), MAX_USER_AGENT_LENGTH));
+        String cleaned = value.replaceAll("[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]", "").trim();
+        if (cleaned.length() > MAX_USER_AGENT_LENGTH) {
+            int end = MAX_USER_AGENT_LENGTH;
+            if (Character.isHighSurrogate(cleaned.charAt(end - 1))) {
+                end--;
+            }
+            cleaned = cleaned.substring(0, end);
+        }
+        return blankToNull(cleaned);
     }
 
     private static String blankToNull(String value) {
