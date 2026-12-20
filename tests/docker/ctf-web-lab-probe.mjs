@@ -60,6 +60,8 @@ const HONEST = {
   'web-jwt-claim': [['GET', '/'], ['POST', '/pass', { expect: '출입증 토큰입니다' }], ['GET', '/check?token=abc'], ['GET', '/check'],
     ['GET', '/check?token=eyJhbGciOiJub25lIn0.eyJzdWIiOiJ4In0.'], ['POST', '/kiosk/maintenance', { body: form({ code: 'nope' }), status: 403 }],
     ['POST', '/kiosk/maintenance', { body: form({ code: '' }), status: 403 }]],
+  'web-idor-api': [['GET', '/'], ['GET', '/activity'], ['GET', '/activity.csv', { expect: 'invoice_id' }], ['GET', '/invoices/00000000-0000-4000-8000-000000000000', { status: 404 }],
+    ['GET', '/api/invoices/00000000-0000-4000-8000-000000000000', { status: 404 }]],
   // Oracle labs: the honest requests of a visitor, and malformed ones the lab must refuse without answering 5xx.
   'crypto-padding-oracle': [['GET', '/'], ['POST', '/check', { body: form({ tickets: Buffer.alloc(32).toString('base64url') }) }],
     ['POST', '/check', { body: form({ tickets: 'AAAA\n!!!!\n' + Buffer.alloc(48, 7).toString('base64url') }) }], ['POST', '/verify', { body: form({ note: 'not the note' }), status: 400 }],
@@ -116,6 +118,12 @@ if (!/<h1>[^<]+<\/h1>/.test(front.text) || !front.text.includes('이 랩에서 �
 if (lab === 'web-object-ref') {
   const ids = [...front.text.matchAll(/href="note\?id=(\d+)"/g)].map((match) => match[1]).join()
   if (ids !== '1003,1011,1024') problems.push(`GET /: the visitor's notes are ${ids}`)
+}
+if (lab === 'web-idor-api') {
+  // The visitor's own invoices, as the page and as the API: three of each, none holding the flag.
+  const ids = [...front.text.matchAll(/href="invoices\/([0-9a-f-]{36})"/g)].map((match) => match[1])
+  if (ids.length !== 3) problems.push(`GET /: the visitor has ${ids.length} invoices`)
+  for (const id of ids) for (const path of [`/invoices/${id}`, `/api/invoices/${id}`]) await check(`GET ${path}`, await call('GET', path), { mustBeOk: true, path, expect: '민수' })
 }
 for (const [method, path, options] of HONEST[lab] ?? []) await check(`${method} ${path}`, await call(method, path, options), { expect: options?.expect, path, status: options?.status })
 for (const [method, path, options] of MALFORMED) await check(`${method} ${path.slice(0, 40)}`, await call(method, path, options))
