@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { auditLogsToCsv, csvCell } from '../src/pages/admin/auditLogCsv.ts'
+import { auditLogsToCsv, csvCell, loginAttemptsToCsv } from '../src/pages/admin/auditLogCsv.ts'
 
 // Ordinary values are quoted, with embedded quotes doubled.
 assert.equal(csvCell('관리자'), '"관리자"')
@@ -61,3 +61,12 @@ assert.equal(
 )
 
 console.log('audit log CSV contract passed')
+
+// Login-attempt export: result as text, formula-looking values neutralised.
+const attemptCsv = loginAttemptsToCsv([
+  { createdAt: '2026-06-15T03:30:00', studentId: '2020123456', name: '관리자', success: true, reason: null, ipAddress: '10.0.0.1' },
+  { createdAt: '2026-06-15T03:31:00', studentId: null, name: null, success: false, reason: '=1+1', ipAddress: '10.0.0.2' },
+])
+assert.ok(attemptCsv.includes('"createdAt","studentId","name","result","reason","ipAddress"'.replaceAll('"', '')))
+assert.ok(attemptCsv.includes('"성공"') && attemptCsv.includes('"실패"'))
+assert.ok(attemptCsv.includes('"\'=1+1"'))

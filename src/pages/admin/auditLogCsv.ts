@@ -19,3 +19,12 @@ export function auditLogsToCsv(logs: Record<string, unknown>[]) {
   const rows = logs.map((log) => AUDIT_LOG_CSV_COLUMNS.map((key) => csvCell(log[key] || '')).join(','))
   return `${BOM}${[AUDIT_LOG_CSV_COLUMNS.join(','), ...rows].join('\n')}`
 }
+
+const LOGIN_ATTEMPT_CSV_COLUMNS = ['createdAt', 'studentId', 'name', 'result', 'reason', 'ipAddress']
+
+export function loginAttemptsToCsv(attempts: Record<string, unknown>[]) {
+  const rows = attempts.map((attempt) => LOGIN_ATTEMPT_CSV_COLUMNS
+    .map((key) => csvCell(key === 'result' ? (attempt.success ? '성공' : '실패') : attempt[key] || ''))
+    .join(','))
+  return `${BOM}${[LOGIN_ATTEMPT_CSV_COLUMNS.join(','), ...rows].join('\n')}`
+}

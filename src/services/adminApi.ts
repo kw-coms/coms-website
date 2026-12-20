@@ -35,6 +35,16 @@ export async function getAdminAnalytics() {
   return request('/api/admin/analytics')
 }
 
+export async function listLoginAttempts(page: number, size: number, failuresOnly: boolean) {
+  const params = new URLSearchParams({ page: String(page), size: String(size), failuresOnly: String(failuresOnly) })
+  const result = await requestWithTotal(`/api/admin/login-attempts?${params}`)
+  return { attempts: Array.isArray(result.items) ? result.items : [], total: result.total }
+}
+
+export async function getLoginAttemptSummary() {
+  return request('/api/admin/login-attempts/summary')
+}
+
 export async function listAuditLogs(limit = 1000) {
   return request(`/api/admin/audit-logs?limit=${encodeURIComponent(limit)}`)
 }

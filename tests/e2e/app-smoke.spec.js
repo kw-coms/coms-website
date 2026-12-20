@@ -1968,7 +1968,7 @@ test('admin logs tab can expand log window and clear caches', async ({ page }) =
   })
 
   await page.goto('/admin')
-  await page.getByRole('tab', { name: '로그' }).click()
+  await page.getByRole('tab', { name: '로그', exact: true }).click()
   const auditTable = page.getByRole('table')
   await expect.poll(() => requestedLimits.at(-1)).toBe('1000')
   await expect(page.getByText('커뮤니티 글 삭제')).toBeVisible()

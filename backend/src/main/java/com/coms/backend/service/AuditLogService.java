@@ -2,12 +2,16 @@ package com.coms.backend.service;
 
 import com.coms.backend.domain.AuditLog;
 import com.coms.backend.dto.AuditLogResponse;
+import com.coms.backend.dto.LoginAttemptResponse;
+import com.coms.backend.dto.LoginAttemptSummaryResponse;
 import com.coms.backend.repository.AuditLogRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.FlushModeType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -15,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -119,6 +124,33 @@ public class AuditLogService {
                         log.getCreatedAt()
                 ))
                 .toList();
+    }
+
+    private static final String LOGIN_FAILURE = "LOGIN_FAILURE";
+    private static final List<String> LOGIN_ATTEMPT_ACTIONS = List.of("LOGIN_SUCCESS", "ADMIN_LOGIN_SUCCESS", LOGIN_FAILURE);
+    private static final int LOGIN_SUMMARY_TOP = 5;
+
+    /** Login attempts (success and failure), newest first; {@code failuresOnly} keeps just the failures. */
+    @Transactional(readOnly = true)
+    public Page<LoginAttemptResponse> loginAttempts(boolean failuresOnly, int page, int size) {
+        List<String> actions = failuresOnly ? List.of(LOGIN_FAILURE) : LOGIN_ATTEMPT_ACTIONS;
+        return auditLogRepository.findByActionIn(actions,
+                        PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by(Sort.Direction.DESC, "id"))))
+                .map(entry -> {
+                    boolean failure = LOGIN_FAILURE.equals(entry.getAction());
+                    return new LoginAttemptResponse(entry.getId(), entry.getActorStudentId(), entry.getActorName(),
+                            !failure, failure ? entry.getDetail() : null, entry.getIpAddress(), entry.getCreatedAt());
+                });
+    }
+
+    @Transactional(readOnly = true)
+    public LoginAttemptSummaryResponse loginAttemptSummary() {
+        LocalDateTime since = LocalDateTime.now().minusHours(24);
+        PageRequest top = PageRequest.of(0, LOGIN_SUMMARY_TOP);
+        return new LoginAttemptSummaryResponse(
+                auditLogRepository.countByActionAndCreatedAtAfter(LOGIN_FAILURE, since),
+                auditLogRepository.topFailureAccountsSince(since, top),
+                auditLogRepository.topFailureIpsSince(since, top));
     }
 
     private int boundedLimit(int limit) {

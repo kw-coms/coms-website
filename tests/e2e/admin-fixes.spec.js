@@ -24,14 +24,14 @@ test.describe('operator panel', () => {
       사람: ['회원 관리', '명부 인증', '권한 관리', '차단 관리', '모집 관리', '회비 현황'],
       콘텐츠: ['활동 관리', '외부 일정', '수상·기수', '커뮤니티 관리', '삭제 보관함', '파일 관리', '작품 관리', '신청·수요조사', '보상 관리', '해커톤 평가', '팀 프로젝트', '역대 회장단', '회지 부록', '후원자'],
       사이트: ['사이트 문구', '폰트 관리', '수동 점검'],
-      시스템: ['분석', '로그'],
+      시스템: ['분석', '로그', '로그인 기록'],
     })) {
       const list = nav.getByRole('tablist', { name: group })
       await expect(list.getByRole('tab')).toHaveText(tabs)
     }
-    await expect(nav.getByRole('tab')).toHaveCount(26)
+    await expect(nav.getByRole('tab')).toHaveCount(27)
     await expect(nav).toHaveCSS('overflow-y', 'auto')
-    const logs = nav.getByRole('tab', { name: '로그' })
+    const logs = nav.getByRole('tab', { name: '로그', exact: true })
     await logs.scrollIntoViewIfNeeded()
     await expect(logs).toBeInViewport({ ratio: 1 })
   })
@@ -56,7 +56,7 @@ test.describe('operator panel', () => {
     await expect(page).toHaveURL(/\/admin\?tab=overview$/)
     await page.getByRole('tab', { name: '회원 관리' }).click()
     await expect(page).toHaveURL(/tab=members$/)
-    await page.getByRole('tab', { name: '로그' }).click()
+    await page.getByRole('tab', { name: '로그', exact: true }).click()
     await expect(page).toHaveURL(/tab=logs$/)
     await page.goBack()
     await expect(page).toHaveURL(/tab=members$/)
@@ -74,13 +74,13 @@ test.describe('operator panel', () => {
     await page.goto('/admin?tab=members')
     const nav = page.getByRole('navigation', { name: '운영 패널 메뉴' })
     await expect(nav.getByRole('tab', { name: '명부 인증' })).toBeVisible()
-    await expect(nav.getByRole('tab', { name: '로그' })).toBeHidden()
+    await expect(nav.getByRole('tab', { name: '로그', exact: true })).toBeHidden()
     const heading = nav.getByRole('button', { name: '시스템' })
     expect((await heading.boundingBox()).height).toBeGreaterThanOrEqual(44)
     await heading.click()
-    await expect(nav.getByRole('tab', { name: '로그' })).toBeVisible()
+    await expect(nav.getByRole('tab', { name: '로그', exact: true })).toBeVisible()
     await expect(nav.getByRole('tab', { name: '명부 인증' })).toBeHidden()
-    await nav.getByRole('tab', { name: '로그' }).click()
+    await nav.getByRole('tab', { name: '로그', exact: true }).click()
     await expect(page).toHaveURL(/tab=logs$/)
   })
 

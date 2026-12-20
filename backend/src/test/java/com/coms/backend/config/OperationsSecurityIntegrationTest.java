@@ -209,6 +209,10 @@ class OperationsSecurityIntegrationTest {
                     .andExpect(status().isForbidden());
             mockMvc.perform(get("/api/admin/audit-logs").cookie(cookie))
                     .andExpect(status().isForbidden());
+            mockMvc.perform(get("/api/admin/login-attempts").cookie(cookie))
+                    .andExpect(status().isForbidden());
+            mockMvc.perform(get("/api/admin/login-attempts/summary").cookie(cookie))
+                    .andExpect(status().isForbidden());
             mockMvc.perform(get("/api/admin/permissions").cookie(cookie))
                     .andExpect(status().isForbidden());
         }
