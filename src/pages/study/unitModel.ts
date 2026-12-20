@@ -1,6 +1,6 @@
 // What a Unit (course) and a Path (roadmap track) contain, and the arithmetic of progress and ratings. No React here, so it is unit-tested.
 import type { CtfCategory, CtfSummary } from '../../services/ctfApi'
-import { courseQuestions } from './practice/bank'
+import { courseQuizIndex } from './practice/quizIndex'
 import { isSqlCourse, SQL_EXERCISES_BY_COURSE } from './practice/sqlBank'
 import { problemIndex } from './exercises/problemIndex'
 import { exercisePath } from './exercises/problemNumbers'
@@ -19,7 +19,7 @@ export const lectureCount = (id: string) => studyOutline[id]?.length ?? 0
 /** The choice and query exercises of a course, each with the chapter it follows. */
 export const quizItems = (id: string): { id: string; chapter: string }[] => {
   if (id === 'sql') return SQL_EXERCISES_BY_COURSE.sql
-  const choices = courseQuestions[id] ?? []
+  const choices = courseQuizIndex[id] ?? []
   if (!isSqlCourse(id)) return choices
   const exercises = [...SQL_EXERCISES_BY_COURSE[id], ...choices]
   return studyOutline[id].flatMap(({ id: chapter }) => exercises.filter((exercise) => exercise.chapter === chapter))
