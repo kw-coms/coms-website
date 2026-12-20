@@ -19,6 +19,7 @@ import { useAuth } from '../../contexts/useAuth'
 import { ROLE_LABELS, defaultPermissionsForRole } from '../../utils/roleAccess'
 import { ListSearch } from '../../components/common/ListTools'
 import { useUnsavedGuard } from './useUnsavedGuard'
+import { confirmDialog } from '../../components/common/ConfirmDialog'
 
 type Allowed = Record<string, string[]>
 
@@ -77,9 +78,9 @@ export default function AdminPermissions() {
     })
   }
 
-  const resetToDefaults = () => {
+  const resetToDefaults = async () => {
     if (!matrix) return
-    if (!window.confirm('모든 직급의 권한을 기본값으로 되돌립니다. 계속할까요?')) return
+    if (!await confirmDialog({ message: '모든 직급의 권한을 기본값으로 되돌립니다. 계속할까요?', confirmText: '되돌리기', tone: 'danger' })) return
     setDraft(Object.fromEntries(
       matrix.roles.map((role) => [role, [...defaultPermissionsForRole(role)]])
     ))

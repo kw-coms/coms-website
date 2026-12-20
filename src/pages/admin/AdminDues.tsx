@@ -4,6 +4,7 @@ import { Download } from 'lucide-react'
 import DuesStatusChip from '../../components/DuesStatusChip'
 import { ListCount, ListSearch, ListSelect } from '../../components/common/ListTools'
 import { showToast } from '../../components/common/Toast'
+import { confirmDialog } from '../../components/common/ConfirmDialog'
 import { seoulDateStamp } from '../../utils/seoulDate'
 import { matchesQuery } from '../../utils/listTools'
 import {
@@ -108,7 +109,7 @@ function PeriodPanel({ period }: { period: DuesPeriod }) {
           <button type="button" className={button} disabled={remind.isPending || period.unpaid === 0 || remindedToday} onClick={() => { if (window.confirm('미납자에게만 알림을 보냅니다(입금 신고한 회원은 제외). 하루에 한 번만 보낼 수 있습니다.')) remind.mutate() }}>{remindedToday ? '오늘은 알림을 보냈습니다' : '미납자 알림 보내기'}</button>
           <button type="button" className={`${button} inline-flex items-center gap-1.5`} onClick={download}><Download className="h-4 w-4" aria-hidden="true" />CSV</button>
           <button type="button" className={button} onClick={() => setShowHistory((v) => !v)} aria-expanded={showHistory}>변경 기록</button>
-          <button type="button" className={button} onClick={() => { if (window.confirm('이 기간과 납부 기록을 모두 지웁니다.')) drop.mutate() }}>기간 삭제</button>
+          <button type="button" className={button} onClick={async () => { if (await confirmDialog({ title: '회비 기간 삭제', message: `'${period.name}' 기간과 회원 ${period.paid + period.reported + period.unpaid + period.exempt}명의 납부 기록을 모두 지웁니다. 되돌릴 수 없습니다.`, confirmText: '삭제', tone: 'danger' })) drop.mutate() }}>기간 삭제</button>
         </div>
       )}
       <div className="flex flex-wrap items-end gap-2" role="group" aria-label="선택한 회원 일괄 변경">
@@ -120,8 +121,8 @@ function PeriodPanel({ period }: { period: DuesPeriod }) {
         <label className="grid gap-1 text-xs font-semibold">메모(운영진만 봄)<input className={input} maxLength={500} value={memo} disabled={clearMemo} onChange={(e) => setMemo(e.target.value)} /></label>
         <label className="flex min-h-11 items-center gap-2 text-xs font-semibold"><input type="checkbox" className="h-5 w-5" checked={clearMemo} onChange={(e) => setClearMemo(e.target.checked)} />메모 지우기</label>
         <p className="basis-full text-xs text-[var(--app-muted)]">메모를 적으면 선택한 모든 회원의 기존 메모를 덮어씁니다. 비워 두면 메모는 그대로입니다.</p>
-        <button type="button" className={button} disabled={visibleSelected.length === 0 || apply.isPending} onClick={() => apply.mutate()}>선택 {visibleSelected.length}명 적용</button>
-        <button type="button" className={button} disabled={visibleSelected.length === 0 || remove.isPending} onClick={() => remove.mutate()}>대상에서 빼기</button>
+        <button type="button" className={button} disabled={visibleSelected.length === 0 || apply.isPending} onClick={async () => { if (await confirmDialog({ message: `'${period.name}' 기간에서 선택한 ${visibleSelected.length}명의 납부 상태를 '${DUES_STATUS_LABEL[status]}'(으)로 바꿉니다.`, confirmText: '적용' })) apply.mutate() }}>선택 {visibleSelected.length}명 적용</button>
+        <button type="button" className={button} disabled={visibleSelected.length === 0 || remove.isPending} onClick={async () => { if (await confirmDialog({ title: '대상에서 빼기', message: `'${period.name}' 기간의 납부 대상에서 선택한 ${visibleSelected.length}명을 뺍니다.`, confirmText: '빼기', tone: 'danger' })) remove.mutate() }}>대상에서 빼기</button>
       </div>
       <div className="flex flex-wrap items-end gap-2">
         <label className="grid gap-1 text-xs font-semibold">대상에 더하기
