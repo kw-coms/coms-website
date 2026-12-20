@@ -68,6 +68,8 @@ const HONEST = {
   'web-jwt-none': [['GET', '/'], ['POST', '/login', { body: form({ username: 'guest', password: 'guest' }), expect: '토큰' }], ['POST', '/login', { body: form({ username: 'admin', password: 'guest' }), status: 401 }],
     ['POST', '/login', { body: form({ username: '__proto__', password: 'x' }), status: 401 }], ['GET', '/me?token=abc', { status: 401 }], ['GET', '/admin?token=abc', { status: 401 }], ['GET', '/admin', { status: 401 }],
     ['GET', '/safe/admin?token=abc', { status: 401 }], ['GET', '/admin?token=eyJhbGciOiJub25lIn0.eyJyb2xlIjoibWVtYmVyIn0.c2ln', { status: 401 }]],
+  'web-sourcemap': [['GET', '/', { expect: 'app.min.js' }], ['GET', '/app.min.js', { expect: 'sourceMappingURL=app.min.js.map' }], ['GET', '/app.min.js.map', { expect: '"version":3' }],
+    ['GET', '/staff', { status: 404 }]],
   // Oracle labs: the honest requests of a visitor, and malformed ones the lab must refuse without answering 5xx.
   'crypto-padding-oracle': [['GET', '/'], ['POST', '/check', { body: form({ tickets: Buffer.alloc(32).toString('base64url') }) }],
     ['POST', '/check', { body: form({ tickets: 'AAAA\n!!!!\n' + Buffer.alloc(48, 7).toString('base64url') }) }], ['POST', '/verify', { body: form({ note: 'not the note' }), status: 400 }],
