@@ -35,6 +35,7 @@ public class AuditLogService {
     private static final int MAX_TARGET_TYPE_LENGTH = 80;
     private static final int MAX_TARGET_ID_LENGTH = 120;
     private static final int MAX_IP_ADDRESS_LENGTH = 80;
+    private static final int MAX_USER_AGENT_LENGTH = 255;
     private static final int DEFAULT_RECENT_LIMIT = 1000;
     private static final int MAX_RECENT_LIMIT = 2000;
 
@@ -72,16 +73,30 @@ public class AuditLogService {
                        String targetId,
                        String detail,
                        String ipAddress) {
+        record(actorStudentId, action, targetType, targetId, detail, ipAddress, null);
+    }
+
+    /**
+     * Same as {@link #record(String, String, String, String, String, String)}, plus the client's
+     * User-Agent. Only login rows keep it (the admin 로그인 기록 tab shows it); any other action drops it.
+     */
+    public void record(String actorStudentId,
+                       String action,
+                       String targetType,
+                       String targetId,
+                       String detail,
+                       String ipAddress,
+                       String userAgent) {
         try {
             if (TransactionSynchronizationManager.isActualTransactionActive()
                     && !TransactionSynchronizationManager.isCurrentTransactionReadOnly()) {
-                persist(actorStudentId, action, targetType, targetId, detail, ipAddress);
+                persist(actorStudentId, action, targetType, targetId, detail, ipAddress, userAgent);
                 return;
             }
             // No transaction to join (controllers call this after the service has returned), or a
             // read-only one that cannot take the insert.
             ownTransaction.executeWithoutResult(status ->
-                    persist(actorStudentId, action, targetType, targetId, detail, ipAddress));
+                    persist(actorStudentId, action, targetType, targetId, detail, ipAddress, userAgent));
         } catch (RuntimeException ex) {
             log.warn("Audit log write failed for action {}", action, ex);
         }
@@ -92,7 +107,8 @@ public class AuditLogService {
                          String targetType,
                          String targetId,
                          String detail,
-                         String ipAddress) {
+                         String ipAddress,
+                         String userAgent) {
         AuditLog entry = new AuditLog();
         entry.setActorStudentId(truncate(blankToNull(actorStudentId), MAX_ACTOR_STUDENT_ID_LENGTH));
         entry.setActorName(truncate(resolveActorName(actorStudentId), MAX_ACTOR_NAME_LENGTH));
@@ -101,6 +117,9 @@ public class AuditLogService {
         entry.setTargetId(truncate(blankToNull(targetId), MAX_TARGET_ID_LENGTH));
         entry.setDetail(truncate(blankToNull(detail), MAX_DETAIL_LENGTH));
         entry.setIpAddress(truncate(blankToNull(ipAddress), MAX_IP_ADDRESS_LENGTH));
+        if (LOGIN_ATTEMPT_ACTIONS.contains(action)) {
+            entry.setUserAgent(sanitizeUserAgent(userAgent));
+        }
         auditLogRepository.save(entry);
     }
 
@@ -185,6 +204,14 @@ public class AuditLogService {
             return value;
         }
         return value.substring(0, maxLength);
+    }
+
+    /** The header is client-controlled: control characters go, then trim, cut to the column, blank is null. */
+    private static String sanitizeUserAgent(String value) {
+        if (value == null) {
+            return null;
+        }
+        return blankToNull(truncate(value.replaceAll("\\p{Cc}", "").trim(), MAX_USER_AGENT_LENGTH));
     }
 
     private static String blankToNull(String value) {

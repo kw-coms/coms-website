@@ -1,7 +1,9 @@
 package com.coms.backend.controller;
 
 import com.coms.backend.domain.Member;
+import com.coms.backend.domain.AuditLog;
 import com.coms.backend.dto.LoginRequest;
+import com.coms.backend.repository.AuditLogRepository;
 import com.coms.backend.repository.MemberRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -46,6 +48,9 @@ class AuthControllerLoginTest {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    @Autowired
+    private AuditLogRepository auditLogRepository;
+
     @BeforeEach
     void setUp() {
         memberRepository.deleteAll();
@@ -77,6 +82,37 @@ class AuthControllerLoginTest {
                         .content("{\"identifier\":\"" + STUDENT_ID + "\",\"password\":\"WrongPassword1!\"}"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.message").value("아이디 또는 비밀번호가 올바르지 않습니다."));
+    }
+
+    @Test
+    void loginRowsKeepTheSanitizedUserAgentOnSuccessAndFailure() throws Exception {
+        auditLogRepository.deleteAll();
+
+        // Control characters never get this far (the security firewall rejects the request);
+        // AuditLogServiceTest covers stripping them.
+        login(STUDENT_ID, "Password1!", "  Mozilla/5.0 (Macintosh)  ").andExpect(status().isOk());
+        login(STUDENT_ID, "WrongPassword1!", "A".repeat(300)).andExpect(status().isUnauthorized());
+        login("2026000404", "Password1!", "   ").andExpect(status().isUnauthorized());
+
+        var rows = auditLogRepository.findAll().stream()
+                .sorted(java.util.Comparator.comparing(AuditLog::getId))
+                .toList();
+        assertThat(rows).extracting(AuditLog::getAction)
+                .containsExactly("LOGIN_SUCCESS", "LOGIN_FAILURE", "LOGIN_FAILURE");
+        assertThat(rows.get(0).getUserAgent()).isEqualTo("Mozilla/5.0 (Macintosh)");
+        // Cut to the column width.
+        assertThat(rows.get(1).getUserAgent()).isEqualTo("A".repeat(255));
+        // Blank: stored as null, like a missing header.
+        assertThat(rows.get(2).getDetail()).startsWith("identifier=");
+        assertThat(rows.get(2).getUserAgent()).isNull();
+    }
+
+    private org.springframework.test.web.servlet.ResultActions login(String identifier, String password, String userAgent) throws Exception {
+        return mockMvc.perform(post("/api/auth/login")
+                .header(HttpHeaders.ORIGIN, ORIGIN)
+                .header(HttpHeaders.USER_AGENT, userAgent)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"identifier\":\"" + identifier + "\",\"password\":\"" + password + "\"}"));
     }
 
     @Test

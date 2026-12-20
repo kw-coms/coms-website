@@ -98,7 +98,8 @@ public class AuthController {
                                               HttpServletRequest servletRequest,
                                               HttpServletResponse response) {
         String clientIp = clientIpResolver.resolve(servletRequest);
-        AuthResponse auth = authService.login(request, clientIp, readCookie(servletRequest, DEVICE_COOKIE));
+        AuthResponse auth = authService.login(request, clientIp, readCookie(servletRequest, DEVICE_COOKIE),
+                servletRequest.getHeader(HttpHeaders.USER_AGENT));
 
         response.addHeader(HttpHeaders.SET_COOKIE, accessCookie(auth.token()).toString());
         response.addHeader(HttpHeaders.SET_COOKIE, refreshCookie(auth.refreshToken(), request.rememberMe()).toString());

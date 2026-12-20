@@ -47,7 +47,7 @@ class AuthControllerCookieTest {
 
     @Test
     void regularLoginUsesSessionCookies() {
-        when(authService.login(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any()))
+        when(authService.login(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
                 .thenReturn(new AuthResponse("access", "2026123456", "홍길동", "ok", "refresh"));
         MockHttpServletResponse response = new MockHttpServletResponse();
 
@@ -61,7 +61,7 @@ class AuthControllerCookieTest {
 
     @Test
     void rememberedLoginPersistsOnlyRefreshCookie() {
-        when(authService.login(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any()))
+        when(authService.login(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
                 .thenReturn(new AuthResponse("access", "2026123456", "홍길동", "ok", "refresh"));
         MockHttpServletResponse response = new MockHttpServletResponse();
 
@@ -76,7 +76,7 @@ class AuthControllerCookieTest {
     @Test
     void sameSiteNoneIsHonoredWhenSecure() {
         AuthController noneController = new AuthController(authService, pendingSignupService, jwtTokenProvider, mock(com.coms.backend.service.AdminService.class), refreshSessionService, clientIpResolver, true, "None");
-        when(authService.login(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any()))
+        when(authService.login(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
                 .thenReturn(new AuthResponse("access", "2026123456", "홍길동", "ok", "refresh", "device"));
         MockHttpServletResponse response = new MockHttpServletResponse();
 
@@ -91,7 +91,7 @@ class AuthControllerCookieTest {
     @Test
     void sameSiteNoneWithoutSecureDegradesToLax() {
         AuthController unsafeNone = new AuthController(authService, pendingSignupService, jwtTokenProvider, mock(com.coms.backend.service.AdminService.class), refreshSessionService, clientIpResolver, false, "None");
-        when(authService.login(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any()))
+        when(authService.login(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
                 .thenReturn(new AuthResponse("access", "2026123456", "홍길동", "ok", "refresh"));
         MockHttpServletResponse response = new MockHttpServletResponse();
 
@@ -104,7 +104,7 @@ class AuthControllerCookieTest {
     @Test
     void unknownSameSiteFallsBackToLax() {
         AuthController bogus = new AuthController(authService, pendingSignupService, jwtTokenProvider, mock(com.coms.backend.service.AdminService.class), refreshSessionService, clientIpResolver, true, "Weird");
-        when(authService.login(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any()))
+        when(authService.login(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
                 .thenReturn(new AuthResponse("access", "2026123456", "홍길동", "ok", "refresh"));
         MockHttpServletResponse response = new MockHttpServletResponse();
 
@@ -118,8 +118,9 @@ class AuthControllerCookieTest {
     void loginSetsDeviceCookieScopedToLoginAndPassesThePresentedOneOn() {
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setCookies(new jakarta.servlet.http.Cookie("comsDevice", "presented-device"));
+        request.addHeader(HttpHeaders.USER_AGENT, "TestBrowser/1.0");
         when(authService.login(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString(),
-                org.mockito.ArgumentMatchers.eq("presented-device")))
+                org.mockito.ArgumentMatchers.eq("presented-device"), org.mockito.ArgumentMatchers.eq("TestBrowser/1.0")))
                 .thenReturn(new AuthResponse("access", "2026123456", "홍길동", "ok", "refresh", "fresh-device"));
         MockHttpServletResponse response = new MockHttpServletResponse();
 
