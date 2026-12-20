@@ -4,6 +4,7 @@ import { Download } from 'lucide-react'
 import DuesStatusChip from '../../components/DuesStatusChip'
 import { ListCount, ListSearch, ListSelect } from '../../components/common/ListTools'
 import { showToast } from '../../components/common/Toast'
+import ErrorState from '../../components/common/ErrorState'
 import { confirmDialog } from '../../components/common/ConfirmDialog'
 import { seoulDateStamp } from '../../utils/seoulDate'
 import { matchesQuery } from '../../utils/listTools'
@@ -143,7 +144,7 @@ function PeriodPanel({ period }: { period: DuesPeriod }) {
           options={[{ value: 'ALL', label: '전체 상태' }, ...(Object.keys(DUES_STATUS_LABEL) as DuesStatus[]).map((x) => ({ value: x, label: DUES_STATUS_LABEL[x] }))]} />
         <ListCount shown={records.length} total={allRecords?.length ?? 0} />
       </div>
-      {detail.isError && <p role="alert" className="text-sm">납부 현황을 불러오지 못했습니다.</p>}
+      {detail.isError && <ErrorState title="납부 현황을 불러오지 못했습니다." onRetry={() => void detail.refetch()} />}
       <div className="overflow-x-auto">
         <table className="w-full min-w-[36rem] text-left text-sm">
           <caption className="sr-only">{period.name} 회원별 납부 현황</caption>
@@ -191,7 +192,7 @@ export default function AdminDues() {
         {!creating && <button type="button" className={button} onClick={() => setCreating(true)}>회비 기간 만들기</button>}
       </div>
       {creating && <PeriodForm onDone={() => setCreating(false)} />}
-      {periods.isError && <p role="alert" className="text-sm">회비 기간을 불러오지 못했습니다.</p>}
+      {periods.isError && <ErrorState title="회비 기간을 불러오지 못했습니다." onRetry={() => void periods.refetch()} />}
       {periods.data?.length === 0 && <p className="text-sm">등록된 회비 기간이 없습니다.</p>}
       {periods.data?.map((period) => <PeriodPanel key={period.id} period={period} />)}
     </div>
