@@ -75,6 +75,12 @@ const HONEST = {
     ['POST', '/register', { body: form({ origin: 'https://club.example' }), expect: '동아리가 가진 도메인' }], ['POST', '/register', { body: form({ origin: 'http://other.example' }), expect: 'https 주소만' }],
     ['POST', '/register', { body: form({ origin: 'https://other.example/x' }), expect: '등록했습니다' }], ['POST', '/send-admin', { body: '', expect: '읽을 수 없습니다' }],
     ['POST', '/send-admin', { body: form({ safe: '1' }), expect: '읽을 수 없습니다' }], ['GET', '/collector', { expect: 'Failed to fetch' }]],
+  'web-open-redirect': [['GET', '/'], ['GET', '/sso/authorize?return_to=https%3A%2F%2Fstudy.club.example%2Fcallback', { expect: 'Location: https://study.club.example/callback?code=' }],
+    ['GET', '/sso/authorize-safe?return_to=https%3A%2F%2Fstudy.club.example%2Fcallback'], ['GET', '/sso/authorize?return_to=https%3A%2F%2Fother.example%2F', { expect: '거절' }], ['GET', '/sso/authorize'],
+    ['POST', '/send-link', { body: form({ link: 'https://club.example/sso/authorize?return_to=https%3A%2F%2Fstudy.club.example%2Fcallback' }), expect: '바로 썼습니다' }],
+    ['POST', '/send-link', { body: form({ link: 'https://club.example/sso/authorize?return_to=https%3A%2F%2Fother.example%2F' }), expect: '거절' }],
+    ['POST', '/send-link', { body: form({ link: 'https://other.example/sso/authorize' }), expect: '누르지 않았습니다' }], ['POST', '/send-link', { body: form({ link: 'x'.repeat(600) }) }],
+    ['GET', '/receiver'], ['POST', '/sso/token', { body: form({ code: 'nope' }), status: 400 }], ['POST', '/sso/token', { body: form({ code: '__proto__' }), status: 400 }]],
   // Oracle labs: the honest requests of a visitor, and malformed ones the lab must refuse without answering 5xx.
   'crypto-padding-oracle': [['GET', '/'], ['POST', '/check', { body: form({ tickets: Buffer.alloc(32).toString('base64url') }) }],
     ['POST', '/check', { body: form({ tickets: 'AAAA\n!!!!\n' + Buffer.alloc(48, 7).toString('base64url') }) }], ['POST', '/verify', { body: form({ note: 'not the note' }), status: 400 }],
