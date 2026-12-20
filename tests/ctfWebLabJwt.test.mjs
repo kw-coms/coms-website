@@ -1,10 +1,12 @@
-// Public checks of the token labs' JWT code (ctf-labs/_common/jwt.mjs): the correct HS256 check the labs rely on.
+// Public checks of the token labs' JWT code: the correct HS256 check both labs rely on (ctf-labs/_common/jwt.mjs) and how the
+// web-jwt-none lab's header-trusting check treats honest and malformed tokens (ctf-labs/web-jwt-none/logic.mjs).
 // The inputs that DO award a flag are kept out of the public repository (secrets/answers/ctf-lab-solvers/, run by
 // scripts/check-ctf-lab-solvers.mjs).
 import assert from 'node:assert/strict'
 import { createHmac, randomBytes } from 'node:crypto'
 import { test } from 'node:test'
 import { readToken, sign, verify } from '../ctf-labs/_common/jwt.mjs'
+import { headerTrustingVerify } from '../ctf-labs/web-jwt-none/logic.mjs'
 
 const key = randomBytes(32)
 const later = () => Math.floor(Date.now() / 1000) + 600
@@ -49,4 +51,29 @@ test('malformed tokens are refused without throwing', () => {
     assert.equal(verify(token, key), null, String(token).slice(0, 40))
   }
   assert.equal(readToken('e30.e30.').payload.constructor, Object)
+})
+
+test('web-jwt-none: an honest signed token passes the lab check and the defended check alike', () => {
+  const token = sign({ sub: 'guest', role: 'member', exp: later() }, key)
+  assert.deepEqual(headerTrustingVerify(token, key), verify(token, key))
+  assert.equal(headerTrustingVerify(token, key).role, 'member')
+})
+
+test('web-jwt-none: the lab check still refuses another key, a changed HS256 payload, an unknown algorithm, a stale token and junk', () => {
+  const token = sign({ sub: 'guest', role: 'member', exp: later() }, key)
+  const [header, , signature] = token.split('.')
+  assert.equal(headerTrustingVerify(token, randomBytes(32)), null)
+  assert.equal(headerTrustingVerify(`${header}.${part({ sub: 'guest', role: 'admin', exp: later() })}.${signature}`, key), null)
+  for (const alg of ['HS512', 'RS256', 'hs256', '', undefined]) {
+    assert.equal(headerTrustingVerify(`${part({ alg, typ: 'JWT' })}.${part({ sub: 'guest', role: 'member', exp: later() })}.${signature}`, key), null, String(alg))
+  }
+  assert.equal(headerTrustingVerify(sign({ sub: 'guest', role: 'member', exp: 1 }, key), key), null)
+  for (const junk of ['', 'a.b', 'a.b.c.d', 'x'.repeat(5000)]) assert.equal(headerTrustingVerify(junk, key), null, junk.slice(0, 20))
+})
+
+test('web-jwt-none: an unsecured header still needs the unsecured form (an empty signature part)', () => {
+  const token = sign({ sub: 'guest', role: 'member', exp: later() }, key)
+  const [, payload, signature] = token.split('.')
+  assert.equal(headerTrustingVerify(`${part({ alg: 'none' })}.${payload}.${signature}`, key), null)
+  assert.equal(headerTrustingVerify(`${part({ alg: 'none' })}.${payload}`, key), null)
 })

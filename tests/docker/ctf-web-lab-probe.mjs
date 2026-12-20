@@ -65,6 +65,9 @@ const HONEST = {
   'web-sqli-double-decode': [['GET', '/'], ['GET', '/search?q=%EC%84%B8%EB%AF%B8%EB%82%98', { expect: '세미나 일정 안내' }], ['GET', '/search?q='], ['GET', '/search?q=100%25', { expect: '% 표기' }],
     ['GET', "/search?q=o'brien", { expect: '따옴표' }], ['GET', '/search?q=%27%20OR%201%3D1%20--', { expect: '따옴표' }], ['GET', '/search?safe=1&q=%27%20OR%201%3D1%20--', { expect: '0개' }],
     ['GET', '/search?safe=1&q=%EC%84%B8%EB%AF%B8%EB%82%98', { expect: '2개' }], ['GET', `/search?q=${'a'.repeat(61)}`, { expect: '60자' }]],
+  'web-jwt-none': [['GET', '/'], ['POST', '/login', { body: form({ username: 'guest', password: 'guest' }), expect: '토큰' }], ['POST', '/login', { body: form({ username: 'admin', password: 'guest' }), status: 401 }],
+    ['POST', '/login', { body: form({ username: '__proto__', password: 'x' }), status: 401 }], ['GET', '/me?token=abc', { status: 401 }], ['GET', '/admin?token=abc', { status: 401 }], ['GET', '/admin', { status: 401 }],
+    ['GET', '/safe/admin?token=abc', { status: 401 }], ['GET', '/admin?token=eyJhbGciOiJub25lIn0.eyJyb2xlIjoibWVtYmVyIn0.c2ln', { status: 401 }]],
   // Oracle labs: the honest requests of a visitor, and malformed ones the lab must refuse without answering 5xx.
   'crypto-padding-oracle': [['GET', '/'], ['POST', '/check', { body: form({ tickets: Buffer.alloc(32).toString('base64url') }) }],
     ['POST', '/check', { body: form({ tickets: 'AAAA\n!!!!\n' + Buffer.alloc(48, 7).toString('base64url') }) }], ['POST', '/verify', { body: form({ note: 'not the note' }), status: 400 }],

@@ -14,7 +14,7 @@ export const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const LAB_KINDS = {
   'web-search-output': 'web', 'web-login-query': 'web', 'web-object-ref': 'web', 'web-session': 'web', 'web-file-download': 'web', 'web-csrf': 'web',
   'web-ssrf': 'web', 'web-error-debug': 'web', 'crypto-padding-oracle': 'oracle', 'crypto-prefix-hash': 'oracle', 'crypto-predictable-token': 'oracle',
-  'web-jwt-claim': 'web', 'web-idor-api': 'web', 'web-sqli-double-decode': 'web',
+  'web-jwt-claim': 'web', 'web-idor-api': 'web', 'web-sqli-double-decode': 'web', 'web-jwt-none': 'web',
 }
 export const LABS = Object.keys(LAB_KINDS)
 export const MEMORY_MIB = { web: 96, oracle: 128 }
