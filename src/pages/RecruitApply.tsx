@@ -11,6 +11,7 @@ import RecruitAlertSignup from '../components/RecruitAlertSignup'
 import RecruitFaq from '../components/RecruitFaq'
 import { useRecruitClock } from '../hooks/useRecruitClock'
 import { recruitState } from '../utils/recruitState'
+import { loadRecruitDraft, saveRecruitDraft } from '../utils/recruitDraft'
 import ErrorState from '../components/common/ErrorState'
 import { SkeletonGroup, Skeleton } from '../components/common/Skeleton'
 
@@ -246,10 +247,11 @@ function RecruitStatusCheck() {
 }
 
 export default function RecruitApply({ onBack }: { onBack: () => void }) {
-  const [form, setForm] = useState(initialForm)
-  const [interests, setInterests] = useState([])
-  const [otherInterest, setOtherInterest] = useState('')
-  const [otherGrade, setOtherGrade] = useState('')
+  const [restored] = useState(() => loadRecruitDraft(initialForm))
+  const [form, setForm] = useState(restored.form)
+  const [interests, setInterests] = useState<string[]>(restored.interests)
+  const [otherInterest, setOtherInterest] = useState(restored.otherInterest)
+  const [otherGrade, setOtherGrade] = useState(restored.otherGrade)
   const [error, setError] = useState('')
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [consent, setConsent] = useState(false)
@@ -263,6 +265,13 @@ export default function RecruitApply({ onBack }: { onBack: () => void }) {
   useRecruitClock(settings)
   const recruit = recruitState(settings ?? defaultSiteSettings)
   const applyUrl = settings?.recruitApplyUrl ?? ''
+
+  // 새로고침·뒤로가기에 긴 글이 사라지지 않게 입력을 잠시 멈추면 이 탭에 저장한다.
+  useEffect(() => {
+    if (submitted) return
+    const timer = window.setTimeout(() => saveRecruitDraft({ form, interests, otherInterest, otherGrade }), 400)
+    return () => window.clearTimeout(timer)
+  }, [form, interests, otherInterest, otherGrade, submitted])
 
   const gradeText = useMemo(() => {
     if (form.grade === '기타') return `기타: ${otherGrade.trim()}`
@@ -356,6 +365,7 @@ export default function RecruitApply({ onBack }: { onBack: () => void }) {
         experience: form.experience.trim(),
         expectation: form.expectation.trim(),
       })
+      saveRecruitDraft(null)
       setSentTo(form.email.trim())
       setSubmitted(true)
     } catch (err) {
