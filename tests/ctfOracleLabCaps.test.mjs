@@ -47,6 +47,14 @@ test('the window is sliding: units spread over the minute free one by one', () =
   assert.equal(cap.take(1).ok, true)
 })
 
+test('take rejects a count that is not a whole number from 1 up to the total, and counts nothing', () => {
+  const cap = makeCap({ perMinute: 10, total: 20, now: clock().now })
+  for (const n of [0, -1, 1.5, NaN, Infinity, '2', null, 21, Number.MAX_SAFE_INTEGER + 2]) assert.deepEqual(cap.take(n), { ok: false, reason: 'invalid', wait: null }, String(n))
+  assert.equal(cap.status().used, 0)
+  assert.deepEqual(cap.take(), { ok: true })
+  assert.match(capMessage({ ok: false, reason: 'invalid', wait: null }), /올바르지 않습니다/)
+})
+
 test('the messages are Korean and the counters read from the cap', () => {
   const { now } = clock()
   const cap = makeCap({ perMinute: 2, total: 3, now })

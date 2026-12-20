@@ -146,7 +146,8 @@ if (lab === 'web-idor-api') {
 }
 for (const [method, path, options] of HONEST[lab] ?? []) await check(`${method} ${path}`, await call(method, path, options), { expect: options?.expect, path, status: options?.status })
 for (const [method, path, options] of MALFORMED) await check(`${method} ${path.slice(0, 40)}`, await call(method, path, options))
-for (let i = 0; i < 200; i += 1) {
+// A capped lab (FLOOD) skips the repeat load: the repeats would fill its caps and turn the honest checks above into 429s; the flood below is its load.
+for (let i = 0; i < (FLOOD[lab] ? 0 : 200); i += 1) {
   const honest = HONEST[lab] ?? []
   if (!honest.length) break
   const [method, path, options] = honest[i % honest.length]

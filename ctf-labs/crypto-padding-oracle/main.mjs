@@ -21,7 +21,7 @@ const DEFENSE = '<div class="win"><strong>방어</strong><ul>'
   + '<li>CBC 같은 방식을 꼭 써야 한다면 <strong>암호화한 뒤 MAC</strong>(encrypt-then-MAC)을 붙이고, MAC을 먼저 확인한 뒤에만 복호화합니다.</li>'
   + '<li>질의 횟수 상한과 비정상 요청 탐지를 두면 대량 질의를 어렵게 만들 수 있지만, 구분되는 응답 자체를 없애는 것이 근본 방어입니다.</li></ul></div>'
 
-function front(url, extra = '') {
+function front(extra = '') {
   return page('티켓 확인 창구', LEARN,
     `${extra}<p>동아리 행사 티켓 확인 서비스입니다. 티켓은 AES-128-CBC(PKCS#7)로 암호화한 JSON이며, 앞 16바이트가 IV입니다. 아래 값은 IV ‖ 암호문을 base64url로 쓴 것입니다.</p>`
     + `<h2>내 티켓</h2><pre id="ticket">${esc(TICKET)}</pre>`
@@ -39,7 +39,7 @@ const bad = (res, text, back) => send(res, 400, page('요청을 받을 수 없�
 
 serve(async (req, res, url) => {
   const back = home(url)
-  if (req.method === 'GET' && url.pathname === '/') return send(res, 200, front(url))
+  if (req.method === 'GET' && url.pathname === '/') return send(res, 200, front())
   if (req.method !== 'POST' || (url.pathname !== '/check' && url.pathname !== '/verify')) return notFound(res)
   const form = await readForm(req, res, url.pathname === '/check' ? MAX_BODY : 2048)
   if (!form) return
