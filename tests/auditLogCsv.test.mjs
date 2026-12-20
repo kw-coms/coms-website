@@ -70,3 +70,19 @@ const attemptCsv = loginAttemptsToCsv([
 assert.ok(attemptCsv.includes('"createdAt","studentId","name","result","reason","ipAddress"'.replaceAll('"', '')))
 assert.ok(attemptCsv.includes('"성공"') && attemptCsv.includes('"실패"'))
 assert.ok(attemptCsv.includes('"\'=1+1"'))
+
+// The full User-Agent goes into the export as its own column, neutralised like any other cell.
+const agentCsv = loginAttemptsToCsv([
+  { createdAt: '2026-06-15T03:30:00', studentId: '2020123456', name: '관리자', success: true, reason: null, ipAddress: '10.0.0.1', userAgent: 'Mozilla/5.0 (iPhone; "quoted")' },
+  { createdAt: '2026-06-15T03:31:00', studentId: null, name: null, success: false, reason: null, ipAddress: '10.0.0.2', userAgent: '=HYPERLINK("https://evil.example")' },
+  { createdAt: '2026-06-15T03:32:00', studentId: null, name: null, success: false, reason: null, ipAddress: null, userAgent: null },
+])
+assert.equal(
+  agentCsv.slice(1),
+  [
+    'createdAt,studentId,name,result,reason,ipAddress,userAgent',
+    '"2026-06-15T03:30:00","2020123456","관리자","성공","","10.0.0.1","Mozilla/5.0 (iPhone; ""quoted"")"',
+    '"2026-06-15T03:31:00","","","실패","","10.0.0.2","\'=HYPERLINK(""https://evil.example"")"',
+    '"2026-06-15T03:32:00","","","실패","","",""',
+  ].join('\n'),
+)
