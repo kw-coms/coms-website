@@ -7,7 +7,7 @@ name: Uptime
 
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    - cron: '3-59/10 * * * *' # off the :00/:10 peak, when GitHub delays or drops scheduled runs
   workflow_dispatch:
 
 permissions: {}
@@ -19,25 +19,25 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 10
     steps:
       - name: Site and API answer
         run: |
-          # Three tries 30 s apart per address, so one slow answer or a deploy restart is not an alert.
+          # Five tries 30 s apart per address (about 2 min), so a slow answer or a deploy restart of the backend is not an alert.
           # The health answer must also say UP: an unknown path gets the app page with 200, so a
           # status code alone would pass even if the health route stopped reaching the backend.
           failed=0
           for url in https://coms.kw.ac.kr/ https://coms.kw.ac.kr/actuator/health; do
             ok=
-            for attempt in 1 2 3; do
+            for attempt in 1 2 3 4 5; do
               body="$(mktemp)"
               code="$(curl -sS -m 20 -o "$body" -w '%{http_code}' "$url" || true)"
               if [ "$code" = 200 ] && { [ "${url##*/}" != health ] || grep -q '"status":"UP"' "$body"; }; then ok=1; break; fi
               echo "$url try $attempt: HTTP ${code:-none}"
-              [ "$attempt" = 3 ] || sleep 30
+              [ "$attempt" = 5 ] || sleep 30
             done
             if [ -z "$ok" ]; then
-              echo "::error title=Site down::$url did not answer (200, and UP for health) in 3 tries"
+              echo "::error title=Site down::$url did not answer (200, and UP for health) in 5 tries"
               failed=1
             fi
           done
