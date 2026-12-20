@@ -10,7 +10,8 @@ import { useProgress } from './progress'
 import { labMissions, missionUrl } from './labMissions'
 import Dots from './Dots'
 import MemberLock from '../../../components/MemberLock'
-import { chapterOf, chapters, problemStatus, recommendProblem } from './navigation'
+import { chapterOf, chapters, isProblemSolved, problemStatus, recommendProblem } from './navigation'
+import { useJudgeProgress } from './judgeProgress'
 import { exercisePath, numberedProblemNumber } from './problemNumbers'
 import { studyOutline } from '../studyOutline'
 import { CourseChapterProblems } from '../ChapterProblemCards'
@@ -29,7 +30,6 @@ const STATUS: Record<string, { key: string; label: string }> = {
   '✓ 해결': { key: 'solved', label: '✓ 해결' },
 }
 const STATUS_OPTIONS = Object.values(STATUS)
-const stateOf = (entry: Parameters<typeof problemStatus>[0]) => STATUS[problemStatus(entry)]
 const CoursePracticePage = lazy(() => import('../practice/CoursePracticePage'))
 
 export default function PracticeListPage() {
@@ -44,7 +44,8 @@ function ExerciseCatalog({ id }: { id: string }) {
   const study = findStudy(id)
   const { user } = useAuth()
   const courseProgress = useCourseProgress(study && id !== 'arduino' ? String(user?.studentId ?? '') : '', id)
-  const progress = useProgress()
+  const local = useProgress()
+  const verified = useJudgeProgress(Boolean(user))
   const [searchParams, setSearchParams] = useSearchParams()
   const chapter = searchParams.get('chapter') ?? ''
   const setChapter = (value: string) => {
@@ -60,6 +61,12 @@ function ExerciseCatalog({ id }: { id: string }) {
   const [status, setStatus] = useState('')
   if (!study) return <NotFoundPage />
   const problems = exercisesFor(id)
+  // The judge list shows the server's record for numbered problems: merge it so both lists tick the same rows.
+  const progress = Object.fromEntries(problems.map((p) => {
+    const solvedHere = isProblemSolved(p.id, local[p.id], verified?.solved)
+    return [p.id, local[p.id] ? { ...local[p.id], solved: solvedHere } : solvedHere ? { solved: true, tries: 0, lastAt: 0, code: {}, solvedLangs: [] } : undefined]
+  })) as typeof local
+  const stateOf = (entry: typeof local[string] | undefined) => STATUS[problemStatus(entry)]
   const solved = problems.filter((p) => progress[p.id]?.solved).length
   // The lesson's own chapter titles already carry their numbers ("0. 시작하기"), so show them as written.
   const chapterTitle = (slug: string) => studyOutline[id]?.find((c) => c.id === slug)?.title ?? slug
