@@ -37,6 +37,7 @@ export const ADMIN_TABS: { id: string; label: string; group: AdminGroupId | null
   { id: 'screen-check', label: '수동 점검', group: 'site' },
   { id: 'analytics', label: '분석', group: 'system' },
   { id: 'logs', label: '로그', group: 'system' },
+  { id: 'login-audit', label: '로그인 기록', group: 'system' },
 ]
 
 /** The groups that still have a tab after permissions, each with its visible tabs. */

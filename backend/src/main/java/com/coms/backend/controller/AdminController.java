@@ -15,6 +15,8 @@ import com.coms.backend.dto.DeletedCommunityPostRestoreResponse;
 import com.coms.backend.dto.ResetPasswordRequest;
 import com.coms.backend.dto.EligibleMemberImportResponse;
 import com.coms.backend.dto.EligibleMemberResponse;
+import com.coms.backend.dto.LoginAttemptResponse;
+import com.coms.backend.dto.LoginAttemptSummaryResponse;
 import com.coms.backend.dto.LoginAuditResponse;
 import com.coms.backend.dto.MemberResponse;
 import com.coms.backend.dto.RecruitApplicationAdminResponse;
@@ -233,6 +235,20 @@ public class AdminController {
         ListPagination.Resolved resolved = ListPagination.resolve(page, size);
         var result = adminService.listLoginAudit(resolved.page(), resolved.size());
         return ListPagination.paginated(result.getContent(), result.getTotalElements());
+    }
+
+    @GetMapping("/login-attempts")
+    public ResponseEntity<List<LoginAttemptResponse>> loginAttempts(@RequestParam(defaultValue = "false") boolean failuresOnly,
+                                                                    @RequestParam(required = false) Integer page,
+                                                                    @RequestParam(required = false) Integer size) {
+        ListPagination.Resolved resolved = ListPagination.resolve(page, size);
+        var result = auditLogService.loginAttempts(failuresOnly, resolved.page(), resolved.size());
+        return ListPagination.paginated(result.getContent(), result.getTotalElements());
+    }
+
+    @GetMapping("/login-attempts/summary")
+    public ResponseEntity<LoginAttemptSummaryResponse> loginAttemptSummary() {
+        return ResponseEntity.ok(auditLogService.loginAttemptSummary());
     }
 
     @GetMapping("/recruit-applications")

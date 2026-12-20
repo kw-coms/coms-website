@@ -6,6 +6,7 @@ import { useAuth } from '../contexts/useAuth'
 import AdminActivities from './admin/AdminActivities'
 import AdminAnalytics from './admin/AdminAnalytics'
 import AdminAuditLogs from './admin/AdminAuditLogs'
+import AdminLoginAudit from './admin/AdminLoginAudit'
 import AdminAppCatalog from './admin/AdminAppCatalog'
 import AdminBan from './admin/AdminBan'
 import AdminCommunityReports from './admin/AdminCommunityReports'
@@ -220,6 +221,7 @@ export default function Admin({ onBack }: { onBack: () => void }) {
             {isSensitiveAdmin && resolvedActiveTab === 'ban' && <AdminBan formatDateTime={formatDateTime} />}
             {isSensitiveAdmin && resolvedActiveTab === 'permissions' && <AdminPermissions />}
             {isSensitiveAdmin && resolvedActiveTab === 'logs' && <AdminAuditLogs formatDateTime={formatDateTime} />}
+            {isSensitiveAdmin && resolvedActiveTab === 'login-audit' && <AdminLoginAudit formatDateTime={formatDateTime} />}
           </div>
             </div>
           </div>

@@ -1,0 +1,50 @@
+import { test, expect } from '@playwright/test'
+import { mockAdminApis } from './visualSupport.js'
+
+const attempts = [
+  { id: 4, studentId: null, name: null, success: false, reason: 'identifier=20****', ipAddress: '203.0.113.9', createdAt: '2026-06-15T03:33:00' },
+  { id: 3, studentId: '2021111111', name: '김가람', success: false, reason: 'bad_credentials', ipAddress: '203.0.113.9', createdAt: '2026-06-15T03:32:00' },
+  { id: 2, studentId: '2020123456', name: '관리자', success: true, reason: null, ipAddress: '10.0.0.1', createdAt: '2026-06-15T03:31:00' },
+]
+
+async function mockLoginAudit(page, requests) {
+  await page.route('**/api/admin/login-attempts/summary', (route) => route.fulfill({
+    status: 200,
+    json: {
+      failuresLast24h: 2,
+      topAccounts: [{ key: '2021111111', count: 1 }, { key: 'identifier=20****', count: 1 }],
+      topIps: [{ key: '203.0.113.9', count: 2 }],
+    },
+  }))
+  await page.route('**/api/admin/login-attempts?**', (route) => {
+    const url = new URL(route.request().url())
+    requests.push(url.searchParams.get('failuresOnly'))
+    const rows = url.searchParams.get('failuresOnly') === 'true' ? attempts.filter((a) => !a.success) : attempts
+    return route.fulfill({ status: 200, headers: { 'X-Total-Count': String(rows.length) }, json: rows })
+  })
+}
+
+test('admin login audit tab shows attempts, summary and failures-only filter', async ({ page }) => {
+  await mockAdminApis(page)
+  const requests = []
+  await mockLoginAudit(page, requests)
+
+  await page.goto('/admin')
+  await page.getByRole('tab', { name: '로그인 기록' }).click()
+
+  await expect(page.getByText('최근 24시간 실패')).toBeVisible()
+  await expect(page.getByText('2건', { exact: true })).toBeVisible()
+  const table = page.getByRole('table')
+  await expect(table.getByText('성공')).toHaveCount(1)
+  await expect(table.getByText('실패')).toHaveCount(2)
+  await expect(table.getByText('비밀번호 불일치')).toBeVisible()
+  await expect(table.getByText('없는 아이디 (20****)')).toBeVisible()
+
+  await page.getByLabel('실패만 보기').check()
+  await expect(table.getByText('성공')).toHaveCount(0)
+  await expect.poll(() => requests.at(-1)).toBe('true')
+
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'CSV' }).click()
+  await expect.poll(async () => (await download).suggestedFilename()).toMatch(/coms-login-attempts-\d{4}-\d{2}-\d{2}\.csv/)
+})
