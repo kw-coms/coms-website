@@ -5,6 +5,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -18,6 +19,9 @@ class AuditLogServiceTest {
 
     @Autowired
     private AuditLogRepository auditLogRepository;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     @BeforeEach
     void setUp() {
@@ -63,6 +67,11 @@ class AuditLogServiceTest {
 
     @Test
     void loginAttemptSummaryCountsRecentFailuresPerAccountAndIp() {
+        // Older than the 24 h window: must not reach the count nor either top list.
+        for (int i = 0; i < 3; i++) {
+            auditLogService.record("2026000009", "LOGIN_FAILURE", "AUTH", null, "bad_credentials", "10.0.0.9");
+        }
+        jdbcTemplate.update("UPDATE audit_logs SET created_at = ?", java.time.LocalDateTime.now().minusHours(25));
         auditLogService.record("2026000001", "LOGIN_FAILURE", "AUTH", null, "bad_credentials", "10.0.0.2");
         auditLogService.record("2026000001", "LOGIN_FAILURE", "AUTH", null, "bad_credentials", "10.0.0.2");
         auditLogService.record(null, "LOGIN_FAILURE", "AUTH", null, "identifier=20****", "10.0.0.3");

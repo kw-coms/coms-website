@@ -23,10 +23,10 @@ function TopList({ title, rows }) {
       ) : (
         <ol className="mt-2 space-y-1">
           {rows.map((row) => (
-            <li key={row.key} className="flex items-center justify-between gap-3 text-xs">
+            <li key={row.key ?? '-'} className="flex items-center justify-between gap-3 text-xs">
               {/* A failure for an id that does not exist is keyed "identifier=<masked id>": show it as the table does. */}
-              <span className="min-w-0 truncate font-mono text-[var(--theme-body-dark)]" title={row.key}>
-                {row.key.startsWith('identifier=') ? reasonLabel(row.key) : row.key}
+              <span className="min-w-0 truncate font-mono text-[var(--theme-body-dark)]" title={row.key ?? '-'}>
+                {row.key?.startsWith('identifier=') ? reasonLabel(row.key) : (row.key ?? '-')}
               </span>
               <span className="shrink-0 font-semibold text-[var(--verdict-wrong)]">{row.count.toLocaleString('ko-KR')}회</span>
             </li>
@@ -43,24 +43,36 @@ export default function AdminLoginAudit({ formatDateTime }: { formatDateTime: (v
   const [page, setPage] = useState(0)
   const [failuresOnly, setFailuresOnly] = useState(false)
   const [summary, setSummary] = useState(null)
+  const [summaryError, setSummaryError] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
   useEffect(() => {
     let mounted = true
-    Promise.all([listLoginAttempts(page, PAGE_SIZE, failuresOnly), getLoginAttemptSummary()])
-      .then(([list, nextSummary]) => {
+    listLoginAttempts(page, PAGE_SIZE, failuresOnly)
+      .then((list) => {
         if (!mounted) return
         setError('')
         setAttempts(list.attempts)
         setTotal(list.total)
-        setSummary(nextSummary)
       })
       .catch((err) => { if (mounted) setError(err.message || '로그인 기록을 불러오지 못했습니다.') })
       .finally(() => { if (mounted) setLoading(false) })
     return () => { mounted = false }
   }, [page, failuresOnly, reloadKey])
+
+  useEffect(() => {
+    let mounted = true
+    getLoginAttemptSummary()
+      .then((next) => { if (mounted) { setSummaryError(''); setSummary(next) } })
+      .catch(() => {
+        if (!mounted) return
+        setSummary(null)
+        setSummaryError('실패 요약을 불러오지 못했습니다.')
+      })
+    return () => { mounted = false }
+  }, [reloadKey])
 
   const exportPage = () => {
     if (attempts.length === 0) return
@@ -105,6 +117,7 @@ export default function AdminLoginAudit({ formatDateTime }: { formatDateTime: (v
         </div>
       </div>
 
+      {summaryError && <p className="shape-cut-sm bg-[color-mix(in_srgb,var(--verdict-wrong)_10%,transparent)] px-4 py-2 text-xs font-semibold text-[var(--verdict-wrong)]">{summaryError}</p>}
       {summary && (
         <div className="grid gap-3 sm:grid-cols-3" aria-label="최근 24시간 실패 요약">
           <div className="shape-cut-sm border border-[var(--app-hairline)] bg-white/50 px-4 py-3">
