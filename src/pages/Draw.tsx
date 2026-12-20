@@ -85,7 +85,9 @@ function saveSaved(key: string | null, text: string, result: Result | null) {
 const prefersReducedMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export default function Draw() {
-  const { user } = useAuth()
+  const { user, loading } = useAuth()
+  // The form is per member (key): shown before the session is known, it would remount once the user arrives and drop what was typed.
+  if (loading) return <div role="status" className="p-6 text-sm text-[var(--app-muted)]">뽑기를 불러오는 중...</div>
   return <MemberDraw key={user?.id ?? 'guest'} memberId={user?.id} />
 }
 

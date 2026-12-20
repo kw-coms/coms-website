@@ -102,6 +102,17 @@ test('logout clears draw names in another open tab before they can be saved agai
   await other.close()
 })
 
+test('names typed as soon as the form shows are kept when the session answers late', async ({ page }) => {
+  await mockAdminApis(page)
+  // Registered last, so it runs first: the session answer arrives late, as on a slow network.
+  await page.route('**/api/auth/me', async (route) => { await new Promise((resolve) => setTimeout(resolve, 1500)); await route.fallback() })
+  await page.goto('/draw')
+  const names = page.getByRole('textbox', { name: /^이름/ })
+  await names.fill('늦은 세션 이름')
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('coms:draw:v2:1'))).toContain('늦은 세션 이름')
+  await expect(names).toHaveValue('늦은 세션 이름')
+})
+
 test('draw discards the shared legacy list and tolerates malformed or blocked storage', async ({ page }) => {
   await mockAdminApis(page)
   await page.addInitScript(() => {
