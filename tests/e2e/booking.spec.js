@@ -4,9 +4,16 @@ import { asMember, mockOptionalApis, signInHint, trackRequests } from './visualS
 
 // 예약·대여: the room timetable and equipment loans for members; managers get their tools in the same page.
 
-// The page works on Seoul dates whatever the browser's zone, so the fixtures do too.
+// The page works on Seoul dates whatever the browser's zone, so the fixtures do too. Every test runs at one frozen
+// moment, Wednesday 10:10 in Seoul of the current week: on the real clock a Sunday-night run (CI, 22:44 KST) found
+// every cell of 이번 주 already past, so there was no free cell left to pick.
+const NOW = (() => {
+  const seoul = new Date(Date.now() + 9 * 3600e3) // Seoul wall clock in the UTC fields (no DST in Korea)
+  seoul.setUTCDate(seoul.getUTCDate() - ((seoul.getUTCDay() + 6) % 7) + 2)
+  return new Date(Date.UTC(seoul.getUTCFullYear(), seoul.getUTCMonth(), seoul.getUTCDate(), 1, 10)) // 01:10Z = 10:10 KST
+})()
 const seoulDay = (offset = 0) => {
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(NOW)
   const d = new Date(`${today}T00:00:00Z`)
   d.setUTCDate(d.getUTCDate() + offset)
   return d.toISOString().slice(0, 10)
@@ -26,8 +33,8 @@ const equipment = [
 test.beforeEach(async ({ page }) => {
   // The page offers only slots after now and refuses a pick that has begun by the time it is sent. On the real
   // clock a test started seconds before a :00/:30 edge picked that slot and was refused after it (CI, 09:00:05 KST).
-  // Freezing the page clock at the real now keeps the fixtures' Seoul dates and stops the edge from passing mid-test.
-  await page.clock.setFixedTime(new Date())
+  // Freezing the page clock at NOW keeps the fixtures' Seoul dates and stops the edge from passing mid-test.
+  await page.clock.setFixedTime(NOW)
   await mockOptionalApis(page)
   await page.route('**/api/club-activities/**', (route) => route.fulfill({ status: 200, json: [] }))
   await page.addInitScript(() => window.sessionStorage.setItem('coms.intro.played:v1', '1'))
