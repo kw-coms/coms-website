@@ -66,6 +66,40 @@ class CtfLabControllerIntegrationTest {
         stop(alice, id).andExpect(status().isNotFound());
     }
 
+    @Test void currentIsTheCallersOwnRunningInstanceOnly() throws Exception {
+        Cookie alice = member("2099300051");
+        Cookie bob = member("2099300052");
+        mvc.perform(get("/api/ctf/labs/instances/current")).andExpect(status().isUnauthorized());
+        current(alice).andExpect(status().isNoContent()).andExpect(header().string("Cache-Control", containsString("no-store")));
+
+        String id = start(alice);
+        current(alice).andExpect(status().isOk()).andExpect(header().string("Cache-Control", containsString("no-store")))
+                .andExpect(jsonPath("$.id").value(id)).andExpect(jsonPath("$.labId").value("sample"))
+                .andExpect(jsonPath("$.path").value("/ctf-lab/i/" + id + "/")).andExpect(jsonPath("$.expiresAt").isNumber());
+        current(bob).andExpect(status().isNoContent());
+
+        // A new start replaces it: only the newer one is current.
+        String next = start(alice);
+        current(alice).andExpect(jsonPath("$.id").value(next));
+
+        stop(alice, next).andExpect(status().isNoContent());
+        current(alice).andExpect(status().isNoContent());
+    }
+
+    @Test void currentIgnoresAnInstanceThatHasEnded() throws Exception {
+        Cookie alice = member("2099300053");
+        String idle = start(alice);
+        jdbc.sql("UPDATE ctf_lab_instance SET last_seen_at = :at WHERE id = :id")
+                .param("at", Timestamp.from(Instant.now().minusSeconds(15 * 60 + 1))).param("id", idle).update();
+        current(alice).andExpect(status().isNoContent());
+
+        Cookie bob = member("2099300054");
+        String old = start(bob);
+        jdbc.sql("UPDATE ctf_lab_instance SET expires_at = :at WHERE id = :id")
+                .param("at", Timestamp.from(Instant.now().minusSeconds(1))).param("id", old).update();
+        current(bob).andExpect(status().isNoContent());
+    }
+
     @Test void malformedAndOverlongIdsAreNotFound() throws Exception {
         Cookie alice = member("2099300011");
         start(alice);
@@ -133,6 +167,10 @@ class CtfLabControllerIntegrationTest {
     private ResultActions authz(Cookie member, String id) throws Exception {
         var request = get("/api/ctf/labs/authz").header("X-Lab-Id", id);
         return mvc.perform(member == null ? request : request.cookie(member));
+    }
+
+    private ResultActions current(Cookie member) throws Exception {
+        return mvc.perform(get("/api/ctf/labs/instances/current").cookie(member));
     }
 
     private ResultActions stop(Cookie member, String id) throws Exception {

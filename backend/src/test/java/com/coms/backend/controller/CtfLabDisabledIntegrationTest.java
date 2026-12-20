@@ -50,7 +50,9 @@ class CtfLabDisabledIntegrationTest {
         mvc.perform(delete("/api/ctf/labs/{labId}/instances/{id}", "sample", "0123456789abcdef").cookie(cookie).header("Origin", ORIGIN))
                 .andExpect(status().isNotFound());
         mvc.perform(get("/api/ctf/labs/authz").cookie(cookie).header("X-Lab-Id", "0123456789abcdef")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/ctf/labs/instances/current").cookie(cookie)).andExpect(status().isNotFound());
         // Signed out it is the same 401 as any other member route, so nothing tells that labs exist.
         mvc.perform(get("/api/ctf/labs/authz").header("X-Lab-Id", "0123456789abcdef")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/ctf/labs/instances/current")).andExpect(status().isUnauthorized());
     }
 }
