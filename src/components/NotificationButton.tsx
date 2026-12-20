@@ -5,8 +5,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bell } from 'lucide-react'
 import { getNotificationSummary, listNotifications, markAllNotificationsRead, markNotificationRead } from '../services/notificationApi'
 import { useAuth } from '../contexts/useAuth'
+import { SkeletonGroup, SkeletonLine } from './common/Skeleton'
 
-const NOTIFICATIONS_QUERY_KEY = ['app-shell', 'notifications']
+// The badge needs only the summary; the list is fetched when the popover opens.
+const SUMMARY_QUERY_KEY = ['app-shell', 'notifications', 'summary']
+const LIST_QUERY_KEY = ['app-shell', 'notifications', 'list']
 
 type NotificationItem = {
   id: string | number
@@ -18,9 +21,6 @@ type NotificationItem = {
   commentId?: string | number
   [key: string]: unknown
 }
-type NotificationData = { items: NotificationItem[]; unreadCount: number }
-
-const EMPTY_NOTIFICATIONS: NotificationData = { items: [], unreadCount: 0 }
 
 export default function NotificationButton({ alignLeft = false, variant = 'icon' }: {
   alignLeft?: boolean
@@ -37,32 +37,31 @@ export default function NotificationButton({ alignLeft = false, variant = 'icon'
   const popoverId = useId()
   const effectiveOpen = open && Boolean(user)
 
-  const notificationsQuery = useQuery({
-    queryKey: NOTIFICATIONS_QUERY_KEY,
-    queryFn: async () => {
-      const [list, summary] = await Promise.all([listNotifications(), getNotificationSummary()])
-      return {
-        items: Array.isArray(list) ? list : [],
-        unreadCount: summary?.unreadCount || 0,
-      }
-    },
+  const summaryQuery = useQuery({
+    queryKey: SUMMARY_QUERY_KEY,
+    queryFn: async () => (await getNotificationSummary())?.unreadCount || 0,
     enabled: Boolean(user),
-    // Match the previous behavior: a failed fetch shows an empty list, never an error UI.
+    // Match the previous behavior: a failed fetch shows no badge, never an error UI.
+    placeholderData: (previous) => previous,
+  })
+  const listQuery = useQuery({
+    queryKey: LIST_QUERY_KEY,
+    queryFn: async () => {
+      const list = await listNotifications()
+      return Array.isArray(list) ? list : []
+    },
+    enabled: effectiveOpen,
     placeholderData: (previous) => previous,
   })
 
-  const { items, unreadCount } = notificationsQuery.data ?? EMPTY_NOTIFICATIONS
+  const unreadCount = summaryQuery.data ?? 0
+  const items = listQuery.data ?? []
 
   const openNotification = async (item) => {
     try {
       await markNotificationRead(item.id)
-      queryClient.setQueryData(NOTIFICATIONS_QUERY_KEY, (prev: NotificationData | undefined) => {
-        const base = prev ?? EMPTY_NOTIFICATIONS
-        return {
-          items: base.items.map((n) => (n.id === item.id ? { ...n, read: true } : n)),
-          unreadCount: Math.max(0, base.unreadCount - (item.read ? 0 : 1)),
-        }
-      })
+      queryClient.setQueryData(LIST_QUERY_KEY, (prev: NotificationItem[] | undefined) => prev?.map((n) => (n.id === item.id ? { ...n, read: true } : n)))
+      queryClient.setQueryData(SUMMARY_QUERY_KEY, (prev: number | undefined) => Math.max(0, (prev ?? 0) - (item.read ? 0 : 1)))
     } catch {
       // Navigation should still work if the read marker fails.
     }
@@ -100,10 +99,8 @@ export default function NotificationButton({ alignLeft = false, variant = 'icon'
 
   const readAll = async () => {
     await markAllNotificationsRead()
-    queryClient.setQueryData(NOTIFICATIONS_QUERY_KEY, (prev: NotificationData | undefined) => {
-      const base = prev ?? EMPTY_NOTIFICATIONS
-      return { items: base.items.map((item) => ({ ...item, read: true })), unreadCount: 0 }
-    })
+    queryClient.setQueryData(LIST_QUERY_KEY, (prev: NotificationItem[] | undefined) => prev?.map((item) => ({ ...item, read: true })))
+    queryClient.setQueryData(SUMMARY_QUERY_KEY, 0)
   }
 
   const positionDropdown = useCallback(() => {
@@ -178,7 +175,7 @@ export default function NotificationButton({ alignLeft = false, variant = 'icon'
 
   const toggle = () => {
     setOpen((v) => !v)
-    if (user) notificationsQuery.refetch()
+    if (user) summaryQuery.refetch()
   }
 
   if (!user) return null
@@ -236,7 +233,9 @@ export default function NotificationButton({ alignLeft = false, variant = 'icon'
             <button type="button" onClick={readAll} className="text-xs font-bold text-[var(--app-accent-text)] hover:underline">모두 읽음</button>
           </div>
           <div className="max-h-80 overflow-auto">
-            {items.length === 0 ? (
+            {listQuery.isPending ? (
+              <SkeletonGroup label="알림을 불러오는 중"><div className="space-y-3 px-4 py-4"><SkeletonLine /><SkeletonLine /><SkeletonLine /></div></SkeletonGroup>
+            ) : items.length === 0 ? (
               <p className="px-4 py-8 text-center text-sm text-[var(--theme-body-muted)]">새 알림이 없습니다.</p>
             ) : items.map((item) => (
               <button
