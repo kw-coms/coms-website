@@ -62,6 +62,9 @@ const HONEST = {
     ['POST', '/kiosk/maintenance', { body: form({ code: '' }), status: 403 }]],
   'web-idor-api': [['GET', '/'], ['GET', '/activity'], ['GET', '/activity.csv', { expect: 'invoice_id' }], ['GET', '/invoices/00000000-0000-4000-8000-000000000000', { status: 404 }],
     ['GET', '/api/invoices/00000000-0000-4000-8000-000000000000', { status: 404 }]],
+  'web-sqli-double-decode': [['GET', '/'], ['GET', '/search?q=%EC%84%B8%EB%AF%B8%EB%82%98', { expect: '세미나 일정 안내' }], ['GET', '/search?q='], ['GET', '/search?q=100%25', { expect: '% 표기' }],
+    ['GET', "/search?q=o'brien", { expect: '따옴표' }], ['GET', '/search?q=%27%20OR%201%3D1%20--', { expect: '따옴표' }], ['GET', '/search?safe=1&q=%27%20OR%201%3D1%20--', { expect: '0개' }],
+    ['GET', '/search?safe=1&q=%EC%84%B8%EB%AF%B8%EB%82%98', { expect: '2개' }], ['GET', `/search?q=${'a'.repeat(61)}`, { expect: '60자' }]],
   // Oracle labs: the honest requests of a visitor, and malformed ones the lab must refuse without answering 5xx.
   'crypto-padding-oracle': [['GET', '/'], ['POST', '/check', { body: form({ tickets: Buffer.alloc(32).toString('base64url') }) }],
     ['POST', '/check', { body: form({ tickets: 'AAAA\n!!!!\n' + Buffer.alloc(48, 7).toString('base64url') }) }], ['POST', '/verify', { body: form({ note: 'not the note' }), status: 400 }],
