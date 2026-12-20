@@ -50,7 +50,8 @@ class CtfLabChallengesHiddenIntegrationTest {
                 .andExpect(jsonPath("$[?(@.id == 'web-session')]").isEmpty())
                 .andExpect(jsonPath("$[?(@.id == 'web-public-card')]").isNotEmpty());
         for (String id : new String[]{"web-search-output", "web-login-query", "web-object-ref", "web-session", "web-file-download", "web-csrf", "web-ssrf", "web-error-debug",
-                "crypto-padding-oracle", "crypto-prefix-hash", "crypto-predictable-token"}) {
+                "crypto-padding-oracle", "crypto-prefix-hash", "crypto-predictable-token",
+                "web-jwt-claim", "web-idor-api", "web-sqli-double-decode", "web-jwt-none", "web-sourcemap", "web-cors", "web-open-redirect"}) {
             mvc.perform(get("/api/ctf/challenges/{id}", id).cookie(cookie)).andExpect(status().isNotFound());
             mvc.perform(post("/api/ctf/challenges/{id}/submissions", id).cookie(cookie).header("Origin", ORIGIN)
                     .contentType("application/json").content("{\"flag\":\"COMS{abc}\"}")).andExpect(status().isNotFound());

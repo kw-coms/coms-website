@@ -24,7 +24,10 @@ public class CtfLabCatalog {
             new Lab("web-file-download", "web-file-download"), new Lab("web-csrf", "web-csrf"),
             new Lab("web-ssrf", "web-ssrf"), new Lab("web-error-debug", "web-error-debug"),
             new Lab("crypto-padding-oracle", "crypto-padding-oracle"), new Lab("crypto-prefix-hash", "crypto-prefix-hash"),
-            new Lab("crypto-predictable-token", "crypto-predictable-token"));
+            new Lab("crypto-predictable-token", "crypto-predictable-token"),
+            new Lab("web-jwt-claim", "web-jwt-claim"), new Lab("web-idor-api", "web-idor-api"),
+            new Lab("web-sqli-double-decode", "web-sqli-double-decode"), new Lab("web-jwt-none", "web-jwt-none"),
+            new Lab("web-sourcemap", "web-sourcemap"), new Lab("web-cors", "web-cors"), new Lab("web-open-redirect", "web-open-redirect"));
 
     /** {@code challengeId} is the CTF challenge whose flag this lab hands out, or null for a lab without one. */
     public record Lab(String id, String challengeId) {}

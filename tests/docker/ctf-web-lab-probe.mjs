@@ -57,6 +57,30 @@ const HONEST = {
     ['GET', '/preview?strict=1&url=https%3A%2F%2Fexample.com%2F'], ['GET', '/preview?url=https%3A%2F%2Fexample.com%2Fnope'],
     ['GET', `/preview?url=${encodeURIComponent('http://links.example.net/hop?n=6')}`, { expect: '이동이 5번을 넘었습니다' }], ['GET', `/preview?url=${encodeURIComponent('http://links.example.net/hop?n=4')}`, { expect: 'Example Domain' }]],
   'web-error-debug': [['GET', '/'], ['GET', '/notice?id=1'], ['GET', '/notice?id=2'], ['GET', '/notice?id=99'], ['GET', '/safe/notice?id=abc'], ['GET', '/safe/notice?id=3'], ['GET', '/ops/console?token=nope'], ['GET', '/ops/console'], ['GET', '/safe/notice?id=99']],
+  'web-jwt-claim': [['GET', '/'], ['POST', '/pass', { expect: '출입증 토큰입니다' }], ['GET', '/check?token=abc'], ['GET', '/check'],
+    ['GET', '/check?token=eyJhbGciOiJub25lIn0.eyJzdWIiOiJ4In0.'], ['POST', '/kiosk/maintenance', { body: form({ code: 'nope' }), status: 403 }],
+    ['POST', '/kiosk/maintenance', { body: form({ code: '' }), status: 403 }]],
+  'web-idor-api': [['GET', '/'], ['GET', '/activity'], ['GET', '/activity.csv', { expect: 'invoice_id' }], ['GET', '/invoices/00000000-0000-4000-8000-000000000000', { status: 404 }],
+    ['GET', '/api/invoices/00000000-0000-4000-8000-000000000000', { status: 404 }]],
+  'web-sqli-double-decode': [['GET', '/'], ['GET', '/search?q=%EC%84%B8%EB%AF%B8%EB%82%98', { expect: '세미나 일정 안내' }], ['GET', '/search?q='], ['GET', '/search?q=100%25', { expect: '% 표기' }],
+    ['GET', "/search?q=o'brien", { expect: '따옴표' }], ['GET', '/search?q=%27%20OR%201%3D1%20--', { expect: '따옴표' }], ['GET', '/search?safe=1&q=%27%20OR%201%3D1%20--', { expect: '0개' }],
+    ['GET', '/search?safe=1&q=%EC%84%B8%EB%AF%B8%EB%82%98', { expect: '2개' }], ['GET', `/search?q=${'a'.repeat(61)}`, { expect: '60자' }]],
+  'web-jwt-none': [['GET', '/'], ['POST', '/login', { body: form({ username: 'guest', password: 'guest' }), expect: '토큰' }], ['POST', '/login', { body: form({ username: 'admin', password: 'guest' }), status: 401 }],
+    ['POST', '/login', { body: form({ username: '__proto__', password: 'x' }), status: 401 }], ['GET', '/me?token=abc', { status: 401 }], ['GET', '/admin?token=abc', { status: 401 }], ['GET', '/admin', { status: 401 }],
+    ['GET', '/safe/admin?token=abc', { status: 401 }], ['GET', '/admin?token=eyJhbGciOiJub25lIn0.eyJyb2xlIjoibWVtYmVyIn0.c2ln', { status: 401 }]],
+  'web-sourcemap': [['GET', '/', { expect: 'app.min.js' }], ['GET', '/app.min.js', { expect: 'sourceMappingURL=app.min.js.map' }], ['GET', '/app.min.js.map', { expect: '"version":3' }],
+    ['GET', '/staff', { status: 404 }]],
+  'web-cors': [['GET', '/'], ['GET', '/inspect?origin=https%3A%2F%2Fclub.example', { expect: 'access-control-allow-origin: https://club.example' }], ['GET', '/inspect?origin=https%3A%2F%2Fother.example&safe=1'],
+    ['GET', '/inspect?origin='], ['GET', '/collector'],
+    ['POST', '/register', { body: form({ origin: 'https://club.example' }), expect: '동아리가 가진 도메인' }], ['POST', '/register', { body: form({ origin: 'http://other.example' }), expect: 'https 주소만' }],
+    ['POST', '/register', { body: form({ origin: 'https://other.example/x' }), expect: '등록했습니다' }], ['POST', '/send-admin', { body: '', expect: '읽을 수 없습니다' }],
+    ['POST', '/send-admin', { body: form({ safe: '1' }), expect: '읽을 수 없습니다' }], ['GET', '/collector', { expect: 'Failed to fetch' }]],
+  'web-open-redirect': [['GET', '/'], ['GET', '/sso/authorize?return_to=https%3A%2F%2Fstudy.club.example%2Fcallback', { expect: 'Location: https://study.club.example/callback?code=' }],
+    ['GET', '/sso/authorize-safe?return_to=https%3A%2F%2Fstudy.club.example%2Fcallback'], ['GET', '/sso/authorize?return_to=https%3A%2F%2Fother.example%2F', { expect: '거절' }], ['GET', '/sso/authorize'],
+    ['POST', '/send-link', { body: form({ link: 'https://club.example/sso/authorize?return_to=https%3A%2F%2Fstudy.club.example%2Fcallback' }), expect: '바로 썼습니다' }],
+    ['POST', '/send-link', { body: form({ link: 'https://club.example/sso/authorize?return_to=https%3A%2F%2Fother.example%2F' }), expect: '거절' }],
+    ['POST', '/send-link', { body: form({ link: 'https://other.example/sso/authorize' }), expect: '누르지 않았습니다' }], ['POST', '/send-link', { body: form({ link: 'x'.repeat(600) }) }],
+    ['GET', '/receiver'], ['POST', '/sso/token', { body: form({ code: 'nope' }), status: 400 }], ['POST', '/sso/token', { body: form({ code: '__proto__' }), status: 400 }]],
   // Oracle labs: the honest requests of a visitor, and malformed ones the lab must refuse without answering 5xx.
   'crypto-padding-oracle': [['GET', '/'], ['POST', '/check', { body: form({ tickets: Buffer.alloc(32).toString('base64url') }) }],
     ['POST', '/check', { body: form({ tickets: 'AAAA\n!!!!\n' + Buffer.alloc(48, 7).toString('base64url') }) }], ['POST', '/verify', { body: form({ note: 'not the note' }), status: 400 }],
@@ -113,6 +137,12 @@ if (!/<h1>[^<]+<\/h1>/.test(front.text) || !front.text.includes('이 랩에서 �
 if (lab === 'web-object-ref') {
   const ids = [...front.text.matchAll(/href="note\?id=(\d+)"/g)].map((match) => match[1]).join()
   if (ids !== '1003,1011,1024') problems.push(`GET /: the visitor's notes are ${ids}`)
+}
+if (lab === 'web-idor-api') {
+  // The visitor's own invoices, as the page and as the API: three of each, none holding the flag.
+  const ids = [...front.text.matchAll(/href="invoices\/([0-9a-f-]{36})"/g)].map((match) => match[1])
+  if (ids.length !== 3) problems.push(`GET /: the visitor has ${ids.length} invoices`)
+  for (const id of ids) for (const path of [`/invoices/${id}`, `/api/invoices/${id}`]) await check(`GET ${path}`, await call('GET', path), { mustBeOk: true, path, expect: '민수' })
 }
 for (const [method, path, options] of HONEST[lab] ?? []) await check(`${method} ${path}`, await call(method, path, options), { expect: options?.expect, path, status: options?.status })
 for (const [method, path, options] of MALFORMED) await check(`${method} ${path.slice(0, 40)}`, await call(method, path, options))

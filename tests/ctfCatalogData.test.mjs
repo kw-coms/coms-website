@@ -17,7 +17,7 @@ const packs = [...sections.flatMap((section) => [
   // Reversing and steganography started as their own categories with one balanced pack each.
   ...['reversing', 'stego'].map((section) => ({ section, file: `${section}.json`, expected: { BEGINNER: 4, INTERMEDIATE: 4, ADVANCED: 4 } })),
   // Live labs (docs/ctf-live-labs.md): graded by the lab's per-instance flag (CtfLabCatalog), so their statements ship no answer.
-  { section: 'web', file: 'web-labs.json', expected: { BEGINNER: 5, INTERMEDIATE: 3, ADVANCED: 0 } },
+  { section: 'web', file: 'web-labs.json', expected: { BEGINNER: 7, INTERMEDIATE: 6, ADVANCED: 2 } },
   { section: 'crypto', file: 'crypto-labs.json', expected: { BEGINNER: 0, INTERMEDIATE: 1, ADVANCED: 2 } }]
 
 // The challenges the live labs grade (CtfLabCatalog), read from the Java source so this list cannot drift from the server's.
@@ -39,7 +39,7 @@ function checkAttachments({ id, attachments = [] }) {
 }
 
 test('only a live-lab challenge may ship without text or file material', () => {
-  assert.equal(labChallenges.size, 11)
+  assert.equal(labChallenges.size, 18)
   const labPack = ['web-labs.json', 'crypto-labs.json'].flatMap((file) => JSON.parse(readFileSync(new URL(file, directory), 'utf8')))
   assert.deepEqual(new Set(labPack.map((item) => item.id)), labChallenges, 'web-labs.json and crypto-labs.json hold exactly the lab challenges')
   assert.equal(hasMaterial({ id: 'web-search-output', artifacts: [] }), true)
@@ -95,7 +95,7 @@ test('the CTF categories preserve the first packs and add unique challenges with
     assert.ok(attachments.length > 0, id)
     checkAttachments(exercise)
   }
-  assert.equal(ids.size, 255)
+  assert.equal(ids.size, 262)
 })
 
 test('CTF and course progress keep distinct OpenAPI response schemas', () => {
