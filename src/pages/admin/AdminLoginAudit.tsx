@@ -24,7 +24,10 @@ function TopList({ title, rows }) {
         <ol className="mt-2 space-y-1">
           {rows.map((row) => (
             <li key={row.key} className="flex items-center justify-between gap-3 text-xs">
-              <span className="min-w-0 truncate font-mono text-[var(--theme-body-dark)]" title={row.key}>{row.key}</span>
+              {/* A failure for an id that does not exist is keyed "identifier=<masked id>": show it as the table does. */}
+              <span className="min-w-0 truncate font-mono text-[var(--theme-body-dark)]" title={row.key}>
+                {row.key.startsWith('identifier=') ? reasonLabel(row.key) : row.key}
+              </span>
               <span className="shrink-0 font-semibold text-[var(--verdict-wrong)]">{row.count.toLocaleString('ko-KR')}회</span>
             </li>
           ))}

@@ -34,6 +34,10 @@ test('admin login audit tab shows attempts, summary and failures-only filter', a
 
   await expect(page.getByText('최근 24시간 실패')).toBeVisible()
   await expect(page.getByText('2건', { exact: true })).toBeVisible()
+  // A failure for an unknown id reads the same in the summary as in the table, never as the raw "identifier=" key.
+  const summary = page.getByLabel('최근 24시간 실패 요약')
+  await expect(summary.getByText('없는 아이디 (20****)')).toBeVisible()
+  await expect(summary.getByText(/identifier=/)).toHaveCount(0)
   const table = page.getByRole('table')
   await expect(table.getByText('성공')).toHaveCount(1)
   await expect(table.getByText('실패')).toHaveCount(2)
