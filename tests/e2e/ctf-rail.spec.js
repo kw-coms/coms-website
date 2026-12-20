@@ -38,7 +38,9 @@ for (const width of [1440, 390]) {
     await expect(rail.getByText('3명', { exact: true })).toBeVisible()
     await expect(rail.getByRole('link', { name: /사내 연습/ })).toHaveAttribute('href', 'https://example.invalid/origin')
     // The 출제일 time by its datetime: First Blood is 30 days ago, so on 12-20 its date reads the same as 출제일.
-    await expect(rail.locator('time[datetime="2026-11-20"]')).toHaveText('2026년 11월 20일')
+    const published = rail.locator('time[datetime="2026-11-20"]')
+    await expect(published).toBeVisible()
+    await expect(published).toHaveText('2026년 11월 20일')
     await expect(rail.getByRole('region', { name: 'First Blood' })).toContainText('첫 회원')
     await expect(rail.getByRole('region', { name: '최근 푼 사람' }).getByRole('listitem')).toHaveText([/셋째.*5분 전/, /둘째.*3시간 전/, /첫 회원/])
     await expect(rail.getByText('해결', { exact: true })).toBeVisible()
