@@ -158,7 +158,7 @@ public class AuditLogService {
                 .map(entry -> {
                     boolean failure = LOGIN_FAILURE.equals(entry.getAction());
                     return new LoginAttemptResponse(entry.getId(), entry.getActorStudentId(), entry.getActorName(),
-                            !failure, failure ? entry.getDetail() : null, entry.getIpAddress(), entry.getCreatedAt());
+                            !failure, failure ? entry.getDetail() : null, entry.getIpAddress(), entry.getUserAgent(), entry.getCreatedAt());
                 });
     }
 

@@ -62,6 +62,10 @@ class AuditLogServiceTest {
                         org.assertj.core.groups.Tuple.tuple("LOGIN_SUCCESS", "Mozilla/5.0 (iPhone)"),
                         org.assertj.core.groups.Tuple.tuple("ADMIN_CACHE_CLEAR", null),
                         org.assertj.core.groups.Tuple.tuple("LOGIN_FAILURE", null));
+        // The admin 로그인 기록 list carries it; the non-login row is not in that list at all.
+        assertThat(auditLogService.loginAttempts(false, 0, 10).getContent())
+                .extracting(r -> r.userAgent())
+                .containsExactly(null, "Mozilla/5.0 (iPhone)");
     }
 
     @Test
