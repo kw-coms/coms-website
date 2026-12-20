@@ -121,7 +121,9 @@ function CohortView({ generation }: { generation: string }) {
         <div className="space-y-5 p-4 sm:p-6">
           <Link to="/cohorts" className="record-back"><ChevronLeft size={15} aria-hidden="true" /> 기수 목록</Link>
           {query.isLoading && <p role="status" className="py-10 text-center text-sm text-[var(--app-muted)]">불러오는 중...</p>}
-          {query.isError && <ErrorState message="이 기수를 찾을 수 없어요." onRetry={() => query.refetch()} />}
+          {query.isError && (Number((query.error as { status?: number } | null)?.status) === 404
+            ? <ErrorState message="이 기수를 찾을 수 없어요." />
+            : <ErrorState message="이 기수를 불러오지 못했어요." onRetry={() => query.refetch()} />)}
           {detail && (
             <>
               {detail.card.hasCover && (
