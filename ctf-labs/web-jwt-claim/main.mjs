@@ -46,6 +46,7 @@ async function maintenance(req, res, url) {
 serve(async (req, res, url) => {
   if (url.pathname === '/' && req.method === 'GET') return send(res, 200, front())
   if (url.pathname === '/pass' && req.method === 'POST') {
+    if (!(await readForm(req, res))) return
     const token = issuePass()
     return send(res, 200, page('출입증을 받았습니다', LEARN,
       `<p>${esc(ME)}님의 출입증 토큰입니다. 키오스크에 이 토큰을 보여 주면 ${ROOM} 문이 열립니다.</p><pre>${esc(token)}</pre>`

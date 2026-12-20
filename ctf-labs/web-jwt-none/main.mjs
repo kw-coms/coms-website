@@ -48,9 +48,12 @@ function admin(res, url, safe) {
   const back = `<p><a href="${home(url)}">처음으로</a></p>`
   const claims = (safe ? verify : headerTrustingVerify)(url.searchParams.get('token') ?? '', KEY)
   if (!claims) return send(res, 401, page('관리자 화면', LEARN, `<p>토큰이 올바르지 않거나 만료되었습니다.</p>${back}`))
-  if (claims.role !== 'admin') return send(res, 403, page('관리자 화면', LEARN, `<p>${esc(String(claims.sub))}님은 관리자가 아닙니다(role: ${esc(String(claims.role))}).</p>${back}`))
+  if (claims.role !== 'admin') return send(res, 403, page('관리자 화면', LEARN, `<p>${esc(claimText(claims.sub))}님은 관리자가 아닙니다(role: ${esc(claimText(claims.role))}).</p>${back}`))
   send(res, 200, page('관리자 화면', LEARN, `<div class="win"><strong>관리자 메모</strong>: <code>${esc(FLAG)}</code></div>${DEFENSE}${back}`))
 }
+
+/** A claim as text. An unverified payload is any JSON, and String() throws on an object whose toString is not a function. */
+const claimText = (value) => (typeof value === 'string' ? value : JSON.stringify(value) ?? String(value))
 
 serve(async (req, res, url) => {
   if (url.pathname === '/login' && req.method === 'POST') return login(req, res)
@@ -59,7 +62,7 @@ serve(async (req, res, url) => {
   if (url.pathname === '/me') {
     const claims = headerTrustingVerify(url.searchParams.get('token') ?? '', KEY)
     if (!claims) return send(res, 401, front('<p>토큰이 올바르지 않거나 만료되었습니다.</p>'))
-    return send(res, 200, page('내 정보', LEARN, `<p>아이디: <strong>${esc(String(claims.sub))}</strong></p><p>권한(role): ${esc(String(claims.role))}</p><p><a href="./">처음으로</a></p>`))
+    return send(res, 200, page('내 정보', LEARN, `<p>아이디: <strong>${esc(claimText(claims.sub))}</strong></p><p>권한(role): ${esc(claimText(claims.role))}</p><p><a href="./">처음으로</a></p>`))
   }
   if (url.pathname === '/admin') return admin(res, url, false)
   if (url.pathname === '/safe/admin') return admin(res, url, true)

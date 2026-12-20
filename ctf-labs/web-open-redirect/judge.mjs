@@ -31,11 +31,15 @@ export function signIn(authorizeUrl, code) {
   const returnTo = authorizeUrl.searchParams.get('return_to') ?? ''
   const safe = authorizeUrl.pathname === '/sso/authorize-safe'
   if (!returnTo || returnTo.length > MAX_LINK) return { error: `return_to는 1~${MAX_LINK}자입니다.` }
+  // A server answers with this in a header line: control characters (CR, LF, tab) are refused, not passed on.
+  if (/[\x00-\x1f\x7f]/.test(returnTo)) return { error: 'return_to에 제어 문자(줄바꿈, 탭)가 있어 거절했습니다.' }
   if (!(safe ? safeAllows : weakAllows)(returnTo)) return { error: `return_to가 허용된 주소(${PARTNER})가 아니라서 로그인 뒤 이동을 거절했습니다.` }
   const location = withCode(returnTo, code)
   let target = null
   try { target = new URL(location, authorizeUrl) } catch { /* the browser cannot read it and stays on the page */ }
   if (target && target.protocol !== 'https:' && target.protocol !== 'http:') target = null
+  // A host with an empty label (a..b) does not resolve: the browser goes nowhere. One trailing dot is a valid name.
+  if (target && target.hostname.replace(/\.$/, '').split('.').includes('')) target = null
   return { location, target }
 }
 

@@ -50,3 +50,12 @@ test('the defense parses return_to and compares the origin exactly', () => {
   assert.equal(signIn(authorize(`${PARTNER}/callback`, '/sso/authorize-safe'), 'c0de').target.host, 'study.club.example')
   assert.equal(weakAllows(`${PARTNER}/callback`), true)
 })
+
+test('control characters in return_to are refused, and a host with an empty label goes nowhere', () => {
+  for (const path of ['/sso/authorize', '/sso/authorize-safe']) {
+    assert.match(signIn(authorize(`${PARTNER}/callback\r\nX: 1`, path), 'c0de').error, /제어 문자/, path)
+    assert.match(signIn(authorize(`${PARTNER}/call\tback`, path), 'c0de').error, /제어 문자/, path)
+  }
+  assert.equal(signIn(authorize(`${PARTNER}../callback`), 'c0de').target, null)
+  assert.equal(signIn(authorize(`${PARTNER}./callback`), 'c0de').target.hostname, 'study.club.example.')
+})

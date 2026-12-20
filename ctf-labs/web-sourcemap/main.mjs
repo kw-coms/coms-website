@@ -43,7 +43,7 @@ function front() {
     '<style>#menu{display:flex;gap:1rem;margin:.5rem 0}</style><nav id="menu" aria-label="메뉴"></nav>'
     + '<p><label>공지 검색 <input type="text" id="q" autocomplete="off"></label></p>'
     + `<h2 id="notices-title">공지</h2><ul id="notices">${NOTICES.map((text) => `<li>${esc(text)}</li>`).join('')}</ul>`
-    + '<h2 id="about">동아리 소개</h2><p>함께 공부하고 만드는 컴퓨터 동아리입니다. 이 화면의 메뉴와 검색은 <code>app.min.js</code>(배포 빌드)가 그립니다.</p>'
+    + '<h2 id="about">동아리 소개</h2><p>함께 공부하고 만드는 컴퓨터 동아리입니다. 이 화면의 메뉴와 검색은 <a href="app.min.js"><code>app.min.js</code></a>(배포 빌드)가 그립니다.</p>'
     + '<script src="app.min.js" defer></script>')
 }
 

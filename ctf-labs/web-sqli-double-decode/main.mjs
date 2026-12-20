@@ -27,7 +27,8 @@ serve(async (req, res, url) => {
     const received = url.searchParams.get('q') ?? ''
     const result = url.searchParams.get('safe') === '1' ? board.safeSearch(received) : board.search(received)
     if (result.error) return send(res, 200, front(`<p>${esc(result.error)}</p>`))
-    const solved = result.rows.some((row) => row.body.includes(FLAG))
+    // Solved only when the flag is in what the page shows: either field, after the cut to MAX_SHOWN.
+    const solved = result.rows.some((row) => [row.title, row.body].some((text) => String(text).slice(0, MAX_SHOWN).includes(FLAG)))
     const list = result.rows.length
       ? `<ul>${result.rows.map((row) => `<li><strong>${esc(row.title.slice(0, MAX_SHOWN))}</strong><br>${esc(row.body.slice(0, MAX_SHOWN))}</li>`).join('')}</ul>`
       : '<p>찾은 글이 없습니다.</p>'
