@@ -57,6 +57,9 @@ const HONEST = {
     ['GET', '/preview?strict=1&url=https%3A%2F%2Fexample.com%2F'], ['GET', '/preview?url=https%3A%2F%2Fexample.com%2Fnope'],
     ['GET', `/preview?url=${encodeURIComponent('http://links.example.net/hop?n=6')}`, { expect: '이동이 5번을 넘었습니다' }], ['GET', `/preview?url=${encodeURIComponent('http://links.example.net/hop?n=4')}`, { expect: 'Example Domain' }]],
   'web-error-debug': [['GET', '/'], ['GET', '/notice?id=1'], ['GET', '/notice?id=2'], ['GET', '/notice?id=99'], ['GET', '/safe/notice?id=abc'], ['GET', '/safe/notice?id=3'], ['GET', '/ops/console?token=nope'], ['GET', '/ops/console'], ['GET', '/safe/notice?id=99']],
+  'web-jwt-claim': [['GET', '/'], ['POST', '/pass', { expect: '출입증 토큰입니다' }], ['GET', '/check?token=abc'], ['GET', '/check'],
+    ['GET', '/check?token=eyJhbGciOiJub25lIn0.eyJzdWIiOiJ4In0.'], ['POST', '/kiosk/maintenance', { body: form({ code: 'nope' }), status: 403 }],
+    ['POST', '/kiosk/maintenance', { body: form({ code: '' }), status: 403 }]],
   // Oracle labs: the honest requests of a visitor, and malformed ones the lab must refuse without answering 5xx.
   'crypto-padding-oracle': [['GET', '/'], ['POST', '/check', { body: form({ tickets: Buffer.alloc(32).toString('base64url') }) }],
     ['POST', '/check', { body: form({ tickets: 'AAAA\n!!!!\n' + Buffer.alloc(48, 7).toString('base64url') }) }], ['POST', '/verify', { body: form({ note: 'not the note' }), status: 400 }],
