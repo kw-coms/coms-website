@@ -125,7 +125,9 @@ test('a leader makes a date poll, confirms a time and the next-meeting card show
   await page.getByLabel('후보 날짜').fill(day)
   await page.getByRole('button', { name: '날짜 추가' }).click()
   await page.getByRole('button', { name: '투표 만들기' }).click()
-  expect(created).toMatchObject({ title: '다음 모임 언제', dates: [day], startMinute: 1080, endMinute: 1260 })
+  // The click resolves before the POST reaches the route handler, so wait for it (as `confirmed` is waited for below);
+  // a plain expect read null on a slow CI shard (#797, 2026-12-21).
+  await expect.poll(() => created).toMatchObject({ title: '다음 모임 언제', dates: [day], startMinute: 1080, endMinute: 1260 })
   await expect(page.getByRole('link', { name: '투표하러 가기' })).toHaveAttribute('href', '/meet/9')
   await page.getByLabel('시작 시각').selectOption('1170')
   await page.getByLabel('장소').fill('동아리방')
