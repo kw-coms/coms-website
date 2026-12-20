@@ -57,7 +57,12 @@ export default function AdminLoginAudit({ formatDateTime }: { formatDateTime: (v
         setAttempts(list.attempts)
         setTotal(list.total)
       })
-      .catch((err) => { if (mounted) setError(err.message || '로그인 기록을 불러오지 못했습니다.') })
+      .catch((err) => {
+        if (!mounted) return
+        setAttempts([])
+        setTotal(0)
+        setError(err.message || '로그인 기록을 불러오지 못했습니다.')
+      })
       .finally(() => { if (mounted) setLoading(false) })
     return () => { mounted = false }
   }, [page, failuresOnly, reloadKey])
@@ -102,15 +107,15 @@ export default function AdminLoginAudit({ formatDateTime }: { formatDateTime: (v
             <input
               type="checkbox"
               checked={failuresOnly}
-              onChange={(event) => { setLoading(true); setPage(0); setFailuresOnly(event.target.checked) }}
+              onChange={(event) => { setLoading(true); setError(''); setPage(0); setFailuresOnly(event.target.checked) }}
             />
             실패만 보기
           </label>
-          <button type="button" onClick={() => { setLoading(true); setReloadKey((key) => key + 1) }} className={buttonClass} disabled={loading}>
+          <button type="button" onClick={() => { setLoading(true); setError(''); setReloadKey((key) => key + 1) }} className={buttonClass} disabled={loading}>
             <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
             새로고침
           </button>
-          <button type="button" onClick={exportPage} className={buttonClass} disabled={attempts.length === 0}>
+          <button type="button" onClick={exportPage} className={buttonClass} disabled={loading || attempts.length === 0}>
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             CSV
           </button>
@@ -143,7 +148,7 @@ export default function AdminLoginAudit({ formatDateTime }: { formatDateTime: (v
           </div>
         </SkeletonGroup>
       )}
-      {error && <p className="shape-cut-sm bg-[color-mix(in_srgb,var(--verdict-wrong)_10%,transparent)] px-4 py-3 text-sm font-semibold text-[var(--verdict-wrong)]">{error}</p>}
+      {error && <p role="alert" className="shape-cut-sm bg-[color-mix(in_srgb,var(--verdict-wrong)_10%,transparent)] px-4 py-3 text-sm font-semibold text-[var(--verdict-wrong)]">{error}</p>}
       {!loading && !error && attempts.length === 0 && (
         <p className="text-sm text-[var(--theme-body-muted)]">{failuresOnly ? '로그인 실패 기록이 없습니다.' : '저장된 로그인 기록이 없습니다.'}</p>
       )}
@@ -184,9 +189,9 @@ export default function AdminLoginAudit({ formatDateTime }: { formatDateTime: (v
       )}
 
       <div className="flex items-center justify-between gap-3" aria-label="로그인 기록 페이지">
-        <button type="button" onClick={() => { setLoading(true); setPage((current) => current - 1) }} disabled={page === 0 || loading} className="apple-action-secondary px-3 py-2 text-sm disabled:opacity-50">이전</button>
+        <button type="button" onClick={() => { setLoading(true); setError(''); setPage((current) => current - 1) }} disabled={page === 0 || loading} className="apple-action-secondary px-3 py-2 text-sm disabled:opacity-50">이전</button>
         <span className="text-sm text-[var(--theme-body-muted)]">{page + 1} / {lastPage} 페이지 · 총 {total.toLocaleString('ko-KR')}건</span>
-        <button type="button" onClick={() => { setLoading(true); setPage((current) => current + 1) }} disabled={(page + 1) * PAGE_SIZE >= total || loading} className="apple-action-secondary px-3 py-2 text-sm disabled:opacity-50">다음</button>
+        <button type="button" onClick={() => { setLoading(true); setError(''); setPage((current) => current + 1) }} disabled={(page + 1) * PAGE_SIZE >= total || loading} className="apple-action-secondary px-3 py-2 text-sm disabled:opacity-50">다음</button>
       </div>
     </div>
   )

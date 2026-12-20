@@ -77,3 +77,12 @@ test('admin login audit list survives a failing summary and the filter resets to
   await page.getByLabel('실패만 보기').check()
   await expect.poll(() => requests.at(-1)).toMatchObject({ page: '0', size: '50', failuresOnly: 'true' })
 })
+test('admin login audit shows the empty state with CSV disabled', async ({ page }) => {
+  await mockAdminApis(page)
+  await mockLoginAudit(page, [])
+  await page.route('**/api/admin/login-attempts?**', (route) => route.fulfill({ status: 200, headers: { 'X-Total-Count': '0' }, json: [] }))
+
+  await page.goto('/admin?tab=login-audit')
+  await expect(page.getByText('저장된 로그인 기록이 없습니다.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'CSV' })).toBeDisabled()
+})

@@ -23,7 +23,7 @@ public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
     /** Failed logins since {@code since} per account; a failure for an unknown 학번 has no actor, so its detail stands in. */
     @Query("""
             SELECT new com.coms.backend.dto.LoginFailureCount(COALESCE(l.actorStudentId, l.detail), COUNT(l))
-            FROM AuditLog l WHERE l.action = 'LOGIN_FAILURE' AND l.createdAt > :since
+            FROM AuditLog l WHERE l.action = 'LOGIN_FAILURE' AND l.createdAt > :since AND COALESCE(l.actorStudentId, l.detail) IS NOT NULL
             GROUP BY COALESCE(l.actorStudentId, l.detail)
             ORDER BY COUNT(l) DESC, COALESCE(l.actorStudentId, l.detail)
             """)

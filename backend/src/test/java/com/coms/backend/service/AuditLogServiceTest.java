@@ -53,16 +53,35 @@ class AuditLogServiceTest {
         auditLogService.record("2026000001", "LOGIN_FAILURE", "AUTH", null, "bad_credentials", "10.0.0.2");
         auditLogService.record("2026000001", "ADMIN_CACHE_CLEAR", "CACHE", null, null, null);
         auditLogService.record(null, "LOGIN_FAILURE", "AUTH", null, "identifier=20****", "10.0.0.2");
+        auditLogService.record("2026000002", "ADMIN_LOGIN_SUCCESS", "AUTH", null, null, "10.0.0.4");
 
         var all = auditLogService.loginAttempts(false, 0, 10);
-        assertThat(all.getTotalElements()).isEqualTo(3);
-        assertThat(all.getContent()).extracting(r -> r.success()).containsExactly(false, false, true);
-        assertThat(all.getContent().get(0).reason()).isEqualTo("identifier=20****");
-        assertThat(all.getContent().get(2).reason()).isNull();
+        assertThat(all.getTotalElements()).isEqualTo(4);
+        assertThat(all.getContent()).extracting(r -> r.success()).containsExactly(true, false, false, true);
+        assertThat(all.getContent().get(0).studentId()).isEqualTo("2026000002");
+        assertThat(all.getContent().get(1).reason()).isEqualTo("identifier=20****");
+        assertThat(all.getContent().get(3).reason()).isNull();
 
         var failures = auditLogService.loginAttempts(true, 0, 1);
         assertThat(failures.getTotalElements()).isEqualTo(2);
         assertThat(failures.getContent()).hasSize(1);
+    }
+
+    @Test
+    void loginAttemptSummaryKeepsTopFiveAndSkipsNullIpInIpRanking() {
+        for (int account = 1; account <= 6; account++) {
+            for (int i = 0; i < account; i++) {
+                auditLogService.record("202600000" + account, "LOGIN_FAILURE", "AUTH", null, "bad_credentials", "10.1.0." + account);
+            }
+        }
+        auditLogService.record("2026000099", "LOGIN_FAILURE", "AUTH", null, "bad_credentials", null);
+
+        var summary = auditLogService.loginAttemptSummary();
+        assertThat(summary.failuresLast24h()).isEqualTo(22);
+        assertThat(summary.topAccounts()).extracting(c -> c.key())
+                .containsExactly("2026000006", "2026000005", "2026000004", "2026000003", "2026000002");
+        assertThat(summary.topIps()).extracting(c -> c.key())
+                .containsExactly("10.1.0.6", "10.1.0.5", "10.1.0.4", "10.1.0.3", "10.1.0.2");
     }
 
     @Test
