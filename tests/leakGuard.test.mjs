@@ -42,7 +42,7 @@ try {
   writeFileSync(join(dist, 'assets', 'c.png'), 'AKIA' + 'A'.repeat(16)) // not a scanned extension
   assert.deepEqual(rules(scanBundle(dist)), ['github-token'])
   // Escaped braces are caught in the bundle; template literals are not.
-  for (const t of ['COMS' + '\\x7b' + 'x_y}', 'COMS' + '\\x7B' + 'x_y}', 'COMS&#123;x_y}', 'COMS&#x7B;x_y}', 'coms' + '{x_y}']) {
+  for (const t of ['COMS' + '\\x7b' + 'x_y}', 'COMS' + '\\x7B' + 'x_y}', 'COMS' + '&#123;x_y}', 'COMS' + '&#x7B;x_y}', 'coms' + '{x_y}']) {
     writeFileSync(join(dist, 'a.js'), `var x="${t}"`)
     assert.deepEqual(other(scanBundle(dist)), ['concrete-flag'], `bundle caught: ${t}`)
   }
@@ -66,6 +66,12 @@ try {
   rmSync(dist, { recursive: true, force: true })
 }
 
+// Escaped spellings of the prefix are caught in the repo too; regex text and plain words are not.
+const esc = ['%7B', '%7b', '\\{', '\\x7B', '\\u007b', '\\u{7b}', '\\u{7B}']
+for (const o of esc) assert.deepEqual(rules(scanRepo([file('a.js', 'COMS' + o + 'x_y}')])), ['concrete-flag'], `repo caught: ${o}`)
+for (const t of ['\\u0043' + 'OMS{x_y}', '\\x43' + 'OMS{x_y}', '\\x43' + 'OMS%7Bx_y%7D', 'COMS%7Bx_y\\}', 'COMS\\{x_y\\}']) assert.deepEqual(rules(scanRepo([file('a.js', t)])), ['concrete-flag'], `repo caught: ${t}`)
+for (const t of ['COMS' + '\\{[a-z]+\\}', 'COMS%7B', 'COMS' + '\\{ x }', '\\u0043OMS is a club', 'COMS' + '%7B%7D']) assert.deepEqual(scanRepo([file('a.js', t)]), [], `repo quiet: ${t}`)
+
 // Every secret pattern is caught.
 const secrets = {
   'private-key': '-----BEGIN ' + 'RSA PRIVATE KEY-----',
@@ -84,7 +90,7 @@ assert.deepEqual(scanRepo([file('src/a.js', 'const k = "sk-short"')]), [], 'shor
 
 // Forbidden tracked paths: case-insensitive, nested secrets/, and the ctf/files exemption is the key-file rule only.
 const PUZZLE = 'backend/src/main/resources/ctf/files/'
-const bad = ['secrets/x.txt', 'backend/secrets/x', 'a/ctf-digests.json', 'ctf-lab-key', 'labd-secret', 'runner/answers.json', 'Answers.json', 'runner/1.ref.py', '.env', '.ENV', '.env.local', 'a/tls.pem', 'Cert.PEM', 'a/b.key', 'a.p12', 'a.pfx', 'a.jks', 'a.keystore', 'id_rsa', 'ID_RSA', 'id_rsa.pub', 'id_ed25519']
+const bad = ['secrets/x.txt', 'backend/secrets/x', 'a/ctf-digests.json', 'ctf-lab-key', 'labd-secret', 'runner/answers.json', 'Answers.json', 'runner/1.ref.py', '.env', '.ENV', '.env.local', 'a/tls.pem', 'Cert.PEM', 'a/b.key', 'a.p12', 'a.pfx', 'a.jks', 'a.keystore', 'id_rsa', 'ID_RSA', 'id_rsa.pub', 'id_ed25519', 'id_ecdsa', 'id_ecdsa.pub', 'ID_DSA', 'a/id_dsa', 'putty.PPK', 'a.ppk', 'vault.kdbx', 'x/Vault.KDBX']
 for (const p of bad) assert.ok(forbiddenPathRule(p), `forbidden path: ${p}`)
 for (const name of ['answers.json', 'ctf-digests.json', 'ctf-lab-key', 'labd-secret', 'x.ref.py', '.env', 'secrets/x', 'Answers.json', '.ENV']) assert.ok(forbiddenPathRule(PUZZLE + name), `forbidden under ctf/files: ${name}`)
 for (const p of ['.env.example', '.env.sample', '.env.template', '.env.d.ts', 'src/app.js', 'src/secretsx/a.js', PUZZLE + 'net/cert.pem', PUZZLE + 'a.key']) assert.equal(forbiddenPathRule(p), null, `allowed path: ${p}`)
@@ -103,6 +109,10 @@ for (const [rule, secret] of Object.entries(secrets).filter(([r]) => r !== 'priv
   for (const lead of ['foo-', 'x_', '\\n', '\\t']) assert.ok(rules(scanRepo([file('a.js', lead + secret)])).includes(rule), `${rule} after ${lead}`)
 }
 for (const key of ['sk' + '-proj-' + 'a_b-'.repeat(10), 'sk' + '-svcacct-' + 'a'.repeat(40), 'sk' + '-admin-' + 'a'.repeat(40)]) assert.deepEqual(rules(scanRepo([file('a.js', key)])), ['openai-key'], key.slice(0, 8))
+// Generic sk- right after an escaped newline/tab is caught; ordinary words are not.
+const generic = 'sk' + '-' + 'a'.repeat(32)
+for (const lead of ['\\n', '\\r', '\\t', '\\"']) assert.deepEqual(rules(scanRepo([file('a.js', lead + generic)])), ['openai-key'], `generic sk- after ${lead}`)
+for (const t of ['\\ntask-' + 'a'.repeat(32), 'desk-' + 'a'.repeat(32), '\\nsk-short', 'mask-' + 'a'.repeat(32)]) assert.deepEqual(scanRepo([file('a.js', t)]), [], `generic quiet: ${t}`)
 assert.equal(scanRepo([file('a.js', `${secrets['github-token']} ${secrets['aws-access-key']} ${secrets['github-token']}`)]).length, 3, 'all matches on a line')
 
 // Binary files are skipped by extension; text is never hidden by a NUL byte or UTF-16.
@@ -112,6 +122,14 @@ const utf16 = Buffer.from(flag('temp_leak_probe'), 'utf16le')
 assert.deepEqual(rules(scanRepo([{ path: 'a.txt', content: Buffer.concat([Buffer.from([0xff, 0xfe]), utf16]) }])), ['concrete-flag'], 'UTF-16LE BOM')
 assert.deepEqual(rules(scanRepo([{ path: 'a.txt', content: Buffer.concat([Buffer.from([0xfe, 0xff]), Buffer.from(utf16).swap16()]) }])), ['concrete-flag'], 'UTF-16BE BOM')
 assert.deepEqual(rules(scanRepo([{ path: 'a.txt', content: utf16 }])), ['concrete-flag'], 'UTF-16 without BOM')
+const utf32 = (text, be) => {
+  const out = Buffer.alloc(text.length * 4)
+  for (let i = 0; i < text.length; i++) (be ? out.writeUInt32BE : out.writeUInt32LE).call(out, text.charCodeAt(i), i * 4)
+  return out
+}
+assert.deepEqual(rules(scanRepo([{ path: 'a.txt', content: Buffer.concat([Buffer.from([0xff, 0xfe, 0, 0]), utf32(flag('temp_leak_probe'), false)]) }])), ['concrete-flag'], 'UTF-32LE BOM')
+assert.deepEqual(rules(scanRepo([{ path: 'a.txt', content: Buffer.concat([Buffer.from([0, 0, 0xfe, 0xff]), utf32(flag('temp_leak_probe'), true)]) }])), ['concrete-flag'], 'UTF-32BE BOM')
+assert.deepEqual(scanRepo([{ path: 'a.txt', content: Buffer.from([0xff, 0xfe, 0, 0, 0xff, 0xff, 0xff, 0xff, 1]) }]), [], 'UTF-32 out-of-range code point and a trailing partial unit')
 
 // Masking never prints the whole match: flags show shape and length only, tokens at most 4 characters.
 const finding = scanRepo([file('a.js', secrets['github-token'])])[0]

@@ -27,8 +27,11 @@ const BINARY_EXTENSIONS =
 
 // Real flag charset only: template literals, f-strings and regex text never match.
 const FLAG_LITERAL = /COMS\{([A-Za-z0-9_]*)\}/gi
-// Bundle only: COMS + an escaped `{` (\x7b, {, &#123;, &#x7b;) + inner + `}` or an escaped `}`.
-const ESCAPED_FLAG = /COMS(?:\\x7b|\\u007b|&#0*123;|&#x0*7b;)([A-Za-z0-9_]+)(?:\}|\\x7d|\\u007d|&#0*125;|&#x0*7d;)/gi
+// Escaped spellings, checked in the repo and the bundle: an escaped `C` (\x43, \u0043) or an escaped `{`
+// (\x7b, \u007b, \u{7b}, %7B, \{, &#123;, &#x7b;), then inner, then `}` or an escaped `}`. Hex digits are case-insensitive.
+const ESC_OPEN = String.raw`\\x7b|\\u007b|\\u\{0*7b\}|%7b|\\\{|&#0*123;|&#x0*7b;`
+const ESC_CLOSE = String.raw`\}|\\x7d|\\u007d|\\u\{0*7d\}|%7d|\\\}|&#0*125;|&#x0*7d;`
+const ESCAPED_FLAG = new RegExp(`(?:(?:\\\\x43|\\\\u0043)OMS(?:${ESC_OPEN}|\\{)|COMS(?:${ESC_OPEN}))([A-Za-z0-9_]+)(?:${ESC_CLOSE})`, 'gi')
 
 // Prefix-specific patterns carry no boundary: a token is caught wherever it appears (after `_`, `-`, `\n`).
 // Only the generic `sk-` form needs a leading boundary, so it does not match inside longer identifiers.
@@ -40,11 +43,11 @@ export const SECRET_PATTERNS = [
   ['slack-token', /xox[abprs]-[A-Za-z0-9-]{10,}/g],
   ['google-api-key', /AIza[0-9A-Za-z_-]{35}/g],
   ['anthropic-key', /sk-ant-[A-Za-z0-9_-]{20,}/g],
-  ['openai-key', /sk-(?:proj|svcacct|admin)-[A-Za-z0-9_-]{32,}|(?<![A-Za-z0-9_-])sk-[A-Za-z0-9]{32,}/g],
+  ['openai-key', /sk-(?:proj|svcacct|admin)-[A-Za-z0-9_-]{32,}|(?:(?<![A-Za-z0-9_-])|(?<=\\[nrtbfv]))sk-[A-Za-z0-9]{32,}/g],
 ]
 
 const FORBIDDEN_BASENAMES = new Set(['ctf-digests.json', 'ctf-lab-key', 'labd-secret', 'answers.json'])
-const KEY_FILE = /(\.(pem|key|p12|pfx|jks|keystore)|^id_rsa.*|^id_ed25519.*)$/
+const KEY_FILE = /(\.(pem|key|p12|pfx|jks|keystore|ppk|kdbx)|^id_(rsa|ed25519|ecdsa|dsa).*)$/
 const ENV_TEMPLATE = /^\.env\.(example|sample|template)$|\.d\.ts$/
 
 // Secret token: at most 4 characters. Flag literal: shape and length only, never an inner character.
@@ -56,7 +59,18 @@ export const isPlaceholder = (inner) => inner === '' || inner.includes('...') ||
 
 // Known-binary files are skipped; everything else is decoded (UTF-16 by BOM, otherwise UTF-8 with NUL bytes stripped).
 export const isBinaryPath = (path) => BINARY_EXTENSIONS.test(path)
+// UTF-32 (BOM FF FE 00 00 / 00 00 FE FF) is decoded by hand; the check runs before UTF-16LE, whose BOM is a prefix of it.
+function utf32(buf, read) {
+  const parts = []
+  for (let i = 4; i + 4 <= buf.length; i += 4) {
+    const cp = read.call(buf, i)
+    parts.push(cp <= 0x10ffff ? String.fromCodePoint(cp) : '\ufffd')
+  }
+  return parts.join('')
+}
 export function decodeText(buf) {
+  if (buf[0] === 0xff && buf[1] === 0xfe && buf[2] === 0 && buf[3] === 0) return utf32(buf, Buffer.prototype.readUInt32LE)
+  if (buf[0] === 0 && buf[1] === 0 && buf[2] === 0xfe && buf[3] === 0xff) return utf32(buf, Buffer.prototype.readUInt32BE)
   if (buf[0] === 0xff && buf[1] === 0xfe) return buf.subarray(2).toString('utf16le')
   if (buf[0] === 0xfe && buf[1] === 0xff) return Buffer.from(buf.subarray(2, 2 + ((buf.length - 2) & ~1))).swap16().toString('utf16le')
   return buf.toString('utf8').replaceAll('\0', '')
@@ -84,7 +98,7 @@ export function forbiddenPathRule(path) {
   return null
 }
 
-function scanText(file, text, { allowFlags, escaped = false, privateKeys = true }) {
+function scanText(file, text, { allowFlags, escaped = true, privateKeys = true }) {
   const findings = []
   text.split('\n').forEach((line, i) => {
     for (const [rule, re] of SECRET_PATTERNS) {
@@ -124,7 +138,7 @@ export function scanBundle(dir) {
     const rule = forbiddenPathRule(path)
     if (rule) findings.push({ file, line: 0, rule, match: mask(basename(file)) })
     if (isBinaryPath(file)) continue
-    findings.push(...scanText(file, decodeText(readFileSync(file)), { allowFlags: false, escaped: true }))
+    findings.push(...scanText(file, decodeText(readFileSync(file)), { allowFlags: false }))
   }
   return findings
 }
