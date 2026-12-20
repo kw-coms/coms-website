@@ -1,0 +1,44 @@
+# Uptime check: every 10 minutes GitHub asks the live site and its API whether they answer.
+# A failed run is the alert: GitHub emails the person who set up this schedule (the Actions
+# "failed workflows" notification). On 2026-12-14 a power cut took the site down for about
+# 20 minutes and nobody heard of it; this would have mailed within ~10 minutes.
+# Scheduled runs can start a few minutes late on busy GitHub days; that is fine for this.
+name: Uptime
+
+on:
+  schedule:
+    - cron: '3-59/10 * * * *' # off the :00/:10 peak, when GitHub delays or drops scheduled runs
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Site and API answer
+        run: |
+          # Five tries 30 s apart per address (about 2 min), so a slow answer or a deploy restart of the backend is not an alert.
+          # The health answer must also say UP: an unknown path gets the app page with 200, so a
+          # status code alone would pass even if the health route stopped reaching the backend.
+          failed=0
+          for url in https://coms.kw.ac.kr/ https://coms.kw.ac.kr/actuator/health; do
+            ok=
+            for attempt in 1 2 3 4 5; do
+              body="$(mktemp)"
+              code="$(curl -sS -m 20 -o "$body" -w '%{http_code}' "$url" || true)"
+              if [ "$code" = 200 ] && { [ "${url##*/}" != health ] || grep -q '"status":"UP"' "$body"; }; then ok=1; break; fi
+              echo "$url try $attempt: HTTP ${code:-none}"
+              [ "$attempt" = 5 ] || sleep 30
+            done
+            if [ -z "$ok" ]; then
+              echo "::error title=Site down::$url did not answer (200, and UP for health) in 5 tries"
+              failed=1
+            fi
+          done
+          exit "$failed"
