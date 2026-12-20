@@ -78,7 +78,9 @@ public class StudyGroupService {
         Map<String, String> names = names(visible.stream().map(StudyGroup::getLeaderStudentId).filter(Objects::nonNull).toList());
         Map<String, MemberGenerations.Person> leaders = generations.of(names.keySet());
         Map<Long, Long> unread = room.unreadCounts(actor, joined);
-        List<Card> result = visible.stream().map(g -> card(g, names, leaders, signedIn, joined.contains(g.getId()) && actor.getRole().isAtLeast(Member.Role.USER) ? unread.getOrDefault(g.getId(), 0L) : null)).toList();
+        Map<Long, Long> interestCounts = !signedIn || visible.isEmpty() ? Map.of() : interests.countByGroupIds(visible.stream().map(StudyGroup::getId).toList()).stream()
+                .collect(Collectors.toMap(StudyInterestRepository.GroupCount::getGroupId, StudyInterestRepository.GroupCount::getCount));
+        List<Card> result = visible.stream().map(g -> card(g, names, leaders, signedIn ? interestCounts.getOrDefault(g.getId(), 0L) : null, joined.contains(g.getId()) && actor.getRole().isAtLeast(Member.Role.USER) ? unread.getOrDefault(g.getId(), 0L) : null)).toList();
         if (!signedIn || !"interest".equals(sort)) return result;
         return result.stream().sorted(Comparator.comparingLong((Card c) -> c.interestCount() == null ? 0 : c.interestCount()).reversed().thenComparing(Card::id)).toList();
     }
@@ -406,14 +408,14 @@ public class StudyGroupService {
         return new InterestSummary(rows.size(), slotCounts, levelCounts, names);
     }
 
-    private Card card(StudyGroup group, Map<String, String> leaderNames, Map<String, MemberGenerations.Person> leaders, boolean signedIn, Long unread) {
+    private Card card(StudyGroup group, Map<String, String> leaderNames, Map<String, MemberGenerations.Person> leaders, Long interestCount, Long unread) {
         String leaderId = group.getLeaderStudentId();
         String leaderName = leaderId == null ? "리더 없음" : leaderNames.getOrDefault(leaderId, "탈퇴한 회원");
         return new Card(group.getId(), group.getName(), tags(group.getTopicTags()), group.getSchedule(),
-                leaderName, group.getStatus(), signedIn ? interests.countByGroupId(group.getId()) : null,
+                leaderName, group.getStatus(), interestCount,
                 group.getKind(), unread, group.getJoinMode(), group.getLevel(), group.isHidden(),
                 // identity of the leader only for signed-in viewers: guests got the leader's name and nothing more on main
-                signedIn ? MemberGenerations.pid(leaders, leaderId) : null, signedIn ? MemberGenerations.gen(leaders, leaderId) : null);
+                interestCount != null ? MemberGenerations.pid(leaders, leaderId) : null, interestCount != null ? MemberGenerations.gen(leaders, leaderId) : null);
     }
 
     private void applyWrite(StudyGroup group, Write write) {
