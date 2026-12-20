@@ -27,19 +27,20 @@ const flush = () => act(async () => { await new Promise((resolve) => setTimeout(
 const run = (id = ID, expiresIn = 30 * MIN) => ({ id, expiresAt: Date.now() + expiresIn, activityAt: Date.now() })
 
 function fakeApi(overrides = {}) {
-  const calls = { start: 0, probe: [], go: [] }
+  const calls = { start: 0, probe: [], go: [], current: 0 }
   return {
     calls,
     go: (path) => { calls.go.push(path) },
     start: async () => { calls.start++; return { id: ID, labId: 'sample', expiresAt: Date.now() + 60 * MIN, path: '' } },
     stop: async () => {},
+    current: async () => { calls.current++; return null },
     probe: async (id) => { calls.probe.push(id) },
     ...overrides,
   }
 }
 async function mount(api, owner = OWNER) {
   await act(async () => {
-    root.render(h(MemoryRouter, null, h(CtfLabLaunchView, { owner, labId: 'sample', number: 7, title: '실습 환경 확인', problem: '/study/ctf/7', api, go: api.go })))
+    root.render(h(MemoryRouter, null, h(CtfLabLaunchView, { owner, labId: 'sample', number: 7, title: '실습 환경 확인', problem: '/study/ctf/7', api, go: api.go, labTitle: (id) => (id === 'web-csrf' ? 'CSRF 토큰' : undefined), checkMs: 50 })))
   })
   await flush()
 }
@@ -234,6 +235,85 @@ for (const [label, value] of [
   await flush()
   assert.match(text(), /실습 환경을 찾을 수 없어요/)
   assert.equal(host.querySelector('a[href="/study/ctf/7"]')?.textContent, '문제로 돌아가기')
+  await reset()
+}
+
+// --- the server's own answer (a lab started on another device): this lab, another lab, none, failure, timeout
+{
+  const api = fakeApi({ current: async () => ({ id: ID, labId: 'sample', expiresAt: Date.now() + 40 * MIN, path: '' }) })
+  await mount(api)
+  assert.deepEqual(api.calls.go, [`/ctf-lab/i/${ID}/`], 'this lab is opened')
+  assert.equal(loadRun(OWNER, 'sample').id, ID, 'and remembered here')
+  assert.equal(api.calls.start, 0)
+  await reset()
+}
+{
+  saveRun(OWNER, 'sample', run('fedcba9876543210'))
+  const api = fakeApi({ probe: async () => { throw apiError(404) }, current: async () => ({ id: ID, labId: 'sample', expiresAt: Date.now() + 40 * MIN, path: '' }) })
+  await mount(api)
+  assert.deepEqual(api.calls.go, [`/ctf-lab/i/${ID}/`], 'an ended local record falls through to the server answer')
+  assert.equal(loadRun(OWNER, 'sample').id, ID, 'the record is refreshed')
+  await reset()
+}
+{
+  saveRun(OWNER, 'sample', run('fedcba9876543210'))
+  const api = fakeApi({ probe: async () => { throw apiError(404) }, current: async () => ({ id: ID, labId: 'web-csrf', expiresAt: Date.now() + 40 * MIN, path: '' }) })
+  await mount(api)
+  assert.deepEqual(api.calls.go, [])
+  assert.match(text(), /CSRF 토큰 실습이 실행 중이에요/)
+  assert.equal(host.querySelector('a[href="/study/ctf/web-csrf/lab"]')?.textContent, 'CSRF 토큰 실습')
+  assert.match(text(), /새로 시작하면 그 실습은 닫혀요/)
+  assert.equal(localStorage.getItem(KEY), null, 'a stale record of this lab is cleared')
+  assert.ok(button('실습 시작'))
+  await reset()
+}
+{
+  saveRun(OWNER, 'sample', run())
+  const api = fakeApi({ probe: async () => { throw apiError(401) } })
+  await mount(api)
+  assert.equal(api.calls.current, 1)
+  assert.equal(localStorage.getItem(KEY), null, 'none running: the stale record is gone')
+  assert.ok(button('실습 시작'))
+  assert.equal(host.querySelector('a[href^="/study/ctf/"][href$="/lab"]'), null)
+  assert.equal(button('다시 확인'), undefined)
+  await reset()
+}
+for (const [label, current] of [
+  ['an error answer', async () => { throw apiError(500) }],
+  ['no answer', () => new Promise(() => {})],
+]) {
+  const api = fakeApi({ current })
+  await mount(api)
+  if (label === 'no answer') assert.match(text(), /확인하는 중/, 'waits first')
+  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 120)) })
+  assert.doesNotMatch(text(), /확인하는 중/, `${label}: the check ends`)
+  assert.match(text(), /실행 중인 실습이 있는지 확인하지 못했어요/, label)
+  assert.ok(button('실습 시작'), `${label}: start stays possible`)
+  assert.deepEqual(api.calls.go, [])
+  await reset()
+}
+{
+  let attempts = 0
+  const api = fakeApi({ current: async () => { attempts++; if (attempts === 1) throw apiError(500); return { id: ID, labId: 'sample', expiresAt: Date.now() + 40 * MIN, path: '' } } })
+  await mount(api)
+  assert.ok(button('다시 확인'))
+  await act(async () => button('다시 확인').click())
+  await flush()
+  assert.equal(attempts, 2)
+  assert.deepEqual(api.calls.go, [`/ctf-lab/i/${ID}/`], '다시 확인 opens the lab it finds')
+  await reset()
+}
+{
+  const api = fakeApi({ current: async () => { throw apiError(404) } })
+  await mount(api)
+  assert.match(text(), /실습 환경을 찾을 수 없어요/, 'labs off')
+  await reset()
+}
+{
+  const api = fakeApi({ current: async () => ({ id: '../x', labId: 'sample', expiresAt: Date.now() + MIN, path: '' }) })
+  await mount(api)
+  assert.deepEqual(api.calls.go, [], 'a bad id never reaches an address')
+  assert.match(text(), /확인하지 못했어요/)
   await reset()
 }
 
