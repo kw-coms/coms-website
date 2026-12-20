@@ -98,6 +98,13 @@ class CtfLabControllerIntegrationTest {
         jdbc.sql("UPDATE ctf_lab_instance SET expires_at = :at WHERE id = :id")
                 .param("at", Timestamp.from(Instant.now().minusSeconds(1))).param("id", old).update();
         current(bob).andExpect(status().isNoContent());
+
+        // Still starting: authz refuses it, so the page must not offer it either.
+        Cookie carol = member("2099300055");
+        String booting = start(carol);
+        jdbc.sql("UPDATE ctf_lab_instance SET state = 'starting' WHERE id = :id").param("id", booting).update();
+        current(carol).andExpect(status().isNoContent());
+        authz(carol, booting).andExpect(status().isUnauthorized());
     }
 
     @Test void malformedAndOverlongIdsAreNotFound() throws Exception {

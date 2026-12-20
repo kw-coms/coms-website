@@ -12,8 +12,8 @@ export const stopCtfLab = (labId: string, instanceId: string): Promise<void> =>
   requestNoContent(`${base}/${encodeURIComponent(labId)}/instances/${encodeURIComponent(instanceId)}`, { method: 'DELETE' })
 
 /** The same check nginx runs per lab request: resolves while the instance is usable (204), rejects with a 401/404 ApiError once it is not. */
-export const probeCtfLab = (instanceId: string): Promise<void> =>
-  requestNoContent(`${base}/authz`, { headers: { 'X-Lab-Id': instanceId } })
+export const probeCtfLab = (instanceId: string, signal?: AbortSignal): Promise<void> =>
+  requestNoContent(`${base}/authz`, { headers: { 'X-Lab-Id': instanceId }, signal })
 
 /** The member's own running lab, or null (204) when none: the answer to "is something already running" from any device. */
 export const currentCtfLab = (signal?: AbortSignal): Promise<CtfLabInstance | null> => request(`${base}/instances/current`, { signal })

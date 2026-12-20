@@ -316,5 +316,66 @@ for (const [label, current] of [
   assert.match(text(), /확인하지 못했어요/)
   await reset()
 }
+{
+  // A lab id the server sends must be valid too: no link, and the check counts as unanswered.
+  const api = fakeApi({ current: async () => ({ id: ID, labId: '../x', expiresAt: Date.now() + MIN, path: '' }) })
+  await mount(api)
+  assert.equal(host.querySelector('a[href^="/study/ctf/"][href$="/lab"]'), null)
+  assert.match(text(), /확인하지 못했어요/)
+  await reset()
+}
+{
+  // A running lab with no challenge of its id (the catalog has no title): named in text, never linked to a dead page.
+  const api = fakeApi({ current: async () => ({ id: ID, labId: 'web-unlisted', expiresAt: Date.now() + MIN, path: '' }) })
+  await mount(api)
+  assert.match(text(), /다른 실습이 실행 중이에요/)
+  assert.equal(host.querySelector('a[href^="/study/ctf/"][href$="/lab"]'), null)
+  await reset()
+}
+{
+  // The timeout aborts the request it gave up on.
+  let seen
+  const api = fakeApi({ current: (signal) => { seen = signal; return new Promise(() => {}) } })
+  await mount(api)
+  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 120)) })
+  assert.equal(seen?.aborted, true)
+  assert.ok(button('다시 확인'))
+  await reset()
+}
+{
+  // A remembered run whose check fails for another reason: the error shows and the member can check again.
+  saveRun(OWNER, 'sample', run())
+  const api = fakeApi({ probe: async () => { throw apiError(500) } })
+  await mount(api)
+  assert.ok(button('다시 확인'))
+  assert.ok(button('실습 시작'))
+  assert.notEqual(localStorage.getItem(KEY), null, 'an unknown failure keeps the record')
+  await reset()
+}
+{
+  // An answer that arrives after the page is gone changes nothing.
+  let answer
+  saveRun(OWNER, 'sample', run())
+  const api = fakeApi({ probe: async () => { throw apiError(404) }, current: () => new Promise((resolve) => { answer = resolve }) })
+  await mount(api)
+  await act(async () => root.render(null))
+  const before = localStorage.getItem(KEY)
+  answer({ id: ID, labId: 'sample', expiresAt: Date.now() + 40 * MIN, path: '' })
+  await flush()
+  assert.deepEqual(api.calls.go, [])
+  assert.equal(localStorage.getItem(KEY), before)
+  localStorage.clear()
+}
+{
+  // 다시 확인 cannot race a start in flight.
+  let finish
+  const api = fakeApi({ current: async () => { throw apiError(500) }, start: () => new Promise((resolve) => { finish = resolve }) })
+  await mount(api)
+  await act(async () => button('실습 시작').click())
+  assert.equal(button('다시 확인').disabled, true)
+  await act(async () => finish({ id: ID, labId: 'sample', expiresAt: Date.now() + 60 * MIN, path: '' }))
+  await flush()
+  await reset()
+}
 
 console.log('ctf lab launch view tests passed')

@@ -176,8 +176,10 @@ test.describe('stable lab address /study/ctf/7/lab', () => {
 
   test('another lab is running: says so with a link to it, and still warns that starting closes it', async ({ page }) => {
     await mockCtf(page, (route) => route.fulfill({ status: 204 }), { labId: 'sample' }, { json: { ...instance(), labId: 'web-csrf' } })
+    // The link names the running lab's challenge, so the catalog must hold it (registered last, this route wins).
+    await page.route('**/api/ctf/challenges', (route) => route.fulfill({ json: [challenge, { ...challenge, id: 'web-csrf', number: 99, title: 'CSRF 토큰' }] }))
     await page.goto('/study/ctf/7/lab')
-    await expect(page.getByRole('link', { name: /web-csrf 실습/ })).toHaveAttribute('href', '/study/ctf/web-csrf/lab')
+    await expect(page.getByRole('link', { name: /CSRF 토큰 실습/ })).toHaveAttribute('href', '/study/ctf/web-csrf/lab')
     await expect(page.getByText('새로 시작하면 그 실습은 닫혀요').first()).toBeVisible()
     await expect(page.getByRole('button', { name: '실습 시작' })).toBeEnabled()
   })

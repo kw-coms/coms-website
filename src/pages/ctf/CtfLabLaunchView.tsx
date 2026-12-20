@@ -40,6 +40,8 @@ export function CtfLabLaunchView({ owner, labId, number, title, problem, api = r
     const abort = new AbortController()
     const timer = setTimeout(() => abort.abort(), checkMs)
     const within = <T,>(pending: Promise<T>) => new Promise<T>((resolve, reject) => {
+      // A listener added after the abort never fires: a check that starts late must fail at once, not wait forever.
+      if (abort.signal.aborted) return reject(TIMED_OUT)
       abort.signal.addEventListener('abort', () => reject(TIMED_OUT), { once: true })
       pending.then(resolve, reject)
     })
@@ -48,21 +50,24 @@ export function CtfLabLaunchView({ owner, labId, number, title, problem, api = r
       const path = attempt === 0 && run ? labPath(run.id) : null
       if (run && path) {
         try {
-          await within(api.probe(run.id))
+          await within(api.probe(run.id, abort.signal))
           if (live) go(path)
           return
         } catch (failure) {
+          // A newer check or an unmount owns storage and state now.
+          if (!live) return
           const status = (failure as { status?: number } | null)?.status
           // 401/404: the instance has ended. Anything else says nothing about the lab, so the record stays and the member can still start one.
           if (failure === TIMED_OUT) return settle(() => setUnchecked(true))
-          if (status !== 401 && status !== 404) return settle(() => setError(classifyLabError({ isNetworkError: true })))
+          if (status !== 401 && status !== 404) return settle(() => { setError(classifyLabError({ isNetworkError: true })); setUnchecked(true) })
           saveRun(owner, labId, null)
         }
       }
       try {
         const found = api.current ? await within(api.current(abort.signal)) : null
+        if (!live) return
         const foundPath = found ? labPath(found.id) : null
-        if (found && (foundPath === null || !Number.isFinite(found.expiresAt))) throw new Error('bad lab answer')
+        if (found && (foundPath === null || !Number.isFinite(found.expiresAt) || !validLabId(found.labId))) throw new Error('bad lab answer')
         if (found && foundPath && found.labId === labId) {
           saveRun(owner, labId, { id: found.id, expiresAt: found.expiresAt, activityAt: Date.now() })
           if (live) go(foundPath)
@@ -70,7 +75,7 @@ export function CtfLabLaunchView({ owner, labId, number, title, problem, api = r
         }
         // One running lab per member: a record of this lab is stale whenever the server names none, or another one.
         saveRun(owner, labId, null)
-        settle(() => setOther(found && validLabId(found.labId) ? found.labId : null))
+        settle(() => setOther(found ? found.labId : null))
       } catch (failure) {
         if ((failure as { status?: number } | null)?.status === 404) return settle(() => setOff(true))
         settle(() => setUnchecked(true))
@@ -117,6 +122,8 @@ export function CtfLabLaunchView({ owner, labId, number, title, problem, api = r
   }
 
   const retryLeftSec = Math.max(0, Math.ceil((retryUntil - now) / 1000))
+  // The route takes a challenge id; a lab id names one only when the catalog has a challenge of that id (`sample` has none).
+  const otherTitle = other ? labTitle?.(other) : undefined
   if (off) return <NotFound problem={problem} />
   if (!owner || !checked) return <p role="status" className="ctf-state">실습 환경을 확인하는 중…</p>
   return <section className="ctf-lab ctf-lab-launch-card" aria-labelledby={headingId} aria-busy={starting}>
@@ -124,8 +131,8 @@ export function CtfLabLaunchView({ owner, labId, number, title, problem, api = r
     <h1 id={headingId}>{title}</h1>
     <p className="ctf-lab-lead">일부러 취약하게 만든 연습용 서버예요. 이 사이트의 로그인 정보는 이 서버에서 보이지 않아요.</p>
     <p className="ctf-lab-note">다른 기기나 브라우저에서 실행 중인 실습이 있으면 새로 시작할 때 그 실습은 닫혀요.</p>
-    {other && <p className="ctf-lab-note">지금은 {validLabId(other) ? <Link to={`/study/ctf/${other}/lab`}>{labTitle?.(other) ?? other} 실습</Link> : '다른 문제의 실습'}이 실행 중이에요. 여기서 새로 시작하면 그 실습은 닫혀요.</p>}
-    {unchecked && <p className="ctf-lab-note" role="status">실행 중인 실습이 있는지 확인하지 못했어요. <button type="button" className="ui-btn ui-btn--secondary" onClick={recheck}>다시 확인</button></p>}
+    {other && <p className="ctf-lab-note">지금은 {otherTitle ? <Link to={`/study/ctf/${other}/lab`}>{otherTitle} 실습</Link> : '다른 실습'}이 실행 중이에요. 여기서 새로 시작하면 그 실습은 닫혀요.</p>}
+    {unchecked && <p className="ctf-lab-note" role="status">실행 중인 실습이 있는지 확인하지 못했어요. <button type="button" className="ui-btn ui-btn--secondary" onClick={recheck} disabled={starting}>다시 확인</button></p>}
     <p role="status" className="ctf-lab-lead">{starting ? '실습 환경을 준비하는 중이에요. 보통 몇 초 걸려요.' : ''}</p>
     {error && <ErrorNote error={error} retryLeftSec={retryLeftSec} />}
     <div className="ctf-lab-actions">
