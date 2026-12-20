@@ -16,11 +16,12 @@ const PROFILES = {
 const codes = new Map() // code -> { user, expires }; oldest first, at most MAX_CODES
 const received = [] // requests that reached the visitor's server, newest first, at most MAX_RECEIVED
 
-function issue(user) {
-  const code = randomBytes(12).toString('hex')
+const newCode = () => randomBytes(12).toString('hex')
+
+/** Stores a code only once it has really been handed out, so a refused or undelivered sign-in never evicts another code. */
+function remember(code, user) {
   codes.set(code, { user, expires: Date.now() + CODE_TTL_MS })
   while (codes.size > MAX_CODES) codes.delete(codes.keys().next().value)
-  return code
 }
 
 const DEFENSE = '<div class="win"><strong>방어</strong><ul>'
@@ -46,9 +47,10 @@ const destination = (target) => (target ? `브라우저가 가는 호스트: ${t
 
 function authorize(res, url) {
   const back = `<p><a href="${home(url)}">처음으로</a></p>`
-  const code = issue('민수')
+  const code = newCode()
   const result = signIn(new URL(`${url.pathname}${url.search}`, SITE), code)
-  if (result.error) { codes.delete(code); return send(res, 200, page('로그인', LEARN, `<p>${esc(result.error)}</p>${back}`)) }
+  if (result.error) return send(res, 200, page('로그인', LEARN, `<p>${esc(result.error)}</p>${back}`))
+  remember(code, '민수')
   send(res, 200, page('로그인했습니다 (민수)', LEARN,
     `<p>서버가 보낸 이동 응답입니다. 이 랩은 실제로 이동하지 않고 보여 주기만 합니다.</p><pre>${esc(`HTTP/1.1 302 Found\nLocation: ${result.location}`)}</pre><p>${esc(destination(result.target))}</p>${back}`))
 }
@@ -58,13 +60,14 @@ async function sendLink(req, res) {
   if (!form) return
   const clicked = adminClicks(form.get('link') ?? '')
   if (clicked.note) return send(res, 200, front(`<p>${esc(clicked.note)}</p>`))
-  const code = issue('관리자')
+  const code = newCode()
   const result = signIn(clicked.url, code)
   let outcome
-  if (result.error) { codes.delete(code); outcome = `서버의 답: ${result.error}` }
-  else if (!result.target) { codes.delete(code); outcome = destination(null) }
-  else if (isClubHost(result.target.hostname)) { codes.delete(code); outcome = `${destination(result.target)}. 동아리의 사이트라서 그쪽이 코드를 받아 바로 썼습니다. 당신에게는 오지 않았습니다.` }
+  if (result.error) outcome = `서버의 답: ${result.error}`
+  else if (!result.target) outcome = destination(null)
+  else if (isClubHost(result.target.hostname)) outcome = `${destination(result.target)}. 동아리의 사이트라서 그쪽이 코드를 받아 바로 썼습니다. 당신에게는 오지 않았습니다.`
   else {
+    remember(code, '관리자')
     received.unshift({ host: result.target.host, line: `GET ${result.target.pathname}${result.target.search} HTTP/1.1` })
     received.length = Math.min(received.length, MAX_RECEIVED)
     outcome = `${destination(result.target)}. 동아리 밖의 호스트라서 당신의 수신 서버가 요청을 받았습니다.`
