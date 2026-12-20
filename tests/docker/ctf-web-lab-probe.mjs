@@ -70,6 +70,11 @@ const HONEST = {
     ['GET', '/safe/admin?token=abc', { status: 401 }], ['GET', '/admin?token=eyJhbGciOiJub25lIn0.eyJyb2xlIjoibWVtYmVyIn0.c2ln', { status: 401 }]],
   'web-sourcemap': [['GET', '/', { expect: 'app.min.js' }], ['GET', '/app.min.js', { expect: 'sourceMappingURL=app.min.js.map' }], ['GET', '/app.min.js.map', { expect: '"version":3' }],
     ['GET', '/staff', { status: 404 }]],
+  'web-cors': [['GET', '/'], ['GET', '/inspect?origin=https%3A%2F%2Fclub.example', { expect: 'access-control-allow-origin: https://club.example' }], ['GET', '/inspect?origin=https%3A%2F%2Fother.example&safe=1'],
+    ['GET', '/inspect?origin='], ['GET', '/collector'],
+    ['POST', '/register', { body: form({ origin: 'https://club.example' }), expect: '동아리가 가진 도메인' }], ['POST', '/register', { body: form({ origin: 'http://other.example' }), expect: 'https 주소만' }],
+    ['POST', '/register', { body: form({ origin: 'https://other.example/x' }), expect: '등록했습니다' }], ['POST', '/send-admin', { body: '', expect: '읽을 수 없습니다' }],
+    ['POST', '/send-admin', { body: form({ safe: '1' }), expect: '읽을 수 없습니다' }], ['GET', '/collector', { expect: 'Failed to fetch' }]],
   // Oracle labs: the honest requests of a visitor, and malformed ones the lab must refuse without answering 5xx.
   'crypto-padding-oracle': [['GET', '/'], ['POST', '/check', { body: form({ tickets: Buffer.alloc(32).toString('base64url') }) }],
     ['POST', '/check', { body: form({ tickets: 'AAAA\n!!!!\n' + Buffer.alloc(48, 7).toString('base64url') }) }], ['POST', '/verify', { body: form({ note: 'not the note' }), status: 400 }],
