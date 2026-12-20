@@ -51,6 +51,14 @@ for (const dir of ['parts', 'blockly-media']) {
   assert.doesNotMatch(b, /immutable/, `/lab/${dir}/ files are not content-hashed`)
 }
 assert.match(block('location ^~ /lab/api/ {'), /return 404/, 'unlisted /lab/api paths do not exist')
+// Hashed output is kept for a year, but only when the file exists: with `always` a 404 for a chunk would be kept too.
+for (const header of ['location /assets/ {', 'location ^~ /lab/assets/ {']) {
+  assert.match(block(header), /add_header Cache-Control "public, max-age=31536000, immutable";/, `${header} must not cache its 404s`)
+}
+// Unhashed pictures and videos of public/ may be kept for an hour; the app shell and its per-page copies never.
+assert.match(nginx, /^map \$uri \$root_cache_control \{\s*default "no-cache, no-store, must-revalidate";/m)
+assert.match(block('location / {'), /add_header Cache-Control \$root_cache_control always;/)
+assert.match(block('location = /index.html {'), /no-store/)
 
 // Order does not matter between exact and ^~ locations, but the SPA fallback must stay last.
 assert.ok(nginx.indexOf('location ^~ /lab/ {') < nginx.indexOf('location / {'))
