@@ -77,7 +77,7 @@ test('new DailyCoding exercises use distinct test inputs and are available for s
 test('published archive and runner cover the same numbers and languages without shipping raw archive cases to the browser', () => {
   const archivePath = new URL('../src/pages/study/exercises/dailyCodingArchive.json', import.meta.url)
   const rows = JSON.parse(readFileSync(archivePath, 'utf8'))
-  assert.equal(rows.length, 598)
+  assert.equal(rows.length, 592) // 598 minus 6 exact duplicates (6018-6022, 6107) of 1007, 1012, 1013, 1019, 1021, 1069
   assert.ok(rows.every((row) => !('testcases' in row) && !('tests' in row) && !('solution' in row)))
   assert.equal(findNumberedExercise('910001')?.problem.sourceId, 900001)
   const runner = loadNumberedProblems(new URL('../runner/numbered-problems.json', import.meta.url))

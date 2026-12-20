@@ -242,4 +242,4 @@ export const problemIndex: ProblemMeta[] = [
 ]
 
 // Length of the numbered algorithm catalogue, so the home page can show it without loading the bodies.
-export const numberedProblemCount = 712
+export const numberedProblemCount = 706
