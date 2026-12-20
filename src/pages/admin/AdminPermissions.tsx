@@ -18,6 +18,7 @@ import { Skeleton, SkeletonGroup } from '../../components/common/Skeleton'
 import { useAuth } from '../../contexts/useAuth'
 import { ROLE_LABELS, defaultPermissionsForRole } from '../../utils/roleAccess'
 import { ListSearch } from '../../components/common/ListTools'
+import { useUnsavedGuard } from './useUnsavedGuard'
 
 type Allowed = Record<string, string[]>
 
@@ -63,6 +64,8 @@ export default function AdminPermissions() {
     () => Boolean(matrix) && !sameMatrix(draft, matrix?.allowed || {}),
     [draft, matrix]
   )
+
+  useUnsavedGuard(dirty)
 
   const toggle = (role: string, key: string) => {
     setDraft((previous) => {

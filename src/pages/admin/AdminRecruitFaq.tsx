@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
 import { RECRUIT_FAQ_QUERY_KEY, listRecruitFaq, saveRecruitFaq, type RecruitFaqItem } from '../../services/recruitApi'
 import { showToast } from '../../components/common/Toast'
 import { queryClient } from '../../services/queryClient'
+import { useUnsavedGuard } from './useUnsavedGuard'
 
 const MAX_ITEMS = 20
 const field = 'mt-1 w-full rounded-lg border border-[var(--app-hairline)] bg-white px-3 py-2 text-sm outline-none'
@@ -18,6 +19,7 @@ export default function AdminRecruitFaq() {
   const loadError = query.isError ? (query.error instanceof Error && query.error.message) || '질문 목록을 불러오지 못했습니다.' : ''
   const load = () => { void query.refetch() }
   const [saving, setSaving] = useState(false)
+  useUnsavedGuard(draft !== null && JSON.stringify(draft) !== JSON.stringify(query.data ?? null))
 
   const change = (index: number, patch: Partial<RecruitFaqItem>) => setItems((prev) => prev && prev.map((item, i) => (i === index ? { ...item, ...patch } : item)))
   const move = (index: number, by: number) => setItems((prev) => {

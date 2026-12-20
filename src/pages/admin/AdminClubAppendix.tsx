@@ -4,6 +4,7 @@ import { FileDown } from 'lucide-react'
 import { confirmDialog } from '../../components/common/ConfirmDialog'
 import { showToast } from '../../components/common/Toast'
 import { downloadClubAppendix, getClubBylaws, saveClubBylaws } from '../../services/clubAppendixApi'
+import { useUnsavedGuard } from './useUnsavedGuard'
 
 const MAX_BYLAWS = 50_000
 const bylawsKey = ['admin', 'club-bylaws'] as const
@@ -25,6 +26,7 @@ export default function AdminClubAppendix() {
   const saved = bylaws.data?.text ?? ''
   const text = draft ?? saved
   const dirty = draft !== null && draft !== saved
+  useUnsavedGuard(dirty, true)
 
   const save = useMutation({
     mutationFn: saveClubBylaws,
