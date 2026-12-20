@@ -44,8 +44,11 @@ public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
     @Query("UPDATE AuditLog l SET l.detail = :redacted WHERE l.targetType = :targetType AND l.detail LIKE :prefix")
     int redactDetailByPrefix(@Param("targetType") String targetType, @Param("prefix") String prefix, @Param("redacted") String redacted);
 
-    /** Retention: the action stays on record, the client address does not. */
+    /** Retention: the action stays on record, the client address and browser do not. */
     @Modifying
-    @Query("UPDATE AuditLog l SET l.ipAddress = NULL WHERE l.ipAddress IS NOT NULL AND l.createdAt < :before")
-    int clearIpAddressesBefore(@Param("before") LocalDateTime before);
+    @Query("""
+            UPDATE AuditLog l SET l.ipAddress = NULL, l.userAgent = NULL
+            WHERE (l.ipAddress IS NOT NULL OR l.userAgent IS NOT NULL) AND l.createdAt < :before
+            """)
+    int clearClientDetailsBefore(@Param("before") LocalDateTime before);
 }

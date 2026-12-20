@@ -168,6 +168,12 @@ public class AuthService implements UserDetailsService {
      */
     @Transactional(noRollbackFor = ResponseStatusException.class)
     public AuthResponse login(LoginRequest request, String clientIp, String deviceToken) {
+        return login(request, clientIp, deviceToken, null);
+    }
+
+    /** @param userAgent the request's User-Agent header, or null; kept on the login audit row only. */
+    @Transactional(noRollbackFor = ResponseStatusException.class)
+    public AuthResponse login(LoginRequest request, String clientIp, String deviceToken, String userAgent) {
         String normalizedIdentifier = normalizeLoginIdentifier(request.identifier());
         // The lockout counts an IPv6 client per /64, like every other limiter: one subscriber can
         // rotate the rest of the address freely. The audit log and last-login keep the full address.
@@ -190,13 +196,13 @@ public class AuthService implements UserDetailsService {
                         throw new ResponseStatusException(HttpStatus.FORBIDDEN, SIGNUP_AWAITING_APPROVAL_MESSAGE);
                     }
                     recordLoginFailure(normalizedIdentifier, ipKey);
-                    auditLogService.record(null, "LOGIN_FAILURE", "AUTH", null, "identifier=" + maskIdentifier(normalizedIdentifier), clientIp);
+                    auditLogService.record(null, "LOGIN_FAILURE", "AUTH", null, "identifier=" + maskIdentifier(normalizedIdentifier), clientIp, userAgent);
                     throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "아이디 또는 비밀번호가 올바르지 않습니다.");
                 });
 
         if (!passwordEncoder.matches(request.password(), member.getPassword())) {
             recordLoginFailure(normalizedIdentifier, ipKey);
-            auditLogService.record(member.getStudentId(), "LOGIN_FAILURE", "AUTH", null, "bad_credentials", clientIp);
+            auditLogService.record(member.getStudentId(), "LOGIN_FAILURE", "AUTH", null, "bad_credentials", clientIp, userAgent);
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "아이디 또는 비밀번호가 올바르지 않습니다.");
         }
 
@@ -220,7 +226,7 @@ public class AuthService implements UserDetailsService {
             // audit write failure must not block login
         }
         auditLogService.record(member.getStudentId(), member.getRole() == Member.Role.ADMIN ? "ADMIN_LOGIN_SUCCESS" : "LOGIN_SUCCESS",
-                "AUTH", null, null, clientIp);
+                "AUTH", null, null, clientIp, userAgent);
 
         // Each login opens its own refresh-session family, so logging out on one device (or
         // detecting a stolen token there) leaves the member's other devices signed in.

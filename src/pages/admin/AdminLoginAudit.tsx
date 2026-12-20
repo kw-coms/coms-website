@@ -4,6 +4,7 @@ import { seoulDateStamp } from '../../utils/seoulDate'
 import { getLoginAttemptSummary, listLoginAttempts } from '../../services/adminApi'
 import { Skeleton, SkeletonGroup } from '../../components/common/Skeleton'
 import { loginAttemptsToCsv } from './auditLogCsv'
+import { deviceLabel } from './deviceLabel'
 
 const PAGE_SIZE = 50
 
@@ -162,6 +163,7 @@ export default function AdminLoginAudit({ formatDateTime }: { formatDateTime: (v
                 <th className="px-3 py-3">결과</th>
                 <th className="px-3 py-3">사유</th>
                 <th className="px-3 py-3">IP</th>
+                <th className="px-3 py-3">기기</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-black/10 bg-white/50">
@@ -181,6 +183,7 @@ export default function AdminLoginAudit({ formatDateTime }: { formatDateTime: (v
                   </td>
                   <td className="whitespace-nowrap px-3 py-3 text-xs text-[var(--theme-body-muted)]">{reasonLabel(attempt.reason)}</td>
                   <td className="whitespace-nowrap px-3 py-3 font-mono text-xs text-[var(--theme-body-muted)]">{attempt.ipAddress || '-'}</td>
+                  <td className="whitespace-nowrap px-3 py-3 text-xs text-[var(--theme-body-muted)]" title={attempt.userAgent || undefined}>{deviceLabel(attempt.userAgent)}</td>
                 </tr>
               ))}
             </tbody>

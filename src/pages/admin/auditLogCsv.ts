@@ -20,7 +20,7 @@ export function auditLogsToCsv(logs: Record<string, unknown>[]) {
   return `${BOM}${[AUDIT_LOG_CSV_COLUMNS.join(','), ...rows].join('\n')}`
 }
 
-const LOGIN_ATTEMPT_CSV_COLUMNS = ['createdAt', 'studentId', 'name', 'result', 'reason', 'ipAddress']
+const LOGIN_ATTEMPT_CSV_COLUMNS = ['createdAt', 'studentId', 'name', 'result', 'reason', 'ipAddress', 'userAgent']
 
 export function loginAttemptsToCsv(attempts: Record<string, unknown>[]) {
   const rows = attempts.map((attempt) => LOGIN_ATTEMPT_CSV_COLUMNS

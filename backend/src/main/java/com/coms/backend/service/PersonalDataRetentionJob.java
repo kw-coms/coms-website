@@ -18,7 +18,7 @@ import java.time.LocalDateTime;
  * 파기). Nightly, after {@link LoginFailureRetentionJob}.
  *
  * <ul>
- *   <li>Audit log client addresses — the action itself stays on record.</li>
+ *   <li>Audit log client addresses and login browsers (User-Agent) — the action itself stays on record.</li>
  *   <li>The address an application was submitted from — only the per-address limits use it.</li>
  *   <li>Applications nobody decided on — decided ones are already removed when they are decided.</li>
  *   <li>Phone numbers and e-mail addresses in the decision log — the decision itself stays.</li>
@@ -70,11 +70,11 @@ public class PersonalDataRetentionJob {
             return;
         }
         LocalDateTime now = LocalDateTime.now(clock);
-        int auditIps = auditLogRepository.clearIpAddressesBefore(now.minusDays(auditIpDays));
+        int auditIps = auditLogRepository.clearClientDetailsBefore(now.minusDays(auditIpDays));
         int applicationIps = recruitApplicationRepository.clearClientIpsBefore(now.minusDays(applicationIpDays));
         int applications = recruitApplicationRepository.deleteSubmittedBefore(now.minusDays(applicationDays));
         int decisionContacts = promotionLogRepository.clearContactDetailsBefore(now.minusDays(decisionContactDays));
-        log.info("Personal data retention: cleared {} audit IPs, {} application IPs, {} decision contacts; deleted {} stale applications",
+        log.info("Personal data retention: cleared {} audit IPs/user agents, {} application IPs, {} decision contacts; deleted {} stale applications",
                 auditIps, applicationIps, decisionContacts, applications);
     }
 
