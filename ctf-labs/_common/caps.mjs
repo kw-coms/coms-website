@@ -1,7 +1,7 @@
 // Query caps of the oracle labs, counted in the lab's own memory (nginx strips cookies, so a visitor has nothing to reset).
 // A cap has a per-minute part (a sliding 60 s window) and a total part. `now` is injectable for tests.
 
-/** `take(n)` counts n units all-or-nothing: { ok: true } or { ok: false, reason: 'minute' | 'total', wait: seconds | null }. */
+/** `take(n)` counts n units all-or-nothing: { ok: true } or { ok: false, reason: 'minute' | 'total' | 'invalid', wait: seconds | null }. */
 export function makeCap({ perMinute, total, now = Date.now }) {
   const buckets = new Map() // epoch second -> units; at most 60 entries, so the memory is bounded
   let used = 0
@@ -12,6 +12,7 @@ export function makeCap({ perMinute, total, now = Date.now }) {
     perMinute,
     total,
     take(n = 1) {
+      if (!Number.isSafeInteger(n) || n < 1 || n > total) return { ok: false, reason: 'invalid', wait: null }
       const t = second()
       prune(t)
       if (used + n > total) return { ok: false, reason: 'total', wait: null }
@@ -38,7 +39,9 @@ export function makeCap({ perMinute, total, now = Date.now }) {
 }
 
 /** The Korean text of a refusal. */
-export const capMessage = (taken) => taken.reason === 'total'
+export const capMessage = (taken) => taken.reason === 'invalid'
+  ? '질의 수가 올바르지 않습니다.'
+  : taken.reason === 'total'
   ? '이 인스턴스에서 쓸 수 있는 전체 질의를 모두 썼습니다. 랩을 끝내고 새 인스턴스를 시작하세요.'
   : `1분에 보낼 수 있는 질의 한도를 넘었습니다. 약 ${taken.wait}초 뒤에 다시 보내세요.`
 
