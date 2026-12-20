@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CircleAlert, CircleCheck, CirclePause, Clock, Copy, ExternalLink, FlaskConical, Hourglass, LoaderCircle, LogIn, Play, RotateCcw, Square, Timer, TriangleAlert, Wrench, WifiOff } from 'lucide-react'
-import { probeCtfLab, startCtfLab, stopCtfLab } from '../../services/ctfLabApi'
+import { currentCtfLab, probeCtfLab, startCtfLab, stopCtfLab } from '../../services/ctfLabApi'
 import {
   LAB_IDLE_MS, LAB_LIFETIME_MS, LAB_URGENT_MS, classifyLabError, formatRemaining, idleEndsAt, labPath, labRunKey, loadRun,
   retryText, saveRun, speakRemaining, type LabError, type LabRun,
@@ -13,6 +13,8 @@ export type CtfLabApi = {
   start: typeof startCtfLab
   stop: typeof stopCtfLab
   probe: typeof probeCtfLab
+  /** Only the launch view asks the server for the member's running lab. */
+  current?: typeof currentCtfLab
 }
 const realApi: CtfLabApi = { start: startCtfLab, stop: stopCtfLab, probe: probeCtfLab }
 const PROBE_RETRY_MS = 10_000

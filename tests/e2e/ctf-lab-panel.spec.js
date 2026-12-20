@@ -7,7 +7,8 @@ const STUDENT_ID = '2023000002'
 const challenge = { id: 'lab-sample', number: 7, title: '실습 환경 확인', category: 'WEB', difficulty: 'BEGINNER', points: 100, summary: '가상 서버를 직접 띄워 봅니다.', solvedCount: 0, tier: 3 }
 const themes = ['standard', 'room403', 'folio', 'terminal', 'retro', 'blueprint']
 
-async function mockCtf(page, labs, detail = { labId: 'sample' }) {
+// `current` answers GET /api/ctf/labs/instances/current (nothing running by default); it is routed after `labs`, so it wins.
+async function mockCtf(page, labs, detail = { labId: 'sample' }, current = { status: 204 }) {
   await mockOptionalApis(page)
   await asMember(page)
   await page.addInitScript(() => sessionStorage.setItem('coms.intro.played:v1', '1'))
@@ -16,6 +17,7 @@ async function mockCtf(page, labs, detail = { labId: 'sample' }) {
   await page.route('**/api/ctf/challenges/lab-sample', (route) => route.fulfill({ json: { challenge, briefing: '가상 서버에서 플래그를 찾으세요.', hint: '첫 화면을 보세요.', flagFormat: 'COMS{...}', artifacts: [], ...detail } }))
   await page.route('**/api/ctf/challenges/lab-sample/vote', (route) => route.fulfill({ json: { count: 0, median: null, ownVote: null, canVote: false } }))
   await page.route('**/api/ctf/labs/**', labs)
+  await page.route('**/api/ctf/labs/instances/current', (route) => route.fulfill(current))
   // The lab itself is served by the lab container in production; here a stand-in page.
   await page.route('**/ctf-lab/i/**', (route) => route.fulfill({ contentType: 'text/html; charset=utf-8', body: '<!doctype html><title>lab</title><h1>가상 실습 서버</h1>' }))
 }
@@ -161,6 +163,34 @@ test.describe('stable lab address /study/ctf/7/lab', () => {
     await expect(page).toHaveURL(new RegExp(`/ctf-lab/i/${ID}/$`))
     expect(calls).toContain('GET /api/ctf/labs/authz')
     expect(calls.some((call) => call.startsWith('POST'))).toBe(false)
+  })
+
+  test('started on another device: the server names it and the page opens it without starting again', async ({ page }) => {
+    const calls = []
+    await mockCtf(page, (route) => { calls.push(route.request().method()); return route.fulfill({ json: instance() }) }, { labId: 'sample' }, { json: instance() })
+    await page.goto('/study/ctf/7/lab')
+    await expect(page).toHaveURL(new RegExp(`/ctf-lab/i/${ID}/$`))
+    expect(calls).not.toContain('POST')
+    expect(await remember(page)).toBe(true)
+  })
+
+  test('another lab is running: says so with a link to it, and still warns that starting closes it', async ({ page }) => {
+    await mockCtf(page, (route) => route.fulfill({ status: 204 }), { labId: 'sample' }, { json: { ...instance(), labId: 'web-csrf' } })
+    // The link names the running lab's challenge, so the catalog must hold it (registered last, this route wins).
+    await page.route('**/api/ctf/challenges', (route) => route.fulfill({ json: [challenge, { ...challenge, id: 'web-csrf', number: 99, title: 'CSRF 토큰' }] }))
+    await page.goto('/study/ctf/7/lab')
+    await expect(page.getByRole('link', { name: /CSRF 토큰 실습/ })).toHaveAttribute('href', '/study/ctf/web-csrf/lab')
+    await expect(page.getByText('새로 시작하면 그 실습은 닫혀요').first()).toBeVisible()
+    await expect(page.getByRole('button', { name: '실습 시작' })).toBeEnabled()
+  })
+
+  test('the running lab cannot be checked: the wait ends, the start page shows a note and 다시 확인', async ({ page }) => {
+    await mockCtf(page, (route) => route.fulfill({ status: 204 }), { labId: 'sample' }, { status: 500, json: { message: 'down' } })
+    await page.goto('/study/ctf/7/lab')
+    await expect(page.getByText('실행 중인 실습이 있는지 확인하지 못했어요')).toBeVisible()
+    await expect(page.getByRole('button', { name: '실습 시작' })).toBeEnabled()
+    await expect(page.getByRole('button', { name: '다시 확인' })).toBeVisible()
+    await expect(page.getByText('실습 환경을 확인하는 중…')).toHaveCount(0)
   })
 
   test('start refused: shows the existing message and stays, with the way back', async ({ page }) => {
