@@ -12,7 +12,8 @@ import { useJudgeProgress, shareJudgeResult } from './judgeProgress'
 import { JudgePagination } from './JudgePagination'
 import { TierProgress } from './TierProgress'
 import { JudgeTierBadge } from './JudgeTierBadge'
-import { JUDGE_TIER_FAMILIES, judgeTier, votedProblem } from './judgeTiers'
+import { JUDGE_TIER_FAMILIES, judgeTier } from './judgeTiers'
+import { algorithmTier, filterAlgorithms, parseAlgorithmFilters } from './algorithmFilter'
 import { numberedProblemNumber, numberedProblemPath } from './problemNumbers'
 import { useNumberedCatalog } from './useNumberedCatalog'
 import { catalogStatsQuery } from './clubApi'
@@ -31,11 +32,6 @@ const ProblemMap = lazy(() => import('./liveJudge/ProblemMap'))
 
 const PAGE_SIZE = 30
 const TIER_ORDER = ['bronze', 'silver', 'gold', 'platinum', 'diamond', 'ruby', 'master', 'unrated']
-const TIER_VALUES = new Set([...JUDGE_TIER_FAMILIES.map(({ value }) => value), ...Array.from({ length: 32 }, (_, value) => String(value))])
-const LANG_VALUES = Object.keys(LANG_NAMES)
-const STATUS_VALUES = new Set(['solved', 'unsolved'])
-const SORT_VALUES = ['number', 'recent', 'title', 'easy', 'hard', 'solved', 'correct', 'wrong', 'likes'] as const
-const MEMBER_SORTS = new Set(['solved', 'correct', 'wrong', 'likes'])
 
 // Grouped by what the reader wants: look back, compete, or make and set up.
 const toolGroups = [
@@ -59,7 +55,7 @@ export default function AlgorithmPage() {
   const numberedExercises = useNumberedCatalog()
   const statsQuery = useQuery({ ...catalogStatsQuery(), enabled: Boolean(user) })
   const catalogStats = statsQuery.data?.stats
-  const tierOf = (problem: Parameters<typeof judgeTier>[0], number: number) => judgeTier(votedProblem(problem, catalogStats?.[number]))
+  const tierOf = (problem: Parameters<typeof algorithmTier>[0], number: number) => algorithmTier(problem, number, catalogStats)
   const location = useLocation()
   const verified = useJudgeProgress(Boolean(user))
   const saved = useProgress()
@@ -68,53 +64,19 @@ export default function AlgorithmPage() {
   const [shareMessage, setShareMessage] = useState('')
   const [search, setSearch] = useSearchParams()
   const { daily, weekly, nextMidnight } = algorithmChallenges(now)
-  const query = search.get('q') ?? ''
-  const term = query.trim().replace(/^#/, '').toLocaleLowerCase('ko-KR')
-  const tier = TIER_VALUES.has(search.get('tier') ?? '') ? search.get('tier') ?? '' : ''
-  const language = LANG_VALUES.includes(search.get('lang') ?? '') ? search.get('lang') ?? '' : ''
-  const status = STATUS_VALUES.has(search.get('status') ?? '') ? search.get('status') ?? '' : ''
-  const onlyFavorites = favorites.enabled && search.get('fav') === '1'
-  const requestedSort = SORT_VALUES.find((value) => value === search.get('sort')) ?? 'number'
-  const sort = !user && MEMBER_SORTS.has(requestedSort) ? 'number' : requestedSort
+  const { query, tier, language, status, favorites: onlyFavorites, unsolvedByAll, sort } = parseAlgorithmFilters(search, Boolean(user), favorites.enabled)
   const rawPage = Number(search.get('page'))
   const requestedPage = Number.isSafeInteger(rawPage) && rawPage >= 1 ? rawPage : 1
   const solvedNumbers = new Set(verified?.solved ?? numberedExercises.filter(({ problem }) => saved[problem.id]?.solved).map(({ number }) => number))
   const [mapOpen, toggleMap] = useMapOpen()
   const solvedSignature = [...solvedNumbers].join(',')
   const solvedKeys = useMemo(() => new Set(solvedSignature ? solvedSignature.split(',').map((number) => `a${number}`) : []), [solvedSignature])
-  const exactNumber = /^\d+$/.test(term) && numberedExercises.some(({ number }) => String(number) === term)
-  const visible = numberedExercises.filter(({ problem, number }) =>
-    (!tier || tierOf(problem, number).family === tier || String(tierOf(problem, number).value) === tier) &&
-    (!language || problem.langs.some((lang) => lang === language)) &&
-    (!status || solvedNumbers.has(number) === (status === 'solved')) &&
-    (!onlyFavorites || favorites.has(String(number))) &&
-    (!term || (exactNumber ? String(number) === term : String(number).startsWith(term)) || problem.title.toLocaleLowerCase('ko-KR').includes(term) ||
-      problem.topics.some((topic) => topic.toLocaleLowerCase('ko-KR').includes(term))),
-  ).sort((left, right) => {
-    const a = catalogStats?.[left.number]
-    const b = catalogStats?.[right.number]
-    const acceptance = (stats: typeof a) => stats && stats.accepted + stats.wrong > 0
-      ? stats.accepted / (stats.accepted + stats.wrong) : -1
-    let order = 0
-    if (sort === 'recent') order = right.number - left.number
-    if (sort === 'title') order = left.problem.title.localeCompare(right.problem.title, 'ko-KR')
-    if (sort === 'easy') order = (tierOf(left.problem, left.number).value || 32) - (tierOf(right.problem, right.number).value || 32)
-    if (sort === 'hard') order = tierOf(right.problem, right.number).value - tierOf(left.problem, left.number).value
-    if (sort === 'solved') order = (b?.solved ?? 0) - (a?.solved ?? 0)
-    if (sort === 'correct') order = acceptance(b) - acceptance(a)
-    if (sort === 'wrong') {
-      const leftRate = acceptance(a)
-      const rightRate = acceptance(b)
-      order = leftRate === rightRate ? 0 : leftRate < 0 ? 1 : rightRate < 0 ? -1 : leftRate - rightRate
-    }
-    if (sort === 'likes') order = (b?.likes ?? 0) - (a?.likes ?? 0)
-    return order || left.number - right.number
-  })
+  const visible = filterAlgorithms(numberedExercises, { query, tier, language, status, favorites: onlyFavorites, unsolvedByAll, sort }, solvedNumbers, (number) => favorites.has(String(number)), catalogStats)
   const pageCount = Math.max(1, Math.ceil(visible.length / PAGE_SIZE))
   const page = Math.min(requestedPage, pageCount)
   const rows = visible.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
-  const hasFilters = Boolean(query || tier || language || status || onlyFavorites || sort !== 'number')
-  const changeFilter = (key: 'q' | 'tier' | 'lang' | 'status' | 'fav' | 'sort' | 'page', value: string) => {
+  const hasFilters = Boolean(query || tier || language || status || onlyFavorites || unsolvedByAll || sort !== 'number')
+  const changeFilter = (key: 'q' | 'tier' | 'lang' | 'status' | 'fav' | 'nobody' | 'sort' | 'page', value: string) => {
     setSearch((current) => {
       const next = new URLSearchParams(current)
       if (value) next.set(key, value)
@@ -221,9 +183,10 @@ export default function AlgorithmPage() {
           <label><span className="sr-only">정렬</span><select value={sort} onChange={(event) => changeFilter('sort', event.target.value)}>
             <option value="number">문제 번호순</option><option value="recent">번호 내림차순</option><option value="title">제목순</option>
             <option value="easy">쉬운 난이도순</option><option value="hard">어려운 난이도순</option>
-            {user && <><option value="solved">푼 사람 많은 순</option><option value="correct">정답률 높은 순</option><option value="wrong">오답률 높은 순</option><option value="likes">좋아요 많은 순</option></>}
+            {user && <><option value="solved">푼 사람 많은 순</option><option value="fewest">푼 사람 적은 순</option><option value="correct">정답률 높은 순</option><option value="wrong">오답률 높은 순</option><option value="likes">좋아요 많은 순</option></>}
           </select></label>
           {favorites.enabled && <label className="judge-fav-filter"><input type="checkbox" checked={onlyFavorites} onChange={(event) => changeFilter('fav', event.target.checked ? '1' : '')} />즐겨찾기만 ({favorites.ids.length})</label>}
+          {user && <label className="judge-fav-filter"><input type="checkbox" checked={unsolvedByAll} onChange={(event) => changeFilter('nobody', event.target.checked ? '1' : '')} />아직 아무도 못 푼 문제</label>}
           {hasFilters && <button type="button" className="judge-filter-reset" onClick={() => setSearch({}, { replace: true })}><RotateCcw size={14} aria-hidden="true" />초기화</button>}
         </div>
         <p className="judge-result-count" role="status">{visible.length.toLocaleString('ko-KR')}개 문제{user && catalogStats && '. 정답률은 기록을 시작한 뒤의 제출 기준이에요.'}</p>
