@@ -1,10 +1,28 @@
+import { useLayoutEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 
 export type TabItem = { to: string; label: string; current: boolean }
 
 /** Underline tabs made of links; the open one is marked with aria-current and the accent bar. */
 export default function Tabs({ items, label, className = '', ...rest }: { items: TabItem[]; label: string; className?: string } & React.HTMLAttributes<HTMLElement>) {
+  const row = useRef<HTMLDivElement>(null)
+  // On a narrow screen the row scrolls sideways: keep the open tab in view (scrolling the row only, never the page).
+  useLayoutEffect(() => {
+    const box = row.current
+    const open = box?.querySelector<HTMLElement>('[aria-current="page"]')
+    if (!box || !open) return
+    const over = open.offsetLeft + open.offsetWidth - (box.scrollLeft + box.clientWidth)
+    if (over > 0) box.scrollLeft += over + 24
+    const mark = () => {
+      const more = [box.scrollLeft > 1 && 'start', box.scrollLeft + box.clientWidth < box.scrollWidth - 1 && 'end'].filter(Boolean).join(' ')
+      if (more) box.dataset.more = more; else delete box.dataset.more
+    }
+    mark()
+    box.addEventListener('scroll', mark, { passive: true })
+    window.addEventListener('resize', mark)
+    return () => { box.removeEventListener('scroll', mark); window.removeEventListener('resize', mark) }
+  }, [items])
   return <nav {...rest} className={`ui-tabs ${className}`.trim()} aria-label={label}>
-    <div>{items.map((tab) => <Link key={tab.label} to={tab.to} aria-current={tab.current ? 'page' : undefined}>{tab.label}</Link>)}</div>
+    <div ref={row}>{items.map((tab) => <Link key={tab.label} to={tab.to} aria-current={tab.current ? 'page' : undefined}>{tab.label}</Link>)}</div>
   </nav>
 }
