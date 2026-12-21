@@ -233,6 +233,10 @@
 .study-page .table-wrap {
   overflow-x: auto;
 }
+/* Phones: a table keeps a readable width and scrolls sideways instead of squeezing its cells into one-word lines. */
+@media (max-width: 700px) {
+  .study-page .table-wrap > table { min-width: 38rem; }
+}
 /* 비유 카드 */
 .study-page .trio {
   display: grid;
