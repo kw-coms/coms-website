@@ -722,9 +722,23 @@
 		border-radius: 0 !important;
 	}
 
-	& :is(.unit-progress-bar, .tp-progress > *, [role='progressbar']:not(svg)) { /* the unit's round progress ring is an svg[role=progressbar]: no bar stripes behind it */
+	& :is(.unit-progress-bar, .tp-progress > *, [role='progressbar']:not(svg, .unit-bar-track)) { /* the unit's round progress ring is an svg[role=progressbar]: no bar stripes behind it */
 		border-radius: 0 !important;
 		background-image: repeating-linear-gradient(90deg, var(--rs-select) 0 10px, transparent 10px 12px) !important;
+	}
+
+	/* The unit card's bars: the empty track is a pale sunken groove, only the filled part carries the dark stripes. */
+	& .unit-bar-track {
+		height: 12px;
+		padding: 2px;
+		border-radius: 0 !important;
+		background: var(--rs-field) !important;
+		box-shadow: var(--rs-sunk);
+	}
+
+	& .unit-bar-track > span {
+		border-radius: 0 !important;
+		background: repeating-linear-gradient(90deg, var(--rs-select) 0 10px, transparent 10px 12px) !important;
 	}
 
 	& * {
