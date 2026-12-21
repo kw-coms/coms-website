@@ -65,3 +65,6 @@
 		linear-gradient(to right, color-mix(in srgb, var(--app-text) 22%, transparent), transparent) left center / 0.75rem 100% no-repeat scroll,
 		linear-gradient(to left, color-mix(in srgb, var(--app-text) 22%, transparent), transparent) right center / 0.75rem 100% no-repeat scroll;
 }
+
+/* Tinted pill chips with a translucent border: without this the tint paints under the border and the curved corners show a cyan dotted fringe. */
+:root span.rounded-full.border { background-clip: padding-box; }
