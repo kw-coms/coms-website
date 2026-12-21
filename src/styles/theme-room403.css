@@ -59,7 +59,8 @@
 		outline: 0;
 		border-inline: 0;
 		border-block: 1px solid var(--app-hairline-strong);
-		background: transparent;
+		/* Opaque, so the floor-board rules run behind the directory, not through its link rows. */
+		background: var(--app-bg);
 	}
 
 	& :is(.apple-board-hero, .apps-directory-toolbar, .apps-directory .apps-group) {
@@ -493,6 +494,7 @@
 	& .ui-empty {
 		position: relative;
 		overflow: hidden;
+		padding-inline-end: 6.5rem;
 		background-image: radial-gradient(ellipse 70% 90% at 100% 100%, rgb(0 0 0 / 0.22), transparent 70%);
 	}
 
@@ -969,6 +971,7 @@
 	/* Post and notice detail: the article is a full sheet taped to the board; the board shows around it. */
 	& .apple-board-shell article {
 		margin: 22px 8px 8px;
+		overflow: visible;
 		padding: 2rem 2.25rem !important;
 		border: 1px solid color-mix(in srgb, #fff 16%, transparent);
 		box-shadow: 0 22px 34px -12px rgb(0 0 0 / 0.7) !important;
