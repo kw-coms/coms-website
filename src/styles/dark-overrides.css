@@ -772,3 +772,8 @@
 
 :root[data-theme-mode='dark'] .apple-route .text-\[\#b76e00\] { color: #fbbf24 !important; }
 :root[data-theme-mode='dark'] .apple-route .text-\[\#6e3fd8\] { color: #c4b5ff !important; }
+
+/* Role tags, restore marks and similar status inks use fixed -600/-700 hues made for white; lighten them on dark surfaces. */
+:root[data-theme-mode='dark'] .apple-route :is(.text-sky-600, .text-sky-700) { color: #7dd3fc !important; }
+:root[data-theme-mode='dark'] .apple-route :is(.text-violet-600, .text-violet-700) { color: #c4b5fd !important; }
+:root[data-theme-mode='dark'] .apple-route :is(.text-emerald-600, .text-emerald-700) { color: #6ee7b7 !important; }
