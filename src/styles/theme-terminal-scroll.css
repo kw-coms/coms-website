@@ -2510,8 +2510,11 @@
 	}
 
 	/* --- now.txt: the three cards carry the same weight --- */
-	& .tm-now {
-		grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+	/* two columns only where the pinned window is wide; the <=999px block above stacks them (this rule sits later, so it must not win there) */
+	@media (min-width: 1000px) {
+		& .tm-now {
+			grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+		}
 	}
 
 	& .tm-card {
