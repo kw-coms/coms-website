@@ -70,7 +70,7 @@
 	& :is(
 		.authoring-sidebar, .authoring-main, .authoring-case, .authoring-return, .authoring-spark,
 		.club-battles-entry > section, .club-battle-room, .club-battle-players > div,
-		.club-sets-list, .club-sets-editor, .club-vote, .club-report, .club-reviews-locked,
+		.club-sets-list, .club-sets-editor, .club-vote:not(.pj-rail *), .club-report, .club-reviews-locked,
 		.club-tournament-empty, .club-tournament-round-config, .club-tournament-players
 	) {
 		border-radius: var(--appearance-card-radius);
