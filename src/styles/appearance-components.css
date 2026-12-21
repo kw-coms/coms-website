@@ -309,4 +309,9 @@
 	& :is(li, a, p, div):is(.rounded-full):where([class*='px-'], [class*='pl-']):not([class*='size-']) {
 		border-radius: var(--appearance-control-radius);
 	}
+
+	/* A switch's track follows the control corner (button rule above), so its knob does too. */
+	& button[role='switch'] > span {
+		border-radius: var(--appearance-control-radius);
+	}
 }
