@@ -448,11 +448,6 @@
 		outline-offset: 2px;
 	}
 
-	& :is(form, .appearance-auth-panel) button[type='submit'] {
-		outline: 1px solid var(--bp-line);
-		outline-offset: 4px;
-	}
-
 	/* Home: the shared frame is painted inside boxes that have no side padding, so headings and cards touch the line. */
 	& .compact-home__now {
 		padding: 1.25rem 1rem 1rem;
