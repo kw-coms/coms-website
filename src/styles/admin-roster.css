@@ -53,3 +53,16 @@
   .coms-roster-add label { width: 100%; min-width: 0; }
   .coms-roster-add button[type='submit'] { min-height: 44px; }
 }
+
+/* The table (about 1170px) is wider than the admin column (about 810px) at every desktop width,
+   so the 관리 column stays pinned to the right edge instead of sitting behind a horizontal scroll. */
+@media (min-width: 640px) {
+  .coms-roster-table :is(th, td):last-child:not([colspan]) {
+    position: sticky;
+    right: 0;
+    z-index: 1;
+    background: var(--app-surface);
+    /* left edge of the pinned column, and the row line the opaque cell would otherwise cover */
+    box-shadow: -1px 0 0 var(--app-hairline), inset 0 -1px 0 var(--app-hairline);
+  }
+}

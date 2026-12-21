@@ -573,7 +573,7 @@ export default function AdminRoster() {
                 <col style={{ width: '124px' }} />
                 <col style={{ width: '220px' }} />
                 <col style={{ width: '200px' }} />
-                <col style={{ width: '280px' }} />
+                <col style={{ width: '176px' }} />
               </colgroup>
               <thead role="rowgroup" className="sticky top-0 bg-[var(--app-surface)] text-xs font-semibold text-[var(--theme-body-muted)]">
                 <tr role="row">
