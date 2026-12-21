@@ -311,8 +311,8 @@
 		}
 	}
 
-	/* The icon tile and the oversized title block make way for the sheet's own title block. */
-	& .apple-board-hero :is(div, span):not(:has(h1, h2, p)):has(> svg:only-child) {
+	/* The icon tile and the oversized title block make way for the sheet's own title block (an icon inside the title text stays). */
+	& .apple-board-hero :is(div, span):not(:has(h1, h2, p), h1 *):has(> svg:only-child) {
 		display: none;
 	}
 
