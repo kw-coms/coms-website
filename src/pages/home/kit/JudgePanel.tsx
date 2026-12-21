@@ -16,6 +16,10 @@ import { numberedProblemPath } from '../../study/exercises/problemNumbers'
 
 /** Window event the judge emits while it runs: detail is {stage:'start'} | {stage:'case', index, state, ms} | {stage:'verdict', verdict}. Canvases listen to it. */
 export const JUDGE_EVENT = 'fs:judge'
+
+/** A step is shown for at least this long (the runner asks for 170/190/80 ms; the home stretches it so the cases read one by one). Never delays a result that is not ready. */
+const PACE = 1.75
+const hold = (startedAt: number, minMs: number) => new Promise<void>((resolve) => setTimeout(resolve, Math.max(0, minMs * PACE - (performance.now() - startedAt))))
 const AUTO_KEY = 'coms.folio.autorun:v1'
 
 type CaseState = 'idle' | 'run' | 'ok' | 'bad' | 'tle' | 'ole' | 're' | 'skip'
@@ -123,6 +127,8 @@ export default function JudgePanel({ auto = false, prefix: p = 'fs' }: { auto?: 
     if (alive.current) setFrameKey((k) => k + 1)
   }, [])
 
+  // The verdict is real, but ten cases finish in a few ms: without a floor per step the whole run lands as one frame.
+  const calmRef = useRef(false)
   const submit = useCallback(async () => {
     if (busy.current) return
     busy.current = true
@@ -141,7 +147,7 @@ export default function JudgePanel({ auto = false, prefix: p = 'fs' }: { auto?: 
         setAnnounce(verdictLabel(verdict))
         return
       }
-      const verdict = await runJudge({ sandbox: box, code: codeRef.current, onEvent: (event) => { if (alive.current) { dispatch(event); window.dispatchEvent(new CustomEvent(JUDGE_EVENT, { detail: event })) } }, onSandboxError: resetSandbox })
+      const verdict = await runJudge({ sandbox: box, code: codeRef.current, onEvent: (event) => { if (alive.current) { dispatch(event); window.dispatchEvent(new CustomEvent(JUDGE_EVENT, { detail: event })) } }, hold: calmRef.current ? undefined : hold, onSandboxError: resetSandbox })
       if (alive.current) setAnnounce(verdict.kind === 'wa' ? `${verdictLabel(verdict)}, 케이스 ${verdict.caseNo}` : verdictLabel(verdict))
     } finally {
       busy.current = false
@@ -168,6 +174,7 @@ export default function JudgePanel({ auto = false, prefix: p = 'fs' }: { auto?: 
 
   const submitted = panel.submissions > 0
   const calm = useCalm()
+  useEffect(() => { calmRef.current = calm }, [calm])
   const measured = panel.cases.filter((c) => c.state === 'ok').map((c) => c.ms ?? 0)
   // One shared scale for every bar of a run: the slowest case fills the track.
   const scale = Math.max(0.1, ...measured)
