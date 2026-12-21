@@ -84,6 +84,10 @@
   overflow-wrap: anywhere;
 }
 
+/* The lesson body's reading measure (max-width) and h3 top margin (44px) must not reach inside the box:
+   they left a 70px gap above the title and stopped the cards at 770px while the "N문제" count sat at the far edge. */
+.study-page .study-main .chapter-problems :is(h3, h4, p, ul, ol) { max-width: none; }
+.study-page .study-main .chapter-problems > h3 { margin: 0 0 12px; }
 .study-page .chapter-problems-more:empty { display: none; }
 .study-page .chapter-problems-more .ex-inline { margin: 16px 0 0; padding: 0; background: none; border: 0; border-radius: 0; }
 .study-page .chapter-problems-more .ex-inline-head h4 { margin: 0; padding: 0; color: var(--text); font-size: 0.95rem; line-height: 1.4; }

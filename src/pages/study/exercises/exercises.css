@@ -74,7 +74,7 @@
 .study-page .ex-inline-head h3 { margin: 0; padding: 0; font-size: 17px; line-height: 1.4; }
 .study-page .ex-inline-count { font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
 .study-page .ex-inline-more { font-size: 14px; font-weight: 700; white-space: nowrap; padding: 6px 0; }
-.study-page .study-main .ex-inline-list { list-style: none; margin: 0; padding: 0; }
+.study-page .study-main .ex-inline-list { list-style: none; margin: 0; padding: 0; max-width: none; }
 .study-page .study-main .ex-inline-list li { margin: 0 0 8px; padding: 0; list-style: none; }
 .study-page .ex-inline-list li::before, .study-page .ex-inline-list li::marker { content: none; }
 .study-page .study-main a.ex-inline-row, .study-page a.ex-cta { display: flex; align-items: center; gap: 12px; padding: 12px 16px; min-height: 48px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius); color: var(--text); text-decoration: none; transition: border-color .15s, background-color .15s; }
