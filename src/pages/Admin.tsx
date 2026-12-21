@@ -150,9 +150,9 @@ export default function Admin({ onBack }: { onBack: () => void }) {
           <p className="text-sm font-semibold uppercase tracking-[0.35em] text-[var(--theme-body-muted)]/80">
             {ROLE_LABELS[user?.role] || 'Officer'}
           </p>
-          <PageHeading className="mt-2 mb-6 text-2xl font-bold sm:text-3xl">운영 패널</PageHeading>
+          <PageHeading className="mt-2 text-2xl font-bold sm:text-3xl">운영 패널</PageHeading>
 
-          <div className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8">
+          <div className="mt-6 lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8">
             <AdminTabNav visibleTabs={visibleTabs} activeId={resolvedActiveTab ?? ''} onSelect={selectTab} />
             <div className="mt-6 min-w-0 lg:mt-0">
           <div
