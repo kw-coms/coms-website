@@ -13,6 +13,7 @@ import { showToast } from '../../components/common/Toast'
 import AdminActivityCategories from './AdminActivityCategories'
 import AdminActivityRow from './AdminActivityRow'
 import { confirmDialog } from '../../components/common/ConfirmDialog'
+import ErrorState from '../../components/common/ErrorState'
 import { Skeleton, SkeletonGroup } from '../../components/common/Skeleton'
 import { ActivityTimelineFields } from './ActivityTimelineFields'
 import { eventDatePatch, selectedTerm } from './activityTimelineForm'
@@ -27,6 +28,7 @@ export default function AdminActivities() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [loadError, setLoadError] = useState('')
   const [notice, setNotice] = useState('')
   const [form, setForm] = useState({
     kind: 'ACTIVITY',
@@ -48,10 +50,10 @@ export default function AdminActivities() {
   })
 
   const loadActivities = () => {
-    setError('')
+    setLoadError('')
     listClubActivities()
       .then((data) => setItems(Array.isArray(data) ? data : []))
-      .catch((err) => setError(err.message || '활동 기록을 불러오지 못했습니다.'))
+      .catch((err) => setLoadError(err.message || '활동 기록을 불러오지 못했습니다.'))
       .finally(() => setLoading(false))
   }
 
@@ -75,7 +77,7 @@ export default function AdminActivities() {
         setCategories(list)
         setForm((prev) => (prev.category || list.length === 0 ? prev : { ...prev, category: list[0].key }))
       })
-      .catch((err) => { if (mounted) setError(err.message || '활동 기록을 불러오지 못했습니다.') })
+      .catch((err) => { if (mounted) setLoadError(err.message || '활동 기록을 불러오지 못했습니다.') })
       .finally(() => { if (mounted) setLoading(false) })
     return () => { mounted = false }
   }, [])
@@ -299,6 +301,9 @@ export default function AdminActivities() {
         {error && <p className="mt-2 text-xs font-semibold text-[var(--verdict-wrong)]">{error}</p>}
       </form>
 
+      {/* 목록이 이미 있을 때 다시 불러오기가 실패하면, 보이는 목록이 예전 것임을 알린다. */}
+      {loadError && items.length > 0 && <p role="alert" className="mt-2 text-xs font-semibold text-[var(--verdict-wrong)]">{loadError}</p>}
+
       {loading ? (
         <SkeletonGroup label="활동 기록을 불러오는 중">
           <div className="space-y-2">
@@ -313,6 +318,8 @@ export default function AdminActivities() {
             ))}
           </div>
         </SkeletonGroup>
+      ) : loadError && items.length === 0 ? (
+        <ErrorState title="활동 기록을 불러오지 못했습니다." message={loadError} onRetry={() => { setLoading(true); loadActivities() }} />
       ) : items.length === 0 ? (
         <p className="text-sm text-[var(--theme-body-muted)]">등록된 활동 기록이 없습니다.</p>
       ) : (

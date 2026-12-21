@@ -82,8 +82,13 @@ public class HackathonEventService {
 
     @Transactional(readOnly = true)
     public List<HackathonEventSummary> publicList() {
-        return events.findByPublishedTrueOrderByYearDescSemesterDescIdDesc().stream()
-                .map(event -> HackathonEventSummary.from(event, status(event), (int) projects.countByEventIdAndPublishedTrue(event.getId()))).toList();
+        List<HackathonEvent> listed = events.findByPublishedTrueOrderByYearDescSemesterDescIdDesc();
+        List<Long> ids = listed.stream().map(HackathonEvent::getId).toList();
+        java.util.Set<Long> reviewed = reviewedEventIds(ids);
+        java.util.Map<Long, Long> projectCounts = ids.isEmpty() ? java.util.Map.of() : projects.countPublishedByEventIds(ids).stream()
+                .collect(java.util.stream.Collectors.toMap(HackathonProjectRepository.PublishedCount::getEventId, HackathonProjectRepository.PublishedCount::getCount));
+        return listed.stream()
+                .map(event -> HackathonEventSummary.from(event, status(event, reviewed.contains(event.getId())), projectCounts.getOrDefault(event.getId(), 0L).intValue())).toList();
     }
 
     @Transactional(readOnly = true)
@@ -137,7 +142,9 @@ public class HackathonEventService {
 
     @Transactional(readOnly = true)
     public List<AdminHackathonEventSummary> adminList() {
-        return events.findAllByOrderByYearDescSemesterDescIdDesc().stream().map(event -> AdminHackathonEventSummary.from(event, status(event))).toList();
+        List<HackathonEvent> all = events.findAllByOrderByYearDescSemesterDescIdDesc();
+        java.util.Set<Long> reviewed = reviewedEventIds(all.stream().map(HackathonEvent::getId).toList());
+        return all.stream().map(event -> AdminHackathonEventSummary.from(event, status(event, reviewed.contains(event.getId())))).toList();
     }
 
     @Transactional(readOnly = true)
@@ -197,8 +204,15 @@ public class HackathonEventService {
     }
 
     private HackathonEventStatus status(HackathonEvent event) {
-        return HackathonEventStatus.of(event, LocalDateTime.now(clock.withZone(ZoneId.of("Asia/Seoul"))),
-                reviews.existsByEventId(event.getId()));
+        return status(event, reviews.existsByEventId(event.getId()));
+    }
+
+    private HackathonEventStatus status(HackathonEvent event, boolean everReviewed) {
+        return HackathonEventStatus.of(event, LocalDateTime.now(clock.withZone(ZoneId.of("Asia/Seoul"))), everReviewed);
+    }
+
+    private java.util.Set<Long> reviewedEventIds(List<Long> eventIds) {
+        return eventIds.isEmpty() ? java.util.Set.of() : new java.util.HashSet<>(reviews.eventIdsWithReviews(eventIds));
     }
 
     @Transactional

@@ -132,7 +132,8 @@ public class CommunityController {
     public ResponseEntity<List<CommunityPostResponse>> myBookmarkedPosts(Authentication authentication,
                                                                          @RequestParam(required = false) Integer page,
                                                                          @RequestParam(required = false) Integer size) {
-        return ListPagination.paginate(communityService.listBookmarked(authentication.getName()), page, size);
+        CommunityService.PagedPosts posts = communityService.listBookmarked(authentication.getName(), page, size);
+        return page == null && size == null ? ResponseEntity.ok(posts.items()) : ListPagination.paginated(posts.items(), posts.total());
     }
 
     @GetMapping("/by-author/{profileId}")
@@ -140,7 +141,8 @@ public class CommunityController {
                                                                      @PathVariable String profileId,
                                                                      @RequestParam(required = false) Integer page,
                                                                      @RequestParam(required = false) Integer size) {
-        return ListPagination.paginate(communityService.listByAuthor(profiles.requireStudentId(profileId), authentication.getName()), page, size);
+        CommunityService.PagedPosts posts = communityService.listByAuthor(profiles.requireStudentId(profileId), authentication.getName(), page, size);
+        return page == null && size == null ? ResponseEntity.ok(posts.items()) : ListPagination.paginated(posts.items(), posts.total());
     }
 
     @GetMapping("/deleted/{id}/images/{imageId}")

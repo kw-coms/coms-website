@@ -17,14 +17,17 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -499,6 +502,29 @@ class AuthServiceLoginThrottleTest {
         assertThatThrownBy(() -> authService.confirmPasswordReset(null, null, "000000", "Password1!", "2001:db8:1:5::ffff"))
                 .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
                         assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS));
+    }
+
+    @Test
+    void everyPasswordResetRequestSpendsOneBcryptWhetherOrNotACodeGoesOut() {
+        Member cooling = member("2026123495", "cooling95@example.com");
+        cooling.setPasswordResetCodeHash("pending");
+        cooling.setPasswordResetExpiresAt(LocalDateTime.now(SEOUL_BOUNDARY).plusMinutes(10));
+        Member banned = member("2026123496", "banned96@example.com");
+        Member sent = member("2026123497", "sent97@example.com");
+        when(memberRepository.findWithLockByEmailIgnoreCase("cooling95@example.com")).thenReturn(Optional.of(cooling));
+        when(memberRepository.findWithLockByEmailIgnoreCase("banned96@example.com")).thenReturn(Optional.of(banned));
+        when(memberRepository.findWithLockByEmailIgnoreCase("sent97@example.com")).thenReturn(Optional.of(sent));
+        when(bannedStudentService.isBanned("2026123496")).thenReturn(true);
+
+        // No account, a cooldown, a ban and a code that goes out all cost the caller the same hash.
+        for (String email : List.of("nobody95@example.com", "cooling95@example.com", "banned96@example.com", "sent97@example.com")) {
+            clearInvocations(passwordEncoder);
+            authService.requestPasswordReset(null, email, "198.51.100.80");
+            verify(passwordEncoder, times(1)).encode(any());
+        }
+        verify(memberRepository).save(sent);
+        verify(memberRepository, never()).save(cooling);
+        verify(memberRepository, never()).save(banned);
     }
 
     private static Member member(String studentId, String email) {

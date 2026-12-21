@@ -46,6 +46,8 @@ import {
   defaultOperationsTab,
 } from '../utils/roleAccess'
 import { usePermissions } from '../contexts/usePermissions'
+import { confirmDialog } from '../components/common/ConfirmDialog'
+import { hasUnsavedAdminEdits } from './admin/useUnsavedGuard'
 
 type RecruitApplication = {
   id: string | number
@@ -67,7 +69,11 @@ export default function Admin({ onBack }: { onBack: () => void }) {
   const resolvedActiveTab = visibleTabs.some((tab) => tab.id === requestedTab)
     ? requestedTab
     : defaultOperationsTab(user?.role, permissions, null)
-  const selectTab = (id: string) => setSearchParams({ tab: id })
+  const selectTab = async (id: string) => {
+    if (id !== resolvedActiveTab && hasUnsavedAdminEdits()
+      && !await confirmDialog({ message: '저장하지 않은 변경이 있습니다. 이 탭을 떠나면 사라집니다.\n그래도 이동할까요?', confirmText: '이동', tone: 'danger' })) return
+    setSearchParams({ tab: id })
+  }
   useEffect(() => {
     // Wait for the real permissions so a tab they allow is not replaced by the default one.
     if (settled && resolvedActiveTab && requestedTab !== resolvedActiveTab) {

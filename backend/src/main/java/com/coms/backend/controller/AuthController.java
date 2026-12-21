@@ -324,7 +324,9 @@ public class AuthController {
     @PostMapping("/email-verification/request")
     public ResponseEntity<EmailVerificationStatusResponse> requestEmailVerification(Authentication authentication) {
         boolean verified = authService.requestEmailVerification(authentication.getName());
-        String message = verified ? "이미 이메일 인증이 완료되었습니다." : "인증코드를 이메일로 보냈습니다.";
+        // 발송은 응답 뒤에 일어난다: 실패해도 여기서는 알 수 없으므로 다시 요청하는 길을 같이 알린다.
+        String message = verified ? "이미 이메일 인증이 완료되었습니다."
+                : "인증코드를 이메일로 보냈습니다. 몇 분 안에 오지 않으면 다시 요청해 주세요.";
         return ResponseEntity.ok(new EmailVerificationStatusResponse(message, verified));
     }
 

@@ -71,6 +71,7 @@ export function ArchiveListView({
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="세미나, 프로젝트, 작성자 검색"
+              aria-label="자료 검색"
               className="h-11 w-full rounded-full border border-[var(--app-hairline)] bg-[var(--app-surface)] py-2 pl-8 pr-3 text-sm text-[var(--app-text)] placeholder:text-[var(--app-subtle)] outline-none transition focus:ring-2 focus:ring-[var(--app-accent)]/24 sm:h-10 sm:w-64"
             />
           </div>

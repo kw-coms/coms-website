@@ -18,6 +18,6 @@ export default function CertificationPracticePage() {
     {!own && <><Link to="/study">← 스터디 자료</Link><PageHeading>자격증 스터디</PageHeading></>}
     {loading ? <p role="status">회원 상태를 확인하는 중…</p>
       : user ? <Suspense fallback={<p role="status">자료를 불러오는 중…</p>}><CertificationPractice key={`${user.studentId}:${track ?? ''}`} trackId={track} owner={user.studentId} /></Suspense>
-        : authError ? <AuthCheckFailed /> : <MembersGate title="자격증 자료는 동아리원만 볼 수 있어요">로그인하면 자격증별 학습 자료와 필기·실무 연습을 볼 수 있어요.</MembersGate>}
+        : authError ? <AuthCheckFailed /> : <MembersGate heading="h2" title="자격증 자료는 동아리원만 볼 수 있어요">로그인하면 자격증별 학습 자료와 필기·실무 연습을 볼 수 있어요.</MembersGate>}
   </div></div>
 }

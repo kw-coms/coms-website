@@ -49,6 +49,7 @@ public class CtfService {
     private final Clock clock;
     private final CtfLabCatalog labCatalog;
     private final CtfLabService labs;
+    private final CtfAggregateCache aggregateCache = new CtfAggregateCache();
 
     public CtfService(CtfCatalog catalog, JdbcClient jdbc, MemberRepository members, PermissionService permissions, Clock clock,
                       CtfLabCatalog labCatalog, CtfLabService labs) {
@@ -64,6 +65,13 @@ public class CtfService {
     }
 
     public List<CtfSummary> listChallenges() {
+        var aggregates = aggregateCache.get(this::loadAggregates);
+        var counts = aggregates.solves();
+        var votes = aggregates.votes();
+        return catalog.all().stream().filter(item -> !hidden(item.id())).map(item -> summary(item, counts.getOrDefault(item.id(), 0), votes.get(item.id()))).toList();
+    }
+
+    private CtfAggregateCache.Aggregates loadAggregates() {
         Map<String, Integer> counts = new HashMap<>();
         jdbc.sql("SELECT challenge_id, COUNT(*) FROM ctf_solves GROUP BY challenge_id")
                 .query((rs, row) -> {
@@ -80,7 +88,12 @@ public class CtfService {
                     votes.computeIfAbsent(rs.getString(1), key -> new ArrayList<>()).add(rs.getInt(2));
                     return row;
                 }).list();
-        return catalog.all().stream().filter(item -> !hidden(item.id())).map(item -> summary(item, counts.getOrDefault(item.id(), 0), votes.get(item.id()))).toList();
+        return new CtfAggregateCache.Aggregates(counts, votes);
+    }
+
+    /** Drops the cached list numbers; for tests, which roll back and so never reach the after-commit eviction. */
+    public void clearAggregateCache() {
+        aggregateCache.clear();
     }
 
     public CtfDetail challenge(String studentId, String id) {
@@ -159,6 +172,7 @@ public class CtfService {
         if (updated == 0)
             jdbc.sql("INSERT INTO ctf_tier_votes (student_id, challenge_id, tier) VALUES (:studentId, :id, :tier)")
                     .param("studentId", studentId).param("id", id).param("tier", tier).update();
+        aggregateCache.evict();
         return voteView(studentId, id);
     }
 
@@ -272,6 +286,7 @@ public class CtfService {
         if (existing != 0) return new CtfVerdict(true, false);
         jdbc.sql("INSERT INTO ctf_solves (student_id, challenge_id) VALUES (:studentId, :challengeId)")
                 .param("studentId", studentId).param("challengeId", id).update();
+        aggregateCache.evict();
         return new CtfVerdict(true, true);
     }
 

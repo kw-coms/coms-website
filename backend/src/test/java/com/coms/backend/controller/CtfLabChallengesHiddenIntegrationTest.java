@@ -33,6 +33,10 @@ class CtfLabChallengesHiddenIntegrationTest {
     @Autowired MockMvc mvc;
     @Autowired MemberRepository members;
     @Autowired JwtTokenProvider tokens;
+    @Autowired com.coms.backend.service.CtfService ctfService;
+
+    // Tests roll back, so the after-commit eviction never fires; start each one from an empty list cache.
+    @org.junit.jupiter.api.BeforeEach void emptyListCache() { ctfService.clearAggregateCache(); }
 
     @Test void labChallengesAreNotListedAndAreNotFoundWhileLabsAreOff() throws Exception {
         Member member = new Member();

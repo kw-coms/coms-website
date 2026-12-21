@@ -1,5 +1,6 @@
 package com.coms.backend.service;
 
+import com.coms.backend.web.ListPagination;
 import com.coms.backend.domain.CommunityComment;
 import com.coms.backend.domain.CommunityPost;
 import com.coms.backend.domain.CommunityPostBookmark;
@@ -140,23 +141,44 @@ public class CommunityService {
 
     @Transactional(readOnly = true)
     public List<CommunityPostResponse> listBookmarked(String studentId) {
+        return listBookmarked(studentId, null, null).items();
+    }
+
+    /** With {@code page}/{@code size}, only that slice of the viewer-visible posts is mapped (the heavy part); {@code total} is the visible count. */
+    @Transactional(readOnly = true)
+    public PagedPosts listBookmarked(String studentId, Integer page, Integer size) {
         Member member = access.requireMember(studentId);
         List<CommunityPost> posts = bookmarkRepository.findBookmarkedPostsByStudentId(member.getStudentId()).stream()
                 .filter(Objects::nonNull)
                 .filter(post -> access.canView(member, post))
                 .toList();
         // Every post in this list is bookmarked by definition, so skip the per-row existence check.
-        return mapPosts(posts, member, Boolean.TRUE);
+        return slicedPosts(posts, member, Boolean.TRUE, page, size);
     }
 
     @Transactional(readOnly = true)
     public List<CommunityPostResponse> listByAuthor(String authorStudentId, String viewerStudentId) {
+        return listByAuthor(authorStudentId, viewerStudentId, null, null).items();
+    }
+
+    @Transactional(readOnly = true)
+    public PagedPosts listByAuthor(String authorStudentId, String viewerStudentId, Integer page, Integer size) {
         Member member = access.requireMember(viewerStudentId);
         List<CommunityPost> posts = communityPostRepository.findByAuthorStudentIdOrderByCreatedAtDesc(authorStudentId).stream()
                 .filter(post -> !access.isAnonymous(post))
                 .filter(post -> access.canView(member, post))
                 .toList();
-        return mapPosts(posts, member, null);
+        return slicedPosts(posts, member, null, page, size);
+    }
+
+    private PagedPosts slicedPosts(List<CommunityPost> visible, Member member, Boolean bookmarkedOverride, Integer page, Integer size) {
+        if (page == null && size == null) {
+            return new PagedPosts(mapPosts(visible, member, bookmarkedOverride), visible.size());
+        }
+        ListPagination.Resolved window = ListPagination.resolve(page, size);
+        int from = (int) Math.min((long) window.page() * window.size(), visible.size());
+        int to = Math.min(from + window.size(), visible.size());
+        return new PagedPosts(mapPosts(visible.subList(from, to), member, bookmarkedOverride), visible.size());
     }
 
     /**

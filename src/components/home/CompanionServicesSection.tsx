@@ -115,7 +115,7 @@ function ViewerProjects({ user }) {
           </div>
         </div>
         {siteLayout === 'works' && <section className="apps-layout-feature" aria-label="회로 Lab 미리보기">
-          <img src="/site-layout-lab.jpg" alt="COM’s 회로 Lab에서 아두이노와 LED 회로를 연결한 화면" />
+          <img src="/site-layout-lab.jpg" width="1152" height="591" decoding="async" alt="COM’s 회로 Lab에서 아두이노와 LED 회로를 연결한 화면" />
           <div><p>COM's Lab</p><h2>직접 만들고, 보여주세요.</h2>
             <a href="/lab/">회로 Lab 열기 ↗</a>
           </div>

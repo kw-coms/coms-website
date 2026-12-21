@@ -11,6 +11,7 @@ import com.coms.backend.dto.PermissionMatrixResponse;
 import com.coms.backend.repository.MemberRepository;
 import com.coms.backend.repository.MemberPermissionOverrideRepository;
 import com.coms.backend.repository.RolePermissionRepository;
+import com.coms.backend.security.JwtAuthenticationFilter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -20,6 +21,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Clock;
@@ -37,6 +40,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
@@ -101,9 +105,28 @@ public class PermissionService {
         if (authentication == null || !authentication.isAuthenticated()) {
             return false;
         }
-        return memberRepository.findByStudentId(authentication.getName())
+        return memberOfThisRequest(authentication.getName())
+                .or(() -> memberRepository.findByStudentId(authentication.getName()))
                 .map(member -> has(member, permission))
                 .orElse(false);
+    }
+
+    /**
+     * The member {@link JwtAuthenticationFilter} read and checked for the current request, when that
+     * is who is asking. A request was reading the same row once in the filter and again for every
+     * {@code @perm.has} (controller and service each carry one). Only the current request's own read
+     * is reused, so a role change still shows on the next request; outside a request, or for anyone
+     * else, the database is read as before.
+     */
+    private static Optional<Member> memberOfThisRequest(String studentId) {
+        RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
+        if (attributes != null
+                && attributes.getAttribute(JwtAuthenticationFilter.AUTHENTICATED_MEMBER_ATTRIBUTE,
+                        RequestAttributes.SCOPE_REQUEST) instanceof Member member
+                && member.getStudentId().equals(studentId)) {
+            return Optional.of(member);
+        }
+        return Optional.empty();
     }
 
     @Transactional(readOnly = true)

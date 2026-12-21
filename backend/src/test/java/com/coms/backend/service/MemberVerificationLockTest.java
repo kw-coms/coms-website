@@ -7,8 +7,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.core.task.SyncTaskExecutor;
+import org.springframework.core.task.TaskExecutor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.bean.override.convention.TestBean;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
@@ -54,6 +57,14 @@ class MemberVerificationLockTest {
     @MockitoBean
     private EmailVerificationSender emailVerificationSender;
 
+    // The reset mail goes out after commit on the mail executor; run it on the committing thread.
+    @TestBean(name = "mailExecutor")
+    private TaskExecutor mailExecutor;
+
+    static TaskExecutor mailExecutor() {
+        return new SyncTaskExecutor();
+    }
+
     private final ExecutorService pool = Executors.newFixedThreadPool(2);
 
     @BeforeEach
@@ -71,7 +82,7 @@ class MemberVerificationLockTest {
     void aSecondResetRequestForTheSameAccountAnswersLikeAnyOtherAndSendsNothing() throws Exception {
         Member member = saveMember("2026100101");
 
-        // The first request keeps its transaction open after the mail, as a slow mail server would.
+        // The first request keeps its transaction, and the member row, open for a while.
         Throwable second = race(
                 () -> authService.requestPasswordReset("2026100101", member.getEmail(), "203.0.113.1"),
                 () -> authService.requestPasswordReset("2026100101", member.getEmail(), "203.0.113.2"));
