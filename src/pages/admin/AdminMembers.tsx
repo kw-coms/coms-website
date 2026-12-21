@@ -377,7 +377,7 @@ export default function AdminMembers({ currentUser }: { currentUser: { studentId
                   <button
                     type="button"
                     onClick={() => setExpanded(isExpanded ? null : member.id)}
-                    className="text-xs font-semibold text-blue-500 transition hover:underline"
+                    className="text-xs font-semibold text-[var(--app-accent-text)] transition hover:underline"
                   >
                     {isExpanded ? '접기' : '상세'}
                   </button>
@@ -399,7 +399,7 @@ export default function AdminMembers({ currentUser }: { currentUser: { studentId
                       type="button"
                       disabled={fetching}
                       onClick={() => handleGenerationEdit(member)}
-                      className="text-xs font-semibold text-blue-500 transition hover:underline"
+                      className="text-xs font-semibold text-[var(--app-accent-text)] transition hover:underline"
                     >
                       기수 변경
                     </button>

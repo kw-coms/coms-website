@@ -672,7 +672,7 @@ export default function AdminRoster() {
                           )}
                           {applyError?.id === member.id && <p role="alert" className="mb-2 text-xs text-[var(--verdict-wrong)]">{applyError.message}</p>}
                           <div className="flex gap-3">
-                            <button type="button" onClick={() => startEdit(member)} className="text-xs font-semibold text-blue-500 hover:underline">편집</button>
+                            <button type="button" onClick={() => startEdit(member)} className="text-xs font-semibold text-[var(--app-accent-text)] hover:underline">편집</button>
                             <button type="button" onClick={() => handleDelete(member)} className="text-xs font-semibold text-[var(--verdict-wrong)] hover:underline">삭제</button>
                           </div>
                         </td>
