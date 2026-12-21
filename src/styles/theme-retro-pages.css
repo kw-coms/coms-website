@@ -934,3 +934,22 @@
 		display: none;
 	}
 }
+
+/* Club pages: the default theme's rounded tiles, cards and pills are square parts on the desktop (the radius tokens drive the cards and fields). */
+:root[data-appearance-theme='retro'] .coms-inner-page {
+	--r-sm: 0px;
+	--r-md: 0px;
+	--r-lg: 0px;
+	--r-xl: 0px;
+	--r-pill: 0px;
+
+	& :is(.coms-board-icon, .album-thumb, .coms-gather-chip) {
+		border-radius: 0;
+	}
+
+	& .coms-board-icon {
+		background: var(--rs-face);
+		color: var(--rs-ink);
+		box-shadow: var(--rs-raise), 0 0 0 1px var(--rs-edge);
+	}
+}
