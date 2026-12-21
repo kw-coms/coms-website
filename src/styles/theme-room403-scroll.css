@@ -652,6 +652,14 @@
 		color: var(--rm-acc-text);
 	}
 
+	/* narrow flow: title, counts and the all-apps link would each wrap to two lines in one row, so the link takes its own row */
+	@media (max-width: 699px) {
+		& .rm-scroll:not([data-stage='on']) .rm-st--works .rm-head { flex-wrap: wrap; row-gap: 0.25rem; }
+		& .rm-scroll:not([data-stage='on']) .rm-st--works .rm-head h2 { white-space: nowrap; }
+		& .rm-scroll:not([data-stage='on']) .rm-st--works .rm-mix { margin: 0; white-space: nowrap; flex-wrap: nowrap; }
+		& .rm-scroll:not([data-stage='on']) .rm-st--works .rm-more { flex-basis: 100%; margin: 0; }
+	}
+
 	& .rm-cards {
 		display: grid;
 		gap: 0.75rem;
