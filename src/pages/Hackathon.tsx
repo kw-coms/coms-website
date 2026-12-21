@@ -13,6 +13,7 @@ import { CRITERIA, STATUS_META, formatPeriod, semesterLabel } from '../features/
 import { currentGeneration } from '../utils/roleAccess'
 import '../styles/site-pages.css'
 import '../styles/hackathon.css'
+import BackLink from '../components/BackLink'
 
 const sharePath = (id: number) => `/hackathon/${id}/share`
 const scoreFormat = (score: number) => score.toFixed(2)
@@ -102,10 +103,10 @@ export default function Hackathon() {
   const identity: AlumniIdentity | null = user ? { generation: 1, name: user.name || user.studentId } : formIdentity
   const link = sharePath(eventId)
   return <div className="site-page"><main className="site-page-inner hackathon-page">
-    {(!validEventId || detail.isError) && <div role="alert" className="hackathon-project"><PageHeading>해커톤을 찾을 수 없습니다.</PageHeading><Link to="/hackathon" className="mt-4 inline-block underline">해커톤 아카이브로 돌아가기</Link></div>}
+    {(!validEventId || detail.isError) && <div role="alert" className="hackathon-project"><PageHeading>해커톤을 찾을 수 없습니다.</PageHeading><BackLink to="/hackathon" className="mt-4">해커톤 아카이브로 돌아가기</BackLink></div>}
     {detail.isPending && validEventId && <p role="status">해커톤을 불러오는 중…</p>}
     {event && <>
-      <Link to="/hackathon" className="mb-3 inline-block text-sm text-[var(--app-accent-text)] underline">← 해커톤 아카이브</Link>
+      <BackLink to="/hackathon" className="mb-3" aria-label="← 해커톤 아카이브">해커톤 아카이브</BackLink>
       <PageHeading>{event.title}</PageHeading>
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
         <p className="text-sm font-semibold text-[var(--app-accent-text)]">{semesterLabel(event)}</p>
