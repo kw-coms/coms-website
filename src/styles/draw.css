@@ -7,7 +7,7 @@
 	width: 100%;
 	margin-top: 0.6rem;
 	resize: vertical;
-	border-radius: 14px;
+	border-radius: var(--r-lg);
 	border: 1px solid var(--app-hairline);
 	background: var(--app-surface);
 	padding: 0.85rem 1rem;
@@ -31,7 +31,7 @@
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
 	gap: 4px;
-	border-radius: 14px;
+	border-radius: var(--r-lg);
 	border: 1px solid var(--app-hairline);
 	background: var(--app-surface-soft);
 	padding: 4px;
@@ -43,7 +43,7 @@
 	align-items: center;
 	justify-content: center;
 	gap: 0.4rem;
-	border-radius: 10px;
+	border-radius: var(--r-md);
 	color: var(--app-muted);
 	font-size: 0.85rem;
 	font-weight: 700;
@@ -100,7 +100,7 @@
 .coms-draw-result {
 	min-height: 13rem;
 	margin-top: 0.75rem;
-	border-radius: 18px;
+	border-radius: var(--r-lg);
 	border: 1px solid color-mix(in srgb, var(--app-accent) 30%, var(--app-hairline));
 	background:
 		radial-gradient(26rem 12rem at 50% 0%, color-mix(in srgb, var(--app-accent) 14%, transparent), transparent 72%),
@@ -123,7 +123,7 @@
 }
 
 .coms-draw-team {
-	border-radius: 14px;
+	border-radius: var(--r-lg);
 	border: 1px solid var(--app-hairline);
 	background: var(--app-surface);
 	padding: 0.75rem 0.85rem 0.85rem;
@@ -159,7 +159,7 @@
 	min-width: 0;
 	align-items: center;
 	gap: 0.6rem;
-	border-radius: 12px;
+	border-radius: var(--r-md);
 	border: 1px solid var(--app-hairline);
 	background: var(--app-surface);
 	padding: 0.5rem 0.75rem;
