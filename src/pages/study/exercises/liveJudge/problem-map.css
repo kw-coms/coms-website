@@ -19,7 +19,7 @@
 
 /* While the map loads, its place is held at the height the board takes once it is there (chips + one board), per kind, so neither the arrival nor a short board leaves a gap. */
 .judge-zone .pm-skeleton, .judge-zone .pm-hold { min-height: 100px; border-radius: 10px; background: var(--app-surface-soft); }
-.judge-zone .pm[data-kind='algorithm'] :is(.pm-skeleton, .pm-hold) { min-height: 480px; }
+.judge-zone .pm[data-kind='algorithm'] .pm-skeleton, .judge-zone .pm[data-kind='algorithm'] .pm-hold { min-height: 480px; }
 .judge-zone .pm-fail { margin: 0; color: var(--app-muted); }
 .judge-zone .pm-fchips { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin-bottom: 10px; }
 .judge-zone .pm-chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border: 1px solid var(--app-hairline-strong); border-radius: 999px; background: transparent; color: var(--app-text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: border-color .15s, background-color .15s; }
@@ -105,8 +105,8 @@
 .judge-zone .pm-block[data-view='tilt'] .pm-cell:hover, .judge-zone .pm-block[data-view='tilt'] .pm-cell:focus-visible { outline-offset: 0; }
 
 @media (max-width: 640px) {
-  .judge-zone .pm :is(.pm-skeleton, .pm-hold) { min-height: 124px; }
-  .judge-zone .pm[data-kind='algorithm'] :is(.pm-skeleton, .pm-hold) { min-height: 684px; }
+  .judge-zone .pm .pm-skeleton, .judge-zone .pm .pm-hold { min-height: 124px; }
+  .judge-zone .pm[data-kind='algorithm'] .pm-skeleton, .judge-zone .pm[data-kind='algorithm'] .pm-hold { min-height: 684px; }
   .judge-zone .pm-cell { width: 14px; height: 14px; }
   .judge-zone .pm-grid { gap: 3px; }
   .judge-zone .pm-bl { height: 14px; margin-left: 8px; font-size: 11px; }
