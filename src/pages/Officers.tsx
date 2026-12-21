@@ -47,7 +47,7 @@ export default function Officers() {
     <PageHeading>역대 회장단</PageHeading>
     <p className="mt-4 max-w-2xl text-base leading-7 text-[var(--app-muted)]">COM'S를 이끌어 온 회장과 부회장을 연도별로 모았습니다. 카드의 ‘대’는 회장단 임기이고, 이름 옆의 ‘기’는 개인의 가입 기수입니다.</p>
     <div className="of-tools">
-      <ListSearch value={query} onChange={setQuery} label="회장단 검색" placeholder="이름·연도·임기(예: 52대)로 검색" />
+      <ListSearch value={query} onChange={setQuery} label="회장단 검색" placeholder="이름·연도·임기로 검색" />
       {terms.data && <p role="status" className="of-count">{searching ? `${filtered.length}개 임기가 검색되었습니다.` : `총 ${terms.data.length}개 임기`}</p>}
     </div>
     {terms.isPending && <p role="status" className="mt-8">불러오는 중…</p>}

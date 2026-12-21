@@ -607,8 +607,8 @@ function NoticeBoard() {
                   </button>
                 ))}
               </div>
-              <div className="flex min-w-0 items-center gap-3">
-                <div className="relative flex min-w-0 flex-1 items-center sm:flex-none">
+              <div className="flex min-w-0 flex-wrap items-center gap-3 sm:flex-nowrap">
+                <div className="relative flex min-w-[min(100%,12rem)] flex-1 items-center sm:flex-none">
                   <Search size={14} className="pointer-events-none absolute left-3 text-[var(--app-subtle)]" />
                   <input
                     type="text"
