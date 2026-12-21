@@ -260,7 +260,7 @@ function BadgeShelf({ profile }: { profile: Profile }) {
           <p className="min-w-0 flex-1 text-sm text-[var(--app-muted)]">{profile.badges.length === 0 ? '아직 받은 배지가 없어요.' : '더 받은 배지는 없어요.'}</p>
         )}
         {profile.mine && (
-          <Link to="/rewards" className="inline-flex h-9 shrink-0 items-center gap-0.5 text-[13px] font-semibold text-[var(--app-accent-text)] hover:underline">
+          <Link to="/rewards" className="inline-flex h-9 max-sm:h-11 shrink-0 items-center gap-0.5 text-[13px] font-semibold text-[var(--app-accent-text)] hover:underline">
             보상 보기<ChevronRight size={14} aria-hidden="true" />
           </Link>
         )}

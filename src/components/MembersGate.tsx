@@ -31,8 +31,8 @@ export default function MembersGate({ title = '동아리원 전용 공간이에�
     <section data-members-gate aria-labelledby="members-gate-title" className="mx-auto my-10 flex max-w-xl flex-col items-center gap-3 rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)] p-8 text-center shadow-[0_18px_45px_rgba(0,0,0,0.08)]">
       <Lock size={28} aria-hidden="true" className="text-[var(--app-accent-text)]" />
       <Heading id="members-gate-title" className="text-xl font-bold text-[var(--app-text)]">{title}</Heading>
-      <p className="text-sm text-[var(--app-muted)]">{children ?? line}</p>
-      <p className="text-sm text-[var(--app-muted)]">로그인하면 바로 볼 수 있어요. 아직 동아리원이 아니라면 가입 안내를 확인해 보세요.</p>
+      <p className="!m-0 text-sm text-[var(--app-muted)]">{children ?? line}</p>
+      <p className="!m-0 text-sm text-[var(--app-muted)]">로그인하면 바로 볼 수 있어요. 아직 동아리원이 아니라면 가입 안내를 확인해 보세요.</p>
       <div className="mt-2 flex flex-wrap justify-center gap-2">
         <Link to="/login" state={{ from: location }} className="apple-action-primary inline-flex min-h-10 items-center justify-center px-5 py-2 text-sm">로그인</Link>
         <Link to="/recruit" className="apple-action-secondary inline-flex min-h-10 items-center justify-center px-5 py-2 text-sm">가입 안내 보기</Link>

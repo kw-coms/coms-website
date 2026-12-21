@@ -133,7 +133,8 @@ select {
 	grid-template-columns: repeat(3, minmax(0, 1fr));
 	overflow: hidden;
 	border-bottom: 1px solid var(--app-hairline);
-	background: color-mix(in srgb, var(--app-surface) 88%, transparent);
+	/* 뒤 글자가 비쳐 읽히지 않을 만큼 진하게 + 흐림. */
+	background: color-mix(in srgb, var(--app-surface) 96%, transparent);
 	backdrop-filter: saturate(180%) blur(20px);
 }
 
@@ -332,6 +333,11 @@ select {
 	border-bottom: 1px solid var(--app-hairline);
 }
 
+/* 가로 스크롤 줄의 가장자리 덮개는 줄이 앉은 바탕색과 같아야 한다. 다르면 칩 줄 끝에 사각 바탕이 비친다. */
+.apple-control-strip .coms-scroll-x {
+	--scroll-cover: var(--app-surface-soft);
+}
+
 .apple-chip {
 	border-radius: var(--r-pill);
 	border: 1px solid var(--app-hairline);
@@ -444,3 +450,21 @@ select {
 	}
 }
 
+
+/* Phone tap targets: controls that were 32-40px tall get the 44px minimum (same idea as the favourite star). */
+@media (max-width: 639px) {
+	button.apple-chip.min-h-10,
+	.calendar-external-bar select[data-testid],
+	.club-calendar-controls label :is(input, select) {
+		min-height: 44px;
+	}
+
+	.club-calendar-controls label :is(input, select) {
+		height: 44px;
+	}
+
+	.coms-draw-stepper > button[aria-label] {
+		width: 44px;
+		height: 44px;
+	}
+}

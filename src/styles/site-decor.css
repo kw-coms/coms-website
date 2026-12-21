@@ -282,12 +282,24 @@
 	max-height: var(--appearance-max-h, 80vh);
 	overflow-y: auto;
 	overscroll-behavior: contain;
-	padding: 1rem;
+	padding: 1rem 1rem 1.5rem;
 	border: 1px solid var(--app-hairline-strong);
 	border-radius: 1.25rem;
 	background: var(--app-surface-elevated);
 	box-shadow: 0 18px 48px rgba(0, 0, 0, 0.28);
 	animation: appearance-pop 140ms ease-out;
+}
+
+/* The popover scrolls when the page is short: the last visible line fades out above the border instead of being cut against it. */
+.appearance-popover::after {
+	content: '';
+	position: sticky;
+	bottom: 0;
+	display: block;
+	height: 1.5rem;
+	margin-bottom: -1.5rem;
+	background: linear-gradient(transparent, var(--appearance-pop-bg, var(--app-surface-elevated)));
+	pointer-events: none;
 }
 
 .appearance-choice-active {

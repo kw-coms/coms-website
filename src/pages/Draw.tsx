@@ -188,9 +188,9 @@ function MemberDraw({ memberId }: { memberId?: number | string }) {
                 이름 <span className="text-[var(--app-accent-text)]">{names.length}명</span>
               </label>
               <div className="flex flex-wrap gap-1.5">
-                {memberId != null && <button type="button" onClick={() => setImporting((open) => !open)} aria-expanded={importing} className="apple-action-secondary min-h-8 px-3 text-xs">가져오기</button>}
-                <button type="button" onClick={() => changeText(SAMPLE.join('\n'))} className="apple-action-secondary min-h-8 px-3 text-xs">예시 넣기</button>
-                <button type="button" onClick={() => { changeText(''); setResult(null) }} disabled={!text && !result} className="apple-action-secondary min-h-8 px-3 text-xs disabled:cursor-not-allowed disabled:opacity-50">지우기</button>
+                {memberId != null && <button type="button" onClick={() => setImporting((open) => !open)} aria-expanded={importing} className="apple-action-secondary min-h-8 max-sm:min-h-11 px-3 text-xs">가져오기</button>}
+                <button type="button" onClick={() => changeText(SAMPLE.join('\n'))} className="apple-action-secondary min-h-8 max-sm:min-h-11 px-3 text-xs">예시 넣기</button>
+                <button type="button" onClick={() => { changeText(''); setResult(null) }} disabled={!text && !result} className="apple-action-secondary min-h-8 max-sm:min-h-11 px-3 text-xs disabled:cursor-not-allowed disabled:opacity-50">지우기</button>
               </div>
             </div>
             {importing && (

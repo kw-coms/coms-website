@@ -140,3 +140,5 @@
 .md-editor-preview { min-height: 12rem; margin-top: 8px; padding: 10px 12px; border: 1px solid var(--app-hairline); border-radius: 10px; }
 .md-editor-hint { margin-top: 6px; font-size: 0.75rem; color: var(--app-muted); }
 .md-editor :is(.md-editor-modes, .md-editor-tools) button:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
+
+@media (max-width: 639px) { .tp-text-button { min-height: 44px; } }

@@ -90,6 +90,16 @@ test('every edge path has real line segments, ends where it should, and runs thr
   }
 })
 
+test('no curve swings out past the box of the nodes: the first view is centred on the nodes and the stage would clip it', () => {
+  const box = bounds(allKeys)
+  for (const edge of edges) {
+    for (const part of edge.d.slice(1).split('L')) {
+      const [x, y] = part.split(' ').map(Number)
+      assert.ok(x >= box.x0 - 1 && x <= box.x1 + 1 && y >= box.y0 - 1 && y <= box.y1 + 1, `${edge.key} leaves the node box`)
+    }
+  }
+})
+
 test('a guest sees no progress and no recommendation', () => {
   assert.equal(overallPercent(null), 0)
   for (const id of courseIds) { assert.equal(percentOf(null, id), 0); assert.equal(isNextUp(null, id), false) }

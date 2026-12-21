@@ -120,6 +120,11 @@
 	}
 }
 
+/* Secondary buttons sit on the wall, in front of the lamp cord and rail: opaque, so the line never runs through their label. */
+:root[data-appearance-theme='room403'] .apple-action-secondary {
+	background: var(--app-surface);
+}
+
 /* ------------------------------------------------------------------------------------------------------------------
    The room around every page. The home walks through 403호; the other pages are the same room seen closer: a work lamp
    over the desk (dark) or daylight from the window (light), the ceiling rail along the header, the baseboard and floor
@@ -258,8 +263,7 @@
 		position: relative;
 		border-top: 0;
 		padding-top: 2.75rem;
-		/* isolation makes the footer a stacking context; with z-index auto the screen-settings popover inside it (z 60) was painted under the page body (z 1) */
-		z-index: 2;
+		/* isolation makes the footer a stacking context. Closed, it sits under the page body (z 1), so a dropdown that spills past the end of the page is not painted under the footer. */
 		isolation: isolate;
 		background-image:
 			linear-gradient(var(--app-hairline-strong), var(--app-hairline-strong)),
@@ -267,6 +271,11 @@
 		background-size: 100% 1px, 100% 18px;
 		background-position: 0 0, 0 1px;
 		background-repeat: no-repeat;
+	}
+
+	/* Open, the screen-settings popover inside the footer (z 60) must paint over the page body (z 1): the footer rises above it. */
+	& .apple-footer-surface:has([aria-expanded='true']) {
+		z-index: 2;
 	}
 
 	/* The boards run along the walls only: across the link columns they struck through the text, so the text column is masked out
@@ -356,6 +365,18 @@
 	& .study-hub-inner .rm-section:not(.rm-section--list) {
 		margin-top: 1rem;
 		padding-top: 22px;
+	}
+
+	/* phone: the bookshelf drawing is not drawn, so the head is just the title (one rule, not a second one 50px lower), and the taped chart keeps air between its border and the toggle and track boxes */
+	@media (max-width: 899px) {
+		& .coms-inner-page .study-hub-inner .study-hub-head {
+			min-height: 0;
+			border-bottom: 0;
+		}
+
+		& .study-hub-inner .rm-section:not(.rm-section--list) {
+			padding-inline: 12px;
+		}
 	}
 	& :is(.pj-head, .about-story__hero) { --rm-wall: var(--rm-art-members); }
 	& .ex-page :is(.ex-head, .pj-head) { --rm-wall: var(--rm-art-study); }
@@ -670,6 +691,7 @@
 	}
 
 	& .apple-board-shell :is(.apple-control-strip, .apple-soft-panel) { background-color: var(--rm-sheet); }
+	& .apple-board-shell .apple-control-strip .coms-scroll-x { --scroll-cover: var(--rm-sheet); }
 
 	/* Shelves: solid wooden planks with a shadow line under each row of cards. */
 	& :is(.apps-grid > *, .study-hub-grid > *)::after {
@@ -793,12 +815,15 @@
 	}
 
 	& [data-members-gate] h1, & [data-members-gate] h2 {
+		/* A brass name plate, not a button: flat metal, no raised border or bevel (it is not clickable). */
 		padding: 0.5rem 1rem;
-		border: 2px solid #6b4b12;
-		border-radius: 3px;
-		background: linear-gradient(#f3d98c, #c99a3a);
+		border: 0;
+		border-radius: 1px;
+		background: #d6b05a;
+		box-shadow: none;
 		color: #2a1c05;
 		font-size: 1.25rem;
+		cursor: default;
 	}
 
 	/* 404 and empty corners: bigger, solid lines, a vignette that makes the corner dark. */

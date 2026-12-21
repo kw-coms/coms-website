@@ -101,3 +101,5 @@
   .ctf-problem .ctf-lab-clock { grid-template-columns: 1fr; }
   .ctf-problem .ctf-lab-actions .ui-btn { flex: 1 1 140px; }
 }
+
+@media (max-width: 639px) { .ctf-state a { display: inline-flex; align-items: center; min-height: 44px; } }

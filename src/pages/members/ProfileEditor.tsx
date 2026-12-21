@@ -24,7 +24,7 @@ const inputClass = controlClass
 const textareaClass = `min-h-30 resize-y leading-relaxed ${controlClass}`
 const secondarySmallClass = 'apple-action-secondary inline-flex h-9 items-center justify-center gap-1.5 px-3.5 text-[13px]'
 const iconButtonClass = 'apple-action-secondary inline-flex size-11 shrink-0 items-center justify-center disabled:cursor-not-allowed disabled:opacity-35'
-const toggleClass = (active: boolean) => `inline-flex h-8 items-center gap-1 rounded-full border px-3 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)] disabled:cursor-not-allowed disabled:opacity-45 ${active
+const toggleClass = (active: boolean) => `inline-flex h-8 max-sm:h-11 max-sm:min-w-11 items-center gap-1 rounded-full border px-3 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)] disabled:cursor-not-allowed disabled:opacity-45 ${active
   ? 'border-[var(--app-accent-border)] bg-[var(--app-accent-soft)] text-[var(--app-accent-text)]'
   : 'border-[var(--app-hairline)] bg-[var(--app-surface-soft)] text-[var(--app-text)] hover:border-[var(--app-accent-border)]'}`
 
