@@ -175,7 +175,10 @@ export default function NotificationButton({ alignLeft = false, variant = 'icon'
 
   const toggle = () => {
     setOpen((v) => !v)
-    if (user) summaryQuery.refetch()
+    if (!user) return
+    summaryQuery.refetch()
+    // A list fetched for an earlier opening is refreshed every time the popover opens again.
+    void queryClient.invalidateQueries({ queryKey: LIST_QUERY_KEY })
   }
 
   if (!user) return null
