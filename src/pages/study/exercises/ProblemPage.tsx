@@ -492,9 +492,11 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, view, battleCod
             </div>
             <RailWithLatest number={number} attempt={attempt} solved={solvedHere} lesson={lesson} submitTo={viewTo('submit')} statusTo={viewTo('status')}>
               <ProblemStepNav prev={stepTo(steps.prev)} next={stepTo(steps.next)} />
-              <ProblemLike number={number} />
-              <Link className="pj-quiet-link" to={`/study/algorithms/problem-sets?problem=${number}`}>문제집에 담기</Link>
-              <JudgeVote number={number} solved={solvedHere} />
+              {view === 'problem' && <>
+                <ProblemLike number={number} />
+                <Link className="pj-quiet-link" to={`/study/algorithms/problem-sets?problem=${number}`}>문제집에 담기</Link>
+                <JudgeVote number={number} solved={solvedHere} />
+              </>}
             </RailWithLatest>
           </>}
         </div>}
