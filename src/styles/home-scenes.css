@@ -570,6 +570,18 @@
 		position: sticky;
 		top: calc(var(--apple-nav-height) + 2rem);
 	}
+	/* The side column (picture plus figures) is the taller one: the index rows share the extra height, so the left column does
+	   not end 300px above the right one. */
+	.scene-projects__list {
+		display: flex;
+		flex-direction: column;
+		align-self: stretch;
+	}
+	.scene-projects__list .scene-index {
+		display: grid;
+		flex: 1;
+		grid-auto-rows: 1fr;
+	}
 }
 
 /* ---- Scene 5: members --------------------------------------------------------------------------- */
