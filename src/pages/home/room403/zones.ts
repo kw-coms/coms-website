@@ -11,7 +11,7 @@ export const ZONES: ZoneGeometry[] = [
   { id: 'project', n: '04', name: '프로젝트 작업대', anchor: [4.5, 0, 1.7], lab: { x: 574, y: 28, side: 't' } },
   { id: 'events', n: '05', name: '행사 달력', anchor: [7.75, 0, 1.5], lab: { x: 912, y: 140, side: 'l' } },
   { id: 'door', n: '06', name: '출입문 · 모집', anchor: [9.45, 0, 1.0], lab: { x: 912, y: 250, side: 'l' } },
-  { id: 'problem', n: '07', name: '문제 풀이석', anchor: [8.4, 4.9, 0.75], lab: { x: 912, y: 376, side: 'l' } },
+  { id: 'problem', n: '07', name: '문제 풀이석', anchor: [8.4, 4.9, 0.75], lab: { x: 912, y: 354, side: 'l' } },
 ]
 
 
