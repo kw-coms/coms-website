@@ -378,9 +378,9 @@ export default function AdminRoster() {
             </button>
           ))}
         </div>
-        <form onSubmit={handleAdd} className="mt-3 flex flex-wrap gap-2">
+        <form onSubmit={handleAdd} className="coms-roster-add mt-3 flex flex-wrap items-end gap-2">
           {addForm.mode === 'current' ? (
-            <div className="flex flex-wrap gap-2">
+            <div className="coms-roster-add-row flex flex-wrap items-end gap-2">
               <input
                 value={addForm.studentId}
                 onChange={(e) => setAddForm((p) => ({ ...p, studentId: e.target.value }))}
@@ -409,7 +409,7 @@ export default function AdminRoster() {
               />
             </div>
           ) : (
-            <div className="flex flex-wrap gap-2">
+            <div className="coms-roster-add-row flex flex-wrap items-end gap-2">
               <input
                 value={addForm.studentId}
                 onChange={(e) => handleGraduateStudentIdChange(e.target.value)}

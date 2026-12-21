@@ -43,3 +43,13 @@
   .coms-roster-edit label,
   .coms-roster-edit input { max-width: 100%; }
 }
+
+/* 개별 회원 추가: 칸 높이·아랫선을 맞추고, 좁은 화면에서는 카드 폭을 채운다. */
+.coms-roster-add input { box-sizing: border-box; min-height: 2.375rem; }
+@media (max-width: 639px) {
+  .coms-roster-add,
+  .coms-roster-add-row { display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; }
+  .coms-roster-add input,
+  .coms-roster-add label { width: 100%; min-width: 0; }
+  .coms-roster-add button[type='submit'] { min-height: 44px; }
+}
