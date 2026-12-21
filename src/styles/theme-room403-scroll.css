@@ -833,7 +833,7 @@
 
 	& .rm-const {
 		position: relative;
-		aspect-ratio: 1000 / 600;
+		aspect-ratio: 1000 / 700; /* MAP_ASPECT in kit/summaries.ts */
 		margin-bottom: 0.75rem;
 	}
 

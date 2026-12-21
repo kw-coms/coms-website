@@ -2286,7 +2286,7 @@
 @media (min-width: 1000px) {
 	.fs-const {
 		height: auto;
-		aspect-ratio: 1000 / 600;
+		aspect-ratio: 1000 / 700; /* MAP_ASPECT in kit/summaries.ts */
 	}
 
 	.fs-tracks li {

@@ -59,22 +59,24 @@ export const FOLIO_SCROLL_SECTIONS = [
 
 // The study map of 04: the areas and the recommended order are the roadmap's own data (roadmapData.ts), so the map says
 // nothing the /study roadmap does not. Only the placement (percent of the map box) is chosen here.
-export const MAP_ASPECT = [1000, 600] as const
+export const MAP_ASPECT = [1000, 700] as const
 const MAP_POS: Record<string, [number, number]> = {
-  'cs-basics': [7, 14], 'linux-basics': [22, 14], git: [37, 14], 'git-intermediate': [49, 14],
-  python: [8, 42], 'python-intermediate': [24, 42], java: [40, 42], 'java-intermediate': [50, 47], 'java-advanced': [58, 40],
-  'python-advanced': [38, 28],
-  sql: [8, 57], 'sql-intermediate': [24, 57], 'sql-advanced': [31, 65], app: [40, 57], 'app-intermediate': [56, 57],
-  c: [8, 72], 'c-intermediate': [24, 72], 'linux-systems': [16, 65], cpp: [40, 72], 'cpp-modern': [33, 80],
-  android: [40, 87], web: [8, 87], 'web-intermediate': [24, 87], 'web-advanced': [31, 96],
-  security: [52, 24], network: [75, 34], 'secure-coding': [48, 34], crypto: [71, 24], misc: [64, 6], 'log-analysis': [76, 6], forensics: [90, 6],
-  'system-hacking': [90, 24], reversing: [68, 44], 'app-hacking': [90, 44], 'web-hacking': [68, 64], pwnable: [90, 62],
-  'crypto-math': [87, 15],
-  'algo-basics': [55, 77], 'algo-intermediate': [70, 77], 'algo-advanced': [78, 68], 'algo-math': [88, 77],
-  arduino: [60, 94], prompt: [82, 94],
+  git: [20, 5.5], 'git-intermediate': [44, 5.5], 'linux-basics': [10.5, 17], 'cs-basics': [27.5, 24],
+  c: [10, 58], 'c-intermediate': [23.5, 88.5], 'linux-systems': [13.5, 26.5], cpp: [24, 70],
+  'cpp-modern': [26, 79.5], web: [7.5, 67.5], 'web-intermediate': [10, 78], 'web-advanced': [11.5, 88.5],
+  python: [6.5, 36.5], 'python-intermediate': [24, 34.5], 'python-advanced': [36.5, 34.5], android: [37, 91.5],
+  app: [45.5, 72.5], 'app-intermediate': [38, 81.5], sql: [8.5, 46], 'sql-intermediate': [29.5, 44],
+  'sql-advanced': [40, 62], java: [41.5, 44], 'java-intermediate': [52.5, 57.5], 'java-advanced': [53.5, 42.5],
+  security: [53, 21.5], network: [66.5, 38.5], 'secure-coding': [50.5, 31], crypto: [68, 15.5],
+  'crypto-math': [82, 17], misc: [37, 12.5], 'log-analysis': [63.5, 4.5], forensics: [79, 7.5],
+  'system-hacking': [83, 26.5], 'app-hacking': [94, 36.5], 'web-hacking': [67.5, 52], reversing: [84.5, 47],
+  pwnable: [94, 53.5],
+  'algo-basics': [60, 86.5], 'algo-intermediate': [72.5, 91], 'algo-advanced': [78, 82], 'algo-math': [70, 72.5],
+  arduino: [90.5, 81.5],
+  prompt: [80, 57],
 }
 /** Group label anchors, in reading order (which is also the DOM order of the map). */
-const MAP_GROUPS: [string, number, number][] = [['tools', 0, 2], ['dev', 0, 29], ['security', 46, 2], ['algorithm', 49, 67], ['hardware', 54, 87], ['ai', 76, 87]]
+const MAP_GROUPS: [string, number, number][] = [['tools', 3.5, 7.5], ['dev', 18.5, 58], ['security', 31, 6], ['algorithm', 64.5, 62.5], ['hardware', 88.5, 90.5], ['ai', 74, 50.5]]
 
 export type StudyMap = {
   groups: { id: string; title: string; x: number; y: number; courses: string[] }[]

@@ -1402,7 +1402,7 @@
 	/* ---- A-05 wiring ---- */
 	& .bp-wire {
 		position: relative;
-		aspect-ratio: 1000 / 520;
+		aspect-ratio: 1000 / 700; /* MAP_ASPECT in kit/summaries.ts */
 	}
 
 	& .bp-wire svg {
@@ -1449,8 +1449,8 @@
 
 	& .bp-tracks li {
 		position: absolute;
-		width: 10.8%;
-		height: calc(34 / 520 * 100%);
+		width: 10.8%; /* NODE_W; a long course name sets its own width in BlueprintScroll.tsx */
+		height: calc(34 / 700 * 100%);
 		transform: translate(-50%, -50%);
 	}
 
