@@ -244,6 +244,11 @@ export default function LiveJudge() {
 
   const manualSubmit = () => { touched.current = true; void submit() }
   const verdictKind = panel.verdict?.kind
+  const verdictBox = useRef<HTMLDivElement | null>(null)
+  // On a short window the verdict sits below the fold: bring it up just enough to be seen (nothing moves when it is already visible).
+  useEffect(() => {
+    if (panel.verdict) verdictBox.current?.scrollIntoView({ block: 'nearest', behavior: calmRef.current ? 'auto' : 'smooth' })
+  }, [panel.verdict])
   const tierProblem = useMemo(() => (problem ? { level: problem.level, difficultyTier: problem.difficultyTier } : null), [problem])
 
   return (
@@ -308,7 +313,7 @@ export default function LiveJudge() {
               </div>
             </li>
           </ol>
-          <div className="lj-verdict" data-v={verdictKind}><VerdictView verdict={panel.verdict} /></div>
+          <div className="lj-verdict" data-v={verdictKind} ref={verdictBox}><VerdictView verdict={panel.verdict} /></div>
         </div>
       </div>
       <div className="lj-sr" role="status" aria-live="polite">{announce}</div>
