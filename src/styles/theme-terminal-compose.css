@@ -149,6 +149,12 @@
 		text-shadow: none;
 	}
 
+	/* A chip or button with its own fill would turn dark ink on a dark fill in the inverted row: drop the fill and keep an outline. */
+	& .apple-table tbody tr:is(:hover, :focus-within) :is(a, button, span):is([class*='bg-'], [class*='border']) {
+		background: transparent !important;
+		border-color: var(--app-bg) !important;
+	}
+
 	/* (d) Filters and tabs are flags, selects are bracketed options, the pager is [prev] 1 2 3 [next]. */
 	& .apple-chip:not(:has(svg))::before {
 		content: '[';
@@ -278,6 +284,11 @@
 		background: color-mix(in srgb, var(--app-accent) 5%, transparent);
 		box-shadow: none;
 		padding-inline: 0.5rem;
+	}
+
+	/* A search box keeps the left room its own magnifier icon needs (the icon sits in the previous sibling). */
+	& main svg + input:not([type='checkbox']):not([type='radio']):not(.apple-control-strip *, .coms-quick-panel *) {
+		padding-inline-start: 2.25rem;
 	}
 
 	& main :is(input, textarea):focus:not(.apple-control-strip *) {

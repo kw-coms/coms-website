@@ -536,7 +536,7 @@
 	}
 
 	& .coms-confirm-ok.is-danger {
-		color: #8b1a1a !important;
+		color: var(--appearance-error-text) !important;
 	}
 
 	/* toasts: balloon tips on the taskbar side */
@@ -624,6 +624,11 @@
 
 	& .coms-inner-page input[type='checkbox']:checked {
 		background: var(--rs-field) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'><path d='M1 4l2 2 4-4' fill='none' stroke='%23141c26' stroke-width='1.4' shape-rendering='crispEdges'/></svg>") center / 12px no-repeat;
+	}
+
+	/* The field is dark here, so the tick is light (the stroke colour cannot read a variable inside a data URI). */
+	&[data-theme-mode='dark'] .coms-inner-page input[type='checkbox']:checked {
+		background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'><path d='M1 4l2 2 4-4' fill='none' stroke='%23f1f7fc' stroke-width='1.4' shape-rendering='crispEdges'/></svg>");
 	}
 
 	& .coms-inner-page input[type='radio'] {

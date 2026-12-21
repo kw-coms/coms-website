@@ -107,13 +107,13 @@ function EditorForm({ profile }: { profile: MemberProfile }) {
       <AvatarEditor profile={profile} color={draft.color} />
 
       <div className={fieldClass}>
-        <label htmlFor="profile-headline" className={labelClass}>한 줄 소개 <span className={counterClass}>{draft.headline.length}/{HEADLINE_MAX}</span></label>
+        <div className={labelClass}><label htmlFor="profile-headline">한 줄 소개</label><span className={counterClass}>{draft.headline.length}/{HEADLINE_MAX}</span></div>
         <input id="profile-headline" value={draft.headline} maxLength={HEADLINE_MAX} onChange={(event) => set({ headline: event.target.value })}
           placeholder="예: 알고리즘과 보안을 좋아하는 23학번" className={inputClass} />
       </div>
 
       <div className={fieldClass}>
-        <label htmlFor="profile-bio" className={labelClass}>자기소개 <span className={counterClass}>{draft.bio.length}/{BIO_MAX}</span></label>
+        <div className={labelClass}><label htmlFor="profile-bio">자기소개</label><span className={counterClass}>{draft.bio.length}/{BIO_MAX}</span></div>
         <textarea id="profile-bio" value={draft.bio} maxLength={BIO_MAX} rows={5} onChange={(event) => set({ bio: event.target.value })}
           placeholder="하고 있는 일, 같이 하고 싶은 것을 자유롭게 적어 주세요. 글자 그대로 보여요." className={textareaClass} />
       </div>

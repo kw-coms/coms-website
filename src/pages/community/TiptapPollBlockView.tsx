@@ -23,9 +23,9 @@ export default function TiptapPollBlockView({ node, selected }: NodeViewProps) {
         cursor: 'grab',
       }}
     >
-      <div style={{ border: '1px solid rgba(59,72,144,0.18)', borderRadius: 8, background: '#f7f9ff', padding: 12, pointerEvents: 'none' }}>
+      <div style={{ border: '1px solid var(--app-hairline)', borderRadius: 8, background: 'var(--app-surface-soft)', color: 'var(--app-text)', padding: 12, pointerEvents: 'none' }}>
         <strong>{question}</strong>
-        <div style={{ marginTop: 8, fontSize: 12, color: '#5b6478' }}>
+        <div style={{ marginTop: 8, fontSize: 12, color: 'var(--app-muted)' }}>
           {options.map(pollOptionLabel).join(' · ')}
         </div>
       </div>
