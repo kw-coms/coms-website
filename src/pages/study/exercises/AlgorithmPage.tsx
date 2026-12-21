@@ -72,6 +72,7 @@ export default function AlgorithmPage() {
   const solvedSignature = [...solvedNumbers].join(',')
   const solvedKeys = useMemo(() => new Set(solvedSignature ? solvedSignature.split(',').map((number) => `a${number}`) : []), [solvedSignature])
   const visible = filterAlgorithms(numberedExercises, { query, tier, language, status, favorites: onlyFavorites, unsolvedByAll, sort }, solvedNumbers, (number) => favorites.has(String(number)), catalogStats)
+  const listSearch = search.size ? `?${search}` : ''
   const pageCount = Math.max(1, Math.ceil(visible.length / PAGE_SIZE))
   const page = Math.min(requestedPage, pageCount)
   const rows = visible.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
@@ -199,7 +200,7 @@ export default function AlgorithmPage() {
             const attempts = (stats?.accepted ?? 0) + (stats?.wrong ?? 0)
             const correctRate = attempts ? Math.round(100 * (stats?.accepted ?? 0) / attempts) : null
             return <li key={number} className="judge-table-item">
-              <Link to={numberedProblemPath(number, language)} className="judge-table-row">
+              <Link to={`${numberedProblemPath(number)}${listSearch}`} className="judge-table-row">
                 <span className="judge-table-state" data-solved={solved || undefined}>{solved ? <Check size={18} aria-hidden="true" /> : null}<span className="sr-only">{solved ? '해결' : '미해결'}</span></span>
                 <span className="judge-table-number">{number}</span>
                 <strong><span className="judge-table-title">{problem.title}</span><MemberLock />{problem.topics.length > 0 && <span className="judge-table-chips">{problem.topics.slice(0, 3).map((topic) => <Chip key={topic}>{topic}</Chip>)}</span>}</strong>

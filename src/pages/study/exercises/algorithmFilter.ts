@@ -65,3 +65,27 @@ export function filterAlgorithms(entries: readonly AlgorithmEntry[], f: Algorith
     return order || left.number - right.number
   })
 }
+
+/**
+ * The neighbours of an open problem in the list order the member came from (`search` is the list's query string).
+ * Solving, unstarring or a vote that moves the tier can drop the open problem from a status, favorites or tier filter: that one goes, the rest stay.
+ */
+export function algorithmSteps(entries: readonly AlgorithmEntry[], number: number, search: string, solved: ReadonlySet<number>, isFavorite: (number: number) => boolean, stats: Stats, favoritesEnabled: boolean) {
+  const parsed = parseAlgorithmFilters(new URLSearchParams(search), true, favoritesEnabled)
+  const filtered = filterAlgorithms(entries, parsed, solved, isFavorite, stats)
+  const stays = filtered.some((entry) => entry.number === number)
+  const current = entries.find((entry) => entry.number === number)
+  const tier = current ? algorithmTier(current.problem, number, stats) : undefined
+  const dropTier = Boolean(parsed.tier) && (!tier || (tier.family !== parsed.tier && String(tier.value) !== parsed.tier))
+  const order = stays ? filtered : filterAlgorithms(entries, { ...parsed, status: '', favorites: false, tier: dropTier ? '' : parsed.tier }, solved, isFavorite, stats)
+  let linkSearch = search
+  if (!stays) {
+    const next = new URLSearchParams(search)
+    next.delete('status')
+    next.delete('fav')
+    if (dropTier) next.delete('tier')
+    linkSearch = next.size ? `?${next}` : ''
+  }
+  const at = order.findIndex((entry) => entry.number === number)
+  return { prev: at > 0 ? order[at - 1] : undefined, next: at >= 0 ? order[at + 1] : undefined, linkSearch }
+}

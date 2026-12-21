@@ -29,6 +29,8 @@ import ProblemHeader from './ProblemHeader'
 import ProblemLimits from './ProblemLimits'
 import ProblemStatement from './ProblemStatement'
 import ProblemRail from './ProblemRail'
+import ProblemStepNav from './ProblemStepNav'
+import { algorithmSteps } from './algorithmFilter'
 import ProblemStatus, { type Attempt } from './ProblemStatus'
 import SubmitScreen from './SubmitScreen'
 import { CaseDetails, CodePane, OutputBox, SaveStatus } from './ProblemParts'
@@ -47,7 +49,7 @@ import { relatedChaptersFor } from '../chapterProblems'
 import ClubBattleBanner from './ClubBattleBanner'
 import { catalogStatsQuery, requestJudgeClub } from './clubApi'
 import type { TournamentDetail, TournamentMatch } from './tournamentApi'
-import { CLUB_PROBLEM_START, usePublishedProblems } from './useNumberedCatalog'
+import { CLUB_PROBLEM_START, useNumberedCatalog, usePublishedProblems } from './useNumberedCatalog'
 import { shareJudgeResult, useJudgeProgress } from './judgeProgress'
 import '../study.css'
 import './exercises.css'
@@ -146,6 +148,7 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, view, battleCod
   const split = number !== undefined && !web && !competing
   const favorites = useFavorites('algorithm', String(user.studentId))
   const catalogStats = useQuery({ ...catalogStatsQuery(), enabled: number !== undefined }).data?.stats
+  const catalog = useNumberedCatalog()
   // Links from before the split screens (#judge-workspace, shared code #pg=…, #judge-results, #judge-help) open the editor, the status table or the question tab.
   useEffect(() => {
     if (!split || view !== 'problem') return
@@ -449,6 +452,9 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, view, battleCod
     const lessonLang = [studyId, ...problem.langs].find((candidate) => chapterOf(problem, candidate))
     const lesson = lessonLang && relatedChaptersFor('algorithm', number).length === 0
       ? { to: `/study/${lessonLang}#${chapterOf(problem, lessonLang)}`, label: '관련 강의 보기' } : undefined
+    const solvedNumbers = new Set(judgeProgress?.solved ?? catalog.filter((entry) => progress[entry.problem.id]?.solved).map((entry) => entry.number))
+    const steps = algorithmSteps(catalog, number, location.search, solvedNumbers, (value) => favorites.has(String(value)), catalogStats, favorites.enabled)
+    const stepTo = (entry: { number: number; problem: { title: string } } | undefined) => entry && { to: `${numberedProblemPath(entry.number)}${steps.linkSearch}`, title: entry.problem.title }
     const tabs: [JudgeView, string][] = [['problem', '문제'], ['submit', '제출'], ['status', '채점 현황'], ['solvers', '푼 사람'], ['reviews', '후기'], ['help', '힌트·질문']]
     const statement = <ProblemStatement problem={problem} onRunExample={(input) => { setStdin(input); if (view !== 'submit') navigate(viewTo('submit')); void run(input) }} runDisabled={busy || countdown > 0} />
     const statusNotice = <>
@@ -457,7 +463,7 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, view, battleCod
       {shareButton}
     </>
     return <main className="study-page ex-page pj" data-view={view} data-pid={number} data-lang={lang} data-verdict={attempt?.state === 'pending' ? 'RUN' : attempt?.state === 'done' ? (attempt.grade?.solved ? 'AC' : 'WA') : '--'}>
-      <ProblemHeader backTo="/study/algorithms" backLabel="알고리즘 문제" number={number} title={problem.title} family={family}
+      <ProblemHeader backTo={`/study/algorithms${location.search}`} backLabel="알고리즘 문제" number={number} title={problem.title} family={family}
         badge={<JudgeTierBadge problem={problem} stats={stats} />} chips={problem.topics} limits={<ProblemLimits problem={problem} stats={stats} />}
         actions={<>{favorite}{report}</>} compact={view === 'submit'}
         tabs={tabs.map(([target, label]) => ({ to: `${viewTo(target).pathname}${location.search}`, label, current: target === view }))} />
@@ -471,6 +477,7 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, view, battleCod
           {view === 'problem' && <>
             <div className="pj-main">{statement}{answer}</div>
             <RailWithLatest number={number} attempt={attempt} solved={solvedHere} lesson={lesson} submitTo={viewTo('submit')} statusTo={viewTo('status')}>
+              <ProblemStepNav prev={stepTo(steps.prev)} next={stepTo(steps.next)} />
               <ProblemLike number={number} />
               <Link className="pj-quiet-link" to={`/study/algorithms/problem-sets?problem=${number}`}>문제집에 담기</Link>
               <JudgeVote number={number} solved={solvedHere} />

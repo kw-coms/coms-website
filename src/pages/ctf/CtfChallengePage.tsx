@@ -13,6 +13,7 @@ import { Check } from 'lucide-react'
 import { deleteCtfReview, downloadCtfFile, getCtfChallenge, getCtfProgress, getCtfVote, listCtfChallenges, listCtfReviews, listCtfSolvers, postCtfReview, putCtfVote, submitCtfFlag, type CtfDetail, type CtfSolver, type CtfSummary } from '../../services/ctfApi'
 import { JudgeTierBadge } from '../study/exercises/JudgeTierBadge'
 import ProblemHeader from '../study/exercises/ProblemHeader'
+import ProblemStepNav from '../study/exercises/ProblemStepNav'
 import ProblemAttachments from '../../components/ProblemAttachments'
 import ClubVote from '../study/exercises/ClubVote'
 import ClubReviews from '../study/exercises/ClubReviews'
@@ -207,10 +208,7 @@ function MemberChallenge({ id, studentId, catalog, search, view, favorites }: { 
     </>}
   </section>
   const rail = current && <InfoRail summary={current} detail={detail.data} solved={solved}>
-    <nav className="ctf-step" aria-label="이전·다음 문제">
-      {prev ? <Link to={open(prev)} rel="prev"><small>← 이전 문제</small><span>{prev.title}</span></Link> : <span className="ctf-step-off" aria-hidden="true" />}
-      {next ? <Link to={open(next)} rel="next"><small>다음 문제 →</small><span>{next.title}</span></Link> : <span className="ctf-step-off" aria-hidden="true" />}
-    </nav>
+    <ProblemStepNav prev={prev && { to: open(prev), title: prev.title }} next={next && { to: open(next), title: next.title }} />
     {vote}
     {lesson && <p className="pj-lesson"><Link to={lesson}>관련 학습: {CTF_CATEGORIES[current.category]}</Link></p>}
   </InfoRail>
