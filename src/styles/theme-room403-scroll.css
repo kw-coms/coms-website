@@ -893,7 +893,9 @@
 		font-size: 0.6875rem;
 	}
 
+	/* The wall chart's lines run behind the labels: a halo in the sheet colour keeps the letters readable where a line crosses. */
 	& .rm-tracks a {
+		text-shadow: 0 0 2px var(--rm-paper), 0 0 2px var(--rm-paper), 0 0 5px var(--rm-paper), 0 0 5px var(--rm-paper);
 		position: relative;
 		display: grid;
 		grid-template-columns: auto auto;
@@ -1484,7 +1486,7 @@
 		content: '';
 		position: absolute;
 		inset: 0 0 10px auto;
-		width: 2.25rem;
+		width: 3.5rem;
 		background: linear-gradient(90deg, transparent, var(--app-surface));
 		pointer-events: none;
 	}

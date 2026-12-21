@@ -236,6 +236,7 @@
 
 .fs-figures a {
 	display: grid;
+	align-content: start;
 	gap: 0.2rem;
 	height: 100%;
 	padding: clamp(0.9rem, 2vw, 1.4rem) 1rem clamp(0.9rem, 2vw, 1.4rem) 0;
@@ -1274,6 +1275,11 @@
 		padding-left: 0;
 	}
 
+	/* An odd last figure takes the whole row, so the two-column grid has no empty cell beside it. */
+	.fs-figures li:last-child:nth-child(odd) {
+		grid-column: 1 / -1;
+	}
+
 	.fs-figures li {
 		border-bottom: var(--al-rule, 1px) solid var(--app-hairline);
 	}
@@ -2022,6 +2028,8 @@
 }
 
 .fs-tracks a {
+	/* The map's lines run behind the labels: a halo in the page colour keeps the letters readable where a line crosses. */
+	text-shadow: 0 0 2px var(--app-bg), 0 0 2px var(--app-bg), 0 0 5px var(--app-bg), 0 0 5px var(--app-bg);
 	display: flex;
 	align-items: center;
 	gap: 0.7rem;
@@ -2559,7 +2567,8 @@
 	padding-block: clamp(2rem, 5vh, 3.5rem) clamp(1rem, 3vh, 2rem);
 }
 
-.fs-figures a {
+.fs-figures a,
+.fs-figures li + li a {
 	padding-top: 1rem;
 }
 
@@ -2715,4 +2724,30 @@
 /* The lattice canvas sits behind the page (.fs-field z-index 0 < .fs-scroll__inner 1); text that has no panel of its own gets a page-coloured halo so a trace passing under a small label does not cut through the letters. */
 .fs-figures a {
 	text-shadow: 0 0 3px var(--app-bg), 0 0 9px var(--app-bg), 0 0 14px var(--app-bg);
+}
+
+/* "지금" and "활동과 작품" are built from what the site has: a block that has nothing to show is not rendered, so the grids
+   re-divide among the blocks that are there instead of leaving a third (or a half) of the row empty. */
+.fs-feature:has(> :only-child) {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 1100px) {
+	.fs-feature:has(> :nth-child(2):last-child) {
+		grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
+	}
+}
+
+.fs-club:not(:has(> .fs-club__list)),
+.fs-club:not(:has(> .fs-club__apps)) {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.fs-club:not(:has(> .fs-club__list)) .fs-cards {
+	grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+}
+
+/* The author sits on its own line under the address on every card, whatever the address length. */
+.fs-card__meta small {
+	flex: 1 0 100%;
 }

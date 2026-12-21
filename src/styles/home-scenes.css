@@ -411,6 +411,11 @@
 	margin-top: clamp(4rem, 9vw, 7rem);
 }
 
+/* The figures above the frames take the frames' column gap, so their edges line up with the frames below. */
+.scene-activities .scene-stats {
+	gap: clamp(1.5rem, 4vw, 4rem);
+}
+
 .scene-frame {
 	position: relative;
 	display: block;
@@ -564,6 +569,18 @@
 	.scene-projects__side {
 		position: sticky;
 		top: calc(var(--apple-nav-height) + 2rem);
+	}
+	/* The side column (picture plus figures) is the taller one: the index rows share the extra height, so the left column does
+	   not end 300px above the right one. */
+	.scene-projects__list {
+		display: flex;
+		flex-direction: column;
+		align-self: stretch;
+	}
+	.scene-projects__list .scene-index {
+		display: grid;
+		flex: 1;
+		grid-auto-rows: 1fr;
 	}
 }
 
@@ -1196,4 +1213,19 @@
 
 :root[data-perf='lite'] .scene-recruit__drift {
 	transform: none;
+}
+
+/* The phone's static code example is not a scroll box, so a long line wraps (continuation lines hang under the code, not
+   the line number) instead of being cut at the card's edge, and the card is as tall as its lines instead of a fixed height. */
+:root .judge-still.judge-still[data-compact] pre.judge-still__code {
+  height: auto;
+  overflow: visible;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+:root .judge-still.judge-still[data-compact] pre.judge-still__code > code > span {
+  display: block;
+  padding-left: 3.25rem;
+  text-indent: -3.25rem;
 }
