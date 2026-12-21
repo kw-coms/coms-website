@@ -68,3 +68,6 @@
 
 /* Tinted pill chips with a translucent border: without this the tint paints under the border and the curved corners show a cyan dotted fringe. */
 :root span.rounded-full.border { background-clip: padding-box; }
+
+/* A placeholder longer than its field ends in an ellipsis instead of being cut mid-letter. */
+:root input[placeholder] { text-overflow: ellipsis; }

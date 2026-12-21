@@ -73,7 +73,7 @@ export default function CommunityPostRow({
           <h3 className="community-post-card-title mt-1.5 min-w-0 text-[15px] font-bold leading-[1.35] text-[var(--app-text)]">
             <span className="inline-flex max-w-full min-w-0 items-baseline" title={post.title}>
               <span className="min-w-0 truncate">{post.title}</span>
-              {commentSuffix && <span className="shrink-0 text-[0.82em] text-cyan-200">{commentSuffix}</span>}
+              {commentSuffix && <span className="shrink-0 text-[0.82em] font-bold text-[var(--app-accent-text)]">{commentSuffix}</span>}
             </span>
           </h3>
         </div>
