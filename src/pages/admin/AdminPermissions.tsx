@@ -149,7 +149,7 @@ export default function AdminPermissions() {
         <table className="w-full table-fixed border-collapse text-sm">
           <thead>
             <tr className="border-b border-[var(--app-hairline)] text-left">
-              <th scope="col" className="py-2 pr-2 font-bold text-[var(--theme-body-dark)]">권한</th>
+              <th scope="col" className="py-2 pl-2 pr-2 font-bold text-[var(--theme-body-dark)]">권한</th>
               {matrix.roles.map((role) => (
                 <th key={role} scope="col" className="w-11 px-0.5 py-2 text-center text-[11px] font-bold leading-tight text-[var(--theme-body-dark)] sm:w-14 sm:text-xs">
                   {ROLE_LABELS[role] || role}
@@ -161,7 +161,7 @@ export default function AdminPermissions() {
           <tbody>
             {matrix.permissions.map((permission) => (
               <tr key={permission.key} className="border-b border-[var(--app-hairline)] align-top">
-                <th scope="row" className="py-3 pr-2 text-left font-semibold break-keep text-[var(--theme-body-dark)]">
+                <th scope="row" className="py-3 pl-2 pr-2 text-left font-semibold break-keep text-[var(--theme-body-dark)]">
                   {permission.label}
                   <span className="mt-0.5 block text-xs font-normal text-[var(--theme-body-muted)]">
                     {permission.description}
