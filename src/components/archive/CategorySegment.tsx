@@ -5,7 +5,7 @@ export function CategorySegment({ value, onChange, items, counts }: {
   counts?: Record<string, number>
 }) {
   return (
-    <div className="flex w-full max-w-full items-center gap-1 overflow-x-auto touch-pan-x rounded-full border border-[var(--app-hairline)] bg-[var(--app-surface-soft)] p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.62)] sm:inline-flex sm:w-auto">
+    <div className="category-segment flex w-full max-w-full items-center gap-1 overflow-x-auto touch-pan-x rounded-full border border-[var(--app-hairline)] bg-[var(--app-surface-soft)] p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.62)] sm:inline-flex sm:w-auto">
       {items.map((item) => {
         const selected = value === item.value
         return (
