@@ -10,7 +10,7 @@ const range = (start: string, end: string) => {
 export default function WeeklyPage() {
   const { data, isLoading, isError, refetch } = useWeeklyDigest()
   return (
-    <section className="bg-[var(--app-surface-soft)] px-5 py-12 sm:py-16">
+    <section className="bg-[var(--app-surface-soft)] px-5 pb-12 pt-[calc(var(--apple-nav-height,44px)+2.5rem)] sm:py-16">
       <div className="mx-auto max-w-3xl">
         <PageHeading className="apple-display text-4xl sm:text-5xl">이번 주 소식</PageHeading>
         {data && <p className="apple-copy mt-3 text-base" data-testid="weekly-range">{range(data.weekStart, data.weekEnd)} (월~일)</p>}
