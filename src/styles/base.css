@@ -133,7 +133,8 @@ select {
 	grid-template-columns: repeat(3, minmax(0, 1fr));
 	overflow: hidden;
 	border-bottom: 1px solid var(--app-hairline);
-	background: color-mix(in srgb, var(--app-surface) 88%, transparent);
+	/* 뒤 글자가 비쳐 읽히지 않을 만큼 진하게 + 흐림. */
+	background: color-mix(in srgb, var(--app-surface) 96%, transparent);
 	backdrop-filter: saturate(180%) blur(20px);
 }
 
