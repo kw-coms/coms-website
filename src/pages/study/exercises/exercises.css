@@ -8,7 +8,7 @@
 .ex-head h1 { font-size: clamp(28px, 4.4vw, 44px); font-weight: 850; letter-spacing: -.02em; line-height: 1.2; margin: 0 0 10px; }
 .ex-head-copy > p { margin: 0; color: var(--app-muted); line-height: 1.6; }
 .ex-eyebrow { margin: 0 0 6px; color: var(--app-muted); font-size: 13px; font-weight: 600; }
-.ex-progress { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1px solid var(--app-hairline); border-radius: 16px; background: color-mix(in srgb, var(--app-surface) 86%, transparent); }
+.ex-progress { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1px solid var(--app-hairline); border-radius: var(--appearance-card-radius, 16px); background: color-mix(in srgb, var(--app-surface) 86%, transparent); }
 .ex-progress label { font-size: 13px; font-weight: 600; color: var(--app-muted); }
 .ex-progress label b { font-size: 26px; font-weight: 800; color: var(--app-text); font-variant-numeric: tabular-nums; margin-right: 2px; }
 .ex-progress progress { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 6px; border: 0; border-radius: 99px; overflow: hidden; background: color-mix(in srgb, var(--app-text) 12%, transparent); color: var(--app-accent); }
@@ -28,7 +28,7 @@
 .ex-page button:hover:not(:disabled) { background: var(--accent-soft); }
 .ex-page button:disabled { opacity: .6; cursor: default; }
 .ex-page button[aria-pressed='true'], .ex-page button[aria-selected='true'] { border-color: var(--accent); color: var(--accent-text); background: var(--accent-soft); }
-.ex-list { list-style: none; padding: 0; margin: 12px 0 0; border: 1px solid var(--app-hairline); border-radius: 16px; overflow: hidden; background: var(--app-surface); }
+.ex-list { list-style: none; padding: 0; margin: 12px 0 0; border: 1px solid var(--app-hairline); border-radius: var(--appearance-card-radius, 16px); overflow: hidden; background: var(--app-surface); }
 .ex-list li + li { border-top: 1px solid var(--app-hairline); }
 .ex-list-head, .ex-row { display: grid; grid-template-columns: minmax(180px, 2.2fr) 96px minmax(120px, 1.4fr) 84px; align-items: center; gap: 16px; padding: 0 20px; }
 .ex-list-head:has(:nth-child(5)), .ex-row[data-lang] { grid-template-columns: minmax(180px, 2.2fr) 96px minmax(120px, 1.4fr) minmax(110px, .9fr) 84px; }
@@ -42,14 +42,14 @@
 .ex-dots i { width: 7px; height: 7px; border-radius: 50%; background: color-mix(in srgb, var(--app-text) 16%, transparent); }
 .ex-dots i[data-on] { background: var(--app-accent); }
 .ex-row .ex-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.ex-row .ex-lang { justify-self: start; padding: 2px 9px; border: 1px solid var(--app-hairline); border-radius: 99px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.ex-row .ex-lang { justify-self: start; padding: 2px 9px; border: 1px solid var(--app-hairline); border-radius: var(--appearance-control-radius, 99px); font-size: 12px; font-weight: 600; white-space: nowrap; }
 .ex-row .ex-go { justify-self: end; color: var(--app-text); font-weight: 600; }
 .ex-row .ex-state:not([data-state='new']) { justify-self: start; display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 99px; border: 1px solid var(--app-hairline); background: var(--app-surface-soft); color: var(--app-text); font-size: 12px; font-weight: 700; white-space: nowrap; }
 .ex-row .ex-state:not([data-state='new'])::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--app-muted); }
 .ex-row .ex-state[data-state='trying']::before { background: var(--app-accent); }
 .ex-row .ex-state[data-state='solved'] { border-color: color-mix(in srgb, #2fa863 45%, var(--app-hairline)); background: color-mix(in srgb, #2fa863 14%, var(--app-surface)); }
 .ex-row .ex-state[data-state='solved']::before { background: #2fa863; }
-.ex-recommend { border: 1px solid var(--app-accent-border); border-radius: 16px; padding: 14px 18px; background: var(--app-accent-soft); margin: 0 0 8px; }
+.ex-recommend { border: 1px solid var(--app-accent-border); border-radius: var(--appearance-card-radius, 16px); padding: 14px 18px; background: var(--app-accent-soft); margin: 0 0 8px; }
 .ex-recommend p { margin: 0 0 2px; font-size: 12.5px; font-weight: 600; color: var(--app-muted); }
 .ex-recommend a { color: var(--app-text); text-decoration: none; }
 .ex-recommend a:hover { text-decoration: underline; text-underline-offset: 3px; }

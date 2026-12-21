@@ -293,6 +293,55 @@
 		box-shadow: var(--rs-sunk), 0 0 0 1px var(--rs-edge) !important;
 	}
 
+	/* practice screens (C/Java/Python list, SQL, Arduino): square windows, raised buttons */
+	& .coms-inner-page :is(.ex-progress, .ex-recommend, .ex-list, .sql-fixture, .sql-workspace) {
+		border: 0 !important;
+		border-radius: 0 !important;
+		background: var(--rs-face);
+		color: var(--rs-ink);
+		box-shadow: var(--rs-raise), 0 0 0 1px var(--rs-edge) !important;
+	}
+
+	& .coms-inner-page .ex-lang {
+		border: 0;
+		border-radius: 0;
+		background: var(--rs-face);
+		color: var(--rs-ink);
+		box-shadow: var(--rs-raise), 0 0 0 1px var(--rs-edge);
+	}
+
+	& .coms-inner-page :is(.sql-chapter button, .sql-actions button) {
+		border: 0 !important;
+		border-radius: 0 !important;
+		background: var(--rs-face);
+		color: var(--rs-ink);
+		font-family: var(--rs-ui);
+		font-weight: 800;
+		box-shadow: var(--rs-raise), 0 0 0 1px var(--rs-edge) !important;
+	}
+
+	& .coms-inner-page :is(.sql-chapter button[aria-current], .sql-actions button:first-child:not(:disabled)) {
+		background: var(--rs-select);
+		color: var(--rs-accent-on);
+		box-shadow: inset 1px 1px 0 rgb(255 255 255 / 40%), inset -1px -1px 0 rgb(0 0 0 / 45%), 0 0 0 1px var(--rs-edge) !important;
+	}
+
+	& .coms-inner-page :is(.sql-chapter button, .sql-actions button):active:not(:disabled) {
+		box-shadow: var(--rs-sunk), 0 0 0 1px var(--rs-edge) !important;
+	}
+
+	& .coms-inner-page :is(.judge-mobile-nav, .judge-view-nav) {
+		border: 0;
+		border-radius: 0;
+		background: var(--rs-face);
+		box-shadow: var(--rs-raise), 0 0 0 1px var(--rs-edge);
+	}
+
+	& .coms-inner-page .judge-mobile-nav a {
+		border-radius: 0;
+		color: var(--rs-ink);
+	}
+
 	& .coms-inner-page :is(.apple-product-panel, .apple-soft-panel, .coms-card, .study-card, .act-card, .ui-empty, .judge-challenge, .algorithm-card, .site-stats) {
 		border: 0 !important;
 		border-radius: 0 !important;
