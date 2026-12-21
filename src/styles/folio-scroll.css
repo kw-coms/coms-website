@@ -2190,6 +2190,17 @@
 		flex-direction: row;
 	}
 
+	/* two columns on a phone: a long course name wraps inside its column instead of running off the screen */
+	.fs-tracks a {
+		white-space: normal;
+		min-width: 0;
+	}
+
+	.fs-tracks strong {
+		word-break: keep-all;
+		overflow-wrap: anywhere;
+	}
+
 	.fs-tracks .fs-label {
 		display: none;
 	}
@@ -2286,7 +2297,7 @@
 @media (min-width: 1000px) {
 	.fs-const {
 		height: auto;
-		aspect-ratio: 1000 / 600;
+		aspect-ratio: 1000 / 700; /* MAP_ASPECT in kit/summaries.ts */
 	}
 
 	.fs-tracks li {
@@ -2699,4 +2710,9 @@
 
 .fs-record {
 	margin-top: 0;
+}
+
+/* The lattice canvas sits behind the page (.fs-field z-index 0 < .fs-scroll__inner 1); text that has no panel of its own gets a page-coloured halo so a trace passing under a small label does not cut through the letters. */
+.fs-figures a {
+	text-shadow: 0 0 3px var(--app-bg), 0 0 9px var(--app-bg), 0 0 14px var(--app-bg);
 }

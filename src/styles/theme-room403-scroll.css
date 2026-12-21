@@ -652,6 +652,14 @@
 		color: var(--rm-acc-text);
 	}
 
+	/* narrow flow: title, counts and the all-apps link would each wrap to two lines in one row, so the link takes its own row */
+	@media (max-width: 699px) {
+		& .rm-scroll:not([data-stage='on']) .rm-st--works .rm-head { flex-wrap: wrap; row-gap: 0.25rem; }
+		& .rm-scroll:not([data-stage='on']) .rm-st--works .rm-head h2 { white-space: nowrap; }
+		& .rm-scroll:not([data-stage='on']) .rm-st--works .rm-mix { margin: 0; white-space: nowrap; flex-wrap: nowrap; }
+		& .rm-scroll:not([data-stage='on']) .rm-st--works .rm-more { flex-basis: 100%; margin: 0; }
+	}
+
 	& .rm-cards {
 		display: grid;
 		gap: 0.75rem;
@@ -833,7 +841,7 @@
 
 	& .rm-const {
 		position: relative;
-		aspect-ratio: 1000 / 600;
+		aspect-ratio: 1000 / 700; /* MAP_ASPECT in kit/summaries.ts */
 		margin-bottom: 0.75rem;
 	}
 
@@ -1464,6 +1472,36 @@
 		overflow: auto;
 		cursor: text;
 		font-family: var(--al-font-mono, ui-monospace, monospace);
+	}
+
+	/* a long line runs under the result column: draw the scroll bar so it is clear the code goes on (overlay bars stay hidden until you scroll) */
+	& .rm-judge__editor {
+		position: relative;
+	}
+
+	/* the same cue where scroll bars are hidden: the line fades into the result column instead of being cut mid-letter */
+	& .rm-judge__editor::after {
+		content: '';
+		position: absolute;
+		inset: 0 0 10px auto;
+		width: 2.25rem;
+		background: linear-gradient(90deg, transparent, var(--app-surface));
+		pointer-events: none;
+	}
+
+	& .rm-judge .lj-ed::-webkit-scrollbar {
+		height: 10px;
+		width: 10px;
+	}
+
+	& .rm-judge .lj-ed::-webkit-scrollbar-thumb {
+		border: 2px solid var(--app-surface);
+		border-radius: 6px;
+		background: var(--app-subtle);
+	}
+
+	& .rm-judge .lj-ed::-webkit-scrollbar-track {
+		background: var(--app-surface);
 	}
 
 	& .rm-judge .lj-gut {

@@ -250,7 +250,8 @@
 
 	& .rs-icons svg {
 		width: 44px;
-		height: auto;
+		/* one box for every picture: icons have different proportions, and their labels would otherwise sit at different heights */
+		height: 40px;
 		filter: drop-shadow(2px 2px 0 rgb(0 0 0 / 35%));
 	}
 
@@ -1960,6 +1961,7 @@
 
 		& .rs-icons svg {
 			width: 48px;
+			height: 44px;
 		}
 
 		& .rs-win {

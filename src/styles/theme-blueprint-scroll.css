@@ -1058,7 +1058,8 @@
 
 	& .bp-sched__axis {
 		position: relative;
-		height: 1.4rem;
+		/* two stacked lines: the end dates on top, the month ticks under them */
+		height: 2.1rem;
 	}
 
 	& .bp-sched__axis i {
@@ -1402,7 +1403,7 @@
 	/* ---- A-05 wiring ---- */
 	& .bp-wire {
 		position: relative;
-		aspect-ratio: 1000 / 520;
+		aspect-ratio: 1000 / 700; /* MAP_ASPECT in kit/summaries.ts */
 	}
 
 	& .bp-wire svg {
@@ -1449,8 +1450,8 @@
 
 	& .bp-tracks li {
 		position: absolute;
-		width: 10.8%;
-		height: calc(34 / 520 * 100%);
+		width: var(--bp-nw, 10.8%); /* NODE_W; a long course name sets its own width in BlueprintScroll.tsx (a variable, so the phone list can still say width: auto) */
+		height: calc(34 / 700 * 100%);
 		transform: translate(-50%, -50%);
 	}
 

@@ -363,7 +363,8 @@
 	& .bp-master[data-cam] .bp-board__tb .bp-stamp {
 		position: absolute;
 		left: 50%;
-		top: 38%;
+		/* its bottom edge rests a little above the title block instead of lying across its text (stamp height 640 = 2 x 320) */
+		top: -344px;
 		width: 640px;
 		margin-left: -320px;
 		transform: translateY(-50%) rotate(-12deg);
@@ -488,7 +489,8 @@
 		content: '';
 		position: absolute;
 		left: 1.6rem;
-		right: 1.6rem;
+		/* ends at the centre of the last number (one column minus half a circle), not at the paper edge */
+		right: calc((100% - 2.4rem) / 3 - 1.6rem);
 		top: 1.6rem;
 		border-top: var(--bp-heavy) dashed var(--bp-ink);
 	}
@@ -534,6 +536,46 @@
 	& .bp-master[data-cam] .bp-region__paper {
 		padding: 2rem 2.6rem 2.4rem;
 		min-height: 560px;
+	}
+
+	/* The landscape sheets that hold little (schedule, procedure, join): the content sits in the middle of the paper and the link rests at the foot,
+	   so a sheet with one short block is not a few lines at the top of a large empty rectangle. */
+	& .bp-master[data-cam] #bp-club .bp-region__paper,
+	& .bp-master[data-cam] #bp-try .bp-region__paper,
+	& .bp-master[data-cam] #bp-join .bp-region__paper {
+		display: flex;
+		flex-direction: column;
+	}
+
+	& .bp-master[data-cam] #bp-club .bp-region__paper > .bp-region__head,
+	& .bp-master[data-cam] #bp-try .bp-region__paper > .bp-region__head,
+	& .bp-master[data-cam] #bp-join .bp-region__paper > .bp-region__head {
+		flex: none;
+	}
+
+	& .bp-master[data-cam] #bp-club .bp-region__paper > .bp-empty {
+		flex: 1;
+		display: grid;
+		place-items: center;
+		margin-bottom: 0;
+		font-size: 1.15rem;
+	}
+
+	& .bp-master[data-cam] #bp-club .bp-region__paper > .bp-more {
+		margin-top: auto;
+	}
+
+	& .bp-master[data-cam] #bp-try .bp-region__paper > .bp-steps {
+		margin-block: auto;
+	}
+
+	& .bp-master[data-cam] #bp-try .bp-region__paper > .bp-lede {
+		flex: none;
+	}
+
+	& .bp-master[data-cam] #bp-try .bp-region__paper > .bp-more {
+		flex: none;
+		margin-top: 0;
 	}
 
 	/* The key plan sits over the bottom-left of the view: A-07 ends in a photo row, so it keeps that corner clear. */

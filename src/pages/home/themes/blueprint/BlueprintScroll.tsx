@@ -30,9 +30,15 @@ type Props = {
 }
 
 const NODE_W = 108
+/** A drawing box is at least NODE_W wide and grows to fit a long course name on one line (units of the MAP_W box; 15px bold Hangul is about 14, a letter 8). */
+const nodeW = (title: string) => {
+  let w = 20
+  for (const ch of title) w += /[\u3131-\uD79D]/.test(ch) ? 14 : ch === ' ' ? 4 : 8
+  return Math.max(NODE_W, Math.ceil(w / 4) * 4)
+}
 const NODE_H = 34
 const MAP_W = 1000
-const MAP_H = 520
+const MAP_H = 700 // = MAP_ASPECT[1] in kit/summaries.ts
 
 const todayText = () => new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Asia/Seoul' }).format(new Date()).replace(/\.\s*/g, '.').replace(/\.$/, '')
 const ISO = /^\d{4}-\d{2}-\d{2}$/
@@ -440,7 +446,9 @@ export default function BlueprintScroll({ member, settings, activity, recentActi
             const ay = (a.y * MAP_H) / 100
             const bx = b.x * 10
             const by = (b.y * MAP_H) / 100
-            const vertical = Math.abs(bx - ax) < NODE_W * 0.9
+            const wa = nodeW(trackById.get(e.from)?.title ?? '')
+            const wb = nodeW(trackById.get(e.to)?.title ?? '')
+            const vertical = Math.abs(bx - ax) < (wa + wb) * 0.45
             let d: string
             let p: [number, number, number, number]
             if (vertical) {
@@ -449,8 +457,8 @@ export default function BlueprintScroll({ member, settings, activity, recentActi
               d = `M${p[0]} ${p[1]}V${p[3]}`
             } else {
               const s = Math.sign(bx - ax)
-              const x1 = ax + (s * NODE_W) / 2
-              const x2 = bx - (s * NODE_W) / 2
+              const x1 = ax + (s * wa) / 2
+              const x2 = bx - (s * wb) / 2
               const m = Math.abs(x2 - x1) > 150 ? x1 + s * (16 + (k % 3) * 9) : (x1 + x2) / 2
               p = [x1, ay, x2, by]
               d = `M${x1} ${ay}H${m}V${by}H${x2}`
@@ -474,7 +482,7 @@ export default function BlueprintScroll({ member, settings, activity, recentActi
               if (!t || !at) return null
               const after = smap.edges.filter((e) => e.to === id).map((e) => trackById.get(e.from)?.title).filter(Boolean)
               return (
-                <li key={id} style={{ left: `${at.x}%`, top: `${at.y}%` }}>
+                <li key={id} style={{ left: `${at.x}%`, top: `${at.y}%`, '--bp-nw': `${nodeW(t.title) / 10}%` } as CSSProperties}>
                   <Link to={`/study/${t.id}`}>
                     <strong>{t.title}</strong>
                     <span className="bp-label">{t.chapters}단원</span>

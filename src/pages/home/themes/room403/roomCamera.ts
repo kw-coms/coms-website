@@ -37,15 +37,27 @@ export function camAt(t: number): CamAt {
   return { cam, station: e < 0.5 ? prev.st : w.st, waypoint: i, riding: true }
 }
 
+/** World span of the opening (wall text on the left to the plate on the right) and its middle. */
+const DOOR_SPAN = 1400
+const DOOR_MID = 817
+
 export type View = { u: number; tx: number; ty: number }
 
 /** Where world (0,0) lands in the stage, and css px per world unit, for a camera on a viewport. Never shows beyond the room. */
 export function viewFor(cam: Cam, vw: number, vh: number, extraZoom = 1): View {
   const s0 = baseScale(vw, vh)
-  const u = s0 * cam.z * boost(s0) * extraZoom
+  let u = s0 * cam.z * boost(s0) * extraZoom
+  // The opening spans the wall text to the room plate (world DOOR_SPAN, centred on DOOR_MID). Below the base width that is wider than the screen,
+  // so near the first stop the view backs off just enough to keep both ends inside it; the weight fades out as the camera leaves the door.
+  const near = 1 - smooth(clamp((cam.x - ROUTE[0].cam.x) / 700))
+  let camX = cam.x
+  if (near > 0) {
+    u = u * (1 - near) + Math.min(u, (vw - 48) / DOOR_SPAN) * near
+    camX = cam.x + (DOOR_MID - ROUTE[0].cam.x) * near
+  }
   const hw = vw / (2 * u)
   const hh = vh / (2 * u)
-  const cx = hw * 2 >= WORLD_W ? WORLD_W / 2 : clamp(cam.x, hw, WORLD_W - hw)
+  const cx = hw * 2 >= WORLD_W ? WORLD_W / 2 : clamp(camX, hw, WORLD_W - hw)
   const cy = hh * 2 >= WORLD_H ? WORLD_H / 2 : clamp(cam.y, hh, WORLD_H - hh)
   return { u, tx: vw / 2 - cx * u, ty: vh / 2 - cy * u }
 }

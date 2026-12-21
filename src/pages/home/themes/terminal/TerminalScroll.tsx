@@ -12,6 +12,7 @@ import JudgeStill from '../../kit/JudgeStill'
 import { CASE_SIZES } from '../../../study/exercises/liveJudge/judgeCases'
 import { useHomeData, useRecruit, shortDate } from '../../kit/useHomeData'
 import { useWide } from '../../kit/useScroll'
+import { useAskObstacle } from '../../../../components/ask/askObstacles'
 import RoomNowCard from '../../RoomNowCard'
 import TerminalField from './TerminalField'
 
@@ -136,6 +137,7 @@ export default function TerminalScroll({ member, settings, activity, recentActiv
   const { recruit, periodIsDefault, cohortState } = useRecruit(settings)
   const calm = useCalm()
   const wide = useWide()
+  useAskObstacle() // the status bar is a fixed bottom bar: the 질문하기 / 맨위로 buttons stack above it
   const tall = useMedia('(min-width: 1180px) and (min-height: 600px)')
   const pinned = !calm && tall
   const motion = !calm
@@ -340,7 +342,10 @@ export default function TerminalScroll({ member, settings, activity, recentActiv
   // --- the prompt ---
   const say = (cmd: string, body: ReactNode) => {
     setEntries((prev) => [...prev.slice(-2), { id: ++serial.current, cmd, body }])
-    window.setTimeout(() => shell.current?.scrollIntoView({ block: 'nearest', behavior: 'auto' }), 30)
+    window.setTimeout(() => {
+      shell.current?.scrollIntoView({ block: 'nearest', behavior: 'auto' })
+      if (shell.current) shell.current.scrollTop = shell.current.scrollHeight // the newest answer, not the oldest, is what stays in view
+    }, 30)
   }
   const fileLinks = (
     <ul className="tm-sh__files">
@@ -662,13 +667,13 @@ export default function TerminalScroll({ member, settings, activity, recentActiv
               </div>
 
               <div className="tm-sh" ref={shell} role="log" aria-label="명령 결과" data-open={entries.length ? '' : undefined}>
+                {entries.length > 0 && <button type="button" className="tm-sh__close" onClick={() => { setEntries([]); input.current?.focus() }}>닫기 <kbd>Esc</kbd></button>}
                 {entries.map((e) => (
                   <div className="tm-sh__entry" key={e.id}>
                     <p className="tm-sh__cmd"><span className="tm-ps">{user}@coms:~$</span> {e.cmd}</p>
                     {e.body}
                   </div>
                 ))}
-                {entries.length > 0 && <button type="button" className="tm-sh__close" onClick={() => { setEntries([]); input.current?.focus() }}>닫기 <kbd>Esc</kbd></button>}
               </div>
               <form className="tm-prompt" onSubmit={onSubmit}>
                 <label htmlFor="tm-cmd" className="tm-ps">{user}@coms:~$</label>

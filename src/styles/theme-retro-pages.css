@@ -197,6 +197,15 @@
 		color: var(--rs-ink-soft);
 	}
 
+	/* the big wordmark is a <p>: the rule above would fill it, while every other theme draws it as an outline.
+	   The retro display font draws M from overlapping strokes, so a hollow letter shows the inner seams:
+	   fill it with the footer's own face and paint the fill over the inner half of a doubled stroke. */
+	& .apple-footer-surface .coms-footer-wordmark {
+		color: var(--rs-face);
+		-webkit-text-stroke-width: 2px;
+		paint-order: stroke fill;
+	}
+
 	& .apple-footer-surface .apple-footer-directory {
 		background: transparent !important;
 		gap: 1rem;
