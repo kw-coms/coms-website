@@ -2391,7 +2391,20 @@
 		}
 
 		& .tm-status {
-			padding-right: 0;
+		/* phone: the bar shows only where you are and how far; the 44px top/ask buttons float over its right end, so keep that end clear instead of clipping the other steps */
+			padding-right: 6.6rem;
+		}
+
+		& .tm-status ol {
+			overflow: hidden;
+		}
+
+		& .tm-status li:not(:has([aria-current='location'])) {
+			display: none;
+		}
+
+		& .tm-status__pos {
+			padding-inline: 0.6rem;
 		}
 
 		& .tm-status__host {
