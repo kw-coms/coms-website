@@ -77,7 +77,7 @@
 /* ---------- 레이아웃 ---------- */
 /* One centred reading column (--step-col, wider with "넓게"). The side TOC and the per-chapter checkbox of the lesson markup are
    replaced by the stepper and the chapter finish block (StepReaderUi), so they stay in the markup but are not shown. */
-.study-page { --step-col: 1080px; } /* the hub's column, so a lesson starts on the same line as the hub, paths and units */
+.study-page { --step-col: 1040px; }
 .study-page[data-reader-wide] { --step-col: 1240px; }
 .study-page .study-layout {
   display: block;
@@ -588,7 +588,7 @@
     var(--app-bg);
   color: var(--app-text);
 }
-.study-hub-inner { max-width: 1080px; margin: 0 auto; }
+.study-hub-inner { max-width: 1040px; margin: 0 auto; }
 
 /* Head: title and lead on the left, real totals (and a way back to the last problem) on the right. */
 .study-hub-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 24px 48px; align-items: center; margin-bottom: 14px; }

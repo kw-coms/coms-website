@@ -250,14 +250,13 @@ const fitK = useRef(1)
     else if (!touched.current) home(animate)
     else fit(allKeys, animate)
   }, [fit, home, focusTrack, selected, rightPad])
-  // The stage ends inside the first screen: its height is what is left below the stage's own top (the page header above it varies),
-  // but never under 660px: below that the fitted map (MIN_FIT) loses its top and bottom nodes under the zoom buttons and the legend.
+  // The stage ends inside the first screen: its height is what is left below the stage's own top (the page header above it varies).
   useLayoutEffect(() => {
     const stage = stageRef.current
     if (phone || !stage) return
     const size = () => {
       const top = stage.getBoundingClientRect().top + window.scrollY
-      const h = Math.round(Math.min(760, Math.max(660, window.innerHeight - top - 16)))
+      const h = Math.round(Math.min(760, Math.max(280, window.innerHeight - top - 16)))
       if (stage.style.height !== `${h}px`) stage.style.height = `${h}px`
     }
     size()

@@ -1,6 +1,6 @@
 .study-groups-page { min-height: 100vh; padding: calc(var(--apple-nav-height, 44px) + env(safe-area-inset-top) + 32px) 16px 80px; background: var(--app-bg); color: var(--app-text); }
 .study-groups-page *, .study-groups-page *::before, .study-groups-page *::after { box-sizing: border-box; }
-.study-groups-inner { width: min(100%, 1080px); margin: auto; min-width: 0; }
+.study-groups-inner { width: min(100%, 1040px); margin: auto; min-width: 0; }
 .study-group-back { display: inline-flex; min-height: 44px; align-items: center; color: var(--app-accent-text); text-decoration: none; }
 .study-groups-head { display: flex; align-items: end; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin: 12px 0 24px; }
 .study-groups-head h1 { margin: 8px 0; font-size: clamp(30px, 5vw, 48px); line-height: 1.15; font-weight: 850; }

@@ -1,5 +1,5 @@
 /* /study/units/:id, /study/paths/:id and the Paths block of the hub. Tokens only, one accent; state always carries text or an icon besides colour. */
-.unit-page .study-hub-inner { max-width: 1080px; }
+.unit-page .study-hub-inner { max-width: 1040px; }
 .unit-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-bottom: 14px; font-size: var(--t-ui); color: var(--app-muted); }
 .unit-crumbs a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--app-muted); text-decoration: none; font-weight: 600; }
 .unit-crumbs a:hover { color: var(--app-text); }
