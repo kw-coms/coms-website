@@ -24,6 +24,11 @@
 .pj > .pj-tabs > div { padding-inline: calc(var(--pj-pad) - 16px); }
 .pj :is(.pj-head, .pj-body, .pj-tabs > div) { max-width: var(--pj-w); margin-inline: auto; padding-inline: var(--pj-pad); }
 
+/* 관련 강의: the same column as the header and the body, with the body's top gap kept to one step */
+.study-page.pj > .related-chapters { max-width: var(--pj-w); margin: 16px auto 0; padding: 0 var(--pj-pad); }
+.pj > .related-chapters + .pj-body { padding-top: 24px; }
+.pj > .related-chapters + .pj-submit { padding-top: 12px; }
+
 /* Header */
 .pj-head { padding-top: 8px; }
 .pj-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
