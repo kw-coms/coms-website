@@ -477,3 +477,14 @@ select {
 		height: 44px;
 	}
 }
+
+/* The floating controls and toasts follow the top bar's measure on a very wide monitor (1680px, see .apple-topbar
+   above): at the far corner of a 5120px screen a toast is outside what the reader is looking at. */
+@media (min-width: 1800px) {
+	:root .coms-ask-trigger,
+	:root .coms-ask-panel,
+	:root .coms-to-top,
+	:root .coms-toast-host {
+		right: max(1.1rem, calc((100% - 1680px) / 2));
+	}
+}
