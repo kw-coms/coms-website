@@ -39,8 +39,10 @@
 @media (min-width: 1280px) {
 	.apple-detail-hero {
 		grid-template-columns: minmax(0, 1fr) minmax(22rem, 0.72fr) !important;
-		padding-left: max(3rem, calc((100vw - 1320px) / 2)) !important;
-		padding-right: max(3rem, calc((100vw - 1320px) / 2)) !important;
+		/* 100%, not 100vw: in a theme that puts the page inside a window (retro, 1240px) the viewport is far wider
+		   than the hero, and viewport-based padding left no room for the content from about 1900px up. */
+		padding-left: max(3rem, calc((100% - 1320px) / 2)) !important;
+		padding-right: max(3rem, calc((100% - 1320px) / 2)) !important;
 	}
 
 	.apple-home-hero > .relative.z-10,
