@@ -7,6 +7,7 @@ import { PASSWORD_PATTERN, PASSWORD_TOO_LONG_MESSAGE, isPasswordTooLong } from '
 import { fieldErrorProps } from '../utils/fieldError'
 import { useScrollReveal } from '../hooks/useScrollReveal'
 import { currentGeneration } from '../utils/roleAccess'
+import BackLink from '../components/BackLink'
 
 const CURRENT_SIGNUP = 'current'
 const GRADUATE_SIGNUP = 'graduate'
@@ -345,15 +346,7 @@ export default function Signup({ onBack }: { onBack: () => void }) {
 
   return (
     <div className="w-full min-w-0 space-y-4 text-[var(--app-text)]">
-      <button
-        type="button"
-        onClick={onBack}
-        className="page-back apple-action-secondary px-4 py-2 text-sm"
-        data-reveal
-        style={{ '--reveal-delay': '0ms' } as React.CSSProperties}
-      >
-        로그인으로 돌아가기
-      </button>
+      <BackLink onClick={onBack} data-reveal style={{ '--reveal-delay': '0ms' } as React.CSSProperties}>로그인으로 돌아가기</BackLink>
 
       <section className="apple-board-shell">
         <div className="apple-board-hero px-6 py-8 sm:px-8 sm:py-10" data-reveal style={{ '--reveal-delay': '80ms' } as React.CSSProperties}>

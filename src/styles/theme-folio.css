@@ -66,3 +66,10 @@
 		color: var(--app-accent-hover-on, var(--app-accent-on));
 	}
 }
+
+/* The folio page runs to the window's right edge, so the problem's right rail would end under the round 질문하기 button (44px + 18px gap). */
+@media (min-width: 1200px) {
+	:root[data-appearance-theme='folio'][data-appearance-layout] .pj .pj-body:has(> .pj-rail) {
+		padding-right: calc(var(--al-gutter) + 44px) !important;
+	}
+}

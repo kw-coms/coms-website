@@ -16,6 +16,10 @@
 .ui-tabs { border-bottom: 1px solid var(--app-hairline); }
 .ui-tabs > div { display: flex; overflow-x: auto; scrollbar-width: none; }
 .ui-tabs > div::-webkit-scrollbar { display: none; }
+/* A row wider than the screen fades out at the edge that still has tabs behind it (Tabs.tsx sets data-more). */
+.ui-tabs > div[data-more~='end'] { mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
+.ui-tabs > div[data-more~='start'] { mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent); }
+.ui-tabs > div[data-more~='start'][data-more~='end'] { mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); }
 :root .ui-tabs a { display: inline-flex; align-items: center; flex: none; height: 44px; margin-bottom: -1px; padding: 0 16px; border-bottom: 2px solid transparent; color: var(--app-muted); font-size: var(--t-ui); font-weight: 600; text-decoration: none; white-space: nowrap; }
 :root .ui-tabs a:hover { color: var(--app-text); }
 :root .ui-tabs a[aria-current='page'] { border-bottom-color: var(--app-accent); color: var(--app-text); }

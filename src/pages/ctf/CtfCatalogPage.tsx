@@ -69,7 +69,8 @@ export default function CtfCatalogPage() {
     const inFamily = all.filter((item) => ctfTierFamily(item) === family)
     return { family, label, total: inFamily.length, solved: inFamily.filter((item) => solved.has(item.id)).length }
   })
-  const showProgress = Boolean(user) && progress.isSuccess
+  // The summary counts need both lists: with only the member's record in, "아직 푼 문제가 없어요" would flash for a member who has solved some.
+  const showProgress = Boolean(user) && progress.isSuccess && challenges.isSuccess
   // A solved/unsolved filter has nothing to compare with until the member's progress arrives.
   const statusPending = Boolean(user && status && progress.isPending)
   const search = params.size ? `?${params}` : ''
@@ -83,7 +84,7 @@ export default function CtfCatalogPage() {
 
       {showProgress && <TierProgress items={familyCounts} summary={solvedTotal ? `${solvedTotal}문제를 풀었어요. 전체 ${all.length}문제 중 ${all.length - solvedTotal}문제가 남았어요.` : '아직 푼 문제가 없어요. 자료에서 플래그를 찾아 제출해 보세요.'} />}
 
-      {!loading && <Suspense fallback={<MapHold open={mapOpen} onToggle={toggleMap} />}>
+      {!loading && <Suspense fallback={<MapHold kind="ctf" open={mapOpen} onToggle={toggleMap} />}>
         <ProblemMap open={mapOpen} onToggle={toggleMap} kind="ctf" listId="ctf-list" solved={solvedKeys} solvedReady={progress.isSuccess} />
       </Suspense>}
 
@@ -110,7 +111,7 @@ export default function CtfCatalogPage() {
         {challenges.isError && <p role="alert" className="ctf-state">문제를 불러오지 못했습니다. <button type="button" onClick={() => void challenges.refetch()}>다시 시도</button></p>}
         {user && progress.isError && <p role="alert" className="ctf-state">해결 기록을 불러오지 못했습니다. <button type="button" onClick={() => void progress.refetch()}>다시 시도</button></p>}
         {challenges.isSuccess && !statusPending && <p className="judge-result-count" role="status">{visible.length.toLocaleString('ko-KR')}개 문제</p>}
-        {challenges.isSuccess && !statusPending && (rows.length > 0 ? <ul className="judge-table">
+        {challenges.isSuccess && !statusPending && (rows.length > 0 ? <ul className="judge-table coms-page-enter" key={[category, tier, status, onlyFavorites, unsolvedByAll, sort].join("|")}>
           <li className="judge-table-head" aria-hidden="true"><span /><span>번호</span><span>제목</span><span>난이도</span><span>해결</span></li>
           {rows.map((item) => {
             const done = solved.has(item.id)
@@ -125,7 +126,9 @@ export default function CtfCatalogPage() {
               {favorites.enabled && <FavoriteButton className="judge-row-star" active={favorites.has(item.id)} label={item.number === undefined ? item.title : `${item.number}번 ${item.title}`} onToggle={() => favorites.toggle(item.id)} />}
             </li>
           })}
-        </ul> : <div className="judge-empty"><p>일치하는 문제가 없습니다.</p><button type="button" onClick={() => setParams({}, { replace: true })}>조건 초기화</button></div>)}
+        </ul> : hasFilters ? <div className="judge-empty"><p>일치하는 문제가 없습니다.</p><button type="button" onClick={() => setParams({}, { replace: true })}>조건 초기화</button></div>
+          // No filter and no problem: the open map already says so; a folded map leaves the list to say it.
+          : !mapOpen && <div className="judge-empty"><p>아직 등록된 문제가 없습니다.</p></div>)}
         <JudgePagination page={page} pageCount={pageCount} label="문제 목록 페이지" onPage={(next) => change('page', String(next))} />
       </section>
     </div>

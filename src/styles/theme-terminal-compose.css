@@ -42,6 +42,44 @@
 		overflow-clip-margin: 0.6em;
 	}
 
+	/* (a2) One title rule: the same mono size on every page (the login card keeps its card-title size), and titles start on one left line.
+	   Board pages sit in the 1152px column with the hero padded 2rem; site pages take the same column and padding, so both start at the same x. */
+	& :is(h1.page-title:not(.apple-detail-title, .about-story__title), .apps-directory .site-head h1, .about-story__title) {
+		font-size: clamp(2.25rem, 4.6vw, 4rem);
+		line-height: 1.15;
+	}
+
+	@media (min-width: 768px) {
+		& .apple-page-shell-main .page-transition > .mx-auto.w-full {
+			max-width: none;
+		}
+
+		& .apple-page-shell-main .apple-board-hero {
+			padding-inline: 2rem;
+		}
+
+		& .site-page-inner {
+			max-width: 1152px;
+			padding-inline: 2rem;
+		}
+
+		& .apple-page-shell-main .site-head,
+		& .about-story__inner {
+			padding-inline: 2rem;
+		}
+	}
+
+	@media (min-width: 1280px) {
+		& .apple-detail-hero {
+			padding-left: max(3rem, calc((100vw - 1152px) / 2 + 2rem)) !important;
+		}
+	}
+
+	& :is(.appearance-auth-panel, .account-settings-panel) .page-heading > h1.page-title {
+		font-size: clamp(1.5rem, 4vw, 1.75rem);
+		line-height: 1.25;
+	}
+
 	& .coms-board-icon {
 		display: none;
 	}
@@ -322,7 +360,9 @@
 		content: '$ ls\A total 0';
 		white-space: pre;
 		text-align: left;
-		display: inline-block;
+		display: block;
+		width: fit-content;
+		margin: 0 auto 0.6rem;
 	}
 
 	& .not-found-page::before {
@@ -367,6 +407,9 @@
 
 	& .pj .pj-rail {
 		position: sticky;
+		/* The pane title sits on the border, above the box: a scrolling rail would cut it in half. */
+		overflow: visible;
+		max-height: none;
 	}
 
 	& .pj .pj-main::before { content: '[0] statement'; }
@@ -393,7 +436,9 @@
 		content: ' ctf #' attr(data-pid) '  |  ' attr(data-lang) ' ';
 	}
 
-	& .judge-badge::before { content: '['; opacity: 0.7; }
+	/* The brackets replace the round dot: drop the dot's 8px box, fill and ring so the "[" sits on the text line. */
+	& .judge-badge { gap: 0.5ch; }
+	& .judge-badge::before { content: '['; width: auto; height: auto; border-radius: 0; background: none !important; box-shadow: none !important; opacity: 0.7; }
 	& .judge-badge::after { content: ']'; opacity: 0.7; }
 
 	/* Square everything that still asks for a corner (utility radii bypass the tokens); avatars and dots stay round. */

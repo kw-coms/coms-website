@@ -1,7 +1,7 @@
 import PageHeading from '../../components/PageHeading'
 import { useEffect, useRef } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, BookOpen, Check, Code2, GitPullRequest, type LucideIcon } from 'lucide-react'
+import { ArrowRight, BookOpen, Check, Code2, GitPullRequest, type LucideIcon } from 'lucide-react'
 import {
   activitiesDetailCards,
   activitiesDetailFlow,
@@ -25,6 +25,7 @@ import '../../styles/site-pages.css'
 // The guest photo note reuses .act-guest-note; import it here so /about does not depend on ActivityTimeline's import.
 import '../../components/activities/activities.css'
 import { LearningStackVisual, ProjectLabVisual } from './HomeVisuals'
+import BackLink from '../../components/BackLink'
 
 const DETAIL_TITLE_MIN_FIT = 0.74
 
@@ -237,10 +238,7 @@ export function DetailStoryPage({
         <section className="apple-detail-hero relative grid min-h-[calc(88svh-44px)] items-center gap-12 overflow-hidden bg-[var(--app-surface-soft)] px-5 py-16 lg:grid-cols-[1fr_0.88fr] lg:px-12">
           <div className="home-hero-surface absolute inset-0" />
           <div className="relative z-10 mx-auto max-w-3xl text-center lg:text-left">
-            <button type="button" onClick={() => navigate('/')} className="page-back apple-detail-home-button mx-auto mb-8 lg:mx-0">
-              <ArrowLeft size={15} />
-              메인으로 돌아가기
-            </button>
+            <BackLink onClick={() => navigate('/')} className="mx-auto mb-8 lg:mx-0">메인으로 돌아가기</BackLink>
             <PageHeading ref={titleRef} className="apple-display apple-detail-title mt-4">{title}</PageHeading>
             <p className="apple-copy mt-6 text-xl sm:text-2xl">{body}</p>
           </div>
@@ -369,6 +367,7 @@ export function AppsPage() {
 export function ProjectsDetailPage() {
   return (
     <DetailStoryPage
+      className="projects-page"
       title="아이디어를 실제 서비스와 제작물로."
       body="COM's의 프로젝트는 동아리 안에서 쓰이는 서비스, 교육용 실습, 웹 개발 결과물처럼 실제로 동작하는 결과물을 만드는 데 집중합니다. 기획부터 구현, 배포와 개선까지 팀으로 경험합니다."
       visual={<ProjectLabVisual title="Project Lab" subtitle="Prototype · Launch · Iterate" rows={['서비스 기획', '팀 구현', '배포와 개선']} />}

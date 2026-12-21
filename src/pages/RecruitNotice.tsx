@@ -1,11 +1,12 @@
 import PageHeading from '../components/PageHeading'
-import { ArrowLeft, CheckCircle2, Mail, PenLine, Rocket, Users } from 'lucide-react'
+import { CheckCircle2, Mail, PenLine, Rocket, Users } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import RecruitFacts from '../components/RecruitFacts'
 import { defaultSiteSettings, getPublicSiteSettings } from '../services/siteSettingsApi'
 import { useRecruitClock } from '../hooks/useRecruitClock'
 import { recruitState } from '../utils/recruitState'
 import { Skeleton, SkeletonGroup } from '../components/common/Skeleton'
+import BackLink from '../components/BackLink'
 
 const recruitDetails = [
   {
@@ -39,14 +40,7 @@ export default function RecruitNotice({ onBack, onApply }: { onBack: () => void;
 
   return (
     <div className="w-full min-w-0 space-y-4">
-      <button
-        type="button"
-        onClick={onBack}
-        className="apple-action-secondary inline-flex min-h-11 items-center gap-2 px-4 py-2 text-sm"
-      >
-        <ArrowLeft size={15} aria-hidden="true" />
-        이전 화면으로
-      </button>
+      <BackLink onClick={onBack}>이전 화면으로</BackLink>
 
       <section className="apple-board-shell">
         <div className="apple-board-hero px-6 py-8 sm:px-8 sm:py-10">

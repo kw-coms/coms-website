@@ -125,6 +125,7 @@ export default function LiveJudge() {
   const codeRef = useRef(code)
   const calmRef = useRef(calm)
   const touched = useRef(false)
+  const reveal = useRef(false)
   const alive = useRef(true)
 
   useEffect(() => {
@@ -236,14 +237,23 @@ export default function LiveJudge() {
   const tryEdit = (key: MutationKey | 'ok') => {
     if (busy.current) return
     touched.current = true
+    reveal.current = true
     const next = key === 'ok' ? STARTER : mutate(key)
     setCode(next)
     setPressed(key === 'ok' ? null : key)
     void submit(next)
   }
 
-  const manualSubmit = () => { touched.current = true; void submit() }
+  const manualSubmit = () => { touched.current = true; reveal.current = true; void submit() }
   const verdictKind = panel.verdict?.kind
+  const verdictBox = useRef<HTMLDivElement | null>(null)
+  // On a short window the verdict sits below the fold: bring it up just enough to be seen (nothing moves when it is already visible).
+  // Only for a run the visitor started: the first-view demo must not pull the page back from wherever they have scrolled to.
+  useEffect(() => {
+    if (!panel.verdict || !reveal.current) return
+    reveal.current = false
+    verdictBox.current?.scrollIntoView({ block: 'nearest', behavior: calmRef.current ? 'auto' : 'smooth' })
+  }, [panel.verdict])
   const tierProblem = useMemo(() => (problem ? { level: problem.level, difficultyTier: problem.difficultyTier } : null), [problem])
 
   return (
@@ -308,7 +318,7 @@ export default function LiveJudge() {
               </div>
             </li>
           </ol>
-          <div className="lj-verdict" data-v={verdictKind}><VerdictView verdict={panel.verdict} /></div>
+          <div className="lj-verdict" data-v={verdictKind} ref={verdictBox}><VerdictView verdict={panel.verdict} /></div>
         </div>
       </div>
       <div className="lj-sr" role="status" aria-live="polite">{announce}</div>
