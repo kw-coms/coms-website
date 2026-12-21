@@ -484,7 +484,7 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, view, battleCod
           {view === 'status' && <ProblemStatus number={number} attempt={attempt} onDiagnostic={focusDiagnostic} notice={statusNotice} />}
           {/* 문제, 푼 사람, 후기, 힌트·질문 share the reading column and the rail, as the CTF screens do; 채점 현황 is a wide table. */}
           {view !== 'status' && <>
-            <div className="pj-main">
+            <div className="pj-main coms-page-enter" key={view}>
               {view === 'problem' ? <>{statement}{answer}</>
                 : view === 'solvers' ? <ProblemSolvers number={number} />
                   : view === 'reviews' ? <JudgeReviews number={number} studentId={user.studentId} solved={solvedHere} />

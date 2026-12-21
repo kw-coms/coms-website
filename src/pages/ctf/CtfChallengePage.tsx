@@ -232,7 +232,7 @@ function MemberChallenge({ id, studentId, catalog, search, view, favorites }: { 
       : <>{statement}{flagForm}</>
 
   return <div className="pj-body" data-view={view}>
-    <div className="pj-main">{main}</div>
+    <div className="pj-main coms-page-enter" key={view}>{main}</div>
     {rail}
   </div>
 }

@@ -111,7 +111,7 @@ export default function CtfCatalogPage() {
         {challenges.isError && <p role="alert" className="ctf-state">문제를 불러오지 못했습니다. <button type="button" onClick={() => void challenges.refetch()}>다시 시도</button></p>}
         {user && progress.isError && <p role="alert" className="ctf-state">해결 기록을 불러오지 못했습니다. <button type="button" onClick={() => void progress.refetch()}>다시 시도</button></p>}
         {challenges.isSuccess && !statusPending && <p className="judge-result-count" role="status">{visible.length.toLocaleString('ko-KR')}개 문제</p>}
-        {challenges.isSuccess && !statusPending && (rows.length > 0 ? <ul className="judge-table">
+        {challenges.isSuccess && !statusPending && (rows.length > 0 ? <ul className="judge-table coms-page-enter" key={[category, tier, status, onlyFavorites, unsolvedByAll, sort].join("|")}>
           <li className="judge-table-head" aria-hidden="true"><span /><span>번호</span><span>제목</span><span>난이도</span><span>해결</span></li>
           {rows.map((item) => {
             const done = solved.has(item.id)

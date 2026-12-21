@@ -72,7 +72,7 @@ export default function ProblemStatus({ number, attempt, onDiagnostic, notice }:
   useEffect(() => { heading.current?.focus() }, [attempt?.key])
   const finalGrade = attempt?.state === 'done' ? attempt.grade : undefined
   const announcement = finalGrade ? `${finalGrade.compileError ? '컴파일 에러' : SUBMISSION_VERDICTS[verdictOfGrade(finalGrade)]}${finalGrade.total > 0 ? `, ${finalGrade.passed}/${finalGrade.total} 통과` : ''}` : ''
-  return <section className="pj-status" aria-labelledby="pj-status-title">
+  return <section className="pj-status coms-page-enter" aria-labelledby="pj-status-title">
     <p className="sr-only" role="status" aria-live="polite" data-verdict-announcement>{announcement}</p>
     <div className="pj-status-head">
       <h2 id="pj-status-title" ref={heading} tabIndex={-1}>내 제출</h2>
