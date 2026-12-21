@@ -158,7 +158,7 @@ function MemberChallenge({ id, studentId, catalog, search, view, favorites }: { 
   }
 
   const here = current ? ctfPath(current) : ''
-  const vote = <ClubVote maxTier={CTF_MAX_TIER} adapter={{
+  const vote = <ClubVote key={id} maxTier={CTF_MAX_TIER} adapter={{
     key: `${id}:${solved}`,
     load: (signal) => getCtfVote(id, signal),
     save: (tier) => putCtfVote(id, tier),
