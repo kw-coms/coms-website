@@ -17,6 +17,7 @@ import com.coms.backend.security.SlidingWindowRateLimiter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -35,6 +36,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.OptionalInt;
 import java.util.UUID;
+import java.util.concurrent.Executor;
 
 @Service
 @Transactional
@@ -112,6 +114,14 @@ public class AuthService implements UserDetailsService {
     @Autowired
     public void setLoginDeviceTokens(LoginDeviceTokens loginDeviceTokens) {
         this.loginDeviceTokens = loginDeviceTokens;
+    }
+
+    // Same setter injection; a service built by hand sends its code mails on the calling thread.
+    private Executor mailExecutor = Runnable::run;
+
+    @Autowired
+    public void setMailExecutor(@Qualifier("mailExecutor") Executor mailExecutor) {
+        this.mailExecutor = mailExecutor;
     }
 
     public AuthService(MemberRepository memberRepository,
@@ -410,6 +420,12 @@ public class AuthService implements UserDetailsService {
             return;
         }
 
+        // Hashed on every path, before the lookup: an unknown, banned, cooling-down or capped
+        // account used to skip the BCrypt and answer that much sooner than one that got a code,
+        // which told anyone timing the endpoint which addresses have accounts.
+        String code = newSixDigitCode();
+        String codeHash = passwordEncoder.encode(code);
+
         // Locked: a second request for the same account waits here, then sees the first one's
         // cooldown and returns quietly. Unlocked, both sent a mail and the later commit failed on
         // the version column with a 409 that only an existing account could produce.
@@ -427,17 +443,20 @@ public class AuthService implements UserDetailsService {
                                 maskAccountKey(member.getStudentId()));
                         return;
                     }
-                    String code = newSixDigitCode();
-                    member.setPasswordResetCodeHash(passwordEncoder.encode(code));
+                    member.setPasswordResetCodeHash(codeHash);
                     member.setPasswordResetExpiresAt(LocalDateTime.now(clock).plusMinutes(PASSWORD_RESET_EXPIRES_MINUTES));
                     member.resetPasswordResetAttempts();
                     memberRepository.save(member);
-                    emailVerificationSender.sendPasswordResetCode(member.getEmail(), code);
-                    // Counted only once the mail is on its way. A send that fails rolls this
-                    // transaction back and tells the caller to retry; when the attempt was counted
-                    // first, a few retries during a mail outage used up the hour and every later
-                    // request was answered "sent" without sending anything.
-                    passwordResetCodesByAccount.record(member.getStudentId());
+                    Long memberId = member.getId();
+                    String accountKey = member.getStudentId();
+                    String to = member.getEmail();
+                    mailCodeAfterCommit(
+                            () -> emailVerificationSender.sendPasswordResetCode(to, code),
+                            // Counted only once the mail has gone out. When a failed send was
+                            // counted too, a few retries during a mail outage used up the hour and
+                            // every later request was answered "sent" without sending anything.
+                            () -> passwordResetCodesByAccount.record(accountKey),
+                            () -> memberRepository.clearPasswordResetCodeIfUnchanged(memberId, codeHash));
                 });
     }
 
@@ -562,12 +581,55 @@ public class AuthService implements UserDetailsService {
 
         enforceEmailVerificationResendCooldown(member);
         String code = newSixDigitCode();
-        member.setEmailVerificationCodeHash(passwordEncoder.encode(code));
+        String codeHash = passwordEncoder.encode(code);
+        member.setEmailVerificationCodeHash(codeHash);
         member.setEmailVerificationExpiresAt(LocalDateTime.now(clock).plusMinutes(EMAIL_VERIFICATION_EXPIRES_MINUTES));
         member.resetEmailVerificationAttempts();
         memberRepository.save(member);
-        emailVerificationSender.sendVerificationCode(member.getEmail(), code);
+        Long memberId = member.getId();
+        String to = member.getEmail();
+        mailCodeAfterCommit(
+                () -> emailVerificationSender.sendVerificationCode(to, code),
+                () -> { },
+                () -> memberRepository.clearEmailVerificationCodeIfUnchanged(memberId, codeHash));
         return false;
+    }
+
+    /**
+     * Sends a code mail once this transaction has committed, off the request thread. Sent inline,
+     * a slow SMTP server held the request's database connection and the member's row lock for up
+     * to its timeouts, and a failing one answered 503 only for addresses that have an account. A
+     * rolled-back request sends nothing. A mail that fails, or cannot even be queued, has its code
+     * withdrawn: that also ends the resend cooldown, so the member can ask again at once instead
+     * of waiting out a code that never arrived.
+     */
+    private void mailCodeAfterCommit(Runnable send, Runnable onSent, Runnable withdrawCode) {
+        Runnable task = () -> {
+            try {
+                send.run();
+            } catch (RuntimeException e) {
+                withdrawUnsentCode(withdrawCode);
+                return;
+            }
+            onSent.run();
+        };
+        AfterCommit.run(() -> {
+            try {
+                mailExecutor.execute(task);
+            } catch (RuntimeException e) {
+                log.warn("Code mail could not be queued", e);
+                withdrawUnsentCode(withdrawCode);
+            }
+        });
+    }
+
+    private static void withdrawUnsentCode(Runnable withdrawCode) {
+        try {
+            withdrawCode.run();
+            log.warn("Code mail was not sent; its code was withdrawn so a new one can be requested");
+        } catch (RuntimeException e) {
+            log.warn("Code mail was not sent, and its code could not be withdrawn", e);
+        }
     }
 
     // Invalid-code attempts and expiry cleanup must survive the 400 response.
@@ -743,12 +805,19 @@ public class AuthService implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String studentId) throws UsernameNotFoundException {
-        if (bannedStudentService.isBanned(studentId)) {
-            throw new UsernameNotFoundException("차단된 계정입니다: " + studentId);
-        }
         Member member = memberRepository.findByStudentId(studentId)
                 .orElseThrow(() -> new UsernameNotFoundException("사용자를 찾을 수 없습니다: " + studentId));
+        return loadUser(member);
+    }
 
+    /**
+     * {@link #loadUserByUsername} for a member the caller has just read in this request: the ban is
+     * checked against the database every time, the member row is not read a second time.
+     */
+    public UserDetails loadUser(Member member) throws UsernameNotFoundException {
+        if (bannedStudentService.isBanned(member.getStudentId())) {
+            throw new UsernameNotFoundException("차단된 계정입니다: " + member.getStudentId());
+        }
         return User.builder()
                 .username(member.getStudentId())
                 .password(member.getPassword())
