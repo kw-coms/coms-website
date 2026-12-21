@@ -277,6 +277,22 @@
 		box-shadow: var(--rs-sunk), 0 0 0 1px var(--rs-edge) !important;
 	}
 
+	/* study group links (자유 모임, 모임 일정 투표) are plain <a>: give them the same raised button as 스터디 제안하기 */
+	& .coms-inner-page .study-group-related a {
+		border: 0 !important;
+		border-radius: 0 !important;
+		background: var(--rs-face);
+		color: var(--rs-ink);
+		font-family: var(--rs-ui);
+		font-weight: 800;
+		text-decoration: none;
+		box-shadow: var(--rs-raise), 0 0 0 1px var(--rs-edge) !important;
+	}
+
+	& .coms-inner-page .study-group-related a:active {
+		box-shadow: var(--rs-sunk), 0 0 0 1px var(--rs-edge) !important;
+	}
+
 	& .coms-inner-page :is(.apple-product-panel, .apple-soft-panel, .coms-card, .study-card, .act-card, .ui-empty, .judge-challenge, .algorithm-card, .site-stats) {
 		border: 0 !important;
 		border-radius: 0 !important;
