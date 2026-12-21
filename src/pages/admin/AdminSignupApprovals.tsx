@@ -100,7 +100,7 @@ export default function AdminSignupApprovals() {
           const phoneMatches = Boolean(row.rosterPhone) && row.rosterPhone === row.phone?.replace(/\D/g, '')
           return (
             <li key={row.id} data-pending-signup={row.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md bg-[var(--app-surface)] px-3 py-2 text-sm">
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 basis-56">
                 <p className="font-semibold text-[var(--theme-body-dark)]">
                   {row.name} <span className="font-normal text-[var(--theme-body-muted)]">{displayStudentId(row.studentId)}{row.generation ? ` · ${row.generation}기` : ''}</span>
                   {othersFor(row) > 0 && <span className="ml-2 text-xs font-normal text-[var(--app-accent-text)]">같은 학번 신청 {othersFor(row) + 1}건 중 하나</span>}

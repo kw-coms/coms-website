@@ -145,7 +145,7 @@ export default function AdminPermissions() {
         )}
       </div>
 
-      <div className="overflow-x-auto">
+      <div className="coms-scroll-x">
         <table className="w-full table-fixed border-collapse text-sm">
           <thead>
             <tr className="border-b border-[var(--app-hairline)] text-left">

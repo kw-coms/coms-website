@@ -48,13 +48,13 @@ export default function AdminRewards() {
   const artKeys = draft.type === 'BADGE' ? BADGE_ART_KEYS : BACKGROUND_ART_KEYS
 
   return (
-    <section className="grid gap-4" aria-label="보상 관리">
+    <section className="grid grid-cols-[minmax(0,1fr)] gap-4" aria-label="보상 관리">
       <div>
         <h2 className="text-lg font-bold text-[var(--app-text)]">보상 관리</h2>
         <p className="mt-1 text-sm text-[var(--app-muted)]">대회·행사 보상(배지, 프로필 배경)을 만들고 학번으로 지급해요. 받은 회원에게 알림이 가요. 활동으로 열리는 보상은 자동이라 여기에 없어요.</p>
       </div>
 
-      <form onSubmit={submit} className={`${box} grid gap-3`} aria-label="보상 만들기">
+      <form onSubmit={submit} className={`${box} grid grid-cols-[minmax(0,1fr)] gap-3`} aria-label="보상 만들기">
         <h3 className="font-bold">새 보상</h3>
         <fieldset className="flex flex-wrap gap-4">
           <legend className="sr-only">종류</legend>
@@ -91,7 +91,7 @@ export default function AdminRewards() {
       {rewards.isPending && <p role="status" className="text-sm text-[var(--app-muted)]">보상을 불러오는 중…</p>}
       {rewards.isError && <p role="alert" className="ui-error">보상을 불러오지 못했습니다.</p>}
       {rewards.data?.length === 0 && <p className="text-sm text-[var(--app-muted)]">아직 만든 보상이 없어요.</p>}
-      <ul className="grid gap-2" aria-label="만든 보상">
+      <ul className="grid grid-cols-[minmax(0,1fr)] gap-2" aria-label="만든 보상">
         {rewards.data?.map((reward) => (
           <li key={reward.id} className={box} aria-label={reward.name}>
             <div className="flex flex-wrap items-center gap-3">
