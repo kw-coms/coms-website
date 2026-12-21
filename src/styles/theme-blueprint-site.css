@@ -494,10 +494,10 @@
 		color: var(--app-muted);
 	}
 
-	/* Toast as a revision cloud. */
+	/* Toast as a revision note: dotted, square like every other blueprint box. */
 	& .coms-toast {
 		border: 2px dotted var(--bp-line);
-		border-radius: 14px;
+		border-radius: 0;
 	}
 }
 
