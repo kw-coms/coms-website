@@ -82,7 +82,7 @@
 		.authoring-tabs, .authoring-tabs button, .authoring-chip, .authoring-review-note, .authoring-code,
 		.authoring-alert, .authoring-message, .authoring-verification, .authoring-verification li,
 		.club-battle-alert, .club-tournament-participants span, .club-tournament-filters button,
-		.coding-settings-editor, .coding-settings-page select, .club-vote-form select, .judge-sub-scroll
+		.coding-settings-editor, .coding-settings-page select, .club-vote-form select, .judge-sub-scroll, .appearance-segment
 	) {
 		border-radius: var(--appearance-control-radius);
 	}

@@ -3,7 +3,7 @@ import type { OpportunityDates as Dates } from '../../services/opportunityApi'
 import { opportunityNextLabel, opportunityPhases } from './opportunityStatus'
 
 function DateValue({ value }: { value: string }) {
-  return <time dateTime={value.length > 10 ? value + '+09:00' : value}>{value.replace('T', ' ')}</time>
+  return <time className="whitespace-nowrap" dateTime={value.length > 10 ? value + '+09:00' : value}>{value.replace('T', ' ')}</time>
 }
 
 function Period({ start, end, until }: { start: string | null; end: string | null; until: string }) {
