@@ -767,7 +767,8 @@
 
 	&:not([data-theme-mode='dark']) .not-found-page::before { background: radial-gradient(ellipse 60% 70% at 100% 100%, rgb(70 50 20 / 0.2), transparent 70%); }
 
-	& .ui-empty::after { width: 160px; height: 140px; opacity: 1; background: var(--rm-wall-ink); }
+	/* The corner drawing scales down with a short empty strip instead of being cut by it. */
+	& .ui-empty::after { inset: auto 8px 6px auto; width: auto; aspect-ratio: 120 / 110; height: min(140px, calc(100% - 12px)); opacity: 1; background: var(--rm-wall-ink); }
 }
 
 :root[data-appearance-theme='room403'] {
