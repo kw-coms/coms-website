@@ -436,6 +436,8 @@
 		box-sizing: border-box;
 		width: min(1240px, calc(100% - 2rem));
 		margin: calc(var(--rp-bar) + 14px) auto 28px;
+		/* 창이 이미 고정 머리 아래에서 시작한다: 머리·탭 높이만큼의 위 여백은 창 안에 빈 띠로 남는다. */
+		padding-top: 0;
 		border: 3px solid transparent;
 		border-top-width: var(--rp-bar);
 		background:
