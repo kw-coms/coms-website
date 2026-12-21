@@ -382,7 +382,9 @@
 		content: ' ctf #' attr(data-pid) '  |  ' attr(data-lang) ' ';
 	}
 
-	& .judge-badge::before { content: '['; opacity: 0.7; }
+	/* The brackets replace the round dot: drop the dot's 8px box, fill and ring so the "[" sits on the text line. */
+	& .judge-badge { gap: 0.5ch; }
+	& .judge-badge::before { content: '['; width: auto; height: auto; border-radius: 0; background: none !important; box-shadow: none !important; opacity: 0.7; }
 	& .judge-badge::after { content: ']'; opacity: 0.7; }
 
 	/* Square everything that still asks for a corner (utility radii bypass the tokens); avatars and dots stay round. */
