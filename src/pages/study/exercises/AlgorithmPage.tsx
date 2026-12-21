@@ -188,7 +188,7 @@ export default function AlgorithmPage() {
             <option value="easy">쉬운 난이도순</option><option value="hard">어려운 난이도순</option>
             {user && <><option value="solved">푼 사람 많은 순</option><option value="fewest">푼 사람 적은 순</option><option value="correct">정답률 높은 순</option><option value="wrong">오답률 높은 순</option><option value="likes">좋아요 많은 순</option></>}
           </select></label>
-          {favorites.enabled && <label className="judge-fav-filter"><input type="checkbox" checked={onlyFavorites} onChange={(event) => changeFilter('fav', event.target.checked ? '1' : '')} />즐겨찾기만 ({favorites.ids.length})</label>}
+          {favorites.enabled && <label className="judge-fav-filter"><input type="checkbox" checked={onlyFavorites} onChange={(event) => changeFilter('fav', event.target.checked ? '1' : '')} />즐겨찾기만 ({favorites.ids.length})<small className="judge-fav-note">이 브라우저에 저장돼요</small></label>}
           {user && <label className="judge-fav-filter"><input type="checkbox" checked={unsolvedByAll} onChange={(event) => changeFilter('nobody', event.target.checked ? '1' : '')} />아직 아무도 못 푼 문제</label>}
           {hasFilters && <button type="button" className="judge-filter-reset" onClick={() => setSearch({}, { replace: true })}><RotateCcw size={14} aria-hidden="true" />초기화</button>}
         </div>
