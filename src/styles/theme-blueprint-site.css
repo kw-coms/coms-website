@@ -150,6 +150,13 @@
 		border-radius: 0;
 	}
 
+	/* Tier progress bars: a ruled slot, so the pale track still reads against the sheet. */
+	& .judge-progress-track {
+		box-sizing: border-box;
+		border: 1px solid var(--bp-line);
+		border-radius: 0;
+	}
+
 	& :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color'], [type='hidden']), select, textarea:not(.study-page textarea, .cm-editor textarea)) {
 		box-shadow: inset 0 0 0 1px var(--bp-rule);
 	}
@@ -454,7 +461,8 @@
 		outline-offset: 2px;
 	}
 
-	& :is(form, .appearance-auth-panel) button[type='submit'] {
+	/* The offset mark is for sign-in style forms; on the judge screens it reads as a second border and touches the field above. */
+	& :is(form, .appearance-auth-panel):not(.judge-zone *) button[type='submit'] {
 		outline: 1px solid var(--bp-line);
 		outline-offset: 4px;
 	}
