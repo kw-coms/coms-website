@@ -74,6 +74,12 @@
 .judge-verdict-list [data-result='wrong'] strong { color: var(--verdict-wrong); }
 .judge-verdict-list [data-result='runtime'] strong { color: var(--verdict-runtime); }
 .judge-verdict-list :is([data-result='timeout'], [data-result='memory']) strong { color: var(--verdict-limit); }
+/* The server grades the whole set and answers once; the rows then show one after another, 70ms apart (capped), like the browser judge's cases. */
+@media (prefers-reduced-motion: no-preference) {
+  .judge-verdict-list li { animation: pj-case-in .2s ease-out backwards; animation-delay: min(calc(var(--i, 0) * 70ms), 1.4s); }
+}
+:root[data-perf='lite'] .judge-verdict-list li { animation: none; }
+@keyframes pj-case-in { from { opacity: 0; transform: translateY(4px); } }
 .judge-problem button.judge-share { min-height: 42px; margin-top: 12px; border-color: var(--app-accent-border); background: var(--app-accent-soft); color: var(--app-text); }
 .judge-problem .judge-tools-link:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
 

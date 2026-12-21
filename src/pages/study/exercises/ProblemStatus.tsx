@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { GradeReport, MappedDiagnostic } from './grade'
-import { CaseDetails, OutputBox } from './ProblemParts'
+import { CaseDetails, OutputBox, VerdictCaseList } from './ProblemParts'
 import VerdictBadge from './VerdictBadge'
 import { SUBMISSION_CONTEXTS, SUBMISSION_VERDICTS, formatAgo, formatKst, langName, useSubmissions, verdictOfGrade, type Submission, type SubmissionVerdict } from './submissions'
 
@@ -33,7 +33,7 @@ function Details({ row, onDiagnostic }: { row: Row; onDiagnostic(diagnostic: Map
       {diagnostic.hintKo && <small>힌트: {diagnostic.hintKo}</small>}
     </li>)}</ul>}
     {grade.privateCases
-      ? <ol className="judge-verdict-list">{grade.cases.map((test) => <li key={test.index} data-result={test.verdict}>테스트 {test.index + 1}<strong>{test.label}</strong></li>)}</ol>
+      ? <VerdictCaseList cases={grade.cases} />
       : <CaseDetails cases={grade.cases.filter((test) => test.verdict !== 'correct').slice(0, 3)} label="실패한 테스트" />}
   </>
 }
