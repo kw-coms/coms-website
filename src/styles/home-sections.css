@@ -1062,7 +1062,8 @@
 @keyframes coms-pass {
 	0%,
 	40% {
-		opacity: 0.25;
+		/* the waiting half of the loop: still readable as "build", only not yet lit */
+		opacity: 0.55;
 		transform: scale(0.94);
 	}
 	52%,
