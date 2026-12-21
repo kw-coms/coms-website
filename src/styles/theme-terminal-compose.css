@@ -111,6 +111,12 @@
 		text-shadow: none;
 	}
 
+	/* A chip or button with its own fill would turn dark ink on a dark fill in the inverted row: drop the fill and keep an outline. */
+	& .apple-table tbody tr:is(:hover, :focus-within) :is(a, button, span):is([class*='bg-'], [class*='border']) {
+		background: transparent !important;
+		border-color: var(--app-bg) !important;
+	}
+
 	/* (d) Filters and tabs are flags, selects are bracketed options, the pager is [prev] 1 2 3 [next]. */
 	& .apple-chip:not(:has(svg))::before {
 		content: '[';
