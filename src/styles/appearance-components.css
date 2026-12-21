@@ -186,7 +186,7 @@
 	}
 
 	& :is(.apple-table, .hackathon-results, .judge-table, .coms-roster-table) :is(th, td),
-	& :is(.judge-table-row, .activity-community-table-head) {
+	& :is(.judge-table-item, .activity-community-table-head) {
 		box-shadow: inset 0 -1px var(--appearance-card-stroke);
 	}
 

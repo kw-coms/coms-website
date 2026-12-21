@@ -260,7 +260,7 @@
 	   up to --al-box-wide or the right gutter, whichever is smaller. Never centred. */
 	& :is(
 		.judge-problem > .ex-head, .judge-problem > .ex-columns, .judge-problem > .ex-back,
-		.pj .pj-head, .pj .pj-body, .pj > .pj-tabs, .club-calendar-section
+		.pj .pj-head, .pj .pj-body, .pj > .pj-tabs, .club-calendar-section-compact
 	) {
 		--al-lead: max(0px, calc((100% - var(--al-box)) / 2));
 		width: min(var(--al-box-wide), calc(100% - var(--al-lead)));
@@ -276,6 +276,14 @@
 
 	& .club-calendar-section > div {
 		max-width: none;
+	}
+
+	/* The calendar page sits on the same box as every other page (the home section keeps the wide one above). */
+	& .club-calendar-section:not(.club-calendar-section-compact) > div {
+		max-width: var(--al-box);
+		margin-inline: auto;
+		padding-inline: var(--al-gutter);
+		box-sizing: border-box;
 	}
 
 	/* The code workspace is a panel on the page edge, not an inset card. */

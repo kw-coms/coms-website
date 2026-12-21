@@ -13,6 +13,7 @@ import { useRecruitClock } from '../hooks/useRecruitClock'
 import { recruitState } from '../utils/recruitState'
 import { loadRecruitDraft, saveRecruitDraft } from '../utils/recruitDraft'
 import { SkeletonGroup, Skeleton } from '../components/common/Skeleton'
+import BackLink from '../components/BackLink'
 
 const INTEREST_OPTIONS = ['웹', '앱', '보안', '알고리즘', '아두이노', '디자인', '기타']
 
@@ -379,13 +380,7 @@ export default function RecruitApply({ onBack }: { onBack: () => void }) {
 
   return (
     <div className="w-full min-w-0 space-y-4">
-      <button
-        type="button"
-        onClick={onBack}
-        className="page-back apple-action-secondary px-4 py-2 text-sm"
-      >
-        메인으로 돌아가기
-      </button>
+      <BackLink onClick={onBack}>메인으로 돌아가기</BackLink>
 
       <section className="apple-board-shell">
         <div className="apple-board-hero px-6 py-8 sm:px-8 sm:py-10">

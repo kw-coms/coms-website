@@ -39,6 +39,27 @@
 	--app-muted: #b4d3f4;
 	--app-subtle: #a3c6ee;
 	--preset-ink: #9ccbf5;
+	/* Calendar cells are the blue print paper too, not the neutral dark of the default theme. */
+	--cal-cell: var(--app-surface);
+	--cal-line: color-mix(in srgb, var(--app-text) 42%, transparent);
+	--cal-vline: color-mix(in srgb, var(--app-text) 30%, transparent);
+	--cal-sub: var(--app-muted);
+}
+
+:root[data-appearance-theme='blueprint'][data-theme-mode='dark'] {
+	/* The soft accent (icon tiles, cohort covers, hint boxes) is blue print too, not the neutral grey of the default dark.
+	   The root's own value is written inline by the accent picker, so the pages take it from their wrapper. */
+	& .coms-inner-page {
+		--app-accent-soft: color-mix(in srgb, var(--app-accent) 26%, var(--app-surface));
+	}
+
+	& .cal-day-outside {
+		background: var(--app-surface-soft);
+	}
+
+	& :is(.cal-day-weekend, .cal-day-outside) .cal-day-number {
+		color: var(--app-muted);
+	}
 }
 
 :root[data-appearance-theme='blueprint'] {
@@ -277,8 +298,9 @@
 
 	& .bp-pg-tb {
 		display: grid;
-		grid-template-columns: minmax(0, 2.2fr) repeat(4, minmax(0, 1fr));
-		width: min(100%, 44rem);
+		/* The revision cell carries the semester label ("2026 Semester Ready"): wide enough for one line. */
+		grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)) minmax(0, 1.9fr);
+		width: min(100%, 50rem);
 		margin: 0;
 		border: 2px solid var(--bp-line);
 		background: var(--app-surface);

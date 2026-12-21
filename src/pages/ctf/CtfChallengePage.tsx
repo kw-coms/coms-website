@@ -193,21 +193,20 @@ function MemberChallenge({ id, studentId, catalog, search, view, favorites }: { 
         </section>
         <details className="ctf-hint"><summary>힌트 보기</summary><p>{detail.data.hint}</p></details>
       </article>
-  const flagForm = <section className="ctf-flag" aria-labelledby="ctf-flag-h">
+  // Nothing to submit to until the challenge has loaded: no heading without a form.
+  const flagForm = detail.isSuccess && <section className="ctf-flag" aria-labelledby="ctf-flag-h">
     <h2 id="ctf-flag-h">플래그 제출</h2>
-    {detail.isSuccess && <>
-      <p className="ctf-format">{detail.data.flagFormat}</p>
-      {progress.isError && <p role="alert">해결 기록을 불러오지 못했습니다. <button type="button" onClick={() => void progress.refetch()}>다시 시도</button></p>}
-      <form onSubmit={(event) => void submit(event)}>
-        <label htmlFor="ctf-flag">찾은 플래그</label>
-        <input id="ctf-flag" name="flag" type="text" autoComplete="off" autoCapitalize="off" spellCheck={false}
-          maxLength={90} value={flag} onChange={(event) => setFlag(event.target.value)} placeholder="COMS{...}" aria-describedby={badFormat ? 'ctf-flag-format' : undefined} />
-        {badFormat && <p id="ctf-flag-format" className="ctf-feedback">{`플래그 형식은 ${flagPrefix}...}예요.`}</p>}
-        <button type="submit" className="ui-btn ui-btn--primary ui-btn--block" disabled={pending || !flag.trim()}>{pending ? '확인 중…' : '제출하고 확인'}</button>
-      </form>
-      {feedback && <p role="status" className="ctf-feedback">{feedback}</p>}
-      <p className="ctf-solver-note">맞히면 이름과 해결 날짜가 동아리원에게 보이는 '푼 사람' 목록에 올라가요.</p>
-    </>}
+    <p className="ctf-format">{detail.data.flagFormat}</p>
+    {progress.isError && <p role="alert">해결 기록을 불러오지 못했습니다. <button type="button" onClick={() => void progress.refetch()}>다시 시도</button></p>}
+    <form onSubmit={(event) => void submit(event)}>
+      <label htmlFor="ctf-flag">찾은 플래그</label>
+      <input id="ctf-flag" name="flag" type="text" autoComplete="off" autoCapitalize="off" spellCheck={false}
+        maxLength={90} value={flag} onChange={(event) => setFlag(event.target.value)} placeholder="COMS{...}" aria-describedby={badFormat ? 'ctf-flag-format' : undefined} />
+      {badFormat && <p id="ctf-flag-format" className="ctf-feedback">{`플래그 형식은 ${flagPrefix}...}예요.`}</p>}
+      <button type="submit" className="ui-btn ui-btn--primary ui-btn--block" disabled={pending || !flag.trim()}>{pending ? '확인 중…' : '제출하고 확인'}</button>
+    </form>
+    {feedback && <p role="status" className="ctf-feedback">{feedback}</p>}
+    <p className="ctf-solver-note">맞히면 이름과 해결 날짜가 동아리원에게 보이는 '푼 사람' 목록에 올라가요.</p>
   </section>
   const rail = current && <InfoRail summary={current} detail={detail.data} solved={solved}>
     <ProblemStepNav prev={prev && { to: open(prev), title: prev.title }} next={next && { to: open(next), title: next.title }} />
@@ -233,7 +232,7 @@ function MemberChallenge({ id, studentId, catalog, search, view, favorites }: { 
       : <>{statement}{flagForm}</>
 
   return <div className="pj-body" data-view={view}>
-    <div className="pj-main">{main}</div>
+    <div className="pj-main coms-page-enter" key={view}>{main}</div>
     {rail}
   </div>
 }

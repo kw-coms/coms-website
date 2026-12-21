@@ -23,6 +23,7 @@ import { showToast } from '../components/common/Toast'
 import { confirmDialog } from '../components/common/ConfirmDialog'
 import ErrorState from '../components/common/ErrorState'
 import PhotoViewer from '../features/albums/PhotoViewer'
+import BackLink from '../components/BackLink'
 
 /**
  * Event photo albums ("사진첩"). `/albums` lists them, `/albums/:id` is one. Private albums are for
@@ -238,7 +239,7 @@ function AlbumView({ id }: { id: string }) {
         </p>
         <div className="flex gap-2">
           {hidden && !user && <Link to="/login" state={{ from: { pathname: `/albums/${id}` } }} className="apple-action-primary inline-flex min-h-11 items-center px-5 text-sm">로그인</Link>}
-          <Link to="/albums" className="apple-action-secondary inline-flex min-h-11 items-center px-5 text-sm">사진첩 목록</Link>
+          <BackLink to="/albums">사진첩 목록</BackLink>
         </div>
       </div>
     )
@@ -248,8 +249,8 @@ function AlbumView({ id }: { id: string }) {
     <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4">
       <div className="flex justify-center sm:justify-start">
         {groupAlbum
-          ? <Link to={`/groups/${detail.album.groupId}`} className="apple-action-secondary inline-flex min-h-11 items-center px-4 text-sm">{detail.album.groupName} 모임으로 돌아가기</Link>
-          : <Link to="/albums" className="apple-action-secondary inline-flex min-h-11 items-center px-4 text-sm">사진첩 목록</Link>}
+          ? <BackLink to={`/groups/${detail.album.groupId}`}>{detail.album.groupName} 모임으로 돌아가기</BackLink>
+          : <BackLink to="/albums">사진첩 목록</BackLink>}
       </div>
       <section className="apple-board-shell">
         <PageHead title={detail.album.title} copy={groupAlbum ? [`${detail.album.groupName} 사진첩 · 모임 회원만 볼 수 있어요`, detail.album.description].filter(Boolean).join('\n') : detail.album.description}>
