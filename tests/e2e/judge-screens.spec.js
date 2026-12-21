@@ -153,7 +153,7 @@ test('CTF shows no points: not in the catalog, the sort menu or the problem head
   await page.route('**/api/ctf/challenges/*/vote', (route) => route.fulfill({ json: { count: 0, median: null, ownVote: null, canVote: false } }))
   await page.goto('/study/ctf?sort=points')
   await expect(page.getByRole('combobox', { name: '정렬' })).toHaveValue('number')
-  await expect(page.getByRole('combobox', { name: '정렬' }).locator('option')).toHaveText(['문제 번호순', '쉬운 난이도순', '최신순', '푼 사람 많은 순', '푼 사람 적은 순'])
+  await expect(page.getByRole('combobox', { name: '정렬' }).locator('option')).toHaveText(['문제 번호순', '쉬운 난이도순', '최신순', '제목순', '어려운 난이도순', '푼 사람 많은 순', '푼 사람 적은 순'])
   await expect(page.locator('.judge-table-row').first()).toContainText('세션 기록 읽기')
   await expect(page.locator('main')).not.toContainText(/\d+점|점수/)
   await page.goto('/study/ctf/2')
