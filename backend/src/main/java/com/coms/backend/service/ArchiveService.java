@@ -362,10 +362,7 @@ public class ArchiveService {
             requireStudySession(studyGroupId, studySessionId);
         }
         Member viewer = member(studentId);
-        List<ArchiveFile> files = repo.findVisible(studentId(viewer), officer(viewer), admin(viewer), activityWriter(viewer), Pageable.unpaged());
-        if (studyGroupId != null) files = files.stream()
-                .filter(file -> studyGroupId.equals(file.getStudyGroupId())
-                        && (studySessionId == null || studySessionId.equals(file.getStudySessionId()))).toList();
+        List<ArchiveFile> files = repo.findVisible(studentId(viewer), officer(viewer), admin(viewer), activityWriter(viewer), studyGroupId, studySessionId, Pageable.unpaged());
         Map<Long, VoteSummary> stats = voteStats(files);
         Map<Long, List<ArchiveAttachment>> attachments = attachmentsFor(files);
         Map<String, Member> uploaders = studentId == null ? Map.of() : uploadersOf(files);
@@ -380,7 +377,7 @@ public class ArchiveService {
     @Transactional(readOnly = true)
     public List<ArchiveFileResponse> listLimited(int limit, String studentId) {
         Member viewer = member(studentId);
-        List<ArchiveFile> files = repo.findVisible(studentId(viewer), officer(viewer), admin(viewer), activityWriter(viewer), PageRequest.of(0, limit));
+        List<ArchiveFile> files = repo.findVisible(studentId(viewer), officer(viewer), admin(viewer), activityWriter(viewer), null, null, PageRequest.of(0, limit));
         Map<Long, VoteSummary> stats = voteStats(files);
         Map<Long, List<ArchiveAttachment>> attachments = attachmentsFor(files);
         Map<String, Member> uploaders = studentId == null ? Map.of() : uploadersOf(files);
