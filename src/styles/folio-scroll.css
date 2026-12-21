@@ -2022,6 +2022,8 @@
 }
 
 .fs-tracks a {
+	/* The map's lines run behind the labels: a halo in the page colour keeps the letters readable where a line crosses. */
+	text-shadow: 0 0 2px var(--app-bg), 0 0 2px var(--app-bg), 0 0 5px var(--app-bg), 0 0 5px var(--app-bg);
 	display: flex;
 	align-items: center;
 	gap: 0.7rem;
