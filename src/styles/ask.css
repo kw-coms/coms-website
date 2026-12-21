@@ -40,7 +40,7 @@ body:has(.coms-tour, .coms-ask-backdrop[data-tour-preview='true'], .coms-quick, 
   display: flex;
   flex-direction: column;
   width: min(24rem, calc(100vw - 2rem));
-  max-height: min(28rem, calc(100dvh - 13rem));
+  max-height: min(36rem, calc(100dvh - 13rem));
   overflow: hidden;
   border: 1px solid var(--app-hairline-strong);
   border-radius: 18px;
