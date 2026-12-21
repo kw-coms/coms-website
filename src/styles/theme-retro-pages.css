@@ -79,7 +79,7 @@
 	}
 
 	/* Pages that hold a framed window sit on the wallpaper; pages that paint straight onto the page keep a window-coloured surface. */
-	& :is(.apple-route:has(.apple-page-shell-main), .site-page:has(> .site-page-inner), .study-hub:has(> .study-hub-inner), .study-groups-page:has(> .study-groups-inner), .judge-zone:has(.ex-container)) {
+	& :is(.apple-route:has(.apple-page-shell-main), .site-page:has(> .site-page-inner), .study-hub:has(> .study-hub-inner), .study-groups-page:has(> .study-groups-inner), .judge-zone:has(:is(.ex-container, .club-battles-inner, .club-tournaments-inner, .club-sets-inner, .authoring-inner, .coding-settings-inner))) {
 		background: transparent !important;
 	}
 
@@ -89,7 +89,7 @@
 	}
 
 	/* ------------------------------------------------------------------ the window: a title bar painted into the top border */
-	& :is(.site-page-inner, .study-hub-inner, .study-groups-inner, .apple-route > .apple-page-shell-main > .page-transition, .judge-zone .ex-container) {
+	& :is(.site-page-inner, .study-hub-inner, .study-groups-inner, .apple-route > .apple-page-shell-main > .page-transition, .judge-zone :is(.ex-container, .club-battles-inner, .club-tournaments-inner, .club-sets-inner, .authoring-inner, .coding-settings-inner)) {
 		--rp-bar: 32px;
 		position: relative;
 		margin-block: calc(var(--rp-bar) + 14px) 28px !important;
@@ -104,7 +104,7 @@
 		box-sizing: border-box;
 	}
 
-	& :is(.site-page-inner, .study-hub-inner, .study-groups-inner, .apple-route > .apple-page-shell-main > .page-transition, .judge-zone .ex-container)::before {
+	& :is(.site-page-inner, .study-hub-inner, .study-groups-inner, .apple-route > .apple-page-shell-main > .page-transition, .judge-zone :is(.ex-container, .club-battles-inner, .club-tournaments-inner, .club-sets-inner, .authoring-inner, .coding-settings-inner))::before {
 		content: var(--rs-page-title, 'COM’s');
 		position: absolute;
 		top: calc(var(--rp-bar) * -1 + 3px);
@@ -122,7 +122,7 @@
 
 :root[data-appearance-theme='retro'] {
 	/* ------------------------------------------------------------------ inside a window: heads sit on the window face, not the wallpaper */
-	& :is(.site-page-inner, .study-hub-inner, .study-groups-inner, .apple-page-shell-main .page-transition, .judge-zone .ex-container)
+	& :is(.site-page-inner, .study-hub-inner, .study-groups-inner, .apple-page-shell-main .page-transition, .judge-zone :is(.ex-container, .club-battles-inner, .club-tournaments-inner, .club-sets-inner, .authoring-inner, .coding-settings-inner))
 		:is(.page-heading, .site-head, .act-term-head, .apple-board-hero, .study-hub-head) {
 		background: transparent !important;
 		border: 0;
@@ -130,7 +130,7 @@
 		color: var(--rs-ink);
 	}
 
-	& :is(.site-page-inner, .study-hub-inner, .study-groups-inner, .apple-page-shell-main .page-transition, .judge-zone .ex-container)
+	& :is(.site-page-inner, .study-hub-inner, .study-groups-inner, .apple-page-shell-main .page-transition, .judge-zone :is(.ex-container, .club-battles-inner, .club-tournaments-inner, .club-sets-inner, .authoring-inner, .coding-settings-inner))
 		:is(h1, h2, h3, .page-title, .site-head-lead, .page-crumb, .site-head-eyebrow, .apple-eyebrow) {
 		color: var(--rs-ink);
 	}
@@ -409,13 +409,13 @@
 /* ====================================================================== second pass: titles, wide tools, own-background pages, controls, dialogs */
 :root[data-appearance-theme='retro'] {
 	/* wide tools (study map, workspace, tables) get a wider window and nothing hangs out of it */
-	& :is(.study-hub-inner, .study-groups-inner, .judge-zone .ex-container) {
+	& :is(.study-hub-inner, .study-groups-inner, .judge-zone :is(.ex-container, .club-battles-inner, .club-tournaments-inner, .club-sets-inner, .authoring-inner, .coding-settings-inner)) {
 		max-width: min(1320px, calc(100vw - 2rem)) !important;
 		width: calc(100% - 2rem);
 		margin-inline: auto !important;
 	}
 
-	& :is(.site-page-inner, .study-hub-inner, .study-groups-inner, .judge-zone .ex-container, .apple-page-shell-main .page-transition) :is(.rm-section, .rm, .rm-stage) {
+	& :is(.site-page-inner, .study-hub-inner, .study-groups-inner, .judge-zone :is(.ex-container, .club-battles-inner, .club-tournaments-inner, .club-sets-inner, .authoring-inner, .coding-settings-inner), .apple-page-shell-main .page-transition) :is(.rm-section, .rm, .rm-stage) {
 		width: 100% !important;
 		max-width: 100% !important;
 		margin-inline: 0 !important;
@@ -783,7 +783,7 @@
 
 	/* phone: windows go full width and keep their title bar; the floating ask button leaves the content alone */
 	@media (max-width: 699px) {
-		& :is(.site-page-inner, .study-hub-inner, .study-groups-inner, .apple-route > .apple-page-shell-main > .page-transition, .judge-zone .ex-container, .activities-page > .apple-detail-main, .projects-page > .apple-detail-main, .about-story > .about-story__main) {
+		& :is(.site-page-inner, .study-hub-inner, .study-groups-inner, .apple-route > .apple-page-shell-main > .page-transition, .judge-zone :is(.ex-container, .club-battles-inner, .club-tournaments-inner, .club-sets-inner, .authoring-inner, .coding-settings-inner), .activities-page > .apple-detail-main, .projects-page > .apple-detail-main, .about-story > .about-story__main) {
 			width: calc(100% - 12px) !important;
 			max-width: none !important;
 			margin-inline: 6px !important;
@@ -825,12 +825,17 @@
 	& :is(.activities-page, .projects-page, .about-story) {
 		padding-top: calc(var(--apple-nav-height, 44px) + 4px);
 	}
+
+	/* The member-made judge screens sit in a window like the problem list; their own stylesheets carry no side padding. */
+	& .judge-zone :is(.club-battles-inner, .club-tournaments-inner, .club-sets-inner, .authoring-inner, .coding-settings-inner) {
+		padding-inline: 1.25rem;
+	}
 }
 
 /* ====================================================================== third pass: clipping, gate dialogs, 404 list, phone icons */
 :root[data-appearance-theme='retro'] {
 	/* nothing hangs out of a window sideways; the title bar above it is not clipped */
-	& :is(.site-page-inner, .study-hub-inner, .study-groups-inner, .judge-zone .ex-container, .apple-page-shell-main .page-transition) {
+	& :is(.site-page-inner, .study-hub-inner, .study-groups-inner, .judge-zone :is(.ex-container, .club-battles-inner, .club-tournaments-inner, .club-sets-inner, .authoring-inner, .coding-settings-inner), .apple-page-shell-main .page-transition) {
 		overflow-x: clip;
 	}
 
@@ -840,7 +845,7 @@
 	}
 
 	/* the problem and challenge pages are windows too (workspace: the widest window) */
-	& .judge-zone > main.ex-page:not(.judge-catalog) {
+	& .judge-zone > main.ex-page:not(.judge-catalog, :has(> .ex-container)) {
 		--rp-bar: 32px;
 		position: relative;
 		box-sizing: border-box;
@@ -858,7 +863,7 @@
 		overflow-x: clip;
 	}
 
-	& .judge-zone > main.ex-page:not(.judge-catalog)::before {
+	& .judge-zone > main.ex-page:not(.judge-catalog, :has(> .ex-container))::before {
 		content: var(--rs-page-title, 'COM’s');
 		position: absolute;
 		top: calc(var(--rp-bar) * -1 + 3px);
@@ -870,7 +875,7 @@
 		pointer-events: none;
 	}
 
-	& .judge-zone > main.ex-page:not(.judge-catalog) :is(h1, h2, .page-title, .page-crumb) {
+	& .judge-zone > main.ex-page:not(.judge-catalog, :has(> .ex-container)) :is(h1, h2, .page-title, .page-crumb) {
 		color: var(--rs-ink);
 	}
 

@@ -3,6 +3,7 @@
 .club-sets-page :is(a, button, input, select):focus-visible, .club-vote :is(button, select):focus-visible { outline: 2px solid var(--app-accent); outline-offset: 3px; }
 .club-sets-back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; text-decoration: none; }
 .club-sets-heading { margin: 30px 0 34px; }
+.club-sets-heading > p { margin: 14px 0 0; font-size: 17px; }
 .club-sets-heading p, .club-sets-editor > p, .club-sets-list > p { color: var(--app-muted); }
 .club-sets-grid { display: grid; grid-template-columns: minmax(230px, 310px) minmax(0, 1fr); gap: 28px; align-items: start; }
 .club-sets-list, .club-sets-editor, .club-vote { border: 1px solid var(--club-line); border-radius: 18px; background: var(--app-surface); }

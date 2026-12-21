@@ -13,8 +13,10 @@
 	}
 
 	& .page-crumb::before {
-		content: 'coms@kw:~' attr(data-path) '$ ls -l';
+		/* No-break spaces keep "$ ls -l" together; a long path wraps anywhere instead of running off the screen. */
+		content: 'coms@kw:~' attr(data-path) '$\00a0ls\00a0-l';
 		display: inline;
+		overflow-wrap: anywhere;
 		font: 700 0.82rem / 1.4 var(--term-mono);
 		letter-spacing: 0.02em;
 		color: var(--app-accent-text);

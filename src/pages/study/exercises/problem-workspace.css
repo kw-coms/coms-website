@@ -51,6 +51,8 @@
 .judge-problem .ex-actions { gap: 10px; }
 .judge-problem .ex-actions > button { min-height: 44px; }
 .judge-problem .ex-actions > button.ex-primary { min-width: 132px; font-size: 16px; }
+/* Text-only buttons carry no frame, so their own side padding only pushes the label off the row's edge when it wraps to a line of its own. */
+:is(.judge-problem, .pj-submit) .ex-actions > .ui-btn--quiet { padding-inline: 0; }
 .judge-problem .ex-stdin { font-size: 14px; font-weight: 650; }
 .judge-problem .ex-stdin textarea { margin-top: 8px; font-weight: 400; }
 .judge-editor-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
