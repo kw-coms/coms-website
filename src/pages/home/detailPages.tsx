@@ -369,6 +369,7 @@ export function AppsPage() {
 export function ProjectsDetailPage() {
   return (
     <DetailStoryPage
+      className="projects-page"
       title="아이디어를 실제 서비스와 제작물로."
       body="COM's의 프로젝트는 동아리 안에서 쓰이는 서비스, 교육용 실습, 웹 개발 결과물처럼 실제로 동작하는 결과물을 만드는 데 집중합니다. 기획부터 구현, 배포와 개선까지 팀으로 경험합니다."
       visual={<ProjectLabVisual title="Project Lab" subtitle="Prototype · Launch · Iterate" rows={['서비스 기획', '팀 구현', '배포와 개선']} />}

@@ -345,11 +345,11 @@
 	}
 
 	/* pages that paint a whole-page background: the content column becomes the window */
-	& :is(.activities-page, .about-story, .apple-detail-page:not(.not-found-page)) {
+	& :is(.activities-page, .projects-page, .about-story, .apple-detail-page:not(.not-found-page)) {
 		background: transparent !important;
 	}
 
-	& :is(.activities-page, .about-story) > :is(.apple-detail-main, .about-story__main) {
+	& :is(.activities-page, .projects-page, .about-story) > :is(.apple-detail-main, .about-story__main) {
 		--rp-bar: 32px;
 		position: relative;
 		box-sizing: border-box;
@@ -366,7 +366,7 @@
 		overflow: visible;
 	}
 
-	& :is(.activities-page, .about-story) > :is(.apple-detail-main, .about-story__main)::before {
+	& :is(.activities-page, .projects-page, .about-story) > :is(.apple-detail-main, .about-story__main)::before {
 		content: var(--rs-page-title, 'COM’s');
 		position: absolute;
 		top: calc(var(--rp-bar) * -1 + 3px);
@@ -378,7 +378,7 @@
 		pointer-events: none;
 	}
 
-	& :is(.activities-page, .about-story) :is(.coms-sec, .about-story__hero, section) {
+	& :is(.activities-page, .projects-page, .about-story) :is(.coms-sec, .about-story__hero, section) {
 		background-color: transparent;
 	}
 
@@ -662,7 +662,7 @@
 
 	/* phone: windows go full width and keep their title bar; the floating ask button leaves the content alone */
 	@media (max-width: 699px) {
-		& :is(.site-page-inner, .study-hub-inner, .apple-route > .apple-page-shell-main > .page-transition, .judge-zone .ex-container, .activities-page > .apple-detail-main, .about-story > .about-story__main) {
+		& :is(.site-page-inner, .study-hub-inner, .apple-route > .apple-page-shell-main > .page-transition, .judge-zone .ex-container, .activities-page > .apple-detail-main, .projects-page > .apple-detail-main, .about-story > .about-story__main) {
 			width: calc(100% - 12px) !important;
 			max-width: none !important;
 			margin-inline: 6px !important;
@@ -701,7 +701,7 @@
 }
 
 :root[data-appearance-theme='retro'] {
-	& :is(.activities-page, .about-story) {
+	& :is(.activities-page, .projects-page, .about-story) {
 		padding-top: calc(var(--apple-nav-height, 44px) + 4px);
 	}
 }

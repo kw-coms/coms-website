@@ -268,7 +268,7 @@ export function DuesPage() {
 export function RecruitPage() {
   const navigate = useNavigate()
   return (
-    <PageShell wide full transition={false}>
+    <PageShell wide full>
       <RecruitApply onBack={() => navigate('/')} />
     </PageShell>
   )
@@ -284,7 +284,7 @@ export function RecruitNoticePage() {
   }
 
   return (
-    <PageShell wide full transition={false}>
+    <PageShell wide full>
       <RecruitNotice onBack={() => navigate(from, { replace: true })} onApply={goApply} />
     </PageShell>
   )
