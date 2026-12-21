@@ -195,6 +195,11 @@
 		background: var(--site-theme-fill);
 	}
 
+	/* Photo tiles and checklist rows were drawn with fixed radii; they take the card corner like their neighbours. */
+	& :is(.act-photo, .album-thumb, .coms-checklist li) {
+		border-radius: var(--appearance-card-radius);
+	}
+
 	& .category-segment {
 		border-radius: var(--appearance-control-radius);
 	}
