@@ -54,7 +54,7 @@ export default function AdminSponsorForm({ value, tiers, saving, onChange, onSub
       onSubmit={(event) => { event.preventDefault(); onSubmit() }}
       className="rounded-lg border border-[var(--app-hairline)] bg-white/60 p-4"
     >
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label className={labelClass}>
           이름
           <input
