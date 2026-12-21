@@ -356,6 +356,9 @@
 
 	& .pj .pj-rail {
 		position: sticky;
+		/* The pane title sits on the border, above the box: a scrolling rail would cut it in half. */
+		overflow: visible;
+		max-height: none;
 	}
 
 	& .pj .pj-main::before { content: '[0] statement'; }
