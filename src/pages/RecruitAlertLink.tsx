@@ -31,7 +31,7 @@ export default function RecruitAlertLink({ kind }: { kind: 'confirm' | 'unsubscr
   }
 
   return (
-    <div className="mx-auto max-w-xl">
+    <div className="apple-soft-panel mx-auto max-w-xl p-5 sm:p-7">
       <PageHeading>{kind === 'confirm' ? '모집 알림 신청 확인' : '모집 알림 삭제'}</PageHeading>
       <div className="mt-6 space-y-4 text-[var(--app-text)]" aria-live="polite">
         {error && <p role="alert">{error}</p>}
