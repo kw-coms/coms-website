@@ -94,6 +94,7 @@ test('only a verified solver can vote and changing a vote keeps one vote', async
     const body = route.request().postDataJSON()
     if (body.action === 'answer-list') return route.fulfill({ json: { published: [], canManage: false } })
     if (body.action === 'vote-stats') return route.fulfill({ json: { stats: {} } })
+    if (body.action === 'problem-catalog') return route.fulfill({ json: { problems: [] } })
     if (body.action === 'vote-get') return route.fulfill({ json: vote })
     if (body.action === 'vote-put') {
       writes += 1
