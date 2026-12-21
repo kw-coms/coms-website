@@ -547,10 +547,18 @@
 	& .rm-section:not(.rm-section--list)::after { right: 22px; rotate: 2deg; }
 
 	/* Calendar: the wall calendar. Binder rings along the top, a heavy band under the month. */
+	/* No position here: the shared layout places the panel (absolute in its slot on a wide screen, so a long day
+	   scrolls inside instead of stretching the month board); both placements anchor the rings below. */
 	& .cal-panel {
-		position: relative;
 		padding-top: 1.75rem;
 		border-top: 3px solid var(--app-hairline-strong);
+	}
+
+	/* under the two-column width the shared panel is in flow: it anchors its own rings there */
+	@media (max-width: 1099px) {
+		& .cal-panel {
+			position: relative;
+		}
 	}
 
 	& .cal-panel::before {
