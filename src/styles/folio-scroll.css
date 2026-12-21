@@ -2725,3 +2725,29 @@
 .fs-figures a {
 	text-shadow: 0 0 3px var(--app-bg), 0 0 9px var(--app-bg), 0 0 14px var(--app-bg);
 }
+
+/* "지금" and "활동과 작품" are built from what the site has: a block that has nothing to show is not rendered, so the grids
+   re-divide among the blocks that are there instead of leaving a third (or a half) of the row empty. */
+.fs-feature:has(> :only-child) {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 1100px) {
+	.fs-feature:has(> :nth-child(2):last-child) {
+		grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
+	}
+}
+
+.fs-club:not(:has(> .fs-club__list)),
+.fs-club:not(:has(> .fs-club__apps)) {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.fs-club:not(:has(> .fs-club__list)) .fs-cards {
+	grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+}
+
+/* The author sits on its own line under the address on every card, whatever the address length. */
+.fs-card__meta small {
+	flex: 1 0 100%;
+}
