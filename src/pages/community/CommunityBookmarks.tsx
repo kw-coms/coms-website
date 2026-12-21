@@ -40,7 +40,7 @@ export default function CommunityBookmarks({ onBack }: { onBack: () => void }) {
 
       <section data-reveal className="apple-board-shell">
         <BoardComposeBar title="내 스크랩">
-          <button type="button" onClick={onBack} className="apple-action-secondary inline-flex w-full items-center justify-center gap-1 px-4 py-3 text-sm sm:w-auto sm:py-2">
+          <button type="button" data-duplicate-back onClick={onBack} className="apple-action-secondary inline-flex w-full items-center justify-center gap-1 px-4 py-3 text-sm sm:w-auto sm:py-2">
             <ArrowLeft size={14} />
             목록
           </button>
