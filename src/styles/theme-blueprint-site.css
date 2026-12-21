@@ -266,6 +266,11 @@
 		pointer-events: none;
 	}
 
+	/* 틀(z-index -1)이 불투명한 라우트 바탕에 가려지지 않게: 바탕은 body 의 제도지 그림이 대신 보여 준다. */
+	& .apple-route {
+		background: transparent;
+	}
+
 	& .bp-pg-refs {
 		position: absolute;
 		display: grid;
