@@ -2711,3 +2711,8 @@
 .fs-record {
 	margin-top: 0;
 }
+
+/* The lattice canvas sits behind the page (.fs-field z-index 0 < .fs-scroll__inner 1); text that has no panel of its own gets a page-coloured halo so a trace passing under a small label does not cut through the letters. */
+.fs-figures a {
+	text-shadow: 0 0 3px var(--app-bg), 0 0 9px var(--app-bg), 0 0 14px var(--app-bg);
+}
