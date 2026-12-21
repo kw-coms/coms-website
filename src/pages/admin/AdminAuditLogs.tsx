@@ -222,7 +222,7 @@ export default function AdminAuditLogs({ formatDateTime }: { formatDateTime: (va
       )}
       {!loading && !error && visibleLogs.length > 0 && (
         <div className="overflow-x-auto touch-pan-x rounded-lg border border-[var(--app-hairline)]">
-          <table className="w-max min-w-full text-left text-sm">
+          <table className="min-w-full text-left text-sm">
             <thead className="bg-[var(--app-surface)] text-xs font-semibold text-[var(--theme-body-muted)]">
               <tr>
                 <th className="px-3 py-3">시간</th>
@@ -249,7 +249,7 @@ export default function AdminAuditLogs({ formatDateTime }: { formatDateTime: (va
                     {log.targetType}{log.targetId ? ` #${log.targetId}` : ''}
                   </td>
                   <td className="whitespace-nowrap px-3 py-3 font-mono text-xs text-[var(--theme-body-muted)]">{log.ipAddress || '-'}</td>
-                  <td className="max-w-[360px] whitespace-pre-wrap break-words px-3 py-3 text-xs text-[var(--theme-body-muted)]">{log.detail || '-'}</td>
+                  <td className="min-w-[8rem] max-w-[360px] whitespace-pre-wrap break-words px-3 py-3 text-xs text-[var(--theme-body-muted)]">{log.detail || '-'}</td>
                 </tr>
               ))}
             </tbody>
