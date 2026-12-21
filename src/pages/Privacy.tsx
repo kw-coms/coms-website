@@ -78,7 +78,7 @@ export default function Privacy() {
     <div className="w-full min-w-0">
       <section className="apple-board-shell">
         <div className="apple-board-hero px-6 py-8 sm:px-8 sm:py-10">
-          <PageHeading className="apple-display text-4xl sm:text-5xl">개인정보처리방침</PageHeading>
+          <PageHeading className="apple-display privacy-title text-4xl sm:text-5xl">개인정보처리방침</PageHeading>
           <p className="apple-copy mt-4 max-w-3xl text-base">
             광운대학교 중앙 컴퓨터 학술동아리 COM&apos;s(이하 &lsquo;동아리&rsquo;)는 이 웹사이트에서 받는 개인정보를
             아래와 같이 처리합니다.
