@@ -264,7 +264,7 @@ export default function AdminRoster() {
         editForm.department.trim(),
         original?.emailFromAccount && editForm.email.trim() === original.email ? null : editForm.email.trim(),
         editForm.officerHistory.trim(),
-        editForm.academicStatus,
+        editForm.academicStatus === (original?.academicStatus || 'AUTO') ? undefined : editForm.academicStatus,
       )
       setEditingId(null)
       await loadRoster()
