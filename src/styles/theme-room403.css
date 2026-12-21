@@ -258,8 +258,7 @@
 		position: relative;
 		border-top: 0;
 		padding-top: 2.75rem;
-		/* isolation makes the footer a stacking context; with z-index auto the screen-settings popover inside it (z 60) was painted under the page body (z 1) */
-		z-index: 2;
+		/* isolation makes the footer a stacking context. Closed, it sits under the page body (z 1), so a dropdown that spills past the end of the page is not painted under the footer. */
 		isolation: isolate;
 		background-image:
 			linear-gradient(var(--app-hairline-strong), var(--app-hairline-strong)),
@@ -267,6 +266,11 @@
 		background-size: 100% 1px, 100% 18px;
 		background-position: 0 0, 0 1px;
 		background-repeat: no-repeat;
+	}
+
+	/* Open, the screen-settings popover inside the footer (z 60) must paint over the page body (z 1): the footer rises above it. */
+	& .apple-footer-surface:has([aria-expanded='true']) {
+		z-index: 2;
 	}
 
 	/* The boards run along the walls only: across the link columns they struck through the text, so the text column is masked out
