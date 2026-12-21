@@ -579,6 +579,29 @@
 		margin-top: -4px;
 	}
 
+	/* the study hub's map / list switch: the chosen side is the one pushed in, in light and in dark */
+	& .rm-seg {
+		border-radius: 0;
+		padding: 2px;
+		background: var(--rs-face);
+		box-shadow: var(--rs-sunk);
+	}
+
+	& .rm-seg button {
+		border-radius: 0;
+		border: 0;
+		background: var(--rs-face);
+		color: var(--rs-ink);
+		box-shadow: var(--rs-raise), 0 0 0 1px var(--rs-edge);
+	}
+
+	& .rm-seg button[aria-selected='true'] {
+		background: var(--rs-field);
+		color: var(--rs-ink);
+		font-weight: 800;
+		box-shadow: var(--rs-sunk), 0 0 0 1px var(--rs-edge);
+	}
+
 	/* badges and chips */
 	& :is(.ui-chip, .calendar-admin-mode-badge, .judge-table-state) {
 		border: 0 !important;
