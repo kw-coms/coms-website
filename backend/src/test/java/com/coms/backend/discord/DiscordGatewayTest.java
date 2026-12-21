@@ -35,6 +35,28 @@ class DiscordGatewayTest {
         gateway.sync(USER,target);
         server.verify();
     }
+    @Test void refreshReplacesOnlyManagedDepartment() {
+        var db = org.mockito.Mockito.mock(org.springframework.jdbc.core.JdbcTemplate.class);
+        org.mockito.Mockito.doReturn(java.util.List.of(
+            new DiscordGateway.Department("수학과","10000000000000005",null),
+            new DiscordGateway.Department("화학과","10000000000000006",null)))
+            .when(db).query(org.mockito.Mockito.contains("discord_department_roles"),
+                org.mockito.Mockito.<org.springframework.jdbc.core.RowMapper<DiscordGateway.Department>>any());
+        var gateway = new DiscordGateway(USER,"secret","test",MAPPING,"https://example.com","10000000000000000",db,builder.build());
+        String before = "{\"roles\":[\"10000000000000002\",\"10000000000000004\",\"10000000000000005\",\"999\"]}";
+        String roles = ROLES.substring(0,ROLES.lastIndexOf(']')) + """
+            ,{"id":"10000000000000005","name":"수학과","managed":false,"permissions":"0"},
+             {"id":"10000000000000006","name":"화학과","managed":false,"permissions":"0"}]
+            """;
+        server.expect(requestTo(MEMBER)).andRespond(withSuccess(before,MediaType.APPLICATION_JSON));
+        server.expect(requestTo(ROOT+"/roles")).andRespond(withSuccess(roles,MediaType.APPLICATION_JSON));
+        server.expect(requestTo(MEMBER+"/roles/10000000000000006")).andExpect(method(HttpMethod.PUT)).andRespond(withNoContent());
+        server.expect(requestTo(MEMBER+"/roles/10000000000000005")).andExpect(method(HttpMethod.DELETE)).andRespond(withNoContent());
+        server.expect(requestTo(MEMBER)).andRespond(withSuccess(before.replace("00005","00006"),MediaType.APPLICATION_JSON));
+        gateway.sync(USER,new RosterRoles("60기","재학생","화학과"));
+        server.verify();
+    }
+
     @Test void rejectsPrivilegesBeforeWriting() {
         server.expect(requestTo(MEMBER)).andRespond(withSuccess("{\"roles\":[]}",MediaType.APPLICATION_JSON));
         server.expect(requestTo(ROOT+"/roles")).andRespond(withSuccess(ROLES.replace("\"0\"","\"8\""),MediaType.APPLICATION_JSON));

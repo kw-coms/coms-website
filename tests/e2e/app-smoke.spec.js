@@ -1370,6 +1370,7 @@ test(`admin roster tab can add edit and delete eligible members at ${width}px`, 
   await page.locator('.coms-roster-edit').getByLabel('이메일', { exact: true }).fill('changed@example.com')
   await page.getByRole('button', { name: '저장', exact: true }).click()
   await expect.poll(() => updatePayload.email).toBe('changed@example.com')
+  expect(updatePayload).not.toHaveProperty('academicStatus')
   await expect(accountRow).toContainText('changed@example.com')
   await page.getByPlaceholder('학번 (10자리)').fill('2026123456')
   // exact: the roster search box below also mentions 이름 in its placeholder.
@@ -1394,6 +1395,7 @@ test(`admin roster tab can add edit and delete eligible members at ${width}px`, 
   await editRow.getByLabel('기수', { exact: true }).fill('60')
   await editRow.getByLabel('전화번호', { exact: true }).fill('01000000001')
   await editRow.getByLabel('이메일', { exact: true }).fill('edited@example.com')
+  await editRow.getByLabel('재학 구분', { exact: true }).selectOption('GRADUATE')
   await editRow.getByLabel('회장단 이력', { exact: true }).fill('2026 1학기 회장')
   await page.getByRole('button', { name: '저장' }).click()
 
@@ -1405,7 +1407,9 @@ test(`admin roster tab can add edit and delete eligible members at ${width}px`, 
     email: 'edited@example.com',
     department: '컴퓨터정보공학부',
     officerHistory: '2026 1학기 회장',
+    academicStatus: 'GRADUATE',
   })
+  await expect(page.getByRole('row').filter({ hasText: '수정회원' })).toContainText('졸업생 · 지정')
   await expect(page.getByRole('row').filter({ hasText: '수정회원' })).toBeVisible()
   await expect(page.getByRole('row').filter({ hasText: '수정회원' })).toContainText('컴퓨터정보공학부')
   await expect(page.getByRole('row').filter({ hasText: '수정회원' })).toContainText('2026 1학기 회장')

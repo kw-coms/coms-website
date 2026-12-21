@@ -28,6 +28,17 @@ public class EligibleMember {
 
     private Integer admissionYear;
 
+    public enum AcademicStatus { AUTO, STUDENT, GRADUATE }
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "academic_status", nullable = false, length = 12)
+    private AcademicStatus academicStatus = AcademicStatus.AUTO;
+
+    public AcademicStatus getAcademicStatus() { return academicStatus; }
+    public void setAcademicStatus(AcademicStatus value) {
+        this.academicStatus = java.util.Objects.requireNonNull(value);
+    }
+
     @Column(unique = true)
     private String verificationKey;
 
