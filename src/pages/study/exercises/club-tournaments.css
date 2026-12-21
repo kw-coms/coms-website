@@ -27,7 +27,7 @@
 .club-tournament-card-arrow { display: inline-flex; align-items: center; gap: 5px; margin-top: 23px; color: var(--app-accent-text); font-size: 14px; font-weight: 750; }
 .club-tournament-status { display: inline-flex; align-items: center; margin-bottom: 12px; padding: 5px 10px; border-radius: 999px; color: var(--app-accent-text); background: var(--app-accent-soft); font-size: 12px; font-weight: 750; }
 .club-tournament-status[data-status='finished'], .club-tournament-status[data-status='cancelled'] { background: var(--app-surface-soft); color: var(--app-muted); }
-.club-tournament-status[data-status='running'] { color: var(--ok); }
+.club-tournament-status[data-status='running'] { color: color-mix(in srgb, var(--ok) 65%, var(--app-text)); }
 .club-tournament-empty { padding: 55px 20px; text-align: center; color: var(--app-muted); border: 1px dashed var(--app-hairline); border-radius: 18px; }
 .club-tournament-empty svg { display: block; margin: auto; }
 .club-tournament-panel { padding: clamp(22px, 3vw, 34px); margin: 22px 0; }
