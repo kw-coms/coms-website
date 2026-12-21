@@ -578,6 +578,15 @@
 		}
 	}
 
+	/* The problem header is short and carries the star and report buttons in its top-right corner: the drawing moves left of
+	   them and shrinks to the header's height instead of climbing over the buttons and the nav bar. */
+	@media (min-width: 900px) {
+		& .pj-head::after {
+			inset-inline-end: calc(2% + 190px);
+			height: min(120px, calc(100% - 20px));
+		}
+	}
+
 	& :is(.apple-board-hero, .site-head, .study-hub-head, .ex-head, .pj-head) {
 		background-image: linear-gradient(to top, var(--rm-wood) 0 10px, color-mix(in srgb, var(--rm-wood) 40%, transparent) 10px 12px, transparent 12px);
 	}
