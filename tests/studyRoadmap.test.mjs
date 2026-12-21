@@ -44,7 +44,7 @@ test('the order lines are exactly the agreed set, each joins two known courses, 
 })
 
 test('the fitted bounds hold every edge curve, so the stage never clips a line', () => {
-  const box = bounds(allKeys)
+  const box = bounds(allKeys, true)
   for (const edge of edges) {
     for (const part of edge.d.slice(1).split('L')) {
       const [x, y] = part.split(' ').map(Number)

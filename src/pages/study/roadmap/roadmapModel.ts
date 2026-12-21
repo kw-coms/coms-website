@@ -198,7 +198,8 @@ export const edges: RoadmapEdge[] = [
   ...edgeList.map(([from, to]): RoadmapEdge => ({ key: `${from}>${to}`, from, to, kind: 'course', cross: trackOf[from] !== trackOf[to], track: trackOf[to], d: curve(from, to, trackOf[from] !== trackOf[to]) })),
 ]
 
-export function bounds(keys: string[]) {
+/** The box around the given nodes. With `withEdges` it also holds the curves that join them: for a fitted view, where a curve outside the box would be clipped. */
+export function bounds(keys: string[], withEdges = false) {
   let x0 = Infinity
   let y0 = Infinity
   let x1 = -Infinity
@@ -211,8 +212,8 @@ export function bounds(keys: string[]) {
     y0 = Math.min(y0, p.y - s.h / 2)
     y1 = Math.max(y1, p.y + s.h / 2)
   }
-  // Edges bend outside the nodes they join (the router swings them around other nodes): the fitted view must hold the whole curve, or the stage clips it.
-  const set = new Set(keys)
+  // Edges bend outside the nodes they join (the router swings them around other nodes): a fitted view must hold the whole curve, or the stage clips it. The first view stays centred on the nodes alone.
+  const set = new Set(withEdges ? keys : [])
   for (const edge of edges) {
     if (!set.has(edge.from) || !set.has(edge.to)) continue
     for (const part of edge.d.slice(1).split('L')) {

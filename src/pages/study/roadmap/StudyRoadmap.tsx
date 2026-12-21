@@ -184,7 +184,7 @@ const fitK = useRef(1)
   const fit = useCallback((keys: string[], animate: boolean, pad = 26, rightPad = 0, minK = ALL_FIT) => {
     const rect = svgRef.current?.getBoundingClientRect()
     if (!rect || !rect.width) return
-    const b = bounds(keys)
+    const b = bounds(keys, true)
     const bw = b.x1 - b.x0
     const bh = b.y1 - b.y0
     const aw = rect.width - pad * 2 - rightPad
