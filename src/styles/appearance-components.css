@@ -195,6 +195,10 @@
 		background: var(--site-theme-fill);
 	}
 
+	& .category-segment {
+		border-radius: var(--appearance-control-radius);
+	}
+
 	/* Text chips written as rounded-full spans (notice, archive and role badges) follow the theme's control corner, not a pill. */
 	& span.rounded-full[class*='px-']:not([class*='size-']) {
 		border-radius: var(--appearance-control-radius);
