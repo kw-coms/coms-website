@@ -2190,6 +2190,17 @@
 		flex-direction: row;
 	}
 
+	/* two columns on a phone: a long course name wraps inside its column instead of running off the screen */
+	.fs-tracks a {
+		white-space: normal;
+		min-width: 0;
+	}
+
+	.fs-tracks strong {
+		word-break: keep-all;
+		overflow-wrap: anywhere;
+	}
+
 	.fs-tracks .fs-label {
 		display: none;
 	}
