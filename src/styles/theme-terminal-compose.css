@@ -227,7 +227,7 @@
 	}
 
 	/* (e) Forms are prompt sheets: field: labels, underlined inputs with a block caret, actions in brackets. */
-	& :is(label, legend, .field-label):not(:has(input, select, textarea))::after {
+	& :is(label, legend, .field-label):not(:has(input, select, textarea, button[role='switch']))::after {
 		content: ':';
 		color: var(--app-subtle);
 	}
@@ -463,10 +463,16 @@
 	& .member-hero-cover[data-art-key='bg:plain']::before {
 		content: '$ whoami';
 		position: absolute;
-		left: 6.25rem;
+		left: 1rem;
 		bottom: 0.55rem;
 		font: 700 0.82rem var(--term-mono);
 		color: var(--app-accent-text);
+	}
+
+	@media (min-width: 640px) {
+		& .member-hero-cover[data-art-key='bg:plain']::before {
+			left: 1.5rem;
+		}
 	}
 
 	& .member-hero {
