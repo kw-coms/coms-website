@@ -301,6 +301,9 @@ export default function AdminActivities() {
         {error && <p className="mt-2 text-xs font-semibold text-[var(--verdict-wrong)]">{error}</p>}
       </form>
 
+      {/* 목록이 이미 있을 때 다시 불러오기가 실패하면, 보이는 목록이 예전 것임을 알린다. */}
+      {loadError && items.length > 0 && <p role="alert" className="mt-2 text-xs font-semibold text-[var(--verdict-wrong)]">{loadError}</p>}
+
       {loading ? (
         <SkeletonGroup label="활동 기록을 불러오는 중">
           <div className="space-y-2">
