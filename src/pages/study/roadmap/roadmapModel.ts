@@ -181,13 +181,29 @@ function curve(a: string, b: string, cross: boolean) {
   const ny = B[0] - A[0]
   const len = Math.hypot(nx, ny) || 1
   for (const k of [1.6, 2, 0.8, 0.45]) candidates.push([M[0] * k, M[1] * k])
-  for (const off of [70, 140, 220, 320, 500, 700]) for (const sign of [1, -1]) candidates.push([M[0] + (sign * nx * off) / len, M[1] + (sign * ny * off) / len])
-  let best: { pts: [number, number][]; hits: number } | null = null
+  for (const off of [10, 20, 30, 40, 50, 60, 70, 85, 100, 120, 140, 180, 220, 270, 320, 400, 500, 700]) for (const sign of [1, -1]) candidates.push([M[0] + (sign * nx * off) / len, M[1] + (sign * ny * off) / len])
+  // A curve that swings out past the outermost nodes is cut off by the stage in the first view: among curves that touch no node, the one that overshoots the node box least wins.
+  const box = nodeBox(allKeys)
+  const overshoot = (pts: [number, number][]) => Math.max(0, ...pts.map(([x, y]) => Math.max(box.x0 - x, x - box.x1, box.y0 - y, y - box.y1)))
+  let best: { pts: [number, number][]; hits: number; over: number } | null = null
   for (const C of candidates) {
     const pts = trim(quad(A, C, B), a, b)
     const hits = crossings(a, b, `M${pts.map((p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('L')}`).length
-    if (!best || hits < best.hits) best = { pts, hits }
-    if (!hits) break
+    const over = overshoot(pts)
+    if (!best || hits < best.hits || (hits === best.hits && over < best.over)) best = { pts, hits, over }
+    if (!hits && !over) break
+  }
+  // Still swinging out: the straight corridor between the two nodes is full, so look for a bend anywhere inside the node box.
+  if (best.over > 0) {
+    for (let cx = box.x0; cx <= box.x1; cx += 40) {
+      for (let cy = box.y0; cy <= box.y1; cy += 40) {
+        const pts = trim(quad(A, [cx, cy], B), a, b)
+        const over = overshoot(pts)
+        if (over >= best.over && best.hits === 0) continue
+        const hits = crossings(a, b, `M${pts.map((p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('L')}`).length
+        if (hits < best.hits || (hits === best.hits && over < best.over)) best = { pts, hits, over }
+      }
+    }
   }
   return `M${best!.pts.map((p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('L')}`
 }
@@ -199,7 +215,7 @@ export const edges: RoadmapEdge[] = [
 ]
 
 /** The box around the given nodes. With `withEdges` it also holds the curves that join them: for a fitted view, where a curve outside the box would be clipped. */
-export function bounds(keys: string[], withEdges = false) {
+function nodeBox(keys: string[]) {
   let x0 = Infinity
   let y0 = Infinity
   let x1 = -Infinity
@@ -212,6 +228,10 @@ export function bounds(keys: string[], withEdges = false) {
     y0 = Math.min(y0, p.y - s.h / 2)
     y1 = Math.max(y1, p.y + s.h / 2)
   }
+  return { x0, y0, x1, y1 }
+}
+export function bounds(keys: string[], withEdges = false) {
+  let { x0, y0, x1, y1 } = nodeBox(keys)
   // Edges bend outside the nodes they join (the router swings them around other nodes): a fitted view must hold the whole curve, or the stage clips it. The first view stays centred on the nodes alone.
   const set = new Set(withEdges ? keys : [])
   for (const edge of edges) {
