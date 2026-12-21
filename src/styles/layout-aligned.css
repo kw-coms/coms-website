@@ -374,6 +374,13 @@
 		box-shadow: none;
 	}
 
+	/* The problem head already closes with its tier rule (.pj-rule); a second rule under it made two lines. */
+	& .pj-head {
+		padding-bottom: 0;
+		margin-bottom: 1rem;
+		border-bottom: 0;
+	}
+
 	& .apple-board-hero {
 		padding: 0 0 1.25rem !important;
 	}
