@@ -407,7 +407,7 @@ export default function AdminMembers({ currentUser }: { currentUser: { studentId
                       type="button"
                       disabled={fetching}
                       onClick={() => handlePasswordReset(member)}
-                      className="text-xs font-semibold text-amber-600 transition hover:underline"
+                      className="text-xs font-semibold text-amber-800 transition hover:underline"
                     >
                       비번 초기화
                     </button>
