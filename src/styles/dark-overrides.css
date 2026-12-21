@@ -548,6 +548,15 @@
 	background-color: color-mix(in srgb, #f59e0b 22%, var(--app-surface)) !important;
 }
 
+:root[data-theme-mode='dark'] .apple-route .bg-amber-100\/70,
+:root[data-theme-mode='dark'] .apple-route .hover\:bg-amber-100:hover {
+	background-color: color-mix(in srgb, #f59e0b 22%, var(--app-surface)) !important;
+}
+
+:root[data-theme-mode='dark'] .apple-route .border-amber-300\/70 {
+	border-color: color-mix(in srgb, #fbbf24 45%, transparent) !important;
+}
+
 :root[data-theme-mode='dark'] .theme-home .text-amber-600,
 :root[data-theme-mode='dark'] .apple-route .text-amber-600,
 :root[data-theme-mode='dark'] .theme-home .text-amber-700,
