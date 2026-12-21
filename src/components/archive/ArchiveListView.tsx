@@ -121,12 +121,12 @@ export function ArchiveListView({
               ))}
             </div>
             {/* Desktop skeleton table */}
-            <div className="hidden overflow-x-auto md:block">
+            <div className="coms-scroll-x hidden overflow-x-auto md:block">
               <table className="apple-table w-full min-w-[760px] text-left text-sm">
                 <thead className="border-b border-[var(--app-hairline)]">
                   <tr>
                     <th className="w-16 px-4 py-3">번호</th>
-                    <th className="w-28 px-4 py-3">카테고리</th>
+                    <th className="w-32 px-4 py-3">카테고리</th>
                     <th className="px-4 py-3">제목</th>
                     <th className="w-28 px-4 py-3">크기</th>
                     <th className="w-28 px-4 py-3">작성자</th>
@@ -214,12 +214,12 @@ export function ArchiveListView({
               )
             })}
           </div>
-          <div className="hidden overflow-x-auto md:block">
+          <div className="coms-scroll-x hidden overflow-x-auto md:block">
             <table className="apple-table w-full min-w-[760px] text-left text-sm">
               <thead className="border-b border-[var(--app-hairline)]">
                 <tr>
                   <th className="w-16 px-4 py-3">번호</th>
-                  <th className="w-28 px-4 py-3">카테고리</th>
+                  <th className="w-32 px-4 py-3">카테고리</th>
                   <th className="px-4 py-3">제목</th>
                   <th className="w-28 px-4 py-3">크기</th>
                   <th className="w-28 px-4 py-3">작성자</th>
@@ -242,23 +242,24 @@ export function ArchiveListView({
                     >
                       <td {...clickableCell(open)} className="cursor-pointer px-4 py-4 text-[var(--app-subtle)]">{file.id}</td>
                       <td {...clickableCell(open)} className="cursor-pointer px-4 py-4">
-                        <span className="inline-flex rounded-full bg-[var(--app-accent-soft)] px-2.5 py-1 text-xs font-bold text-[var(--app-accent-text)]">
+                        <span className="inline-flex whitespace-nowrap rounded-full bg-[var(--app-accent-soft)] px-2.5 py-1 text-xs font-bold text-[var(--app-accent-text)]">
                           {categoryLabel(file.category || 'GENERAL')}
                         </span>
-                        <span className="mt-1 inline-flex rounded-full border border-[var(--app-hairline)] px-2.5 py-1 text-xs font-bold text-[var(--app-subtle)]">{ARCHIVE_VISIBILITY_LABELS[(file.visibility || 'MEMBERS') as ArchiveVisibility]}</span>
+                        <span className="mt-1 inline-flex whitespace-nowrap rounded-full border border-[var(--app-hairline)] px-2.5 py-1 text-xs font-bold text-[var(--app-subtle)]">{ARCHIVE_VISIBILITY_LABELS[(file.visibility || 'MEMBERS') as ArchiveVisibility]}</span>
                       </td>
-                      <td {...clickableCell(open)} className="cursor-pointer px-4 py-4">
-                        <span className="block max-w-[340px] truncate font-bold text-[var(--app-text)]" title={file.title || file.originalName}>
+                      {/* w-full + max-w-0: the title takes what the other columns leave and truncates, so a long title never pushes the download button out of the table */}
+                      <td {...clickableCell(open)} className="w-full max-w-0 cursor-pointer px-4 py-4">
+                        <span className="block truncate font-bold text-[var(--app-text)]" title={file.title || file.originalName}>
                           {file.title || file.originalName}
                         </span>
                         {richBodyToPlainText(file.description) && (
-                          <span className="mt-0.5 block max-w-[340px] truncate text-xs text-[var(--app-subtle)]">
+                          <span className="mt-0.5 block truncate text-xs text-[var(--app-subtle)]">
                             {richBodyToPlainText(file.description)}
                           </span>
                         )}
                       </td>
                       <td {...clickableCell(open)} className="cursor-pointer px-4 py-4">{formatSize(archiveFileSize(file))}</td>
-                      <td {...clickableCell(open)} className="cursor-pointer px-4 py-4">{file.uploaderName ? memberLabel(file.uploaderName, file.uploaderGeneration) : file.uploadedBy || '-'}</td>
+                      <td {...clickableCell(open)} className="cursor-pointer whitespace-nowrap px-4 py-4">{file.uploaderName ? memberLabel(file.uploaderName, file.uploaderGeneration) : file.uploadedBy || '-'}</td>
                       <td {...clickableCell(open)} className="cursor-pointer px-4 py-4">
                         <span className="block whitespace-nowrap">{formatDate(file.uploadedAt)}</span>
                         <span className="mt-0.5 block text-xs text-[var(--app-subtle)]">조회 {file.viewCount ?? 0} · 추천 {file.upvotes ?? 0}</span>
