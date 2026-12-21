@@ -94,6 +94,8 @@ export const pwaOptions = {
       /^\/api\//,
       // Members-only profile background art (nginx /reward-art/): images, never the SPA shell.
       /^\/reward-art\//,
+      // Member-uploaded media (nginx /member-media/): files, never the SPA shell.
+      /^\/member-media\//,
       // Submitted documents must reach the file server, including navigations in new tabs.
       /^\/hackathon-2026\//,
       /\/(share|share-data|share-image)$/,

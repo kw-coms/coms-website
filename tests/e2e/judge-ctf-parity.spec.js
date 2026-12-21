@@ -143,6 +143,30 @@ test('CTF: 난이도 투표 refreshes the list tier, 후기 mirrors the algorith
   await expect(page.getByRole('navigation', { name: '문제 메뉴' }).getByRole('link')).toHaveText(['문제', '질문', '풀이', '푼 사람', '후기'])
 })
 
+test('CTF: a tier picked before the solve record arrives survives the second vote read', async ({ page }) => {
+  await mockOptionalApis(page)
+  await asMember(page)
+  let release
+  const held = new Promise((resolve) => { release = resolve })
+  let voteReads = 0
+  await page.route('**/api/ctf/challenges', (route) => route.fulfill({ json: [app] }))
+  await page.route('**/api/ctf/progress', async (route) => { await held; return route.fulfill({ json: { solvedIds: [app.id] } }) })
+  await page.route('**/api/ctf/challenges/app-state-review', (route) => route.fulfill({ json: {
+    challenge: app, briefing: '가상 앱 상태를 확인하세요.', hint: '로그의 첫 행을 보세요.', flagFormat: 'COMS{...}', artifacts: [],
+  } }))
+  await page.route('**/api/ctf/challenges/app-state-review/vote', (route) => { voteReads += 1; return route.fulfill({ json: { count: 2, median: 14, ownVote: null, canVote: true } }) })
+  await page.route('**/api/ctf/challenges/app-state-review/comments', (route) => route.fulfill({ json: [] }))
+
+  await page.goto('/study/ctf/2')
+  const pick = page.getByRole('region', { name: '난이도 투표' }).getByRole('combobox', { name: '체감 난이도' })
+  await pick.selectOption('18')
+  const before = voteReads
+  release()
+  await expect.poll(() => voteReads).toBeGreaterThan(before)
+  await expect(page.getByRole('region', { name: '난이도 투표' }).getByRole('button', { name: '투표하기' })).toBeEnabled()
+  await expect(pick).toHaveValue('18')
+})
+
 test('CTF catalog: the voted tier shows in the badge and drives the 난이도 filter', async ({ page }) => {
   await mockOptionalApis(page)
   await page.route('**/api/ctf/challenges', (route) => route.fulfill({ json: [{ ...app, votes: 3, votedTier: 18 }] }))

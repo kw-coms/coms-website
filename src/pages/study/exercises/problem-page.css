@@ -24,6 +24,11 @@
 .pj > .pj-tabs > div { padding-inline: calc(var(--pj-pad) - 16px); }
 .pj :is(.pj-head, .pj-body, .pj-tabs > div) { max-width: var(--pj-w); margin-inline: auto; padding-inline: var(--pj-pad); }
 
+/* 관련 강의: the same column as the header and the body, with the body's top gap kept to one step */
+.study-page.pj > .related-chapters { max-width: var(--pj-w); margin: 16px auto 0; padding: 0 var(--pj-pad); }
+.pj > .related-chapters + .pj-body { padding-top: 24px; }
+.pj > .related-chapters + .pj-submit { padding-top: 12px; }
+
 /* Header */
 .pj-head { padding-top: 8px; }
 .pj-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
@@ -55,7 +60,8 @@
 .pj-main { min-width: 0; max-width: 760px; }
 @media (min-width: 1200px) {
   .pj-body:has(> .pj-rail) { grid-template-columns: minmax(0, 760px) 300px; justify-content: space-between; gap: 64px; }
-  .pj-rail { position: sticky; top: calc(var(--apple-nav-height, 44px) + 44px + 24px); align-self: start; }
+  /* The rail stops 72px above the window's bottom edge (the floating 질문하기 button) and scrolls inside when it is taller. */
+  .pj-rail { position: sticky; top: calc(var(--apple-nav-height, 44px) + 44px + 24px); align-self: start; max-height: calc(100dvh - var(--apple-nav-height, 44px) - 44px - 24px - 72px); overflow-y: auto; overscroll-behavior: contain; }
 }
 
 .pj-statement.ex-statement { position: static; max-height: none; overflow: visible; font-size: 17px; line-height: 1.75; }
@@ -69,7 +75,7 @@
 .pj-io { min-width: 0; }
 .pj-io-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .pj .pj-io-head h2 { margin: 0; }
-.pj-example pre, .pj-statement pre { margin: 0; padding: 14px 16px; overflow: auto; border: 1px solid var(--app-hairline); border-radius: var(--r-md); background: var(--app-surface); color: var(--app-text); font: 14px/1.6 var(--study-mono); white-space: pre; }
+.pj .pj-example pre, .pj .pj-statement pre { margin: 0; padding: 14px 16px; overflow: auto; border: 1px solid var(--app-hairline); border-radius: var(--r-md); background: var(--app-surface); color: var(--app-text); font: 14px/1.6 var(--study-mono); white-space: pre; }
 .pj-example pre:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
 .pj-example pre code { padding: 0; background: none; font: inherit; }
 .pj-example-foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
@@ -87,6 +93,13 @@
 .pj-facts dd[data-solved] { color: var(--verdict-ok); }
 .pj .pj-quiet-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--app-muted); font-size: 14px; font-weight: 600; text-decoration: none; }
 .pj .pj-quiet-link:hover { color: var(--app-text); text-decoration: underline; text-underline-offset: 3px; }
+.pj .pj-step { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pj .pj-step a { display: grid; gap: 2px; min-width: 0; min-height: 44px; padding: 8px 0; color: var(--app-text); text-decoration: none; }
+.pj .pj-step a:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.pj .pj-step a:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; border-radius: var(--r-sm); }
+.pj .pj-step a:last-child { text-align: right; }
+.pj .pj-step small { color: var(--app-muted); font-size: 12px; font-weight: 600; }
+.pj .pj-step a span { overflow: hidden; font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .pj-lesson { margin: 0; }
 .pj .pj-lesson a { color: var(--app-text); font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .pj-rail-tools { display: grid; gap: 0; }

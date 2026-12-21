@@ -10,6 +10,8 @@ import java.util.Optional;
 public interface MeetingPollAvailabilityRepository extends JpaRepository<MeetingPollAvailability, Long> {
     List<MeetingPollAvailability> findByPollIdOrderByUpdatedAtAscIdAsc(Long pollId);
 
+    List<MeetingPollAvailability> findByPollIdInOrderByUpdatedAtAscIdAsc(Collection<Long> pollIds);
+
     List<MeetingPollAvailability> findByPollIdIn(Collection<Long> pollIds);
 
     Optional<MeetingPollAvailability> findByPollIdAndStudentId(Long pollId, String studentId);

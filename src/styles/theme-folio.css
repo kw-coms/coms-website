@@ -56,3 +56,20 @@
 	--appearance-success-text: #7fe3a6;
 	--appearance-warning-text: #f2b84b;
 }
+
+/* Older controls paint white text on the accent fill (see appearance-themes.css for the other themes). The folio dark accent is a
+   light lime, so the text follows the accent's own foreground token instead of staying white. */
+:root[data-appearance-theme='folio'] .text-white:is(.bg-\[var\(--app-accent\)\], .bg-\[var\(--app-brand\)\]) {
+	color: var(--app-accent-on);
+
+	&:is(.hover\:bg-\[var\(--app-accent-hover\)\], .hover\:bg-\[var\(--app-brand-strong\)\]):hover {
+		color: var(--app-accent-hover-on, var(--app-accent-on));
+	}
+}
+
+/* The folio page runs to the window's right edge, so the problem's right rail would end under the round 질문하기 button (44px + 18px gap). */
+@media (min-width: 1200px) {
+	:root[data-appearance-theme='folio'][data-appearance-layout] .pj .pj-body:has(> .pj-rail) {
+		padding-right: calc(var(--al-gutter) + 44px) !important;
+	}
+}

@@ -1,6 +1,6 @@
 /* /study roadmap map. Tokens only (--app-*, --appearance-*), so light, dark and the appearance presets follow. One accent: the site accent. */
 .rm-section--list { margin-bottom: 4px !important; }
-.rm-section { --rm-bleed: clamp(0px, (100vw - 1080px) / 2 - 24px, 100px); margin: 0 calc(-1 * var(--rm-bleed)) 36px; }
+.rm-section { --rm-bleed: clamp(0px, (100vw - 1040px) / 2 - 24px, 100px); margin: 0 calc(-1 * var(--rm-bleed)) 36px; }
 .study-hub-track[hidden], .study-hub-track-links[hidden], .study-hub [role='tabpanel'][hidden] { display: none; }
 /* The head lines up with the 1080px page column even though the map breaks out wider. */
 .rm-section-head { padding-inline: var(--rm-bleed); }

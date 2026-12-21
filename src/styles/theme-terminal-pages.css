@@ -80,7 +80,7 @@
 
 	/* Hairlines are dashed rules, as in the home. */
 	& :is(.apple-table, .hackathon-results, .judge-table, .coms-roster-table) :is(th, td),
-	& .judge-table-row {
+	& .judge-table-item {
 		box-shadow: inset 0 -1px var(--term-rule);
 	}
 

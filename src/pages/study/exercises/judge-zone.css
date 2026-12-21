@@ -58,7 +58,6 @@
 .judge-zone pre, .judge-zone code, .judge-zone kbd, .judge-zone textarea { font-family: var(--zone-mono); }
 
 /* Reserved room for the lazy parts, so the page does not jump when they arrive. */
-.judge-zone .pm-hold { min-height: 280px; margin-bottom: 40px; }
 .judge-zone .judge-live { margin: 0 0 40px; }
 .judge-zone .judge-live-hold { min-height: 520px; }
 .judge-zone .judge-titlebar { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 16px; }

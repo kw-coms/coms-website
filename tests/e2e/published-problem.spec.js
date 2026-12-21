@@ -27,7 +27,7 @@ test('a published member problem appears under its COM’s number and submits th
   })
   await page.goto('/study/algorithms?q=90000')
   await page.locator('.judge-catalog-list').getByRole('link', { name: /두 배를 출력하세요/ }).click()
-  await expect(page).toHaveURL(/\/90000$/)
+  await expect(page).toHaveURL(/\/90000\?q=90000$/)
   await expect(page.getByText(statement, { exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: '두 배를 출력하세요' })).toBeVisible()
   await expect(page.getByRole('button', { name: '답 보기' })).toHaveCount(0)

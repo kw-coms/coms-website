@@ -19,6 +19,9 @@ public interface ClubProjectRepository extends JpaRepository<ClubProject, Long> 
     @Query("select p from ClubProject p where p.id = :id")
     Optional<ClubProject> findWithLockById(@Param("id") Long id);
 
+    @Query("select p.id from ClubProject p where p.reviewStatus = :status")
+    List<Long> findIdsByReviewStatus(@Param("status") ClubProject.ReviewStatus status);
+
     // Views update atomically and are excluded from project content writes.
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("update ClubProject p set p.viewCount = p.viewCount + 1 where p.id = :id")

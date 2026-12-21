@@ -11,6 +11,9 @@ import RecruitAlertSignup from '../components/RecruitAlertSignup'
 import RecruitFaq from '../components/RecruitFaq'
 import { useRecruitClock } from '../hooks/useRecruitClock'
 import { recruitState } from '../utils/recruitState'
+import { loadRecruitDraft, saveRecruitDraft } from '../utils/recruitDraft'
+import { SkeletonGroup, Skeleton } from '../components/common/Skeleton'
+import BackLink from '../components/BackLink'
 
 const INTEREST_OPTIONS = ['웹', '앱', '보안', '알고리즘', '아두이노', '디자인', '기타']
 
@@ -244,10 +247,11 @@ function RecruitStatusCheck() {
 }
 
 export default function RecruitApply({ onBack }: { onBack: () => void }) {
-  const [form, setForm] = useState(initialForm)
-  const [interests, setInterests] = useState([])
-  const [otherInterest, setOtherInterest] = useState('')
-  const [otherGrade, setOtherGrade] = useState('')
+  const [restored] = useState(() => loadRecruitDraft(initialForm))
+  const [form, setForm] = useState(restored.form)
+  const [interests, setInterests] = useState<string[]>(restored.interests)
+  const [otherInterest, setOtherInterest] = useState(restored.otherInterest)
+  const [otherGrade, setOtherGrade] = useState(restored.otherGrade)
   const [error, setError] = useState('')
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [consent, setConsent] = useState(false)
@@ -256,10 +260,19 @@ export default function RecruitApply({ onBack }: { onBack: () => void }) {
   const doneRef = useRef<HTMLHeadingElement>(null)
   const [loading, setLoading] = useState(false)
   const queryClient = useQueryClient()
-  const settings = useQuery({ queryKey: ['site-settings', 'public'], queryFn: getPublicSiteSettings }).data
+  const settingsQuery = useQuery({ queryKey: ['site-settings', 'public'], queryFn: getPublicSiteSettings })
+  // 설정을 기다리는 동안에만 폼을 미룬다. 조회가 실패하면 예전처럼 기본 안내로 지원을 받는다(서버가 기간을 다시 확인한다).
+  const settings = settingsQuery.data ?? (settingsQuery.isError ? defaultSiteSettings : undefined)
   useRecruitClock(settings)
   const recruit = recruitState(settings ?? defaultSiteSettings)
   const applyUrl = settings?.recruitApplyUrl ?? ''
+
+  // 새로고침·뒤로가기에 긴 글이 사라지지 않게 입력을 잠시 멈추면 이 탭에 저장한다.
+  useEffect(() => {
+    if (submitted) return
+    const timer = window.setTimeout(() => saveRecruitDraft({ form, interests, otherInterest, otherGrade }), 400)
+    return () => window.clearTimeout(timer)
+  }, [form, interests, otherInterest, otherGrade, submitted])
 
   const gradeText = useMemo(() => {
     if (form.grade === '기타') return `기타: ${otherGrade.trim()}`
@@ -353,6 +366,7 @@ export default function RecruitApply({ onBack }: { onBack: () => void }) {
         experience: form.experience.trim(),
         expectation: form.expectation.trim(),
       })
+      saveRecruitDraft(null)
       setSentTo(form.email.trim())
       setSubmitted(true)
     } catch (err) {
@@ -366,13 +380,7 @@ export default function RecruitApply({ onBack }: { onBack: () => void }) {
 
   return (
     <div className="w-full min-w-0 space-y-4">
-      <button
-        type="button"
-        onClick={onBack}
-        className="page-back apple-action-secondary px-4 py-2 text-sm"
-      >
-        메인으로 돌아가기
-      </button>
+      <BackLink onClick={onBack}>메인으로 돌아가기</BackLink>
 
       <section className="apple-board-shell">
         <div className="apple-board-hero px-6 py-8 sm:px-8 sm:py-10">
@@ -388,7 +396,14 @@ export default function RecruitApply({ onBack }: { onBack: () => void }) {
         </div>
 
         <div className="grid gap-0 lg:grid-cols-[1fr_320px]">
-          {!recruit.canApply && !submitted ? (
+          {!settings ? (
+              <div className="bg-[var(--app-surface)] p-6 sm:p-8">
+                <SkeletonGroup label="모집 정보를 불러오는 중">
+                  <Skeleton className="h-6 w-1/3 rounded" />
+                  <Skeleton className="mt-4 h-40 w-full rounded-lg" />
+                </SkeletonGroup>
+              </div>
+          ) : !recruit.canApply && !submitted ? (
             <div className="grid content-start gap-4 bg-[var(--app-surface)] p-6 text-[var(--app-text)] sm:p-8" data-testid="recruit-closed">
               {error && <p role="alert" className="ui-error ui-error--box">{error}</p>}
               <p className="text-sm leading-6 text-[var(--app-muted)]">

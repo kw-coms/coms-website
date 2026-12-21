@@ -134,6 +134,7 @@ test.describe('회비 현황', () => {
     await openAdminDues(page, calls)
     await page.getByLabel('이둘 선택').check()
     await page.getByRole('button', { name: '선택 1명 적용' }).click()
+    await page.locator('.coms-confirm-card').getByRole('button', { name: '적용' }).click()
     await expect.poll(() => calls.length).toBe(1)
     expect(calls[0]).toMatchObject({ recordIds: [2], status: 'PAID', clearMemo: false })
     await expect(page.getByText('메모를 적으면 선택한 모든 회원의 기존 메모를 덮어씁니다')).toBeVisible()

@@ -15,10 +15,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.core.task.SyncTaskExecutor;
+import org.springframework.core.task.TaskExecutor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.test.context.bean.override.convention.TestBean;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.time.Clock;
@@ -74,6 +77,15 @@ class AuthServiceTest {
 
     @MockitoBean
     private EmailVerificationSender emailVerificationSender;
+
+    // Code mails go out after commit on the mail executor; run them on the caller so the sends
+    // have happened by the time a request returns.
+    @TestBean(name = "mailExecutor")
+    private TaskExecutor mailExecutor;
+
+    static TaskExecutor mailExecutor() {
+        return new SyncTaskExecutor();
+    }
 
     @BeforeEach
     void setUp() {
@@ -185,6 +197,22 @@ class AuthServiceTest {
         Member saved = memberRepository.findByStudentId("2026123464").orElseThrow();
         assertThat(alreadyVerified).isFalse();
         assertThat(saved.getEmailVerificationExpiresAt()).isAfter(LocalDateTime.now(clock).plusMinutes(9));
+    }
+
+    @Test
+    void aVerificationMailThatFailsWithdrawsItsCodeSoTheMemberCanAskAgainAtOnce() {
+        Member member = saveMember("2026123467", false);
+        doThrow(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "메일 서버 오류"))
+                .when(emailVerificationSender).sendVerificationCode(eq(member.getEmail()), anyString());
+
+        assertThat(authService.requestEmailVerification("2026123467")).isFalse();
+        assertThat(memberRepository.findByStudentId("2026123467").orElseThrow().getEmailVerificationCodeHash()).isNull();
+
+        // Not the one-minute "1분 후" refusal: the failed code no longer counts.
+        org.mockito.Mockito.doNothing().when(emailVerificationSender).sendVerificationCode(eq(member.getEmail()), anyString());
+        assertThat(authService.requestEmailVerification("2026123467")).isFalse();
+        verify(emailVerificationSender, times(2)).sendVerificationCode(eq(member.getEmail()), anyString());
+        assertThat(memberRepository.findByStudentId("2026123467").orElseThrow().getEmailVerificationCodeHash()).isNotNull();
     }
 
     @Test
@@ -626,11 +654,13 @@ class AuthServiceTest {
         Member member = saveMember("2026123491", true);
         org.mockito.Mockito.doThrow(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "메일 서버 오류"))
                 .when(emailVerificationSender).sendPasswordResetCode(eq(member.getEmail()), anyString());
-        // A mail outage: the member is told to retry, and does, more often than the hourly cap.
+        // A mail outage: each request still gets the usual answer (an error only an existing account
+        // could produce told anyone which addresses are registered), and the code whose mail failed
+        // is withdrawn, so the member's retries, more than the hourly cap, are not held by a cooldown.
         for (int request = 0; request < 6; request++) {
-            assertThatThrownBy(() -> authService.requestPasswordReset(null, member.getEmail(), "198.51.100.40"))
-                    .isInstanceOf(ResponseStatusException.class);
+            authService.requestPasswordReset(null, member.getEmail(), "198.51.100.40");
         }
+        verify(emailVerificationSender, times(6)).sendPasswordResetCode(eq(member.getEmail()), anyString());
         assertThat(memberRepository.findByStudentId("2026123491").orElseThrow().getPasswordResetCodeHash()).isNull();
 
         // Mail is back. The request used to be answered "sent" for the rest of the hour while

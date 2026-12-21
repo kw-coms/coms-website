@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, CalendarClock, Check, Copy, Plus, Trash2, Trophy, Users } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import PageHeading from '../../../components/PageHeading'
 import MemberLink from '../../../components/MemberLink'
 import { memberLabel } from '../../../utils/memberProfile'
 import MembersGate, { AuthCheckFailed } from '../../../components/MembersGate'
+import ErrorState from '../../../components/common/ErrorState'
 import { useAuth } from '../../../contexts/useAuth'
 import { useNumberedCatalog } from './useNumberedCatalog'
 import { requestTournament, type TournamentDetail, type TournamentRound, type TournamentSavePayload, type TournamentPerson, type TournamentSummary, type TournamentStatus, type TournamentScoring } from './tournamentApi'
@@ -354,9 +355,14 @@ function TournamentDetailPage({ id, canManage }: { id: string; canManage: boolea
 export default function ClubTournamentsPage() {
   const { id } = useParams()
   const { user, loading, authError } = useAuth()
-  if (loading) return <main className="study-page club-tournaments"><p role="status">로그인 상태를 확인하는 중...</p></main>
-  if (authError) return <main className="study-page club-tournaments"><AuthCheckFailed /></main>
-  if (!user) return <main className="study-page club-tournaments"><MembersGate title="알고리즘 대회는 동아리원만 참가할 수 있어요" /></main>
-  if (id && !/^[0-9a-f]{24}$/.test(id)) return <main className="study-page club-tournaments"><p role="alert">대회 주소를 확인해 주세요.</p></main>
+  // Every early answer sits in the page container, like the list and the detail do.
+  const frame = (content: ReactNode) => <main className="study-page club-tournaments"><div className="club-tournaments-inner">{content}</div></main>
+  if (loading) return frame(<p role="status">로그인 상태를 확인하는 중...</p>)
+  if (authError) return frame(<AuthCheckFailed />)
+  if (!user) return frame(<MembersGate title="알고리즘 대회는 동아리원만 참가할 수 있어요" />)
+  if (id && !/^[0-9a-f]{24}$/.test(id)) return frame(<>
+    <Link to={basePath} className="club-tournament-back"><ArrowLeft size={17} aria-hidden="true" />대회 목록</Link>
+    <ErrorState title="대회 주소를 확인해 주세요." message="주소가 잘못됐거나 일부가 빠졌어요. 대회 목록에서 다시 골라 주세요." />
+  </>)
   return id ? <TournamentDetailPage id={id} canManage={user.role === 'ADMIN'} /> : <TournamentList canManage={user.role === 'ADMIN'} />
 }

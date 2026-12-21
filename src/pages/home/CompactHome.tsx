@@ -163,7 +163,7 @@ export default function CompactHome({ member, latestNotice, settings, activity, 
   )
   const workFeature = (
     <section className="compact-home__work-feature" aria-label="회로 Lab 작품">
-      <img src="/site-layout-lab.jpg" alt="COM’s 회로 Lab에서 아두이노와 LED 회로를 연결한 화면" />
+      <img src="/site-layout-lab.jpg" width="1152" height="591" decoding="async" alt="COM’s 회로 Lab에서 아두이노와 LED 회로를 연결한 화면" />
       <div><p>직접 만드는 컴퓨터 학술동아리</p><h2>배운 것을 작품으로.</h2>
         <Link to="/apps">부원 작품 보기 <ArrowRight size={17} aria-hidden="true" /></Link>
       </div>

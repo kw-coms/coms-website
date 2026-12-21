@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import PageHeading from '../../../components/PageHeading'
 import { Link } from 'react-router-dom'
 import type { CertificationTrack } from './certificationTypes'
 import { certificationLoaders } from './certificationLoaders'
@@ -71,7 +72,7 @@ export function CertificationPractice({ trackId, owner }: { trackId?: string; ow
       <nav aria-label="현재 위치" className="cert-crumbs"><Link to="/study">스터디 자료</Link><span aria-hidden="true">/</span><Link to="/study/certifications">자격증</Link><span aria-hidden="true">/</span><span aria-current="page">{track.title}</span></nav>
       <div className="cert-head-main">
         <div>
-          <h1>{track.title}</h1>
+          <PageHeading>{track.title}</PageHeading>
           <p className="cert-chips"><span>{track.provider}</span><span>학습 주제 {track.sections.length}</span><span>필기 {track.questions.length}문항</span><span>실무 {track.practicals.length}문항</span></p>
         </div>
         <a className="cert-official" href={track.officialUrl} target="_blank" rel="noopener noreferrer">시행기관 안내 보기 ↗</a>

@@ -13,6 +13,7 @@ const MIN_SCALE = 0.3
 const MAX_SCALE = 2.6
 /** When fitting, never shrink below this: smaller than ~10px text is not worth showing, so the map is panned instead. */
 const MIN_FIT = 0.55
+const HOME_FLOOR = 0.4
 /** The whole-map fit may shrink to whatever the container needs. */
 const ALL_FIT = 0.2
 const PANEL_W = 380
@@ -235,7 +236,8 @@ const fitK = useRef(1)
     // Leave room for the nodes' focus outlines at the top and the legend plate at the bottom.
     const topInset = 8
     const usable = rect.height - INFO_H - topInset
-    const k = Math.max(MIN_FIT, Math.min((rect.width / 2 - 26) / halfW, (usable / 2 - 20) / halfH, 1.4))
+    // The floor is only a guard: a narrow stage (folio's column) must shrink the map rather than push its outer nodes out of the frame.
+    const k = Math.max(HOME_FLOOR, Math.min((rect.width / 2 - 26) / halfW, (usable / 2 - 20) / halfH, 1.4))
     view.current = { k, x: rect.width / 2 - mx * k, y: topInset + usable / 2 - my * k }
     fitted.current = true
     fitK.current = k

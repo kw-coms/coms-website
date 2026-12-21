@@ -18,6 +18,7 @@ import {
 } from '../services/teamProjectApi'
 import '../styles/site-pages.css'
 import '../styles/team-projects.css'
+import BackLink from '../components/BackLink'
 
 function ProgramStatus({ program }: { program: Pick<TeamProjectDetail, 'open' | 'allowLateSubmissions'> }) {
   const label = program.open ? '진행 중' : program.allowLateSubmissions ? '늦은 제출 접수 중' : '마감'
@@ -143,7 +144,9 @@ function ProgramPage({ id }: { id: number }) {
   return <div className="site-page"><main className="site-page-inner tp-page">
     <PageHeading>{program?.title ?? '팀 프로젝트'}</PageHeading>
     {detail.isPending && <p role="status" className="mt-6">불러오는 중…</p>}
-    {detail.isError && <div role="alert" className="tp-card mt-6"><p>팀 프로젝트를 찾을 수 없습니다.</p><Link to="/team-projects" className="mt-3 inline-block underline">목록으로 돌아가기</Link></div>}
+    {detail.isError && (Number((detail.error as { status?: number } | null)?.status) === 404
+      ? <div role="alert" className="tp-card mt-6"><p>팀 프로젝트를 찾을 수 없습니다.</p><BackLink to="/team-projects" className="mt-3">목록으로 돌아가기</BackLink></div>
+      : <div className="mt-6 space-y-3"><ErrorState title="팀 프로젝트를 불러오지 못했습니다." onRetry={() => void detail.refetch()} /><BackLink to="/team-projects">목록으로 돌아가기</BackLink></div>)}
     {program && <div className="mt-6 space-y-8">
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-2"><ProgramStatus program={program} />

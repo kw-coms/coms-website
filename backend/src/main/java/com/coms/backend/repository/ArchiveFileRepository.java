@@ -18,7 +18,7 @@ public interface ArchiveFileRepository extends JpaRepository<ArchiveFile, Long> 
     List<ArchiveFile> findAllByOrderByUploadedAtDesc(Pageable pageable);
 
     @Query("""
-            select a from ArchiveFile a where
+            select a from ArchiveFile a where (
               a.studyGroupId is null and (
               :admin = true or a.visibility = com.coms.backend.domain.ArchiveFile.Visibility.PUBLIC or
               (:studentId is not null and (
@@ -34,11 +34,14 @@ public interface ArchiveFileRepository extends JpaRepository<ArchiveFile, Long> 
                 and (:activityWriter = true or
                   exists (select g.id from StudyGroup g where g.id = a.studyGroupId and g.leaderStudentId = :studentId) or
                   exists (select m.id from StudyGroupMember m where m.groupId = a.studyGroupId
-                    and m.studentId = :studentId and m.status = com.coms.backend.domain.StudyGroupMember.Status.APPROVED)))
+                    and m.studentId = :studentId and m.status = com.coms.backend.domain.StudyGroupMember.Status.APPROVED))))
+              and (:studyGroupId is null or a.studyGroupId = :studyGroupId)
+              and (:studySessionId is null or a.studySessionId = :studySessionId)
             order by a.uploadedAt desc
             """)
     List<ArchiveFile> findVisible(@Param("studentId") String studentId, @Param("officer") boolean officer,
                                   @Param("admin") boolean admin, @Param("activityWriter") boolean activityWriter,
+                                  @Param("studyGroupId") Long studyGroupId, @Param("studySessionId") Long studySessionId,
                                   Pageable pageable);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

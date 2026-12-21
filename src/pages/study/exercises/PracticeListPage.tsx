@@ -1,5 +1,5 @@
 import PageHeading from '../../../components/PageHeading'
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import NotFoundPage from '../../../components/NotFoundPage'
 import { useAuth } from '../../../contexts/useAuth'
@@ -10,7 +10,8 @@ import { useProgress } from './progress'
 import { labMissions, missionUrl } from './labMissions'
 import Dots from './Dots'
 import MemberLock from '../../../components/MemberLock'
-import { chapterOf, chapters, problemStatus, recommendProblem } from './navigation'
+import { chapterOf, chapters, isProblemSolved, problemStatus, recommendProblem } from './navigation'
+import { useJudgeProgress } from './judgeProgress'
 import { exercisePath, numberedProblemNumber } from './problemNumbers'
 import { studyOutline } from '../studyOutline'
 import { CourseChapterProblems } from '../ChapterProblemCards'
@@ -29,7 +30,6 @@ const STATUS: Record<string, { key: string; label: string }> = {
   '✓ 해결': { key: 'solved', label: '✓ 해결' },
 }
 const STATUS_OPTIONS = Object.values(STATUS)
-const stateOf = (entry: Parameters<typeof problemStatus>[0]) => STATUS[problemStatus(entry)]
 const CoursePracticePage = lazy(() => import('../practice/CoursePracticePage'))
 
 export default function PracticeListPage() {
@@ -44,22 +44,35 @@ function ExerciseCatalog({ id }: { id: string }) {
   const study = findStudy(id)
   const { user } = useAuth()
   const courseProgress = useCourseProgress(study && id !== 'arduino' ? String(user?.studentId ?? '') : '', id)
-  const progress = useProgress()
+  const local = useProgress()
+  const verified = useJudgeProgress(Boolean(user))
   const [searchParams, setSearchParams] = useSearchParams()
   const chapter = searchParams.get('chapter') ?? ''
-  const setChapter = (value: string) => {
+  const rawTopic = searchParams.get('topic') ?? ''
+  // 메뉴에 없는 값은 버린다: 메뉴는 '전체'인데 목록만 비는 일이 없게.
+  const rawLevel = searchParams.get('level') ?? ''
+  const level = ['1', '2', '3', '4', '5'].includes(rawLevel) ? rawLevel : ''
+  const rawStatus = searchParams.get('status') ?? ''
+  const status = STATUS_OPTIONS.some((o) => o.key === rawStatus) ? rawStatus : ''
+  // Filters live in the address, so reload and Back from a problem keep them.
+  // 장은 예전처럼 기록에 남긴다(뒤로가기로 이전 장 목록에 돌아간다). 나머지 필터는 기록을 쌓지 않는다.
+  const setFilter = (key: 'chapter' | 'topic' | 'level' | 'status', value: string, replace = true) => {
     setSearchParams((current) => {
       const next = new URLSearchParams(current)
-      if (value) next.set('chapter', value)
-      else next.delete('chapter')
+      if (value) next.set(key, value)
+      else next.delete(key)
       return next
-    })
+    }, { replace })
   }
-  const [topic, setTopic] = useState('')
-  const [level, setLevel] = useState('')
-  const [status, setStatus] = useState('')
+  const setChapter = (value: string) => setFilter('chapter', value, false)
   if (!study) return <NotFoundPage />
   const problems = exercisesFor(id)
+  // The judge list shows the server's record for numbered problems: merge it so both lists tick the same rows.
+  const progress = Object.fromEntries(problems.map((p) => {
+    const solvedHere = isProblemSolved(p.id, local[p.id], verified?.solved)
+    return [p.id, local[p.id] ? { ...local[p.id], solved: solvedHere } : solvedHere ? { solved: true, tries: 0, lastAt: 0, code: {}, solvedLangs: [] } : undefined]
+  })) as typeof local
+  const stateOf = (entry: typeof local[string] | undefined) => STATUS[problemStatus(entry)]
   const solved = problems.filter((p) => progress[p.id]?.solved).length
   // The lesson's own chapter titles already carry their numbers ("0. 시작하기"), so show them as written.
   const chapterTitle = (slug: string) => studyOutline[id]?.find((c) => c.id === slug)?.title ?? slug
@@ -67,6 +80,7 @@ function ExerciseCatalog({ id }: { id: string }) {
   const next = recommendProblem(problems, id, progress, courseProgress.data?.chapters ?? [])
   const nextNumber = next ? numberedProblemNumber(next.id) : undefined
   const topics = [...new Set(problems.flatMap((p) => p.topics))]
+  const topic = topics.includes(rawTopic) ? rawTopic : ''
   const mixedLangs = new Set(problems.map((p) => ('langs' in p ? p.langs.join('/') : 'web'))).size > 1
   const visible = problems.filter((p) => (!chapter || chapterOf(p, id) === chapter) && (!topic || p.topics.includes(topic)) && (!level || p.level === Number(level)) && (!status || stateOf(progress[p.id]).key === status))
   return <div className="study-page ex-page"><div className="ex-container">
@@ -83,9 +97,9 @@ function ExerciseCatalog({ id }: { id: string }) {
       {next && <aside className="ex-recommend"><p>다음 문제 추천</p><Link to={exercisePath(id, next.id)}><strong>{nextNumber === undefined ? next.title : `${nextNumber}번 · ${next.title}`}</strong> · 난이도 {next.level} →</Link></aside>}
       <div className="ex-filters" aria-label="문제 필터">
         <label>장<select value={chapter} onChange={(e) => setChapter(e.target.value)}><option value="">전체 장</option>{(chapters[id] ?? []).filter((c) => problems.some((p) => chapterOf(p, id) === c)).map((c) => <option key={c} value={c}>{chapterTitle(c)}</option>)}</select></label>
-        <label>주제<select value={topic} onChange={(e) => setTopic(e.target.value)}><option value="">전체 주제</option>{topics.map((t) => <option key={t}>{t}</option>)}</select></label>
-        <label>난이도<select value={level} onChange={(e) => setLevel(e.target.value)}><option value="">전체 난이도</option>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
-        <label>상태<select value={status} onChange={(e) => setStatus(e.target.value)}><option value="">전체 상태</option>{STATUS_OPTIONS.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}</select></label>
+        <label>주제<select value={topic} onChange={(e) => setFilter('topic', e.target.value)}><option value="">전체 주제</option>{topics.map((t) => <option key={t}>{t}</option>)}</select></label>
+        <label>난이도<select value={level} onChange={(e) => setFilter('level', e.target.value)}><option value="">전체 난이도</option>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
+        <label>상태<select value={status} onChange={(e) => setFilter('status', e.target.value)}><option value="">전체 상태</option>{STATUS_OPTIONS.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}</select></label>
       </div>
       {chapter && <button type="button" className="ex-filter-chip" onClick={() => setChapter('')} aria-label={`장 필터 해제: ${chapterTitle(chapter)}`}>장: {chapterTitle(chapter)} ×</button>}
       <p role="status">{visible.length}개 문제</p>

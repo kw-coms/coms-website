@@ -14,6 +14,7 @@
 .bk-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border: 1px solid var(--app-hairline); border-radius: 10px; font-size: 14px; }
 .bk-line > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .bk-late { color: #b42318; }
+:root[data-theme-mode='dark'] .bk-late { color: #ff9a92; }
 .bk-manager { padding-top: 16px; border-top: 1px solid var(--app-hairline); }
 
 .bk-grid { display: grid; grid-template-columns: 52px repeat(7, minmax(0, 1fr)); border: 1px solid var(--app-hairline); border-radius: 10px; overflow: hidden; }

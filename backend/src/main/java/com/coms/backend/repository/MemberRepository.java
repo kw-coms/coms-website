@@ -9,6 +9,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
 import java.util.List;
@@ -63,6 +65,25 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
     @Query("select m.id as id, m.email as email, m.passwordResetCodeHash as codeHash, m.passwordResetExpiresAt as expiresAt "
             + "from Member m where upper(m.email) = upper(:email)")
     Optional<PasswordResetCode> findPasswordResetCodeByEmail(@Param("email") String email);
+
+    /**
+     * Withdraws a password-reset code whose mail was not sent, unless a newer code has replaced it.
+     * Its own transaction: it runs after the request committed, on the mail thread or in an
+     * after-commit callback whose transaction can no longer commit anything. version is not raised
+     * (see updateLastLogin): an older copy saved over it only brings back a code nobody received.
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Modifying
+    @Query("update Member m set m.passwordResetCodeHash = null, m.passwordResetExpiresAt = null "
+            + "where m.id = :id and m.passwordResetCodeHash = :codeHash")
+    int clearPasswordResetCodeIfUnchanged(@Param("id") Long id, @Param("codeHash") String codeHash);
+
+    /** {@link #clearPasswordResetCodeIfUnchanged} for an email-verification code. */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Modifying
+    @Query("update Member m set m.emailVerificationCodeHash = null, m.emailVerificationExpiresAt = null "
+            + "where m.id = :id and m.emailVerificationCodeHash = :codeHash")
+    int clearEmailVerificationCodeIfUnchanged(@Param("id") Long id, @Param("codeHash") String codeHash);
     /**
      * 마지막 회장을 지키는 공통 잠금: 회장 행 전부와 대상 행을 한 문장에서 id 순서로 잠근다
      * (SELECT ... FOR UPDATE). 직급 변경, 회원 삭제, 탈퇴가 모두 이것으로 시작한다. 서로 다른 회장

@@ -1,6 +1,6 @@
 .study-groups-page { min-height: 100vh; padding: calc(var(--apple-nav-height, 44px) + env(safe-area-inset-top) + 32px) 16px 80px; background: var(--app-bg); color: var(--app-text); }
 .study-groups-page *, .study-groups-page *::before, .study-groups-page *::after { box-sizing: border-box; }
-.study-groups-inner { width: min(100%, 1080px); margin: auto; min-width: 0; }
+.study-groups-inner { width: min(100%, 1040px); margin: auto; min-width: 0; }
 .study-group-back { display: inline-flex; min-height: 44px; align-items: center; color: var(--app-accent-text); text-decoration: none; }
 .study-groups-head { display: flex; align-items: end; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin: 12px 0 24px; }
 .study-groups-head h1 { margin: 8px 0; font-size: clamp(30px, 5vw, 48px); line-height: 1.15; font-weight: 850; }
@@ -9,20 +9,20 @@
 .study-group-actions button, .study-groups-page button, .study-groups-page select { min-height: 44px; }
 .study-groups-page button { padding-inline: 14px; }
 .study-group-counts { display: flex; gap: 8px; flex-wrap: wrap; margin: 18px 0; }
-.study-group-counts span, .study-group-state { display: inline-flex; align-items: center; padding: 6px 12px; border-radius: var(--r-pill); background: var(--app-accent-soft); color: var(--app-accent-text); font-size: 13px; font-weight: 700; }
+.study-group-counts span, .study-group-state { display: inline-flex; align-items: center; padding: 6px 12px; border-radius: var(--appearance-control-radius, var(--r-pill)); background: var(--app-accent-soft); color: var(--app-accent-text); font-size: 13px; font-weight: 700; }
 .study-group-sort { display: flex; gap: 10px; align-items: center; width: max-content; max-width: 100%; margin: 12px 0; }
-.study-group-sort select, .study-groups-page input, .study-groups-page textarea, .study-groups-page select { border: 1px solid var(--app-hairline); border-radius: 10px; background: var(--app-surface); color: var(--app-text); padding: 10px 12px; min-width: 0; }
+.study-group-sort select, .study-groups-page input, .study-groups-page textarea, .study-groups-page select { border: 1px solid var(--app-hairline); border-radius: var(--appearance-control-radius, var(--al-radius, 10px)); background: var(--app-surface); color: var(--app-text); padding: 10px 12px; min-width: 0; }
 .study-groups-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 14px; }
-.study-group-card, .study-group-panel, .study-group-form { background: var(--app-surface); border: 1px solid var(--app-hairline); border-radius: 18px; padding: 20px; min-width: 0; overflow-wrap: anywhere; }
+.study-group-card, .study-group-panel, .study-group-form { background: var(--app-surface); border: 1px solid var(--app-hairline); border-radius: var(--appearance-card-radius, var(--al-radius, 18px)); padding: 20px; min-width: 0; overflow-wrap: anywhere; }
 .study-group-card { display: flex; flex-direction: column; gap: 10px; color: var(--app-text); text-decoration: none; min-height: 190px; }
 .study-group-card:hover, .study-group-card:focus-visible { border-color: var(--app-accent); box-shadow: 0 8px 24px color-mix(in srgb, var(--app-text) 10%, transparent); }
 .study-group-card strong { font-size: 19px; }
 .study-group-card > span:not(.study-group-state) { color: var(--app-muted); font-size: 14px; }
 .study-group-card .study-group-state { align-self: start; }
-.study-group-note { padding: 16px; border-radius: 12px; background: var(--app-accent-soft); }
+.study-group-note { padding: 16px; border-radius: var(--appearance-card-radius, var(--al-radius, 12px)); background: var(--app-accent-soft); }
 .study-group-note a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; color: var(--app-accent-text); text-decoration: underline; }
 .study-group-related { display: flex; gap: 10px; flex-wrap: wrap; margin: 24px 0; }
-.study-group-related a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 12px; border: 1px solid var(--app-hairline); border-radius: 10px; color: var(--app-accent-text); }
+.study-group-related a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 12px; border: 1px solid var(--app-hairline); border-radius: var(--appearance-control-radius, var(--al-radius, 10px)); color: var(--app-accent-text); }
 .study-group-form { display: grid; gap: 16px; margin: 16px 0; }
 .study-group-form h2, .study-group-panel h2 { margin: 0; font-size: 21px; font-weight: 750; }
 .study-group-form label, .study-group-field { display: grid; gap: 6px; font-weight: 650; }
@@ -81,7 +81,7 @@
 .group-chat-meta strong { color: var(--app-text); }
 .group-chat-body, .group-chat-deleted { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
 .group-chat-deleted { color: var(--app-muted); font-style: italic; }
-.group-chat-message.is-mine .group-chat-body { padding: 8px 12px; border-radius: 12px; background: var(--app-accent-soft); width: fit-content; max-width: 100%; }
+.group-chat-message.is-mine .group-chat-body { padding: 8px 12px; border-radius: var(--appearance-card-radius, var(--al-radius, 12px)); background: var(--app-accent-soft); width: fit-content; max-width: 100%; }
 .group-chat-delete { background: transparent; color: var(--app-muted); text-decoration: underline; }
 .group-chat-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
 .group-chat-field { display: grid; gap: 6px; font-weight: 650; min-width: 0; }
@@ -90,7 +90,7 @@
 .group-room-next { margin-bottom: 16px; }
 .group-room-next p { margin: 0; }
 .group-date-chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0; }
-.group-date-chips li { display: inline-flex; align-items: center; gap: 4px; padding-left: 12px; border: 1px solid var(--app-hairline); border-radius: var(--r-pill); }
+.group-date-chips li { display: inline-flex; align-items: center; gap: 4px; padding-left: 12px; border: 1px solid var(--app-hairline); border-radius: var(--appearance-control-radius, var(--r-pill)); }
 .group-date-chips button { min-width: 44px; background: transparent; }
 .group-days { display: flex; flex-wrap: wrap; gap: 8px; border: 0; padding: 0; margin: 0; min-width: 0; }
 .group-days legend { font-weight: 650; margin-bottom: 6px; }

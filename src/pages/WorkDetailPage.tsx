@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
-import { ArrowLeft, ArrowUpRight, Download } from 'lucide-react'
+import { ArrowUpRight, Download } from 'lucide-react'
 import PageHeading from '../components/PageHeading'
 import ErrorState from '../components/common/ErrorState'
 import WorkComments from '../components/apps/WorkComments'
@@ -11,6 +11,7 @@ import { getClubProject, setClubProjectLike } from '../services/clubProjectApi'
 import { projectAddressLabel, projectFileHref, projectImageHref, safeProjectLinkUrl } from '../utils/appProjectUrls'
 import { workViewerKey } from '../utils/workViewerKey'
 import '../styles/site-pages.css'
+import BackLink from '../components/BackLink'
 
 type Work = {
   id: number
@@ -30,7 +31,7 @@ function WorkDetail({ workId }: { workId: number }) {
   const { user, loading: authLoading } = useAuth()
   const location = useLocation()
   const [work, setWork] = useState<Work | null>(null)
-  const [loadState, setLoadState] = useState<'loading' | 'ready' | 'error'>('loading')
+  const [loadState, setLoadState] = useState<'loading' | 'ready' | 'error' | 'notfound'>('loading')
   const [attempt, setAttempt] = useState(0)
   const [likePending, setLikePending] = useState(false)
   const [likeError, setLikeError] = useState('')
@@ -44,7 +45,7 @@ function WorkDetail({ workId }: { workId: number }) {
         setWork(result)
         setLoadState('ready')
       })
-      .catch(() => { if (active) setLoadState('error') })
+      .catch((cause: { status?: number }) => { if (active) setLoadState(cause?.status === 404 ? 'notfound' : 'error') })
     return () => { active = false }
   }, [workId, attempt])
 
@@ -74,8 +75,9 @@ function WorkDetail({ workId }: { workId: number }) {
   return (
     <div className="site-page">
       <div className="site-page-inner max-w-4xl">
-        <Link to="/apps" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[var(--app-accent-text)] underline"><ArrowLeft size={16} aria-hidden="true" />작품 목록으로</Link>
+        <BackLink to="/apps">작품 목록으로</BackLink>
         {loadState === 'loading' && <p role="status" className="mt-8 text-[var(--app-muted)]">작품을 불러오는 중...</p>}
+        {loadState === 'notfound' && <div role="alert" className="mt-5"><PageHeading>작품을 찾을 수 없습니다.</PageHeading><p className="mt-3 text-base text-[var(--app-muted)]">삭제되었거나 주소가 잘못되었습니다. 목록에서 다른 작품을 열어 보세요.</p></div>}
         {loadState === 'error' && <ErrorState className="mt-8" title="작품을 불러오지 못했습니다." onRetry={() => { setLoadState('loading'); setAttempt((value) => value + 1) }} retryLabel="다시 불러오기" />}
         {loadState === 'ready' && work && (
           <>
@@ -117,7 +119,7 @@ export default function WorkDetailPage() {
   const { workId } = useParams()
   const { user, loading } = useAuth()
   if (!workId || !/^[1-9]\d*$/.test(workId) || !Number.isSafeInteger(Number(workId))) {
-    return <div className="site-page"><div className="site-page-inner"><p role="alert">작품을 찾을 수 없습니다.</p><Link to="/apps" className="mt-4 inline-block text-[var(--app-accent-text)] underline">작품 목록으로</Link></div></div>
+    return <div className="site-page"><div className="site-page-inner max-w-4xl"><BackLink to="/apps">작품 목록으로</BackLink><div role="alert" className="mt-5"><PageHeading>작품을 찾을 수 없습니다.</PageHeading><p className="mt-3 text-base text-[var(--app-muted)]">삭제되었거나 주소가 잘못되었습니다. 목록에서 다른 작품을 열어 보세요.</p></div></div></div>
   }
   if (loading && !user) return <div className="site-page"><p role="status" className="site-page-inner">로그인 상태를 확인하는 중...</p></div>
   return <WorkDetail key={`${workId}:${workViewerKey(user)}`} workId={Number(workId)} />

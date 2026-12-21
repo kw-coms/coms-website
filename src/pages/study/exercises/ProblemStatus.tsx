@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { GradeReport, MappedDiagnostic } from './grade'
-import { CaseDetails, OutputBox } from './ProblemParts'
+import { CaseDetails, OutputBox, VerdictCaseList } from './ProblemParts'
 import VerdictBadge from './VerdictBadge'
 import { SUBMISSION_CONTEXTS, SUBMISSION_VERDICTS, formatAgo, formatKst, langName, useSubmissions, verdictOfGrade, type Submission, type SubmissionVerdict } from './submissions'
 
@@ -33,7 +33,7 @@ function Details({ row, onDiagnostic }: { row: Row; onDiagnostic(diagnostic: Map
       {diagnostic.hintKo && <small>힌트: {diagnostic.hintKo}</small>}
     </li>)}</ul>}
     {grade.privateCases
-      ? <ol className="judge-verdict-list">{grade.cases.map((test) => <li key={test.index} data-result={test.verdict}>테스트 {test.index + 1}<strong>{test.label}</strong></li>)}</ol>
+      ? <VerdictCaseList cases={grade.cases} />
       : <CaseDetails cases={grade.cases.filter((test) => test.verdict !== 'correct').slice(0, 3)} label="실패한 테스트" />}
   </>
 }
@@ -72,7 +72,7 @@ export default function ProblemStatus({ number, attempt, onDiagnostic, notice }:
   useEffect(() => { heading.current?.focus() }, [attempt?.key])
   const finalGrade = attempt?.state === 'done' ? attempt.grade : undefined
   const announcement = finalGrade ? `${finalGrade.compileError ? '컴파일 에러' : SUBMISSION_VERDICTS[verdictOfGrade(finalGrade)]}${finalGrade.total > 0 ? `, ${finalGrade.passed}/${finalGrade.total} 통과` : ''}` : ''
-  return <section className="pj-status" aria-labelledby="pj-status-title">
+  return <section className="pj-status coms-page-enter" aria-labelledby="pj-status-title">
     <p className="sr-only" role="status" aria-live="polite" data-verdict-announcement>{announcement}</p>
     <div className="pj-status-head">
       <h2 id="pj-status-title" ref={heading} tabIndex={-1}>내 제출</h2>

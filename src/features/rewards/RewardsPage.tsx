@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertCircle, Check, Lock } from 'lucide-react'
 import PageHeading from '../../components/PageHeading'
+import ErrorState from '../../components/common/ErrorState'
 import { Skeleton, SkeletonGroup } from '../../components/common/Skeleton'
 import { useAuth } from '../../contexts/useAuth'
 import { apiUrl } from '../../services/apiClient'
@@ -53,7 +54,7 @@ export default function RewardsPage() {
   if (query.isPending) {
     return <SkeletonGroup label="보상을 불러오는 중"><div className="space-y-3"><Skeleton className="h-9 w-40" /><Skeleton className="h-28 w-full" /></div></SkeletonGroup>
   }
-  if (!data) return <p role="alert" className="ui-error">보상을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>
+  if (!data) return <ErrorState title="보상을 불러오지 못했습니다." message="잠시 후 다시 시도해 주세요." onRetry={() => void query.refetch()} />
 
   const badges = data.rewards.filter((reward) => reward.type === 'BADGE')
   const backgrounds = data.rewards.filter((reward) => reward.type === 'BACKGROUND')
@@ -65,8 +66,9 @@ export default function RewardsPage() {
   })
   const unlockedCount = data.rewards.filter((reward) => reward.unlocked).length
 
+  // member-rewards takes the problem screens' column (1132px content); the aligned layout sets its own edge.
   return (
-    <div className="member-rewards min-w-0">
+    <div className="member-rewards mx-auto min-w-0 max-w-[1132px] [[data-appearance-layout=aligned]_&]:max-w-none">
       <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <PageHeading className="text-[length:clamp(1.5rem,2.4vw,2rem)]! leading-[1.2]! font-bold">보상</PageHeading>

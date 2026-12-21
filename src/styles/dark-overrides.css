@@ -548,6 +548,15 @@
 	background-color: color-mix(in srgb, #f59e0b 22%, var(--app-surface)) !important;
 }
 
+:root[data-theme-mode='dark'] .apple-route .bg-amber-100\/70,
+:root[data-theme-mode='dark'] .apple-route .hover\:bg-amber-100:hover {
+	background-color: color-mix(in srgb, #f59e0b 22%, var(--app-surface)) !important;
+}
+
+:root[data-theme-mode='dark'] .apple-route .border-amber-300\/70 {
+	border-color: color-mix(in srgb, #fbbf24 45%, transparent) !important;
+}
+
 :root[data-theme-mode='dark'] .theme-home .text-amber-600,
 :root[data-theme-mode='dark'] .apple-route .text-amber-600,
 :root[data-theme-mode='dark'] .theme-home .text-amber-700,
@@ -749,3 +758,22 @@
 :root[data-theme-mode='dark']:where(:not([data-appearance-theme='terminal'], [data-appearance-theme='retro'], [data-appearance-theme='blueprint'], [data-appearance-theme='room403'])) .apple-route .apple-control-strip .apple-soft-panel.group {
 	background: var(--app-surface);
 }
+
+/* A profile cover without art is a pale slate gradient; in dark mode it becomes a dark slate one. The terminal, retro, blueprint and
+   room403 themes draw their own dark cover, so they are left out. User art and catalog art keep their own tints. */
+:root[data-theme-mode='dark']:not([data-appearance-theme='terminal'], [data-appearance-theme='retro'], [data-appearance-theme='blueprint'], [data-appearance-theme='room403']) .member-hero-cover[data-art-key='bg:plain'] {
+	background: linear-gradient(120deg, #1e293b, #334155) !important;
+}
+
+/* Project status chips (app cards, operator works tab): the ink is remapped for dark above, so the pale tint behind it is too. */
+:root[data-theme-mode='dark'] .apple-route :is(.bg-\[\#eaf8ee\], .bg-\[\#fff4de\], .bg-\[\#f0ecff\]) {
+	background-color: color-mix(in srgb, currentColor 16%, var(--app-surface)) !important;
+}
+
+:root[data-theme-mode='dark'] .apple-route .text-\[\#b76e00\] { color: #fbbf24 !important; }
+:root[data-theme-mode='dark'] .apple-route .text-\[\#6e3fd8\] { color: #c4b5ff !important; }
+
+/* Role tags, restore marks and similar status inks use fixed -600/-700 hues made for white; lighten them on dark surfaces. */
+:root[data-theme-mode='dark'] .apple-route :is(.text-sky-600, .text-sky-700) { color: #7dd3fc !important; }
+:root[data-theme-mode='dark'] .apple-route :is(.text-violet-600, .text-violet-700) { color: #c4b5fd !important; }
+:root[data-theme-mode='dark'] .apple-route :is(.text-emerald-600, .text-emerald-700) { color: #6ee7b7 !important; }

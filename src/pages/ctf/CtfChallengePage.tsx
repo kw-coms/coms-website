@@ -13,6 +13,7 @@ import { Check } from 'lucide-react'
 import { deleteCtfReview, downloadCtfFile, getCtfChallenge, getCtfProgress, getCtfVote, listCtfChallenges, listCtfReviews, listCtfSolvers, postCtfReview, putCtfVote, submitCtfFlag, type CtfDetail, type CtfSolver, type CtfSummary } from '../../services/ctfApi'
 import { JudgeTierBadge } from '../study/exercises/JudgeTierBadge'
 import ProblemHeader from '../study/exercises/ProblemHeader'
+import ProblemStepNav from '../study/exercises/ProblemStepNav'
 import ProblemAttachments from '../../components/ProblemAttachments'
 import ClubVote from '../study/exercises/ClubVote'
 import ClubReviews from '../study/exercises/ClubReviews'
@@ -148,6 +149,8 @@ function MemberChallenge({ id, studentId, catalog, search, view, favorites }: { 
         setFeedback('플래그가 맞지 않습니다. 자료의 단서를 다시 확인해 보세요.')
       }
     } catch (error) {
+      // The answer may have been recorded before the connection failed: read the solved list again.
+      void client.invalidateQueries({ queryKey: progressKey })
       setFeedback(error instanceof Error ? error.message : '제출에 실패했습니다. 다시 시도해 주세요.')
     } finally {
       setPending(false)
@@ -155,7 +158,7 @@ function MemberChallenge({ id, studentId, catalog, search, view, favorites }: { 
   }
 
   const here = current ? ctfPath(current) : ''
-  const vote = <ClubVote maxTier={CTF_MAX_TIER} adapter={{
+  const vote = <ClubVote key={id} maxTier={CTF_MAX_TIER} adapter={{
     key: `${id}:${solved}`,
     load: (signal) => getCtfVote(id, signal),
     save: (tier) => putCtfVote(id, tier),
@@ -190,27 +193,23 @@ function MemberChallenge({ id, studentId, catalog, search, view, favorites }: { 
         </section>
         <details className="ctf-hint"><summary>힌트 보기</summary><p>{detail.data.hint}</p></details>
       </article>
-  const flagForm = <section className="ctf-flag" aria-labelledby="ctf-flag-h">
+  // Nothing to submit to until the challenge has loaded: no heading without a form.
+  const flagForm = detail.isSuccess && <section className="ctf-flag" aria-labelledby="ctf-flag-h">
     <h2 id="ctf-flag-h">플래그 제출</h2>
-    {detail.isSuccess && <>
-      <p className="ctf-format">{detail.data.flagFormat}</p>
-      {progress.isError && <p role="alert">해결 기록을 불러오지 못했습니다. <button type="button" onClick={() => void progress.refetch()}>다시 시도</button></p>}
-      <form onSubmit={(event) => void submit(event)}>
-        <label htmlFor="ctf-flag">찾은 플래그</label>
-        <input id="ctf-flag" name="flag" type="text" autoComplete="off" autoCapitalize="off" spellCheck={false}
-          maxLength={90} value={flag} onChange={(event) => setFlag(event.target.value)} placeholder="COMS{...}" aria-describedby={badFormat ? 'ctf-flag-format' : undefined} />
-        {badFormat && <p id="ctf-flag-format" className="ctf-feedback">{`플래그 형식은 ${flagPrefix}...}예요.`}</p>}
-        <button type="submit" className="ui-btn ui-btn--primary ui-btn--block" disabled={pending || !flag.trim()}>{pending ? '확인 중…' : '제출하고 확인'}</button>
-      </form>
-      {feedback && <p role="status" className="ctf-feedback">{feedback}</p>}
-      <p className="ctf-solver-note">맞히면 이름과 해결 날짜가 동아리원에게 보이는 '푼 사람' 목록에 올라가요.</p>
-    </>}
+    <p className="ctf-format">{detail.data.flagFormat}</p>
+    {progress.isError && <p role="alert">해결 기록을 불러오지 못했습니다. <button type="button" onClick={() => void progress.refetch()}>다시 시도</button></p>}
+    <form onSubmit={(event) => void submit(event)}>
+      <label htmlFor="ctf-flag">찾은 플래그</label>
+      <input id="ctf-flag" name="flag" type="text" autoComplete="off" autoCapitalize="off" spellCheck={false}
+        maxLength={90} value={flag} onChange={(event) => setFlag(event.target.value)} placeholder="COMS{...}" aria-describedby={badFormat ? 'ctf-flag-format' : undefined} />
+      {badFormat && <p id="ctf-flag-format" className="ctf-feedback">{`플래그 형식은 ${flagPrefix}...}예요.`}</p>}
+      <button type="submit" className="ui-btn ui-btn--primary ui-btn--block" disabled={pending || !flag.trim()}>{pending ? '확인 중…' : '제출하고 확인'}</button>
+    </form>
+    {feedback && <p role="status" className="ctf-feedback">{feedback}</p>}
+    <p className="ctf-solver-note">맞히면 이름과 해결 날짜가 동아리원에게 보이는 '푼 사람' 목록에 올라가요.</p>
   </section>
   const rail = current && <InfoRail summary={current} detail={detail.data} solved={solved}>
-    <nav className="ctf-step" aria-label="이전·다음 문제">
-      {prev ? <Link to={open(prev)} rel="prev"><small>← 이전 문제</small><span>{prev.title}</span></Link> : <span className="ctf-step-off" aria-hidden="true" />}
-      {next ? <Link to={open(next)} rel="next"><small>다음 문제 →</small><span>{next.title}</span></Link> : <span className="ctf-step-off" aria-hidden="true" />}
-    </nav>
+    <ProblemStepNav prev={prev && { to: open(prev), title: prev.title }} next={next && { to: open(next), title: next.title }} />
     {vote}
     {lesson && <p className="pj-lesson"><Link to={lesson}>관련 학습: {CTF_CATEGORIES[current.category]}</Link></p>}
   </InfoRail>
@@ -219,7 +218,7 @@ function MemberChallenge({ id, studentId, catalog, search, view, favorites }: { 
     {!solved ? <p>문제를 해결하면 풀이가 열려요. 막혔다면 <Link to={`${here}${search}`}>문제 화면의 힌트</Link>를 먼저 확인해 보세요.</p>
       : detail.data?.explanation ? <div className="ctf-explanation"><MiniMarkdown text={detail.data.explanation} /></div>
         : <p>아직 등록된 풀이가 없어요.</p>}
-    <p className="ctf-solver-note">푼 회원의 풀이 공유는 곧 열려요. 지금은 '후기' 탭에서 소감을 남길 수 있어요.</p>
+    <p className="ctf-solver-note">푼 소감은 '후기' 탭에서 남길 수 있어요.</p>
   </section>
   const main = view === 'questions' ? (current?.number === undefined ? <p className="ctf-state">질문을 열 수 없어요.</p> : <ProblemHelp kind="ctf" number={current.number} title={current.title} hints={[]} />)
     : view === 'writeup' ? writeup
@@ -233,7 +232,7 @@ function MemberChallenge({ id, studentId, catalog, search, view, favorites }: { 
       : <>{statement}{flagForm}</>
 
   return <div className="pj-body" data-view={view}>
-    <div className="pj-main">{main}</div>
+    <div className="pj-main coms-page-enter" key={view}>{main}</div>
     {rail}
   </div>
 }

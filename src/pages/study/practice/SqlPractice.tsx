@@ -95,6 +95,7 @@ function SqlPracticeWorkspace({ courseId, draftScope, selected, onPass }: Worksp
   const [saveError, setSaveError] = useState(false)
   const [running, setRunning] = useState(false)
   const controller = useRef<AbortController | null>(null)
+  const location = useLocation()
 
   useEffect(() => () => {
     const pending = controller.current
@@ -107,6 +108,11 @@ function SqlPracticeWorkspace({ courseId, draftScope, selected, onPass }: Worksp
     setGrade(null)
     setSaveError(false)
     saveSqlDraft(draftScope, selected.id, value)
+  }
+
+  function reset() {
+    if (running || !window.confirm('쿼리를 처음 상태로 되돌릴까요?')) return
+    edit(selected.starter)
   }
 
   async function run() {
@@ -139,11 +145,11 @@ function SqlPracticeWorkspace({ courseId, draftScope, selected, onPass }: Worksp
     <label htmlFor="sql-answer">SQL 쿼리</label>
     <textarea id="sql-answer" value={query} onChange={(event) => edit(event.target.value)} spellCheck={false} rows={12} disabled={running} />
     <div className="sql-actions"><button type="button" onClick={() => void run()} disabled={running}>{running ? '검사 중…' : '실행하고 채점'}</button>
-      <button type="button" onClick={() => edit(selected.starter)} disabled={running}>초기 쿼리</button></div>
+      <button type="button" onClick={reset} disabled={running}>초기 쿼리</button></div>
     <div role="status" aria-live="polite" className="sql-result">
       {running && <p>연습용 데이터 두 세트에서 확인하는 중…</p>}
       {saveError && <p>쿼리는 통과했지만 진도를 저장하지 못했어요. 다시 실행해 주세요.</p>}
-      {grade?.kind === 'login' && <p>코드를 실행하려면 <Link to="/login">로그인</Link>해 주세요.</p>}
+      {grade?.kind === 'login' && <p>코드를 실행하려면 <Link to="/login" state={{ from: { pathname: location.pathname, search: location.search, hash: location.hash } }}>로그인</Link>해 주세요.</p>}
       {grade?.kind === 'unavailable' && <p>{grade.message}</p>}
       {grade?.kind === 'graded' && <>
         <p><strong>{grade.passed ? '통과했습니다.' : '결과를 다시 확인해 보세요.'}</strong> {grade.error ?? (grade.passed ? selected.explanation : `${grade.dataSet}번째 데이터 세트에서 차이가 있습니다.`)}</p>

@@ -64,7 +64,7 @@ for (const width of [1440, 390]) {
     const tabs = page.getByRole('navigation', { name: '문제 메뉴' })
     await tabs.getByRole('link', { name: '풀이' }).click()
     await expect(page.getByText('첫 줄을 읽는다.')).toBeVisible()
-    await expect(page.getByText('푼 회원의 풀이 공유는 곧 열려요')).toBeVisible()
+    await expect(page.getByText("푼 소감은 '후기' 탭에서 남길 수 있어요.")).toBeVisible()
     await tabs.getByRole('link', { name: '질문' }).click()
     await expect(page.getByRole('button', { name: '질문 보기' })).toBeVisible()
 

@@ -18,6 +18,8 @@ import { Skeleton, SkeletonGroup } from '../../components/common/Skeleton'
 import { useAuth } from '../../contexts/useAuth'
 import { ROLE_LABELS, defaultPermissionsForRole } from '../../utils/roleAccess'
 import { ListSearch } from '../../components/common/ListTools'
+import { useUnsavedGuard } from './useUnsavedGuard'
+import { confirmDialog } from '../../components/common/ConfirmDialog'
 
 type Allowed = Record<string, string[]>
 
@@ -64,6 +66,8 @@ export default function AdminPermissions() {
     [draft, matrix]
   )
 
+  useUnsavedGuard(dirty)
+
   const toggle = (role: string, key: string) => {
     setDraft((previous) => {
       const current = previous[role] || []
@@ -74,9 +78,9 @@ export default function AdminPermissions() {
     })
   }
 
-  const resetToDefaults = () => {
+  const resetToDefaults = async () => {
     if (!matrix) return
-    if (!window.confirm('모든 직급의 권한을 기본값으로 되돌립니다. 계속할까요?')) return
+    if (!await confirmDialog({ message: '모든 직급의 권한을 기본값으로 되돌립니다. 계속할까요?', confirmText: '되돌리기', tone: 'danger' })) return
     setDraft(Object.fromEntries(
       matrix.roles.map((role) => [role, [...defaultPermissionsForRole(role)]])
     ))
@@ -145,7 +149,7 @@ export default function AdminPermissions() {
         <table className="w-full table-fixed border-collapse text-sm">
           <thead>
             <tr className="border-b border-[var(--app-hairline)] text-left">
-              <th scope="col" className="py-2 pr-2 font-bold text-[var(--theme-body-dark)]">권한</th>
+              <th scope="col" className="py-2 pl-2 pr-2 font-bold text-[var(--theme-body-dark)]">권한</th>
               {matrix.roles.map((role) => (
                 <th key={role} scope="col" className="w-11 px-0.5 py-2 text-center text-[11px] font-bold leading-tight text-[var(--theme-body-dark)] sm:w-14 sm:text-xs">
                   {ROLE_LABELS[role] || role}
@@ -157,7 +161,7 @@ export default function AdminPermissions() {
           <tbody>
             {matrix.permissions.map((permission) => (
               <tr key={permission.key} className="border-b border-[var(--app-hairline)] align-top">
-                <th scope="row" className="py-3 pr-2 text-left font-semibold break-keep text-[var(--theme-body-dark)]">
+                <th scope="row" className="py-3 pl-2 pr-2 text-left font-semibold break-keep text-[var(--theme-body-dark)]">
                   {permission.label}
                   <span className="mt-0.5 block text-xs font-normal text-[var(--theme-body-muted)]">
                     {permission.description}
