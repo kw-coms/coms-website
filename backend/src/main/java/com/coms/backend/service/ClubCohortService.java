@@ -173,8 +173,7 @@ public class ClubCohortService {
 
     /** {@code viewer} is a regular member, or null for everyone else. */
     private ClubRecordDtos.CohortDetail buildDetail(String g, ClubCohort saved, Member viewer) {
-        // Source rows are shared per visitor/member; what depends on who is looking (itemsFor) is not cached.
-        Data data = listCache.get("data:" + (viewer != null), () -> new Data(viewer != null));
+        Data data = new Data(viewer != null);
         Integer year = saved == null ? null : saved.getYear();
         List<ClubActivity> events = data.eventsOf(year);
         Set<Long> eventIds = events.stream().map(ClubActivity::getId).collect(Collectors.toSet());

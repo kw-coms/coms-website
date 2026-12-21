@@ -141,27 +141,15 @@ class ClubCohortIntegrationTest {
     }
 
     @Test
-    void detailSourceDataIsCachedPerAudienceAndClearedByAWrite() throws Exception {
-        Member regular = member("2099300031", Member.Role.USER, "93");
-        Member staff = member("2099300032", Member.Role.OFFICER, null);
-        String year = "{\"summary\":\"\",\"year\":2026}";
+    void hidingAnActivityShowsInTheCohortDetailAtOnce() throws Exception {
+        Member staff = member("2099300032", Member.Role.OFFICER, "93");
         mvc.perform(put("/api/cohorts/93").header("Origin", ORIGIN).cookie(login(staff))
-                .contentType(MediaType.APPLICATION_JSON).content(year)).andExpect(status().isOk());
-        activity("공개 행사", true);
-        activity("운영진 전용 행사", false);
-
-        // A member loads first: the visitor must still not get the hidden event the member's cached data has.
-        mvc.perform(get("/api/cohorts/93").cookie(login(regular))).andExpect(jsonPath("$.card.events").value(2));
-        String visitor = mvc.perform(get("/api/cohorts/93")).andExpect(jsonPath("$.card.events").value(1))
-                .andReturn().getResponse().getContentAsString();
-        org.assertj.core.api.Assertions.assertThat(visitor).contains("공개 행사").doesNotContain("운영진 전용 행사");
-
-        activity("새 행사", true);
+                .contentType(MediaType.APPLICATION_JSON).content("{\"summary\":\"\",\"year\":2026}")).andExpect(status().isOk());
+        activity("곧 숨길 행사", true);
         mvc.perform(get("/api/cohorts/93")).andExpect(jsonPath("$.card.events").value(1));
-        // Tests roll back, so run the after-commit eviction a real commit would.
-        mvc.perform(put("/api/cohorts/93").header("Origin", ORIGIN).cookie(login(staff))
-                .contentType(MediaType.APPLICATION_JSON).content(year)).andExpect(status().isOk());
-        org.springframework.transaction.support.TransactionSynchronizationUtils.triggerAfterCommit();
-        mvc.perform(get("/api/cohorts/93")).andExpect(jsonPath("$.card.events").value(2));
+        ClubActivity row = activities.findAll().stream().filter(a -> "곧 숨길 행사".equals(a.getTitle())).findFirst().orElseThrow();
+        row.setShowOnTimeline(false);
+        activities.saveAndFlush(row);
+        mvc.perform(get("/api/cohorts/93")).andExpect(jsonPath("$.card.events").value(0));
     }
 }
