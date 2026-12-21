@@ -381,7 +381,7 @@ function AttendeeList({ id, onClose }: { id: number; onClose: () => void }) {
         <button type="button" onClick={onClose} className="apple-action-secondary min-h-8 px-3 text-xs">닫기</button>
       </div>
       {detailQuery.isLoading && <p className="mt-3 text-sm text-[var(--app-muted)]">불러오는 중...</p>}
-      {detailQuery.isError && <p role="alert" className="ui-error mt-3">{(detailQuery.error as Error)?.message || '명단을 불러오지 못했습니다.'}</p>}
+      {detailQuery.isError && <ErrorState className="mt-3" title="명단을 불러오지 못했습니다." message={(detailQuery.error as Error)?.message} onRetry={() => void detailQuery.refetch()} />}
       {detail && detail.attendees.length === 0 && <p className="mt-3 text-sm text-[var(--app-muted)]">아직 출석한 사람이 없습니다.</p>}
       {detail && detail.attendees.length > 0 && (
         <ol className="mt-3 flex flex-wrap gap-2">

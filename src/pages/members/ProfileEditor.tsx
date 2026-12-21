@@ -10,6 +10,7 @@ import {
   BIO_MAX, HEADLINE_MAX, MAX_FEATURED_BADGES, MAX_INTERESTS, MAX_LINKS, PROFILE_COLORS, PROFILE_INTERESTS, PROFILE_LINK_TYPES,
   badgeLabel, isSafeLink, linkInputMax, linkTypeOption, linkUrlForSave, memberProfilePath,
 } from '../../utils/memberProfile'
+import ErrorState from '../../components/common/ErrorState'
 import AvatarEditor from './AvatarEditor'
 import LinkIcon from './LinkIcon'
 
@@ -40,7 +41,7 @@ export default function ProfileEditor() {
     staleTime: 0,
   })
   if (query.isPending) return <p role="status" className="text-sm text-[var(--app-muted)]">프로필을 불러오는 중…</p>
-  if (!query.data) return <p role="alert" className="ui-error">프로필을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>
+  if (!query.data) return <ErrorState title="프로필을 불러오지 못했습니다." onRetry={() => void query.refetch()} />
   return <EditorForm profile={query.data} />
 }
 

@@ -19,6 +19,7 @@ import { listRecruitAlerts } from '../../services/recruitApi'
 import { recruitHeading } from '../../data/recruitFacts'
 import { recruitState, type RecruitMode } from '../../utils/recruitState'
 import AdminRecruitFaq from './AdminRecruitFaq'
+import { useUnsavedGuard } from './useUnsavedGuard'
 
 function linksToText(settings: SiteSettings) {
   return settings.contactLinks.map((link) => `${link.label} | ${link.href}`).join('\n')
@@ -181,6 +182,8 @@ export default function AdminSiteSettings() {
   const update = (field: keyof AdminSiteSettings, value: string) => {
     setForm((prev) => ({ ...prev, [field]: value }))
   }
+
+  useUnsavedGuard(Boolean(current) && (JSON.stringify(form) !== JSON.stringify(current) || contactText !== linksToText(current as AdminSiteSettings)))
 
   const submit = async (event) => {
     event.preventDefault()

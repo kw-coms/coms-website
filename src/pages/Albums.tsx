@@ -316,6 +316,7 @@ function AlbumView({ id }: { id: string }) {
 function UploadPanel({ albumId, onDone }: { albumId: number; onDone: () => void }) {
   const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
+  const [progress, setProgress] = useState({ uploaded: 0, total: 0 })
   const [notes, setNotes] = useState<string[]>([])
 
   const choose = async (list: FileList | null) => {
@@ -331,20 +332,23 @@ function UploadPanel({ albumId, onDone }: { albumId: number; onDone: () => void 
     setNotes(messages)
     if (sendable.length === 0) return
     setBusy(true)
+    setProgress({ uploaded: 0, total: sendable.length })
     let uploaded = 0
     try {
       // 20 per request is the server's ceiling; larger picks go up in batches.
       for (let start = 0; start < sendable.length; start += 20) {
         const result = await uploadAlbumPhotos(albumId, sendable.slice(start, start + 20))
         uploaded += result.uploaded.length
+        setProgress({ uploaded, total: sendable.length })
         result.rejected.forEach((item) => messages.push(`${item.filename}: ${item.message}`))
       }
       setNotes([...messages])
       if (uploaded > 0) showToast({ message: `사진 ${uploaded}장을 올렸어요.`, tone: 'success' })
     } catch (error) {
-      setNotes([...messages])
       const done = uploaded > 0 ? ` (앞의 ${uploaded}장은 올라갔어요.)` : ''
-      showToast({ message: `${(error as Error).message || '사진을 올리지 못했습니다.'}${done}`, tone: 'error' })
+      const failure = `${(error as Error).message || '사진을 올리지 못했습니다.'}${done}`
+      // 사라지는 토스트 대신 화면의 안내 목록에 남긴다: 어디까지 올라갔는지 다시 볼 수 있어야 한다.
+      setNotes([...messages, failure])
     } finally {
       // Batches that went up before a failure are already in the album: show them either way.
       onDone()
@@ -359,7 +363,7 @@ function UploadPanel({ albumId, onDone }: { albumId: number; onDone: () => void 
       <label htmlFor="album-files" className={`apple-action-primary inline-flex min-h-11 cursor-pointer items-center gap-2 px-5 text-sm${busy ? ' is-busy' : ''}`}
         aria-disabled={busy}>
         <Upload size={15} aria-hidden="true" />
-        {busy ? '올리는 중...' : '사진 올리기'}
+        {busy ? `올리는 중 (${progress.uploaded}/${progress.total})` : '사진 올리기'}
       </label>
       <p className="mt-2 text-xs text-[var(--app-muted)]">JPEG, PNG · 한 장 15MB까지 · 여러 장을 한 번에 고를 수 있어요. 위치 정보는 지워서 저장해요.</p>
       {notes.length > 0 && (
