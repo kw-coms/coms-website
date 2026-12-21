@@ -343,7 +343,6 @@
 		transition: transform 0.2s ease;
 	}
 
-	& .apple-board-shell .apple-table tbody tr:nth-child(even) { transform: translateX(10px); }
 	& .apple-board-shell .apple-table tbody tr:hover { transform: translateX(0) translateY(-1px); }
 
 	& .apple-board-shell .apple-table tbody td:first-child {
@@ -522,7 +521,6 @@
 	}
 
 	@media (max-width: 899px) {
-		& .apple-board-shell .apple-table tbody tr:nth-child(even) { transform: none; }
 		& :is(.apps-grid, .study-hub-grid) { row-gap: 1.75rem; }
 	}
 
@@ -599,8 +597,6 @@
 		background: var(--rm-sheet);
 		box-shadow: 0 8px 14px -6px rgb(0 0 0 / 0.55);
 	}
-
-	& .apple-board-shell .apple-table tbody tr:nth-child(even) { transform: translateX(14px) rotate(0deg); }
 
 	& .apple-board-shell .apple-table tbody td:first-child::before {
 		top: -6px;
@@ -999,7 +995,7 @@
 		box-shadow: 0 8px 14px -8px rgb(0 0 0 / 0.6);
 	}
 
-	& .apple-board-shell article [class*='divide-y'] > *:nth-child(even) { margin-left: 34px; }
+	& .apple-board-shell article [class*='divide-y']:not(ul) > *:nth-child(even) { margin-left: 34px; }
 
 	/* Shelves: real planks, thick, with the shadow below, cards standing on them. */
 	& :is(.apps-grid > *, .study-hub-grid > *)::after {
