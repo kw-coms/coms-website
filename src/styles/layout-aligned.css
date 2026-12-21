@@ -262,7 +262,7 @@
 	   up to --al-box-wide or the right gutter, whichever is smaller. Never centred. */
 	& :is(
 		.judge-problem > .ex-head, .judge-problem > .ex-columns, .judge-problem > .ex-back,
-		.pj .pj-head, .pj .pj-body, .pj > .pj-tabs, .club-calendar-section-compact
+		.pj .pj-head, .pj .pj-body, .pj > .pj-tabs, .ctf-problem .ctf-state-wrap, .club-calendar-section-compact
 	) {
 		--al-lead: max(0px, calc((100% - var(--al-box)) / 2));
 		width: min(var(--al-box-wide), calc(100% - var(--al-lead)));
