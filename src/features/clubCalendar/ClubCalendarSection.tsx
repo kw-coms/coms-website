@@ -1,5 +1,5 @@
 import PageHeading from '../../components/PageHeading'
-import { useState, useSyncExternalStore } from 'react'
+import { useRef, useState, useSyncExternalStore } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { confirmDialog } from '../../components/common/ConfirmDialog'
 import { Link, useNavigate } from 'react-router-dom'
@@ -79,6 +79,7 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
   const [selectedMonth, setSelectedMonth] = useState(initialMonth - 1)
   const [selectedDay, setSelectedDay] = useState(null)
   const [editingDateSchedule, setEditingDateSchedule] = useState(null)
+  const composerRef = useRef<HTMLDivElement>(null)
   const [calendarNotice, setCalendarNotice] = useState('')
   const [calendarActionError, setCalendarActionError] = useState('')
   const [exceptionEditor, setExceptionEditor] = useState(null)
@@ -248,6 +249,8 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
     const activity = scheduleItems.find((item) => item.id === event.activityId)
     if (!activity) return
     setEditingDateSchedule(activity)
+    // the form sits under the calendar: bring it into view once it shows this schedule
+    requestAnimationFrame(() => composerRef.current?.scrollIntoView({ block: 'nearest' }))
     setCalendarNotice('')
     setCalendarActionError('')
   }
@@ -675,16 +678,6 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
 
         <CalendarSubscribePanel loggedIn={Boolean(user)} />
 
-        {isAdmin && !isLocked && (
-          <CalendarScheduleComposer
-            key={editingDateSchedule ? `date-edit-${editingDateSchedule.id}` : 'calendar-composer'}
-            onDateCreated={handleDateCreated}
-            onDateUpdated={handleDateUpdated}
-            editingDateSchedule={editingDateSchedule}
-            onDateEditDone={() => setEditingDateSchedule(null)}
-          />
-        )}
-
         <div className="cal-layout mt-4">
           <div className="cal-board">
             <div className="cal-weekdays" aria-hidden="true">
@@ -734,6 +727,19 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
                 <Link to="/monthly-calendar" className="cal-inline-link">달력에서 크게 보기</Link>
               </section>
             )}
+          </div>
+        )}
+
+        {/* Below the calendar: above it, the two forms pushed the month under the fold for every officer visit. */}
+        {isAdmin && !isLocked && (
+          <div ref={composerRef} className="mt-4">
+            <CalendarScheduleComposer
+              key={editingDateSchedule ? `date-edit-${editingDateSchedule.id}` : 'calendar-composer'}
+              onDateCreated={handleDateCreated}
+              onDateUpdated={handleDateUpdated}
+              editingDateSchedule={editingDateSchedule}
+              onDateEditDone={() => setEditingDateSchedule(null)}
+            />
           </div>
         )}
 
