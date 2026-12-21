@@ -7,7 +7,7 @@ import { canEditArchive } from '../utils/contentEditing'
 import { useScrollReveal } from '../hooks/useScrollReveal'
 import { useVisibleCount } from '../hooks/useVisibleCount'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
-import { ArrowLeft, FileUp, FolderOpen } from 'lucide-react'
+import { FileUp, FolderOpen } from 'lucide-react'
 import { compareDate, compareNumber, compareText, sortedBy } from '../utils/listTools'
 import { deleteFile, listFiles, voteArchiveFile, updateArchiveAuthor } from '../services/archiveApi'
 import { useAuth } from '../contexts/useAuth'
@@ -20,6 +20,7 @@ import { PERMISSIONS } from '../utils/roleAccess'
 import { usePermissions } from '../contexts/usePermissions'
 import { showToast } from '../components/common/Toast'
 import ErrorState from '../components/common/ErrorState'
+import BackLink from '../components/BackLink'
 
 export default function Archive({ onBack }: { onBack: () => void }) {
   const { user, loading } = useAuth()
@@ -216,14 +217,7 @@ function ArchiveContent({ onBack }: { onBack: () => void }) {
       }} />}
       {view === 'list' && (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <button
-            type="button"
-            onClick={onBack}
-            className="page-back apple-detail-home-button w-full sm:w-auto"
-          >
-            <ArrowLeft size={14} />
-            메인으로 돌아가기
-          </button>
+          <BackLink onClick={onBack} className="w-full sm:w-auto">메인으로 돌아가기</BackLink>
         </div>
       )}
 
@@ -252,14 +246,7 @@ function ArchiveContent({ onBack }: { onBack: () => void }) {
                 자료 올리기
               </button>
             ) : view !== 'list' ? (
-              <button
-                type="button"
-                onClick={backToList}
-                className="apple-action-secondary inline-flex min-h-11 items-center justify-center gap-2 px-4 text-sm max-md:w-full sm:min-h-10"
-              >
-                <ArrowLeft size={15} />
-                목록
-              </button>
+              <BackLink onClick={backToList} className="max-md:w-full">목록</BackLink>
             ) : null}
           </div>
         </div>

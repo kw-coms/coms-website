@@ -767,7 +767,8 @@
 
 	&:not([data-theme-mode='dark']) .not-found-page::before { background: radial-gradient(ellipse 60% 70% at 100% 100%, rgb(70 50 20 / 0.2), transparent 70%); }
 
-	& .ui-empty::after { width: 160px; height: 140px; opacity: 1; background: var(--rm-wall-ink); }
+	/* The corner drawing scales down with a short empty strip instead of being cut by it. */
+	& .ui-empty::after { inset: auto 8px 6px auto; width: auto; aspect-ratio: 120 / 110; height: min(140px, calc(100% - 12px)); opacity: 1; background: var(--rm-wall-ink); }
 }
 
 :root[data-appearance-theme='room403'] {
@@ -925,6 +926,12 @@
 		border-radius: 4px;
 		background: var(--rm-sheet);
 		box-shadow: 0 26px 40px -24px #000;
+	}
+
+	/* On its own page the sheet is not the page: the wall stays the wall like on every other page. */
+	& .club-calendar-section:not(.club-calendar-section-compact) {
+		background: none;
+		box-shadow: none;
 	}
 
 	& .club-calendar-section::before {

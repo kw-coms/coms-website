@@ -6,6 +6,7 @@ import ErrorState from '../components/common/ErrorState'
 import { useAuth } from '../contexts/useAuth'
 import { deadlineText, FORM_CATEGORIES, getClubForm, isFormCategory, listClubForms, saveClubFormResponse, type Answers, type ClubForm, type Question } from '../services/clubFormApi'
 import '../styles/site-pages.css'
+import BackLink from '../components/BackLink'
 
 const action = 'apple-action-secondary inline-flex min-h-11 items-center px-4 text-sm'
 const card = 'rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)] p-4 sm:p-5'
@@ -73,7 +74,7 @@ function FormDetail({ id, studentId }: { id: number; studentId: string }) {
   const query = useQuery({ queryKey: ['club-forms', 'view', studentId, id], queryFn: () => getClubForm(id), retry: 1 })
   const result = query.data
   return <>
-    <Link to="/forms" className="mb-4 inline-block text-sm underline">← 신청·수요조사 목록</Link>
+    <BackLink to="/forms" className="mb-4">신청·수요조사 목록</BackLink>
     <PageHeading>{result?.form.title ?? '신청·수요조사'}</PageHeading>
     {query.isPending && <p role="status" className="mt-5">양식을 불러오는 중…</p>}
     {query.isError && <ErrorState className="mt-5" title={query.error.message} onRetry={() => void query.refetch()} retryLabel="다시 불러오기" />}

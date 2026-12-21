@@ -1,6 +1,6 @@
 import PageHeading from '../components/PageHeading'
 import { useState } from 'react'
-import { ArrowLeft, KeyRound, LogIn, Mail, RotateCcw, UserPlus, type LucideIcon } from 'lucide-react'
+import { KeyRound, LogIn, Mail, RotateCcw, UserPlus, type LucideIcon } from 'lucide-react'
 import {
   confirmPasswordReset,
   loginUser,
@@ -13,6 +13,7 @@ import { EmailVerifyStep } from '../components/EmailVerifyStep'
 import { PASSWORD_PATTERN, PASSWORD_MESSAGE, PASSWORD_TOO_LONG_MESSAGE, isPasswordTooLong } from '../utils/passwordPolicy'
 import { fieldErrorProps } from '../utils/fieldError'
 import { useScrollReveal } from '../hooks/useScrollReveal'
+import BackLink from '../components/BackLink'
 
 const panelClass =
   'appearance-auth-panel rounded-lg border border-black/10 bg-white/86 p-5 text-[#1d1d1f] shadow-[0_24px_70px_rgba(0,0,0,0.1)] backdrop-blur-xl sm:p-8'
@@ -273,14 +274,7 @@ export default function Login({ onCancel, onSuccess, goSignup }: {
   return (
     <div className="space-y-4">
       <div className="flex justify-center sm:justify-start" data-reveal style={{ '--reveal-delay': '0ms' } as React.CSSProperties}>
-        <button
-          type="button"
-          onClick={goBack}
-          className="page-back inline-flex items-center gap-2 rounded-full border border-black/10 bg-white/80 px-4 py-2 text-sm font-semibold text-[#1d1d1f] shadow-[0_1px_2px_rgba(0,0,0,0.05)] transition hover:bg-white"
-        >
-          <ArrowLeft size={15} aria-hidden="true" />
-          {isVerifyStep || isResetStep ? '로그인으로 돌아가기' : '메인으로 돌아가기'}
-        </button>
+        <BackLink onClick={goBack}>{isVerifyStep || isResetStep ? '로그인으로 돌아가기' : '메인으로 돌아가기'}</BackLink>
       </div>
 
       <div className="appearance-auth-frame rounded-lg bg-white/70 p-px shadow-[0_24px_70px_rgba(0,0,0,0.1)]">

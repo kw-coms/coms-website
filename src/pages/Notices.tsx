@@ -2,7 +2,7 @@ import PageHeading from '../components/PageHeading'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { linkify } from '../utils/linkify'
-import { ArrowLeft, BookOpen, BriefcaseBusiness, Copy, Megaphone, Pencil, Pin, PinOff, Search, Share2, Sparkles, ThumbsUp, Trash2, UsersRound } from 'lucide-react'
+import { BookOpen, BriefcaseBusiness, Copy, Megaphone, Pencil, Pin, PinOff, Search, Share2, Sparkles, ThumbsUp, Trash2, UsersRound } from 'lucide-react'
 import { getNotice, getPublicNotice, createNotice, updateNotice, deleteNotice, voteNotice, pinNotice, updateNoticeAuthor } from '../services/noticeApi'
 import { showToast } from '../components/common/Toast'
 import { confirmDialog } from '../components/common/ConfirmDialog'
@@ -46,6 +46,7 @@ import { memberSessionEpoch } from '../utils/memberSession'
 import { memberLabel } from '../utils/memberProfile'
 import MemberLink from '../components/MemberLink'
 import { fieldErrorProps } from '../utils/fieldError'
+import BackLink from '../components/BackLink'
 
 function NewDot() {
   return <span data-notice-new className="inline-flex shrink-0 items-center gap-1 text-[10px] font-black text-[var(--app-accent-text)]"><span className="size-1.5 rounded-full bg-[var(--app-accent)]" aria-hidden="true" />새 글</span>
@@ -522,9 +523,7 @@ function NoticeBoard() {
     <div className={`mx-auto w-full min-w-0 space-y-4 ${isListView ? 'max-w-7xl' : 'max-w-5xl'}`}>
       {!urlId && visibleMode === 'list' && (
         <div className="flex justify-center sm:justify-start">
-          <button type="button" onClick={() => navigate('/')} className="page-back apple-action-secondary px-4 py-2 text-sm">
-            메인으로 돌아가기
-          </button>
+          <BackLink onClick={() => navigate('/')}>메인으로 돌아가기</BackLink>
         </div>
       )}
 
@@ -540,10 +539,7 @@ function NoticeBoard() {
             {(!urlId && visibleMode === 'list') ? (
               isAdmin && <button type="button" onClick={() => setMode('write')} className="apple-action-primary justify-self-start px-5 py-2.5 text-sm md:justify-self-end">공지 작성</button>
             ) : (
-              <button type="button" onClick={backToList} className="apple-action-secondary inline-flex items-center gap-1 justify-self-start px-4 py-2 text-sm md:justify-self-end">
-                <ArrowLeft size={14} />
-                목록
-              </button>
+              <BackLink onClick={backToList} className="justify-self-start md:justify-self-end">목록</BackLink>
             )}
           </div>
         </div>
