@@ -244,6 +244,11 @@
 			border-left: 0;
 			border-top: 1px solid var(--bp-rule);
 		}
+
+		/* Two columns on a phone: the second box of a row sits beside the first, so it gets no rule above (it pushed its header 1px lower and drew a second line). */
+		& .apple-footer-surface .apple-footer-directory > div:nth-child(2) {
+			border-top: 0;
+		}
 	}
 }
 
