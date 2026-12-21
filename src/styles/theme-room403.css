@@ -361,6 +361,18 @@
 		margin-top: 1rem;
 		padding-top: 22px;
 	}
+
+	/* phone: the bookshelf drawing is not drawn, so the head is just the title (one rule, not a second one 50px lower), and the taped chart keeps air between its border and the toggle and track boxes */
+	@media (max-width: 899px) {
+		& .coms-inner-page .study-hub-inner .study-hub-head {
+			min-height: 0;
+			border-bottom: 0;
+		}
+
+		& .study-hub-inner .rm-section:not(.rm-section--list) {
+			padding-inline: 12px;
+		}
+	}
 	& :is(.pj-head, .about-story__hero) { --rm-wall: var(--rm-art-members); }
 	& .ex-page :is(.ex-head, .pj-head) { --rm-wall: var(--rm-art-study); }
 	& .apps-directory { --rm-wall: var(--rm-art-tools); }
