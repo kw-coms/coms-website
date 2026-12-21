@@ -4,6 +4,12 @@
    tables follow them. Cyanotype in dark mode, dark-blue line on vellum in light mode. Everything is scoped to the blueprint theme. */
 
 :root[data-appearance-theme='blueprint'] {
+	/* Corners: drafted parts have 2px at most. Components that read the shared radius tokens (records, officers, calendar) follow. */
+	--r-sm: 2px;
+	--r-md: 2px;
+	--r-lg: 2px;
+	--r-xl: 2px;
+	--r-pill: 2px;
 	--bp-line: color-mix(in srgb, var(--app-text) 78%, transparent);
 	--bp-rule: color-mix(in srgb, var(--app-text) 52%, transparent);
 	--bp-fine: color-mix(in srgb, var(--app-text) 20%, transparent);

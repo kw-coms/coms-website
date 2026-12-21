@@ -828,7 +828,7 @@ button.cal-day-number::after {
 	}
 
 	:root[data-theme-mode='dark'] .cal-expand {
-		background: #262830;
+		background: var(--cal-cell);
 	}
 }
 

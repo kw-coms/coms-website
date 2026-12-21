@@ -24,7 +24,7 @@ const inputClass =
 const btnClass =
   'apple-action-primary flex min-h-12 w-full items-center justify-center gap-2 px-4 text-base disabled:cursor-not-allowed disabled:opacity-60'
 const linkButtonClass =
-  'w-full rounded-full border border-black/10 bg-white/70 px-4 py-2 text-center font-semibold text-[var(--app-accent-text)] transition hover:bg-white sm:w-auto sm:border-0 sm:bg-transparent sm:px-0 sm:py-0 sm:text-left'
+  'w-full rounded-full border border-black/10 bg-white/70 px-4 py-2 text-center font-semibold text-[var(--app-accent-text)] transition hover:bg-white sm:w-auto sm:border-0 sm:bg-transparent sm:px-2.5 sm:py-1 sm:text-left'
 
 const emptyResetForm = {
   email: '',

@@ -11,7 +11,6 @@
 	--gx: 80%;
 	--gy: 32%;
 	position: relative;
-	isolation: isolate;
 	overflow: hidden;
 	padding: clamp(4rem, 7.5vw, 6.5rem) 1.25rem;
 	background: var(--app-bg);
@@ -52,6 +51,10 @@
 .coms-sec-top {
 	--gx: 50%;
 	--gy: 4%;
+}
+
+.coms-sec-links {
+	padding-block: 1.5rem;
 }
 
 .coms-sec-low {
@@ -328,12 +331,22 @@
 	margin-inline: auto;
 	overflow: hidden;
 	border-radius: 26px;
+	isolation: isolate;
 	border: 1px solid var(--app-hairline);
 	background: linear-gradient(165deg, color-mix(in srgb, var(--app-surface-elevated) 90%, transparent), color-mix(in srgb, var(--app-bg) 96%, transparent));
 	box-shadow:
 		0 40px 110px rgba(0, 0, 0, 0.34),
 		0 0 0 1px color-mix(in srgb, var(--app-accent) 10%, transparent),
 		inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+/* Stacked under the copy the card's wrapper clips the drop shadow at the card's bottom edge, which left grey squares in the two lower corners. */
+@media (max-width: 1023px) {
+	.coms-visual {
+		box-shadow:
+			0 0 0 1px color-mix(in srgb, var(--app-accent) 10%, transparent),
+			inset 0 1px 0 rgba(255, 255, 255, 0.07);
+	}
 }
 
 .coms-visual::before {
