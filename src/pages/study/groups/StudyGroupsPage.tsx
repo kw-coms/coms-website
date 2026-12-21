@@ -102,7 +102,7 @@ export default function StudyGroupsPage() {
       {query.isError && <p role="alert" className="ui-error">목록을 불러오지 못했습니다. <button className="study-group-link-button" onClick={() => void query.refetch()}>다시 시도</button></p>}
       {query.isSuccess && groups.length === 0 && <p className="ui-empty">아직 {club ? '소모임이' : '스터디 모임이'} 없습니다.</p>}
       <GroupCards groups={groups} />
-      <div className="study-group-related"><Link to="/gatherings">자유 모임 보기</Link><Link to="/meet">모임 일정 투표 보기</Link></div>
+      <div className="study-group-related"><Link className="apple-action-secondary" to="/gatherings">자유 모임 보기</Link><Link className="apple-action-secondary" to="/meet">모임 일정 투표 보기</Link></div>
     </div>
   </main>
 }

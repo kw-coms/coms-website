@@ -22,7 +22,6 @@
 .study-group-note { padding: 16px; border-radius: var(--appearance-card-radius, var(--al-radius, 12px)); background: var(--app-accent-soft); }
 .study-group-note a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; color: var(--app-accent-text); text-decoration: underline; }
 .study-group-related { display: flex; gap: 10px; flex-wrap: wrap; margin: 24px 0; }
-.study-group-related a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 12px; border: 1px solid var(--app-hairline); border-radius: var(--appearance-control-radius, var(--al-radius, 10px)); color: var(--app-accent-text); }
 .study-group-form { display: grid; gap: 16px; margin: 16px 0; }
 .study-group-form h2, .study-group-panel h2 { margin: 0; font-size: 21px; font-weight: 750; }
 .study-group-form label, .study-group-field { display: grid; gap: 6px; font-weight: 650; }
