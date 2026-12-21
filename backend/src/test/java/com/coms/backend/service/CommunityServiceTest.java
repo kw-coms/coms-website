@@ -1049,6 +1049,33 @@ class CommunityServiceTest {
     }
 
     @Test
+    void listBookmarkedAndListByAuthorPageAfterTheVisibilityFilterWithTheFullTotal() {
+        Member user = member("2025123456", "회원", Member.Role.USER);
+        memberRepository.save(user);
+        var ids = new java.util.ArrayList<Long>();
+        for (int i = 0; i < 3; i++) {
+            var post = communityService.create(user.getStudentId(), new CommunityPostRequest("글" + i, "내용", "GENERAL", false), null);
+            communityService.toggleBookmark(post.id(), user.getStudentId());
+            ids.add(post.id());
+        }
+        var all = communityService.listBookmarked(user.getStudentId(), null, null);
+        var firstPage = communityService.listBookmarked(user.getStudentId(), 0, 2);
+        var secondPage = communityService.listBookmarked(user.getStudentId(), 1, 2);
+        assertThat(all.total()).isEqualTo(3);
+        assertThat(firstPage.total()).isEqualTo(3);
+        assertThat(firstPage.items()).extracting(CommunityPostResponse::id).containsExactlyElementsOf(
+                all.items().stream().map(CommunityPostResponse::id).limit(2).toList());
+        assertThat(secondPage.items()).extracting(CommunityPostResponse::id).containsExactly(all.items().get(2).id());
+        assertThat(secondPage.items()).allSatisfy(post -> assertThat(post.bookmarked()).isTrue());
+        assertThat(communityService.listBookmarked(user.getStudentId(), 5, 2).items()).isEmpty();
+
+        var byAuthor = communityService.listByAuthor(user.getStudentId(), user.getStudentId(), 1, 2);
+        assertThat(byAuthor.total()).isEqualTo(3);
+        assertThat(byAuthor.items()).hasSize(1);
+        assertThat(ids).contains(byAuthor.items().get(0).id());
+    }
+
+    @Test
     void listBatchesMediaAndBookmarkLookupsInsteadOfPerPost() {
         Member user = member("2025123456", "회원", Member.Role.USER);
         memberRepository.save(user);
