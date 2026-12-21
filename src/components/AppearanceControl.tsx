@@ -182,7 +182,7 @@ export default function AppearanceControl({
 
   const groupLabel = 'text-xs font-semibold text-[var(--app-text)]'
   const chip = 'inline-flex min-h-11 items-center justify-center rounded-full px-3.5 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)]/40 sm:min-h-9'
-  const segment = 'inline-flex items-center gap-1 rounded-full border border-[var(--app-hairline)] bg-[var(--app-surface)] p-1'
+  const segment = 'appearance-segment inline-flex items-center gap-1 rounded-full border border-[var(--app-hairline)] bg-[var(--app-surface)] p-1'
   const segmentOn = 'appearance-choice-active'
   const segmentOff = 'text-[var(--app-muted)] hover:text-[var(--app-text)]'
 
