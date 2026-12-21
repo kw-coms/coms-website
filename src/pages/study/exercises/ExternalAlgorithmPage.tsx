@@ -7,6 +7,8 @@ import { listExternalAlgorithms } from '../../../services/externalAlgorithmApi'
 import { nextExternalContests } from '../../../services/contestApi'
 import { formatContestDuration } from '../../../utils/monthlyCalendar'
 import './external-algorithms.css'
+// The shared error box (.ctf-state) is the same one the CTF and algorithm lists use.
+import '../../ctf/ctf.css'
 
 const PAGE_SIZE = 24
 const displayTime = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Seoul' })
@@ -73,7 +75,7 @@ export default function ExternalAlgorithmPage() {
       </select></label>
     </div>
     {data.isPending && <p role="status">외부 문제 목록을 불러오는 중…</p>}
-    {data.isError && <p role="alert">외부 문제 목록을 불러오지 못했습니다. <button type="button" onClick={() => void data.refetch()}>다시 시도</button></p>}
+    {data.isError && <p role="alert" className="ctf-state">외부 문제 목록을 불러오지 못했습니다. <button type="button" onClick={() => void data.refetch()}>다시 시도</button></p>}
     {data.isSuccess && <p role="status" className="external-algorithm-count">{filtered.length}개 문제</p>}
     {data.isSuccess && filtered.length === 0 && <p>조건에 맞는 문제가 없습니다.</p>}
     <ul className="external-algorithm-list">{rows.map((problem) => <li key={problem.id}>

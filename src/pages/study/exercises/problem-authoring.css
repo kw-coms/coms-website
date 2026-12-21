@@ -38,10 +38,11 @@
 .authoring-form-section:first-child { padding-top: 4px; }
 .authoring-form-section:last-child { border-bottom: 0; }
 .authoring-section-head { display: flex; align-items: start; gap: 15px; margin-bottom: 22px; }
-.authoring-section-head h3 { margin: 1px 0 4px; font-size: 21px; }
-.authoring-section-head p { margin: 0; color: var(--app-muted); font-size: 13px; line-height: 1.6; }
-.authoring-fields label, .authoring-return label { display: grid; gap: 7px; margin-top: 18px; font-size: 13px; font-weight: 750; }
+.authoring-fields .authoring-section-head h3 { margin: 1px 0 4px; padding: 0; font-size: 21px; }
+.authoring-fields .authoring-section-head p { margin: 0; color: var(--app-muted); font-size: 13px; line-height: 1.6; }
+.authoring-fields label, .authoring-return label { display: grid; align-content: start; gap: 7px; margin-top: 18px; font-size: 13px; font-weight: 750; }
 .authoring-fields input, .authoring-fields textarea, .authoring-fields select, .authoring-return textarea { width: 100%; min-width: 0; padding: 12px 13px; border: 1px solid var(--app-hairline); border-radius: 10px; background: var(--app-surface-soft); color: var(--app-text); font: inherit; font-size: 15px; font-weight: 450; line-height: 1.55; }
+.authoring-fields :is(input, select) { min-height: 49px; }
 .authoring-fields textarea { resize: vertical; }
 .authoring-fields input:focus, .authoring-fields textarea:focus, .authoring-fields select:focus, .authoring-return textarea:focus { border-color: var(--app-accent); outline: 2px solid var(--app-accent-border); outline-offset: 1px; }
 .authoring-fields :disabled { opacity: .73; cursor: default; }
