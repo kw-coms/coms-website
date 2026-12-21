@@ -10,13 +10,13 @@ export default function JudgeStill({ compact, prefix: p = 'fs' }: { compact: boo
   // On a phone the panel is one short example with a way into the real problem, not a long read-only listing.
   const lines = STARTER.trimEnd().split('\n').slice(0, compact ? 7 : undefined)
   return (
-    <div className={`${p}-judge`} data-state="still" data-compact={compact || undefined}>
+    <div className={`${p}-judge judge-still`} data-state="still" data-compact={compact || undefined}>
       <div className={`${p}-judge__bar`}>
         <code>solution.js</code>
         <Link className={`${p}-judge__prob`} to={numberedProblemPath(LIVE_PROBLEM_NUMBER)}><code>{LIVE_PROBLEM_NUMBER}</code><span>가장 긴 증가하는 부분 수열</span></Link>
       </div>
       <div className={`${p}-judge__body`}>
-        <pre className={`${p}-judge__code`} aria-label="풀이 코드 예시"><code>{lines.map((line, i) => <span key={i} className={`${p}-line`} data-n={i + 1}>{line}{'\n'}</span>)}</code></pre>
+        <pre className={`${p}-judge__code judge-still__code`} aria-label="풀이 코드 예시"><code>{lines.map((line, i) => <span key={i} className={`${p}-line`} data-n={i + 1}>{line}{'\n'}</span>)}</code></pre>
         {compact ? (
           <div className={`${p}-judge__open`}>
             <p>제출하면 테스트 케이스 {CASE_SIZES.length}개를 이 브라우저 안에서 채점합니다.</p>

@@ -226,6 +226,8 @@
 		background: var(--rs-title);
 		color: var(--rs-title-ink) !important;
 		font: 800 0.8125rem/1.4 var(--rs-ui);
+		/* The generic title bar widens itself 6px to each side; this bar already runs edge to edge of its box. */
+		box-shadow: inset 0 -1px 0 rgb(255 255 255 / 28%);
 	}
 
 	& .apple-footer-surface :is(.appearance-actions > button, .appearance-popover) {
