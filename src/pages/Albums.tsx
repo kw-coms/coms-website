@@ -147,11 +147,11 @@ function CreateAlbumForm({ onCancel, onCreated }: { onCancel: () => void; onCrea
     <form onSubmit={submit} className="space-y-3" aria-label="새 사진첩">
       <label className="block">
         <span className="text-sm font-semibold">제목</span>
-        <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={120} required className="ui-input mt-1 w-full" />
+        <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={120} required className="ui-field mt-1 w-full" />
       </label>
       <label className="block">
         <span className="text-sm font-semibold">설명 (선택)</span>
-        <textarea value={description} onChange={(event) => setDescription(event.target.value)} maxLength={500} rows={2} className="ui-input mt-1 w-full" />
+        <textarea value={description} onChange={(event) => setDescription(event.target.value)} maxLength={500} rows={2} className="ui-field mt-1 w-full" />
       </label>
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={publicAlbum} onChange={(event) => setPublicAlbum(event.target.checked)} />

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { groupVisibleTabs, type AdminGroupId } from './adminTabs'
 
 type Tab = { id: string; label: string; group: AdminGroupId | null }
@@ -18,6 +18,19 @@ export default function AdminTabNav({ visibleTabs, activeId, onSelect }: {
   // A heading picked on a phone holds only until the active tab changes.
   const [picked, setPicked] = useState<{ group: AdminGroupId; forTab: string } | null>(null)
   const shownGroup = (picked && picked.forTab === activeId ? picked.group : activeGroup) ?? groups[0]?.id
+
+  // The desktop menu scrolls inside itself: a tab opened from a link can sit below the fold or under the bottom fade.
+  const nav = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const menu = nav.current
+    const tab = menu?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+    if (!menu || !tab || menu.scrollHeight <= menu.clientHeight) return
+    const box = menu.getBoundingClientRect()
+    const at = tab.getBoundingClientRect()
+    const fade = 72
+    if (at.bottom > box.bottom - fade) menu.scrollTop += at.bottom - (box.bottom - fade)
+    else if (at.top < box.top) menu.scrollTop -= box.top - at.top + 8
+  }, [activeId])
 
   const tabClass = (id: string) => `shape-cut-sm flex min-h-11 items-center px-4 py-2 text-left text-sm font-semibold transition lg:min-h-10 ${
     activeId === id
@@ -41,7 +54,7 @@ export default function AdminTabNav({ visibleTabs, activeId, onSelect }: {
   )
 
   return (
-    <nav aria-label="운영 패널 메뉴" data-testid="admin-nav" className="space-y-3 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:self-start lg:overflow-y-auto lg:p-1 lg:pb-16 lg:[scrollbar-width:thin] lg:[mask-image:linear-gradient(to_bottom,#000_calc(100%-4rem),transparent)]">
+    <nav ref={nav} aria-label="운영 패널 메뉴" data-testid="admin-nav" className="space-y-3 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:self-start lg:overflow-y-auto lg:p-1 lg:pb-16 lg:[scrollbar-width:thin] lg:[mask-image:linear-gradient(to_bottom,#000_calc(100%-4rem),transparent)]">
       {overview && <div role="tablist" aria-label="요약" className="flex flex-col">{renderTab(overview)}</div>}
 
       <div role="group" aria-label="운영 메뉴 분류" className="flex flex-wrap gap-2 lg:hidden">

@@ -235,7 +235,7 @@ export function DetailStoryPage({
   return (
     <div className={`apple-detail-page ${className} theme-home relative min-h-screen bg-[var(--app-bg)] text-[var(--app-text)] selection:bg-[var(--app-accent-soft)] selection:text-[var(--app-text)]`}>
       <main className="apple-detail-main coms-detail relative overflow-hidden">
-        <section className="apple-detail-hero relative grid min-h-[calc(88svh-44px)] items-center gap-12 overflow-hidden bg-[var(--app-surface-soft)] px-5 py-16 lg:grid-cols-[1fr_0.88fr] lg:px-12">
+        <section className="apple-detail-hero relative grid min-h-[min(calc(88svh-44px),46rem)] items-center gap-12 overflow-hidden bg-[var(--app-surface-soft)] px-5 py-16 lg:grid-cols-[1fr_0.88fr] lg:px-12">
           <div className="home-hero-surface absolute inset-0" />
           <div className="relative z-10 mx-auto max-w-3xl text-center lg:text-left">
             <BackLink onClick={() => navigate('/')} className="mx-auto mb-8 lg:mx-0">메인으로 돌아가기</BackLink>

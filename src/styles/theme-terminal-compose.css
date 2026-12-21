@@ -404,6 +404,14 @@
 		margin-top: 0.9rem;
 	}
 
+	/* The statement beside the editor keeps the shared sticky placement (problem-page.css); the pane border is decoration only. */
+	@media (min-width: 1000px) {
+		& .pj .pj-panel {
+			position: sticky;
+			margin-top: 0;
+		}
+	}
+
 	& .pj :is(.pj-main, .pj-rail, .pj-panel, .pj-work)::before {
 		position: absolute;
 		top: -0.75em;
@@ -555,6 +563,8 @@
 	& .study-group-card {
 		position: relative;
 		display: grid;
+		align-content: start;
+		min-height: 0;
 		gap: 0.15rem;
 		padding: 0.7rem 0.75rem 0.7rem 3rem;
 		border: 0;
@@ -629,11 +639,8 @@
 		text-transform: lowercase;
 	}
 
-	/* (a) Calendar as cal: the month board, then the day's events listed under it. */
-	& .cal-layout:has(.cal-panel) {
-		grid-template-columns: minmax(0, 1fr);
-	}
-
+	/* (a) Calendar as cal: the month board with the day's events beside it (the shared two-column layout; the panel
+	   is absolutely placed in its slot on a wide screen, so a one-column override would collapse it to nothing). */
 	& .cal-board {
 		border-radius: 0;
 		border-color: var(--term-rule);
@@ -685,16 +692,22 @@
 	}
 
 	/* A multi-day event reads as one line: the start prints the title, the days after it are a plain run of rules. */
-	& .cal-event-range:is(.cal-event-range-middle, .cal-event-range-end)::before {
+	& .cal-event-range:is(.cal-event-range-middle, .cal-event-range-end):not(.cal-event-labeled)::before {
 		content: '\2500\2500\2500\2500\2500\2500\2500\2500\2500\2500\2500\2500\2500\2500\2500\2500\2500\2500\2500\2500';
 		opacity: 1;
 		letter-spacing: 0;
 	}
 
-	& .cal-event-range:is(.cal-event-range-middle, .cal-event-range-end) {
+	& .cal-event-range:is(.cal-event-range-middle, .cal-event-range-end):not(.cal-event-labeled) {
 		overflow: hidden;
 		text-overflow: clip;
-		margin-inline: -0.4rem;
+	}
+
+	/* The run of rules bridges the gap between day cells on the month grid only: the phone's row of markers keeps its own gaps. */
+	@media (min-width: 760px) {
+		& .cal-event-range:is(.cal-event-range-middle, .cal-event-range-end):not(.cal-event-labeled) {
+			margin-inline: -0.4rem;
+		}
 	}
 
 	& .cal-panel {

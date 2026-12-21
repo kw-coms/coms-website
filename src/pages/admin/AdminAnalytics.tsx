@@ -29,10 +29,15 @@ function formatNumber(value: number | string | null | undefined) {
   return Number(value || 0).toLocaleString('ko-KR')
 }
 
-function formatMonth(month: string) {
+function monthNumber(month: string) {
   if (typeof month !== 'string') return month
   const [, mm] = month.split('-')
-  return mm ? `${Number(mm)}월` : month
+  return mm ? `${Number(mm)}` : month
+}
+
+function formatMonth(month: string) {
+  const number = monthNumber(month)
+  return number === month ? month : `${number}월`
 }
 
 const cardBase =
@@ -263,7 +268,7 @@ function BarRow({ label, count, pct, accent, track, showPct }: {
       </span>
       <div
         className="h-3 flex-1 overflow-hidden rounded-full"
-        style={{ backgroundColor: track || 'rgba(0,0,0,0.08)' }}
+        style={{ backgroundColor: track || 'var(--app-hairline)' }}
       >
         <div
           className="h-full rounded-full transition-[width] duration-500 ease-out"
@@ -336,7 +341,7 @@ function MonthlyBarChart({ monthly, monthlyMax }: { monthly: MonthRow[]; monthly
       <div className="mt-2 flex gap-1.5 sm:gap-3">
         {monthly.map((item) => (
           <div key={item.month} className="flex flex-1 justify-center">
-            <span className="text-xs text-[var(--theme-body-muted)]">{formatMonth(item.month)}</span>
+            <span className="whitespace-nowrap text-xs text-[var(--theme-body-muted)]">{monthNumber(item.month)}<span className="max-sm:sr-only">월</span></span>
           </div>
         ))}
       </div>

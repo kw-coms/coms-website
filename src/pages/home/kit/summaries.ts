@@ -60,23 +60,26 @@ export const FOLIO_SCROLL_SECTIONS = [
 // The study map of 04: the areas and the recommended order are the roadmap's own data (roadmapData.ts), so the map says
 // nothing the /study roadmap does not. Only the placement (percent of the map box) is chosen here.
 export const MAP_ASPECT = [1000, 700] as const
+// Placement rule: one row per chain, reading left to right in the recommended order (three columns: 기초, 중급, 심화), 6.7% between
+// rows and 7.5% under an area label, so neither a label nor a row sits on the next one. 기초·도구 and 개발 fill the left half; 보안
+// fans out of its first course on the right with 알고리즘 under it. A new course goes on its chain's row, or on a new row of
+// its area: never between rows.
 const MAP_POS: Record<string, [number, number]> = {
-  git: [20, 5.5], 'git-intermediate': [44, 5.5], 'linux-basics': [10.5, 17], 'cs-basics': [27.5, 24],
-  c: [10, 58], 'c-intermediate': [23.5, 88.5], 'linux-systems': [13.5, 26.5], cpp: [24, 70],
-  'cpp-modern': [26, 79.5], web: [7.5, 67.5], 'web-intermediate': [10, 78], 'web-advanced': [11.5, 88.5],
-  python: [6.5, 36.5], 'python-intermediate': [24, 34.5], 'python-advanced': [36.5, 34.5], android: [37, 91.5],
-  app: [45.5, 72.5], 'app-intermediate': [38, 81.5], sql: [8.5, 46], 'sql-intermediate': [29.5, 44],
-  'sql-advanced': [40, 62], java: [41.5, 44], 'java-intermediate': [52.5, 57.5], 'java-advanced': [53.5, 42.5],
-  security: [53, 21.5], network: [66.5, 38.5], 'secure-coding': [50.5, 31], crypto: [68, 15.5],
-  'crypto-math': [82, 17], misc: [37, 12.5], 'log-analysis': [63.5, 4.5], forensics: [79, 7.5],
-  'system-hacking': [83, 26.5], 'app-hacking': [94, 36.5], 'web-hacking': [67.5, 52], reversing: [84.5, 47],
-  pwnable: [94, 53.5],
-  'algo-basics': [60, 86.5], 'algo-intermediate': [72.5, 91], 'algo-advanced': [78, 82], 'algo-math': [70, 72.5],
-  arduino: [90.5, 81.5],
-  prompt: [80, 57],
+  git: [4, 7.5], 'git-intermediate': [19.5, 7.5], 'linux-basics': [4, 14.2], 'cs-basics': [19.5, 14.2],
+  c: [4, 28.5], 'c-intermediate': [19.5, 28.5], 'linux-systems': [35, 28.5], cpp: [19.5, 35.2], 'cpp-modern': [35, 35.2],
+  java: [4, 41.9], 'java-intermediate': [19.5, 41.9], 'java-advanced': [35, 41.9],
+  sql: [4, 48.6], 'sql-intermediate': [19.5, 48.6], 'sql-advanced': [35, 48.6],
+  app: [4, 55.3], 'app-intermediate': [19.5, 55.3], android: [4, 62],
+  web: [4, 68.7], 'web-intermediate': [19.5, 68.7], 'web-advanced': [35, 68.7],
+  python: [4, 75.4], 'python-intermediate': [19.5, 75.4], 'python-advanced': [35, 75.4],
+  arduino: [4, 90.5], prompt: [19.5, 90.5],
+  security: [54, 14.2], 'log-analysis': [69, 7.5], forensics: [69, 14.2], misc: [69, 20.9],
+  crypto: [69, 27.6], 'crypto-math': [84, 27.6], network: [69, 34.3], 'secure-coding': [69, 41],
+  'system-hacking': [69, 47.7], 'web-hacking': [69, 54.4], 'app-hacking': [69, 61.1], reversing: [69, 67.8], pwnable: [84, 67.8],
+  'algo-basics': [54, 83.5], 'algo-intermediate': [69, 83.5], 'algo-advanced': [84, 83.5], 'algo-math': [69, 90.2],
 }
 /** Group label anchors, in reading order (which is also the DOM order of the map). */
-const MAP_GROUPS: [string, number, number][] = [['tools', 3.5, 7.5], ['dev', 18.5, 58], ['security', 31, 6], ['algorithm', 64.5, 62.5], ['hardware', 88.5, 90.5], ['ai', 74, 50.5]]
+const MAP_GROUPS: [string, number, number][] = [['tools', 3.5, 0], ['dev', 3.5, 21], ['security', 53.5, 0], ['algorithm', 53.5, 76], ['hardware', 3.5, 83], ['ai', 19, 83]]
 
 export type StudyMap = {
   groups: { id: string; title: string; x: number; y: number; courses: string[] }[]

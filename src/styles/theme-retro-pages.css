@@ -647,7 +647,7 @@
 	}
 
 	& .ui-tabs a {
-		height: 38px;
+		height: 44px;
 		border: 0 !important;
 		margin: 0 2px -2px 0;
 		background: var(--rs-face);
@@ -658,9 +658,14 @@
 	}
 
 	& .ui-tabs a[aria-current='page'] {
-		height: 42px;
+		height: 48px;
 		background: var(--rs-field);
 		margin-top: -4px;
+	}
+
+	/* room for the raised tab inside the row, which clips when it scrolls sideways on a phone */
+	& .ui-tabs {
+		padding-top: 4px;
 	}
 
 	/* the study hub's map / list switch: the chosen side is the one pushed in, in light and in dark */
@@ -1057,8 +1062,8 @@
 	color: #fff !important;
 }
 
-/* continuation segments are a bare bar; only the start segment keeps its label */
-:root[data-appearance-theme='retro'] :is(.cal-event-range-middle, .cal-event-range-end) {
+/* continuation segments are a bare bar; a segment that carries the title (the start, or the first cell of a week or month) keeps it */
+:root[data-appearance-theme='retro'] :is(.cal-event-range-middle, .cal-event-range-end):not(.cal-event-labeled) {
 	color: transparent !important;
 	font-size: 0;
 	& .calendar-source-badge {

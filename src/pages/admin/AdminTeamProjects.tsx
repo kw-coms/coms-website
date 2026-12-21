@@ -258,7 +258,7 @@ function Board({ programId, act, busy }: { programId: number; act: Act; busy: bo
     {board.isError && <p role="alert" className="text-sm text-[var(--verdict-wrong)]">제출 현황을 불러오지 못했습니다.</p>}
     {data && (data.milestones.length === 0 || data.teams.length === 0
       ? <p className="text-sm text-[var(--app-muted)]">제출을 받는 일정과 팀이 있어야 현황이 표시됩니다.</p>
-      : <div role="region" aria-label="팀별 제출 현황" tabIndex={0} className="tp-board"><table>
+      : <div role="region" aria-label="팀별 제출 현황" tabIndex={0} className="tp-board coms-scroll-x"><table>
         <caption className="mb-2 text-left text-sm text-[var(--app-muted)]">칸을 누르면 제출 내용을 열어 봅니다.</caption>
         <thead><tr><th scope="col">팀</th>{data.milestones.map((column, index) => <th key={column.id} scope="col">{column.title}<br /><small className="font-normal text-[var(--app-muted)]">{[column.dueAt ? formatWhen(column.dueAt, column.allDay) : '', `${totals[index]}/${data.teams.length}팀`].filter(Boolean).join(' · ')}</small></th>)}</tr></thead>
         <tbody>{data.teams.map(row => <tr key={row.id}>

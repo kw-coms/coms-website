@@ -46,7 +46,8 @@
 	& .apps-directory .app-card-showcase {
 		min-width: 0;
 		grid-template-areas: var(--site-theme-card-areas) !important;
-		grid-template-rows: none !important;
+		/* the description row takes the spare height, so the footers of one row of cards line up */
+		grid-template-rows: var(--site-theme-card-rows, none) !important;
 	}
 
 	& .apps-directory .app-card-showcase:hover {
@@ -99,6 +100,7 @@
 /* Terminal: a compact, single-column directory with a stable action column on wide screens. */
 :root[data-appearance-theme='terminal'] {
 	--site-theme-card-areas: 'head open' 'desc desc' 'foot foot' 'images images' 'more more' 'engagement engagement';
+	--site-theme-card-rows: auto 1fr auto auto auto auto;
 
 	& :is(.apple-topbar, .nav-panel, .nav-m-overlay, .apple-board-hero),
 	& .apps-directory :is(.site-head, .apps-group-head, .app-card-title, .app-card-host, .app-work-metrics) {
@@ -229,6 +231,7 @@
 /* Retro: desktop windows with distinct title bars, inset frames and beveled controls. */
 :root[data-appearance-theme='retro'] {
 	--site-theme-card-areas: 'head open' 'desc desc' 'images images' 'foot foot' 'more more' 'engagement engagement';
+	--site-theme-card-rows: auto 1fr auto auto auto auto;
 
 	& .apple-global-nav .apple-topbar {
 		background: var(--app-surface) !important;
@@ -360,6 +363,7 @@
 /* Blueprint: framed drawing sheets with technical labels and two reading columns. */
 :root:is([data-appearance-theme='blueprint'], [data-appearance-theme='room403']) {
 	--site-theme-card-areas: 'head open' 'desc desc' 'images images' 'foot foot' 'more more' 'engagement engagement';
+	--site-theme-card-rows: auto 1fr auto auto auto auto;
 
 	& .apple-global-nav .apple-topbar {
 		border-bottom-style: double;

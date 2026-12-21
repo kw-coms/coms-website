@@ -361,7 +361,7 @@ export default function AdminRecruitApplications({ applications, loading, error,
         {promotions.length === 0 ? (
           <p className="mt-3 text-sm text-[var(--theme-body-muted)]">이관 기록이 없습니다.</p>
         ) : (
-          <div className="mt-3 overflow-x-auto">
+          <div className="coms-scroll-x mt-3">
             <table className="w-full min-w-[640px] text-left text-xs">
               <thead className="border-b border-[var(--app-hairline)] text-[var(--theme-body-muted)]">
                 <tr>

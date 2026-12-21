@@ -546,7 +546,7 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
             {visible.map((event) => (
               <span
                 key={event.id}
-                className={`cal-event ${event.external ? 'cal-event-external' : ''} ${event.range ? `cal-event-range cal-event-range-${event.segment}` : ''} ${event.range && column === 0 && event.segment !== 'start' ? 'cal-event-wrap' : ''} ${event.recurring ? 'cal-event-recurring' : ''} ${event.canceled ? 'cal-event-canceled' : ''}`}
+                className={`cal-event ${event.external ? 'cal-event-external' : ''} ${event.range ? `cal-event-range cal-event-range-${event.segment}` : ''} ${event.range && column === 0 && event.segment !== 'start' ? 'cal-event-wrap' : ''} ${event.range && (event.showTitle || column === 0) ? 'cal-event-labeled' : ''} ${event.recurring ? 'cal-event-recurring' : ''} ${event.canceled ? 'cal-event-canceled' : ''}`}
                 style={event.colorHex ? { '--calendar-event-color': event.colorHex } as React.CSSProperties : undefined}
               >
                 {event.external && event.showTitle && <b className="calendar-source-badge">{event.sourceLabel}</b>}

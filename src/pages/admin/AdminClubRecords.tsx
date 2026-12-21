@@ -194,11 +194,11 @@ function CohortEditor({ card }: { card: CohortCard }) {
         <strong>{card.generation}기 <small>회원 {card.members} · 프로젝트 {card.projects} · 소모임 {card.studyGroups} · 수상 {card.awards}</small></strong>
         <label className="record-field">
           <span>한 줄 소개</span>
-          <textarea value={summary} onChange={(event) => setSummary(event.target.value)} maxLength={500} rows={2} className="ui-input" />
+          <textarea value={summary} onChange={(event) => setSummary(event.target.value)} maxLength={500} rows={2} className="ui-field" />
         </label>
         <label className="record-field">
           <span>활동 연도 (선택)</span>
-          <input type="number" value={year} onChange={(event) => setYear(event.target.value)} min={1990} max={2100} className="ui-input" placeholder="예: 2026" />
+          <input type="number" value={year} onChange={(event) => setYear(event.target.value)} min={1990} max={2100} className="ui-field" placeholder="예: 2026" />
         </label>
         <div className="record-actions">
           <button type="submit" disabled={save.isPending} className={primary}>저장</button>
