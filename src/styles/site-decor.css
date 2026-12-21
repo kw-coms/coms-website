@@ -248,6 +248,26 @@
 	}
 }
 
+/* The legal line: one weight, one size, even gaps. On a phone it is two rows of three equal columns instead of a ragged wrap
+   that strands the last link alone on a second row. */
+.coms-footer-links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 1rem;
+}
+
+@media (max-width: 639px) {
+	.coms-footer-links {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 0 0.75rem;
+	}
+
+	.coms-footer-links .coms-footer-link {
+		min-width: 0;
+	}
+}
+
 .appearance-backdrop {
 	display: none;
 }
