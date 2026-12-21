@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { createEditor, type PgEditor } from '../playground/editor'
 import type { EditorAppearance } from './editorAppearance'
 import type { CaseVerdict } from './grade'
@@ -35,6 +35,11 @@ export function CodePane({ lang, initial, appearance, editorRef, onChange, onRun
 
 export function OutputBox({ title, value }: { title: string; value: string }) {
   return <div className="ex-output-box"><strong>{title}</strong><pre>{value || '(없음)'}</pre></div>
+}
+
+/** One row per private test. The result arrives whole; the rows show one after another (judge-workspace.css), as the browser judge's cases do. */
+export function VerdictCaseList({ cases }: { cases: CaseVerdict[] }) {
+  return <ol className="judge-verdict-list">{cases.map((test, row) => <li key={test.index} data-result={test.verdict} style={{ '--i': row } as CSSProperties}>테스트 {test.index + 1}<strong>{test.label}</strong></li>)}</ol>
 }
 
 export function CaseDetails({ cases, label }: { cases: CaseVerdict[]; label: string }) {

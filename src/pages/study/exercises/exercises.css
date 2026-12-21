@@ -100,6 +100,8 @@
 .ex-editor { min-height: 240px; background: var(--code-bg); border-radius: 8px; overflow: hidden; margin: 14px 0; }
 .ex-editor .cm-editor { min-height: 240px; }
 .ex-editor .cm-content { min-height: 220px; }
+/* The editor draws one focus ring on .cm-editor (its own theme); the themes' global [tabindex]:focus-visible ring must not add a second one on .cm-content. */
+:is(.ex-editor, .authoring-code) .cm-content:focus-visible { outline: none !important; }
 .ex-actions, .ex-web-actions { margin: 12px 0; align-items: center; }
 .ex-actions-gap { flex: 1 1 0; }
 .ex-page button.ex-primary { background: var(--app-accent); border-color: var(--app-accent); color: var(--app-accent-on); padding-inline: 20px; }

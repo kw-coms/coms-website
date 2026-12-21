@@ -4,8 +4,8 @@
 .judge-solvers-total { margin: 0; color: var(--app-muted); font-size: 14px; }
 .judge-solvers-total strong { color: var(--app-text); font: 800 20px var(--study-mono); font-variant-numeric: tabular-nums; }
 .judge-solver-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--app-hairline); }
-.judge-solver-list li { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto auto; align-items: center; gap: 10px; min-height: 48px; padding: 6px 2px; border-bottom: 1px solid var(--app-hairline); font-size: 15px; }
-.judge-solver-list li[data-first] { padding-inline: 10px 8px; background: color-mix(in srgb, var(--app-text) 5%, transparent); box-shadow: inset 3px 0 0 var(--app-text); }
+.judge-solver-list li { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto auto; align-items: center; gap: 10px; min-height: 48px; padding: 6px 8px 6px 10px; border-bottom: 1px solid var(--app-hairline); font-size: 15px; }
+.judge-solver-list li[data-first] { background: color-mix(in srgb, var(--app-text) 5%, transparent); box-shadow: inset 3px 0 0 var(--app-text); }
 .judge-solver-rank { color: var(--app-muted); font: 700 13px var(--study-mono); font-variant-numeric: tabular-nums; text-align: right; }
 .judge-solver-name { min-width: 0; overflow-wrap: anywhere; font-weight: 650; }
 .judge-solver-first { padding: 1px 9px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--app-text) 8%, transparent); font-size: 12px; font-weight: 700; white-space: nowrap; }

@@ -33,7 +33,7 @@ import ProblemStepNav from './ProblemStepNav'
 import { algorithmSteps } from './algorithmFilter'
 import ProblemStatus, { type Attempt } from './ProblemStatus'
 import SubmitScreen from './SubmitScreen'
-import { CaseDetails, CodePane, OutputBox, SaveStatus } from './ProblemParts'
+import { CaseDetails, CodePane, OutputBox, SaveStatus, VerdictCaseList } from './ProblemParts'
 import { chapterOf } from './navigation'
 import ProblemHelp from './ProblemHelp'
 import ProblemAnswer from './ProblemAnswer'
@@ -444,7 +444,7 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, view, battleCod
     {single && <div className="ex-results" role="status"><h2>{single.stage === 'compile' && !single.ok ? '컴파일 오류' : single.timedOut ? '시간 초과' : single.exitCode ? '실행 오류' : '실행 결과'}</h2><OutputBox title="출력" value={single.stdout} />{single.stderr && <OutputBox title="오류 출력" value={single.stderr} />}{mapDiagnostics(single.diagnostics, problem, lang, currentCode).map((diagnostic, index) => <button key={index} type="button" onClick={() => focusDiagnostic(diagnostic)}>{diagnostic.source === 'harness' ? '채점 코드' : `${diagnostic.line}번째 줄`}: {diagnostic.message}{diagnostic.hintKo && <small className="ex-diag-hint">힌트: {diagnostic.hintKo}</small>}</button>)}</div>}
     {exampleReport && <div className="ex-results" aria-live="polite" data-example-results><div className={`ex-summary${exampleReport.solved ? ' ex-success' : ''}`} role="status"><h2>{exampleReport.compileError ? '컴파일 에러' : `예제 ${exampleReport.passed}/${exampleReport.total} 통과`}</h2>{problem.examples.length > MAX_EXAMPLE_RUNS && <p>예제가 많아 앞의 {MAX_EXAMPLE_RUNS}개만 실행했어요.</p>}</div>{exampleReport.compileError && <OutputBox title="컴파일 오류" value={exampleReport.stderr} />}{exampleReport.diagnostics.map((diagnostic, index) => <button key={index} type="button" onClick={() => focusDiagnostic(diagnostic)}>{diagnostic.source === 'harness' ? '채점 코드' : `${diagnostic.line}번째 줄`}: {diagnostic.message}{diagnostic.hintKo && <small className="ex-diag-hint">힌트: {diagnostic.hintKo}</small>}</button>)}<CaseDetails cases={exampleReport.cases} label="예제" /></div>}
     {grade && !split && <div className="ex-results" aria-live="polite"><div ref={summaryRef} tabIndex={-1} data-ex-result-summary className={`ex-summary${grade.solved ? ' ex-success' : ''}`} role="status"><h2>{grade.compileError ? '컴파일 에러' : `${grade.passed}/${grade.total} 통과`}</h2>{grade.solved && <p>문제를 해결했어요!</p>}{grade.progress && <p>누적 {grade.progress.solved.length}문제 해결{grade.progress.streak > 0 && ` · ${grade.progress.streak}일 연속 풀이`}</p>}</div>{grade.compileError && <OutputBox title="컴파일 오류" value={grade.stderr} />}{grade.diagnostics.map((diagnostic, index) => <button key={index} type="button" onClick={() => focusDiagnostic(diagnostic)}>{diagnostic.source === 'harness' ? '채점 코드' : `${diagnostic.line}번째 줄`}: {diagnostic.message}{diagnostic.hintKo && <small className="ex-diag-hint">힌트: {diagnostic.hintKo}</small>}</button>)}{grade.privateCases
-      ? <ol className="judge-verdict-list">{grade.cases.map((test) => <li key={test.index} data-result={test.verdict}>테스트 {test.index + 1}<strong>{test.label}</strong></li>)}</ol>
+      ? <VerdictCaseList cases={grade.cases} />
       : <CaseDetails cases={grade.cases} label="테스트" />}
     </div>}
     {!split && shareButton}
@@ -481,19 +481,24 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, view, battleCod
         settings={<Link className="pj-quiet-link" to="/study/algorithms/settings" state={{ from: location.pathname + location.search + location.hash }}><Settings2 size={16} aria-hidden="true" />코딩 설정</Link>}
         statement={statement} sharedNotice={sharedNotice} editor={codeEditor} actions={actionButtons} stdin={stdinBox} results={resultsPanel} />
         : <div className="pj-body" data-view={view}>
-          {view === 'problem' && <>
-            <div className="pj-main">{statement}{answer}</div>
+          {view === 'status' && <ProblemStatus number={number} attempt={attempt} onDiagnostic={focusDiagnostic} notice={statusNotice} />}
+          {/* 문제, 푼 사람, 후기, 힌트·질문 share the reading column and the rail, as the CTF screens do; 채점 현황 is a wide table. */}
+          {view !== 'status' && <>
+            <div className="pj-main coms-page-enter" key={view}>
+              {view === 'problem' ? <>{statement}{answer}</>
+                : view === 'solvers' ? <ProblemSolvers number={number} />
+                  : view === 'reviews' ? <JudgeReviews number={number} studentId={user.studentId} solved={solvedHere} />
+                    : <ProblemHelp number={number} title={problem.title} hints={problem.hints} />}
+            </div>
             <RailWithLatest number={number} attempt={attempt} solved={solvedHere} lesson={lesson} submitTo={viewTo('submit')} statusTo={viewTo('status')}>
               <ProblemStepNav prev={stepTo(steps.prev)} next={stepTo(steps.next)} />
-              <ProblemLike number={number} />
-              <Link className="pj-quiet-link" to={`/study/algorithms/problem-sets?problem=${number}`}>문제집에 담기</Link>
-              <JudgeVote number={number} solved={solvedHere} />
+              {view === 'problem' && <>
+                <ProblemLike number={number} />
+                <Link className="pj-quiet-link" to={`/study/algorithms/problem-sets?problem=${number}`}>문제집에 담기</Link>
+                <JudgeVote number={number} solved={solvedHere} />
+              </>}
             </RailWithLatest>
           </>}
-          {view === 'status' && <ProblemStatus number={number} attempt={attempt} onDiagnostic={focusDiagnostic} notice={statusNotice} />}
-          {view === 'solvers' && <div className="pj-main"><ProblemSolvers number={number} /></div>}
-          {view === 'reviews' && <div className="pj-main"><JudgeReviews number={number} studentId={user.studentId} solved={solvedHere} /></div>}
-          {view === 'help' && <div className="pj-main"><ProblemHelp number={number} title={problem.title} hints={problem.hints} /></div>}
         </div>}
     </main>
   }
