@@ -184,8 +184,28 @@ class ClubProjectLinkStatusServiceTest {
         }
     }
 
+    @Test
+    void aRoundPastItsBudgetLeavesTheRestForTheNextRoundAndLooksAtThemFirstThen() {
+        var limited = new ClubProjectLinkStatusService(repository, url -> {
+            fetched.add(url);
+            return 200;
+        }, host -> { }, CLOCK, Duration.ZERO, Duration.ZERO);
+        catalogue(project(1, "https://a.example/"), project(2, "https://b.example/"));
+
+        limited.checkAll();
+        // Budget zero: the first check may start, nothing after it.
+        assertThat(fetched).containsExactly("https://a.example/");
+        assertThat(limited.list()).extracting(ClubProjectLinkStatusResponse::projectId).containsExactly(1L);
+
+        limited.checkAll();
+        // The link never looked at goes first this time.
+        assertThat(fetched).containsExactly("https://a.example/", "https://b.example/");
+    }
+
     private void catalogue(ClubProject... projects) {
         when(repository.findAll()).thenReturn(List.of(projects));
+        when(repository.findIdsByReviewStatus(ClubProject.ReviewStatus.APPROVED)).thenReturn(java.util.Arrays.stream(projects)
+                .filter(project -> project.getReviewStatus() == ClubProject.ReviewStatus.APPROVED).map(ClubProject::getId).toList());
     }
 
     private void answer(String url, Object... results) {
