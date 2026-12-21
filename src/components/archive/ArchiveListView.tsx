@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { Download, RefreshCw, Search } from 'lucide-react'
 import { memberLabel } from '../../utils/memberProfile'
 import { ListSelect } from '../common/ListTools'
@@ -16,6 +17,9 @@ const ARCHIVE_SORT_OPTIONS = [
   { value: 'views', label: '조회순' },
   { value: 'upvotes', label: '추천순' },
 ]
+
+// The edge cover of .coms-scroll-x must match the card this table sits on; a layout rule sets it to the page colour for board shells.
+const SCROLL_COVER = { '--scroll-cover': 'var(--app-surface)' } as CSSProperties
 
 export function ArchiveListView({
   activeCategory,
@@ -121,13 +125,13 @@ export function ArchiveListView({
               ))}
             </div>
             {/* Desktop skeleton table */}
-            <div className="coms-scroll-x hidden overflow-x-auto md:block">
+            <div className="coms-scroll-x hidden overflow-x-auto md:block" style={SCROLL_COVER}>
               <table className="apple-table w-full min-w-[760px] text-left text-sm">
                 <thead className="border-b border-[var(--app-hairline)]">
                   <tr>
                     <th className="w-16 px-4 py-3">번호</th>
                     <th className="w-32 px-4 py-3">카테고리</th>
-                    <th className="px-4 py-3">제목</th>
+                    <th className="min-w-[12rem] px-4 py-3">제목</th>
                     <th className="w-28 px-4 py-3">크기</th>
                     <th className="w-28 px-4 py-3">작성자</th>
                     <th className="w-36 px-4 py-3">날짜</th>
@@ -214,13 +218,13 @@ export function ArchiveListView({
               )
             })}
           </div>
-          <div className="coms-scroll-x hidden overflow-x-auto md:block">
+          <div className="coms-scroll-x hidden overflow-x-auto md:block" style={SCROLL_COVER}>
             <table className="apple-table w-full min-w-[760px] text-left text-sm">
               <thead className="border-b border-[var(--app-hairline)]">
                 <tr>
                   <th className="w-16 px-4 py-3">번호</th>
                   <th className="w-32 px-4 py-3">카테고리</th>
-                  <th className="px-4 py-3">제목</th>
+                  <th className="min-w-[12rem] px-4 py-3">제목</th>
                   <th className="w-28 px-4 py-3">크기</th>
                   <th className="w-28 px-4 py-3">작성자</th>
                   <th className="w-36 px-4 py-3">날짜</th>
