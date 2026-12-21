@@ -489,7 +489,8 @@
 		content: '';
 		position: absolute;
 		left: 1.6rem;
-		right: 1.6rem;
+		/* ends at the centre of the last number (one column minus half a circle), not at the paper edge */
+		right: calc((100% - 2.4rem) / 3 - 1.6rem);
 		top: 1.6rem;
 		border-top: var(--bp-heavy) dashed var(--bp-ink);
 	}
