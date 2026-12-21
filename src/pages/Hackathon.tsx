@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { ArrowUpRight, Copy } from 'lucide-react'
 import PageHeading from '../components/PageHeading'
+import ErrorState from '../components/common/ErrorState'
 import { useAuth } from '../contexts/useAuth'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { getHackathonEvent, getHackathonTeamWork, submitEventReview, type AlumniIdentity, type HackathonMaterial, type HackathonProject, type HackathonResult } from '../services/hackathonApi'
@@ -92,6 +93,7 @@ export default function Hackathon() {
   const validEventId = Number.isSafeInteger(eventId) && eventId > 0
   const detail = useQuery({ queryKey: ['hackathon', 'event', eventId], queryFn: () => getHackathonEvent(eventId), enabled: validEventId, retry: 1, refetchOnWindowFocus: true })
   const event = detail.data
+  const notFound = detail.isError && (detail.error as { status?: number }).status === 404
   useDocumentTitle(event?.title)
   const normalizedName = name.normalize('NFKC').trim()
   const memberTeams = useQuery({ queryKey: ['hackathon', 'team-work', eventId, user?.studentId], queryFn: () => getHackathonTeamWork(eventId), enabled: validEventId && Boolean(user), retry: 1 })
@@ -102,7 +104,8 @@ export default function Hackathon() {
   const identity: AlumniIdentity | null = user ? { generation: 1, name: user.name || user.studentId } : formIdentity
   const link = sharePath(eventId)
   return <div className="site-page"><main className="site-page-inner hackathon-page">
-    {(!validEventId || detail.isError) && <div role="alert" className="hackathon-project"><PageHeading>해커톤을 찾을 수 없습니다.</PageHeading><Link to="/hackathon" className="mt-4 inline-block underline">해커톤 아카이브로 돌아가기</Link></div>}
+    {(!validEventId || notFound) && <div role="alert" className="hackathon-project"><PageHeading>해커톤을 찾을 수 없습니다.</PageHeading><Link to="/hackathon" className="mt-4 inline-block underline">해커톤 아카이브로 돌아가기</Link></div>}
+    {detail.isError && !notFound && <ErrorState message="해커톤을 불러오지 못했습니다. 연결을 확인하고 다시 시도해 주세요." onRetry={() => void detail.refetch()} />}
     {detail.isPending && validEventId && <p role="status">해커톤을 불러오는 중…</p>}
     {event && <>
       <Link to="/hackathon" className="mb-3 inline-block text-sm text-[var(--app-accent-text)] underline">← 해커톤 아카이브</Link>
