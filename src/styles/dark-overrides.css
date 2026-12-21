@@ -758,3 +758,9 @@
 :root[data-theme-mode='dark']:where(:not([data-appearance-theme='terminal'], [data-appearance-theme='retro'], [data-appearance-theme='blueprint'], [data-appearance-theme='room403'])) .apple-route .apple-control-strip .apple-soft-panel.group {
 	background: var(--app-surface);
 }
+
+/* A profile cover without art is a pale slate gradient; in dark mode it becomes a dark slate one. The terminal, retro, blueprint and
+   room403 themes draw their own dark cover, so they are left out. User art and catalog art keep their own tints. */
+:root[data-theme-mode='dark']:not([data-appearance-theme='terminal'], [data-appearance-theme='retro'], [data-appearance-theme='blueprint'], [data-appearance-theme='room403']) .member-hero-cover[data-art-key='bg:plain'] {
+	background: linear-gradient(120deg, #1e293b, #334155) !important;
+}
