@@ -26,6 +26,13 @@ body {
 
 #root {
 	min-height: 100svh;
+	display: flex;
+	flex-direction: column;
+}
+
+/* A short page (an error notice, an expired link) still fills the screen, so the footer sits at the bottom instead of mid-page. */
+#root > #main-content {
+	flex: 1 0 auto;
 }
 
 ::selection {

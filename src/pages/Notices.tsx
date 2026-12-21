@@ -549,7 +549,7 @@ function NoticeBoard() {
             {featuredNotices.length > 0 && (
               <>
               {/* Phones: one compact scrolling row instead of four stacked cards. */}
-              <div data-notice-featured-compact className="apple-control-strip flex snap-x gap-2 overflow-x-auto px-4 py-3 sm:hidden" aria-label="최신 공지">
+              <div data-notice-featured-compact className="apple-control-strip flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 py-3 sm:hidden" aria-label="최신 공지">
                 {featuredNotices.map(({ category, notice }) => {
                   const meta = noticeCategoryMeta(category)
                   return (
@@ -607,8 +607,8 @@ function NoticeBoard() {
                   </button>
                 ))}
               </div>
-              <div className="flex min-w-0 items-center gap-3">
-                <div className="relative flex min-w-0 flex-1 items-center sm:flex-none">
+              <div className="flex min-w-0 flex-wrap items-center gap-3 sm:flex-nowrap">
+                <div className="relative flex min-w-[min(100%,12rem)] flex-1 items-center sm:flex-none">
                   <Search size={14} className="pointer-events-none absolute left-3 text-[var(--app-subtle)]" />
                   <input
                     type="text"
@@ -762,7 +762,7 @@ function NoticeBoard() {
                               </span>
                             </td>
                             <td className="cursor-pointer px-4 py-3.5 text-center text-xs">{memberLabel(notice.author, notice.authorGeneration)}</td>
-                            <td className="cursor-pointer px-4 py-3.5 text-center text-xs text-[var(--app-subtle)]">{formatDate(notice.createdAt)}</td>
+                            <td className="cursor-pointer px-4 py-3.5 whitespace-nowrap text-center text-xs text-[var(--app-subtle)]">{formatDate(notice.createdAt)}</td>
                           </tr>
                         )
                       })}
@@ -865,7 +865,7 @@ function NoticeBoard() {
                 (plain) => <div className="whitespace-pre-wrap px-4 py-5 sm:px-5 sm:py-7">{linkify(plain)}</div>,
               )}
             </div>
-            <div className="flex items-center justify-center border-t border-[var(--app-hairline)] bg-[#fafafa] px-4 py-4 sm:px-5">
+            <div className="notice-vote-bar flex items-center justify-center border-t border-[var(--app-hairline)] bg-[var(--app-surface-soft)] px-4 py-4 sm:px-5">
               {user && <button
                 type="button"
                 onClick={handleNoticeVote}

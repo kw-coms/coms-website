@@ -405,6 +405,7 @@
 	& :is(.page-back, .judge-catalog-back a, .judge-sub-back a, .club-battles-back, .study-group-back, .pj-back, .ex-back a, .apple-detail-home-button) {
 		display: inline-flex;
 		align-items: center;
+		justify-content: flex-start;
 		gap: 0.4rem;
 		min-height: 44px;
 		padding: 0;
