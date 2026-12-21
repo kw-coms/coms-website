@@ -2289,8 +2289,11 @@
 	marker-end: url(#fs-arrow);
 }
 
+/* A line into another area is background: the chains inside an area are what the map is read by. */
 .fs-const path.fs-edge[data-cross] {
 	stroke-dasharray: 3 6;
+	stroke-opacity: 0.3;
+	marker-end: none;
 }
 
 .fs-const marker path {
@@ -2308,8 +2311,10 @@
 		aspect-ratio: 1000 / 700; /* MAP_ASPECT in kit/summaries.ts */
 	}
 
+	/* The star sits on the map point and the name reads to its right, the unit count under the name: the rows of the map
+	   are 6.7% apart (kit/summaries.ts), which a label hung under its star would run into. */
 	.fs-tracks li {
-		transform: translateX(-50%);
+		transform: translate(calc(var(--d, 12) * -0.5px), -50%);
 	}
 
 	.fs-tracks li.fs-gl {
@@ -2318,20 +2323,25 @@
 	}
 
 	.fs-tracks a {
-		flex-direction: column;
+		display: grid;
+		grid-template-columns: auto auto;
 		align-items: center;
-		gap: 0.15rem;
+		gap: 0 0.6rem;
 		min-height: 44px;
-		text-align: center;
 	}
 
 	.fs-tracks .fs-star {
-		margin-top: calc(var(--d, 12) * -0.5px);
-		margin-bottom: 0.45rem;
+		grid-row: span 2;
 	}
 
 	.fs-tracks strong {
+		align-self: end;
 		font-size: 0.9375rem;
+	}
+
+	.fs-tracks .fs-label {
+		grid-column: 2;
+		align-self: start;
 	}
 }
 

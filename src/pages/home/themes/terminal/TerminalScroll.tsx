@@ -605,7 +605,8 @@ export default function TerminalScroll({ member, settings, activity, recentActiv
                             {g.courses.map((id, k) => {
                               const t = trackById.get(id)
                               if (!t) return null
-                              const after = smap.edges.filter((e) => e.to === id).map((e) => trackById.get(e.from)?.title).filter(Boolean)
+                              // The line above already says "take this first" for the course listed right before: name only the others.
+                              const after = smap.edges.filter((e) => e.to === id && e.from !== g.courses[k - 1]).map((e) => trackById.get(e.from)?.title).filter(Boolean)
                               return (
                                 <li key={id} style={{ '--i': k } as CSSProperties}>
                                   <span className="tm-br" aria-hidden="true">{k === g.courses.length - 1 ? '└──' : '├──'}</span>

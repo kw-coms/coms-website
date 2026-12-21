@@ -699,7 +699,9 @@
 			grid-template-rows: minmax(0, 1fr) auto;
 			grid-template-areas: 'tree main mon' 'bar bar bar';
 			gap: 10px;
-			max-width: none;
+			/* wider than a laptop, never the whole of an ultrawide monitor: the panes keep a readable measure */
+			max-width: 1680px;
+			margin-inline: auto;
 			height: 100%;
 			padding-inline: 0;
 		}
@@ -1785,15 +1787,15 @@
 	}
 
 	/* 4: tree study/ */
+	/* No fixed height: columns of a height-bound box that run out of room continue to the right, outside the pane, where
+	   nothing can reach them (19 of 43 courses were lost that way). The tree takes the height it needs and the pane scrolls. */
 	& .tm-tree3 {
-		columns: 3 15rem;
-		column-gap: 2.25rem;
-		flex: 1;
-		min-height: 0;
+		columns: 4 11rem;
+		column-gap: 1.5rem;
 	}
 
+	/* A group may run on into the next column (개발 alone is 19 courses); its name stays with its first course. */
 	& .tm-grp {
-		break-inside: avoid;
 		margin-bottom: 1.3rem;
 	}
 
@@ -1804,6 +1806,7 @@
 	}
 
 	& .tm-grp__name {
+		break-after: avoid;
 		margin: 0 0 0.35rem;
 		color: var(--app-accent-text);
 		font-size: 1.25rem;
@@ -1834,7 +1837,7 @@
 	}
 
 	& .tm-grp a strong {
-		font-size: 1.0625rem;
+		font-size: 1rem;
 		font-weight: 600;
 		word-break: keep-all;
 	}
