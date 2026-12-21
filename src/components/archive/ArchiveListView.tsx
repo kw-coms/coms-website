@@ -164,12 +164,12 @@ export function ArchiveListView({
           </div>
         ) : (
           <>
-          <div className="grid gap-3 p-4 md:hidden">
+          <div className="grid grid-cols-1 gap-3 p-4 md:hidden">
             {visibleFiles.map((file) => {
               const open = () => onOpenFile(file)
               const attachmentCount = archiveAttachments(file).length
               return (
-                <article key={file.id} className="apple-soft-panel p-4">
+                <article key={file.id} className="apple-soft-panel min-w-0 p-4">
                   <button
                     type="button"
                     onClick={open}
@@ -190,7 +190,7 @@ export function ArchiveListView({
                         {richBodyToPlainText(file.description)}
                       </span>
                     )}
-                    <span className="mt-3 block truncate text-xs font-semibold text-[var(--app-subtle)]">
+                    <span className="mt-3 block break-keep text-xs font-semibold text-[var(--app-subtle)]">
                       {file.uploaderName ? memberLabel(file.uploaderName, file.uploaderGeneration) : file.uploadedBy || '-'} · {formatDate(file.uploadedAt)} · 조회 {file.viewCount ?? 0} · 추천 {file.upvotes ?? 0}
                     </span>
                   </button>
@@ -260,7 +260,7 @@ export function ArchiveListView({
                       <td {...clickableCell(open)} className="cursor-pointer px-4 py-4">{formatSize(archiveFileSize(file))}</td>
                       <td {...clickableCell(open)} className="cursor-pointer px-4 py-4">{file.uploaderName ? memberLabel(file.uploaderName, file.uploaderGeneration) : file.uploadedBy || '-'}</td>
                       <td {...clickableCell(open)} className="cursor-pointer px-4 py-4">
-                        <span className="block">{formatDate(file.uploadedAt)}</span>
+                        <span className="block whitespace-nowrap">{formatDate(file.uploadedAt)}</span>
                         <span className="mt-0.5 block text-xs text-[var(--app-subtle)]">조회 {file.viewCount ?? 0} · 추천 {file.upvotes ?? 0}</span>
                       </td>
                       <td {...clickableCell(open)} className="cursor-pointer px-4 py-4 text-right">

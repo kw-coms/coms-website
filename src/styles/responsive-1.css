@@ -375,6 +375,11 @@
 		line-height: 1.04;
 	}
 
+	/* Eight Korean letters in one word: below ~8vw they no longer fit the padded card and break after the sixth. */
+	.apple-board-hero .apple-display.privacy-title {
+		font-size: clamp(1.6rem, 8vw, 3.1rem) !important;
+	}
+
 	.apple-control-strip {
 		scrollbar-width: none;
 	}
@@ -567,8 +572,7 @@
 }
 
 html,
-body,
-#root {
+body {
   min-height: 100%;
 }
 html {

@@ -257,13 +257,26 @@
 		position: relative;
 		border-top: 0;
 		padding-top: 2.75rem;
+		isolation: isolate;
 		background-image:
 			linear-gradient(var(--app-hairline-strong), var(--app-hairline-strong)),
-			linear-gradient(var(--app-surface-soft), var(--app-surface-soft)),
-			repeating-linear-gradient(var(--app-hairline) 0 1px, transparent 1px 38px);
-		background-size: 100% 1px, 100% 18px, 100% 100%;
-		background-position: 0 0, 0 1px, 0 19px;
-		background-repeat: no-repeat, no-repeat, repeat;
+			linear-gradient(var(--app-surface-soft), var(--app-surface-soft));
+		background-size: 100% 1px, 100% 18px;
+		background-position: 0 0, 0 1px;
+		background-repeat: no-repeat;
+	}
+
+	/* The boards run along the walls only: across the link columns they struck through the text, so the text column is masked out
+	   (1024px = the footer's max-w-5xl column plus a little air). On a phone there is no gutter, so no boards. */
+	& .apple-footer-surface::before {
+		content: '';
+		position: absolute;
+		inset: 19px 0 0;
+		z-index: -1;
+		pointer-events: none;
+		background: repeating-linear-gradient(var(--app-hairline) 0 1px, transparent 1px 38px);
+		-webkit-mask-image: linear-gradient(90deg, #000 calc(50% - 530px), transparent calc(50% - 530px) calc(50% + 530px), #000 calc(50% + 530px));
+		mask-image: linear-gradient(90deg, #000 calc(50% - 530px), transparent calc(50% - 530px) calc(50% + 530px), #000 calc(50% + 530px));
 	}
 
 	& .apple-footer-surface .coms-footer-wordmark {
@@ -830,8 +843,15 @@
 	& .apple-board-shell article {
 		position: relative;
 		margin-top: 14px;
+		/* The tape sticks out above the sheet; an inherited overflow clip cut its top half. */
+		overflow: visible;
 		background: var(--rm-sheet);
 		box-shadow: 0 16px 28px -14px rgb(0 0 0 / 0.65) !important;
+	}
+
+	/* The vote row is part of the sheet, not a second paper. */
+	& .apple-board-shell article .notice-vote-bar {
+		background: transparent;
 	}
 
 	& .apple-board-shell article::before {

@@ -226,6 +226,25 @@
 		background: var(--site-theme-fill);
 	}
 
+	/* Photo tiles and checklist rows were drawn with fixed radii; they take the card corner like their neighbours. */
+	& :is(.act-photo, .album-thumb, .coms-checklist li) {
+		border-radius: var(--appearance-card-radius);
+	}
+
+	& .category-segment {
+		border-radius: var(--appearance-control-radius);
+	}
+
+	/* Text chips written as rounded-full spans (notice, archive and role badges) follow the theme's control corner, not a pill. */
+	/* The unread-count badge (min-w-5) is a counter, not a text chip: it stays a red pill with no outline. */
+	& span.rounded-full[class*='px-']:not([class*='size-'], [class~='min-w-5']) {
+		border-radius: var(--appearance-control-radius);
+	}
+
+	& span.rounded-full[class*='px-'][class*='bg-']:not(.border, [class*='size-'], [class~='min-w-5']) {
+		box-shadow: inset 0 0 0 1px currentColor;
+	}
+
 	& :is(.act-status, .hackathon-status, .judge-tier, .club-tournament-status, .authoring-chip, .of-chip, .tp-chip,
 		.coms-mini-chip, .activity-post-mini-badge, .club-event-rank-badge,
 		span.rounded-full:is([class~='bg-[var(--app-accent-soft)]'], [class~='bg-[var(--app-surface-soft)]'])) {

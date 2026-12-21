@@ -338,11 +338,11 @@ export function ActivitiesDetailPage() {
       outputsTitle="활동에서 다루는 주제."
       outputsBody="웹 개발과 프로그래밍 기초부터 임베디드, 협업 도구, 대회 준비까지 다룹니다."
       outputs={activitiesDetailTopics}
-      lead={<><ActivityTimeline /><div className="coms-sec-inner flex flex-wrap gap-3 py-6">
+      lead={<><ActivityTimeline /><section className="coms-sec coms-sec-links"><div className="coms-sec-inner flex flex-wrap gap-3">
         <Link to="/activity-log" className="apple-action-secondary inline-flex min-h-11 items-center px-4 text-sm">회원 활동 기록</Link>
         <Link to="/forms" className="apple-action-secondary inline-flex min-h-11 items-center px-4 text-sm">신청·수요조사</Link>
         {canManageContent(permissions) && <Link to="/admin?tab=activities" className="apple-action-primary inline-flex min-h-11 items-center px-4 text-sm">활동 추가·관리</Link>}
-      </div></>}
+      </div></section></>}
       className="activities-page"
     />
   )
