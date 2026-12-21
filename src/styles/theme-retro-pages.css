@@ -197,6 +197,11 @@
 		color: var(--rs-ink-soft);
 	}
 
+	/* the big wordmark is a <p>: the rule above would fill it, while every other theme draws it as an outline */
+	& .apple-footer-surface .coms-footer-wordmark {
+		color: transparent;
+	}
+
 	& .apple-footer-surface .apple-footer-directory {
 		background: transparent !important;
 		gap: 1rem;
