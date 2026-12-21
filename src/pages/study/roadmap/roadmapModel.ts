@@ -211,6 +211,18 @@ export function bounds(keys: string[]) {
     y0 = Math.min(y0, p.y - s.h / 2)
     y1 = Math.max(y1, p.y + s.h / 2)
   }
+  // Edges bend outside the nodes they join (the router swings them around other nodes): the fitted view must hold the whole curve, or the stage clips it.
+  const set = new Set(keys)
+  for (const edge of edges) {
+    if (!set.has(edge.from) || !set.has(edge.to)) continue
+    for (const part of edge.d.slice(1).split('L')) {
+      const [px, py] = part.split(' ').map(Number)
+      x0 = Math.min(x0, px)
+      x1 = Math.max(x1, px)
+      y0 = Math.min(y0, py)
+      y1 = Math.max(y1, py)
+    }
+  }
   return { x0, y0, x1, y1 }
 }
 
