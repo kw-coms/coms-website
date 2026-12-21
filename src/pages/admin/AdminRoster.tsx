@@ -600,7 +600,7 @@ export default function AdminRoster() {
                         <div className="flex flex-wrap items-center gap-2">
                           <label className="flex flex-col gap-0.5">
                             <span className="text-[10px] text-[var(--theme-body-muted)]">재학 구분</span>
-                            <select className={inputCls} value={editForm.academicStatus} onChange={e => setEditForm(p => ({ ...p, academicStatus: e.target.value }))}>
+                            <select aria-label="재학 구분" className={inputCls} value={editForm.academicStatus} onChange={e => setEditForm(p => ({ ...p, academicStatus: e.target.value }))}>
                               <option value="AUTO">자동 추정 (입학 후 7년)</option>
                               <option value="STUDENT">재학생</option>
                               <option value="GRADUATE">졸업생</option>
