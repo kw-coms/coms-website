@@ -41,7 +41,6 @@
 .study-page .cert-crumbs a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; color: var(--app-accent-text); font-weight: 650; text-decoration: none; }
 .study-page .cert-crumbs a:hover { text-decoration: underline; }
 .cert-head-main { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 8px 16px; }
-.cert-head h1 { margin: 0; font-weight: 800; font-size: clamp(24px, 3.4vw, 32px); line-height: 1.2; letter-spacing: -.01em; }
 .cert-head .cert-chips { margin-top: 8px; }
 .study-page .cert-official { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 700; color: var(--app-accent-text); text-underline-offset: 3px; }
 .cert-exam { border: 1px solid var(--app-hairline); border-radius: 12px; background: var(--app-surface); }
@@ -57,7 +56,7 @@
 
 /* tabs */
 .cert-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 0 16px; border-bottom: 1px solid var(--app-hairline); margin-bottom: 16px; }
-.cert-tabs button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px; border: 1px solid var(--app-hairline); border-radius: var(--r-pill); background: var(--app-surface); color: var(--app-text); font: inherit; font-weight: 700; cursor: pointer; }
+.cert-tabs button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px; border: 1px solid var(--app-hairline); border-radius: var(--appearance-control-radius, var(--r-pill)); background: var(--app-surface); color: var(--app-text); font: inherit; font-weight: 700; cursor: pointer; }
 .cert-tabs button small { font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .cert-tabs button[aria-current="page"] { background: var(--app-accent); border-color: var(--app-accent); color: var(--app-accent-on); }
 .cert-tabs button:focus-visible, .cert-toc button:focus-visible, .cert-course :is(select, input, .cert-secondary, .cert-link-button, summary):focus-visible, .cert-practical :is(input, button, pre):focus-visible { outline: 3px solid var(--app-accent); outline-offset: 3px; }
