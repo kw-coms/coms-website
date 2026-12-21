@@ -133,6 +133,11 @@
 		border-left: 6px solid var(--appearance-error-text);
 	}
 
+	/* 한 줄 오류 문구는 안쪽 여백이 없어 세로 막대가 글자에 붙었다. */
+	& .ui-error:not(.ui-error--box) {
+		padding-inline-start: 0.6rem;
+	}
+
 	/* Controls: a pointer reads as a mark on paper. */
 	& :is(.apple-action-primary, .apple-action-secondary, .ui-btn, .apps-chip, .apple-chip, .ui-chip) {
 		font-weight: 700;
