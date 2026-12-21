@@ -54,3 +54,14 @@
 
 /* Empty state: a quiet block inside the page, one radius and one tint. */
 :root .ui-empty { border-radius: var(--r-md); background: var(--app-surface-soft); color: var(--app-muted); }
+
+/* A wide table inside a narrow card: the edge that still has more to scroll to shows a soft shadow (pure CSS, no script).
+   The two "local" layers cover the shadow once the scroll reaches that end. */
+.coms-scroll-x {
+	overflow-x: auto;
+	background:
+		linear-gradient(to right, var(--scroll-cover, var(--app-surface)) 30%, transparent) left center / 1.5rem 100% no-repeat local,
+		linear-gradient(to left, var(--scroll-cover, var(--app-surface)) 30%, transparent) right center / 1.5rem 100% no-repeat local,
+		linear-gradient(to right, color-mix(in srgb, var(--app-text) 22%, transparent), transparent) left center / 0.75rem 100% no-repeat scroll,
+		linear-gradient(to left, color-mix(in srgb, var(--app-text) 22%, transparent), transparent) right center / 0.75rem 100% no-repeat scroll;
+}

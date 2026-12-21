@@ -94,8 +94,8 @@ function PeriodCard({ item, open, collapsible }: { item: DuesMine; open: boolean
         <dl className="grid grid-cols-2 gap-3 text-sm">
           <div><dt className="text-[var(--app-muted)]">금액</dt><dd className="text-lg font-bold tabular-nums">{won(item.status === 'PAID' && item.paidAmount != null ? item.paidAmount : item.amount)}</dd></div>
           <div><dt className="text-[var(--app-muted)]">납부 기한</dt>
-            <dd className="font-bold tabular-nums">{item.dueDate}
-              {(item.status === 'UNPAID' || item.status === 'REPORTED') && <span className="ml-1.5 text-[var(--app-accent-text)]">{dayCount(item.dueDate)}</span>}</dd></div>
+            <dd className="font-bold tabular-nums"><span className="whitespace-nowrap">{item.dueDate}</span>
+              {(item.status === 'UNPAID' || item.status === 'REPORTED') && <span className="ml-1.5 whitespace-nowrap text-[var(--app-accent-text)]">{dayCount(item.dueDate)}</span>}</dd></div>
         </dl>
         <ReportBox key={`${item.periodId}-${item.status}`} item={item} />
       </article>
@@ -109,7 +109,7 @@ function PeriodCard({ item, open, collapsible }: { item: DuesMine; open: boolean
   return (
     <details open={open} className="group">
       <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-2 py-1 text-sm font-bold">
-        {item.name} <DuesStatusChip status={item.status} /><span className="font-normal text-[var(--app-muted)]">기한 {item.dueDate}</span>
+        {item.name} <DuesStatusChip status={item.status} /><span className="whitespace-nowrap font-normal text-[var(--app-muted)]">기한 {item.dueDate}</span>
       </summary>
       {inner}
     </details>

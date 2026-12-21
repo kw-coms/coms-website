@@ -154,7 +154,7 @@ export default function AdminLoginAudit({ formatDateTime }: { formatDateTime: (v
         <p className="text-sm text-[var(--theme-body-muted)]">{failuresOnly ? '로그인 실패 기록이 없습니다.' : '저장된 로그인 기록이 없습니다.'}</p>
       )}
       {!loading && !error && attempts.length > 0 && (
-        <div className="overflow-x-auto touch-pan-x rounded-lg border border-[var(--app-hairline)]">
+        <div className="coms-scroll-x touch-pan-x rounded-lg border border-[var(--app-hairline)]">
           <table className="w-max min-w-full text-left text-sm">
             <thead className="bg-[var(--app-surface)] text-xs font-semibold text-[var(--theme-body-muted)]">
               <tr>
