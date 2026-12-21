@@ -282,7 +282,7 @@ function Section({ title, icon, summary, children }: { title: string; icon: Reac
 }
 
 function Count({ value, unit }: { value: number; unit: string }) {
-  return <p className="ui-error text-[13px]"><span className="text-lg font-bold tabular-nums text-[var(--app-text)]">{value.toLocaleString('ko-KR')}</span> {unit}</p>
+  return <p className="text-[13px] text-[var(--app-muted)]"><span className="text-lg font-bold tabular-nums text-[var(--app-text)]">{value.toLocaleString('ko-KR')}</span> {unit}</p>
 }
 
 // DESIGN.md EmptyState: the situation in one line and, on your own profile, the one next step.
@@ -354,7 +354,7 @@ function StudySection({ profile }: { profile: Profile }) {
   const { study, mine } = profile
   return (
     <Section title="스터디" icon={<BookOpen size={17} aria-hidden="true" />}
-      summary={<p className="ui-error text-[13px]">강의 <span className="text-lg font-bold tabular-nums text-[var(--app-text)]">{study.chaptersDone}</span>장 · 완주 <span className="text-lg font-bold tabular-nums text-[var(--app-text)]">{study.coursesCompleted}</span>과목</p>}>
+      summary={<p className="text-[13px] text-[var(--app-muted)]">강의 <span className="text-lg font-bold tabular-nums text-[var(--app-text)]">{study.chaptersDone}</span>장 · 완주 <span className="text-lg font-bold tabular-nums text-[var(--app-text)]">{study.coursesCompleted}</span>과목</p>}>
       {study.courses.length === 0 ? (
         <Empty mine={mine} text="아직 들은 강의가 없어요." action="스터디 강의 보러 가기" to="/study" />
       ) : (

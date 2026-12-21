@@ -54,7 +54,7 @@
 		.hackathon-card, .hackathon-intro, .hackathon-identity, .hackathon-project, .of-card, .tp-card, .coms-error-state,
 		.appearance-auth-panel,
 		/* Generic bordered boxes opt out with data-appearance-plain; code editor panels keep their borders. */
-		:where(article, section, aside, details, form, div, li, ul).border:is(.rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl):not(
+		:where(article, section, aside, details, form, div, li, ul, ol, header, dl, fieldset, p).border:is(.rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl):not(
 			[data-appearance-plain], .ex-editor, .coding-settings-editor, .authoring-code, :has(.cm-editor)
 		)
 	) {
@@ -301,5 +301,12 @@
 @media (prefers-reduced-motion: reduce) {
 	:root[data-appearance-theme='terminal'] {
 		--appearance-caret: none;
+	}
+}
+
+/* List-item chips (profile interests, CTF categories, badges) and other non-span pills follow the same control corner as the span chips above. */
+:root:is([data-appearance-theme='terminal'], [data-appearance-theme='retro'], [data-appearance-theme='blueprint'], [data-appearance-theme='room403']) {
+	& :is(li, a, p, div):is(.rounded-full):where([class*='px-'], [class*='pl-']):not([class*='size-']) {
+		border-radius: var(--appearance-control-radius);
 	}
 }
