@@ -1,3 +1,4 @@
+import DiscordLink from './DiscordLink'
 import PageHeading from '../components/PageHeading'
 import { useEffect, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
@@ -641,6 +642,7 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
           </div>
           </SettingsSection>
 
+          <DiscordLink />
           <SettingsSection id="settings-password" title="비밀번호">
           <form onSubmit={handlePasswordSubmit} className={`${cardClass} space-y-5`}>
             <div>

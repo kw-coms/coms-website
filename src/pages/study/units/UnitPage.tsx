@@ -120,6 +120,7 @@ function UnitBody({ id }: { id: string }) {
                 <p className="unit-note">강의 본문과 문제는 동아리원이 볼 수 있어요.</p>
                 {!loading && login}
               </>}
+              {ctf.failed && <p className="unit-note" role="alert">CTF 문제 정보를 불러오지 못했어요. 새로고침해 주세요.</p>}
             </section>
             <section className="unit-card"><RatingControl kind="UNIT" id={id} memberId={memberId} eligible={eligible} lectures={{ done: d.lectures, total: lectureTotal }} summary={rating.data} /></section>
           </aside>

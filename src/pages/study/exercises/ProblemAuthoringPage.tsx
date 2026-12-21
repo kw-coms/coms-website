@@ -195,10 +195,17 @@ function AuthoringWorkspace({ canManage }: { canManage: boolean }) {
   const editable = selected ? selected.owned && (selected.status === 'draft' || selected.status === 'changes') : !review
   const canVerify = selected && !dirty && (selected.owned || canManage) && (selected.status === 'draft' || selected.status === 'changes' || selected.status === 'pending')
   const mayLeaveDraft = () => !dirty || window.confirm('저장하지 않은 내용을 버리고 이동할까요?')
+  // Reload or closing the tab would drop the draft too: ask the browser to confirm while there are unsaved edits.
+  useEffect(() => {
+    if (!dirty) return undefined
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = '' }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [dirty])
 
   return <main className="study-page authoring-page">
     <div className="authoring-inner">
-      <Link to="/study/algorithms" className="authoring-back"><ArrowLeft size={16} aria-hidden="true" />알고리즘 문제</Link>
+      <Link to="/study/algorithms" className="authoring-back" onClick={(event) => { if (!mayLeaveDraft()) event.preventDefault() }}><ArrowLeft size={16} aria-hidden="true" />알고리즘 문제</Link>
       <header className="authoring-heading"><div><PageHeading>새 문제 만들기</PageHeading><p>문제를 작성하고 정답 코드를 검증해 동아리 문제로 제안하세요.</p></div><span className="authoring-spark" aria-hidden="true"><FilePlus2 size={30} /></span></header>
 
       <div className="authoring-layout">
@@ -215,7 +222,7 @@ function AuthoringWorkspace({ canManage }: { canManage: boolean }) {
         </aside>
 
         <div className="authoring-main">
-          {selected && <div className="authoring-current"><span className={`authoring-chip is-${selected.status}`}>{statusText[selected.status]}</span><strong>{selected.title}</strong>{selected.number && <Link to={`/study/algorithms/${selected.number}`}>{selected.number}번 문제 보기</Link>}</div>}
+          {selected && <div className="authoring-current"><span className={`authoring-chip is-${selected.status}`}>{statusText[selected.status]}</span><strong>{selected.title}</strong>{selected.number && <Link to={`/study/algorithms/${selected.number}`} onClick={(event) => { if (!mayLeaveDraft()) event.preventDefault() }}>{selected.number}번 문제 보기</Link>}</div>}
           {selected?.note && <div className="authoring-review-note" role="note"><strong>검토 의견</strong><p>{selected.note}</p></div>}
           {review && !selected ? <div className="authoring-prompt"><FlaskConical size={28} aria-hidden="true" /><h2>검토할 문제를 선택하세요</h2><p>기준 코드의 전체 사례 통과 여부를 확인한 뒤 공개할 수 있습니다.</p></div> : <>
             <ProblemForm key={`${selected?.id ?? 'new'}:${selected?.revision ?? 0}`} draft={draft} setDraft={change} readonly={!editable || busy} />
