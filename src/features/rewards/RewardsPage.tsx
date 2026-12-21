@@ -18,9 +18,10 @@ const MAX_FEATURED = 3
 const chip = (active: boolean) => `inline-flex h-8 items-center gap-1 rounded-full border px-3 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)] ${active
   ? 'border-[var(--app-accent-border)] bg-[var(--app-accent-soft)] text-[var(--app-accent-text)]'
   : 'border-[var(--app-hairline)] bg-[var(--app-surface-soft)] text-[var(--app-text)] hover:border-[var(--app-accent-border)]'}`
-const equipButton = (active: boolean) => `inline-flex h-8 shrink-0 items-center gap-1 rounded-full border px-3 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)] ${active
-  ? 'border-transparent bg-[var(--app-accent)] text-white'
-  : 'border-[var(--app-hairline)] bg-[var(--app-surface)] text-[var(--app-text)] hover:border-[var(--app-accent-border)]'}`
+// The selected button is also disabled (nothing left to do), so it must not take the dimmed disabled look: white on a 45% blue was unreadable.
+const equipButton = (active: boolean) => `inline-flex h-8 shrink-0 items-center gap-1 rounded-full border px-3 text-xs font-semibold transition disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)] ${active
+  ? 'border-transparent bg-[var(--app-accent)] text-[var(--app-accent-on,#fff)]'
+  : 'border-[var(--app-hairline)] bg-[var(--app-surface)] text-[var(--app-text)] hover:border-[var(--app-accent-border)] disabled:opacity-45'}`
 
 type Filter = 'all' | 'unlocked' | 'locked'
 type Equip = Partial<Pick<MyRewards, 'featuredBadges' | 'background'>>

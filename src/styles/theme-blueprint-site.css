@@ -99,6 +99,13 @@
 		background: var(--app-surface);
 	}
 
+	/* study hub title: no filled box (the tag sat on its edge, text on its side); same open title as the other study screens */
+	& .coms-inner-page .study-hub-inner .study-hub-head {
+		padding-block: 0.25rem 0.75rem;
+		border-block-end: 2px solid var(--bp-line);
+		background: transparent;
+	}
+
 	/* Frames: a top-level panel is a drawing frame, a double line (one rule, one offset line) with the hatch of a section view in its corner. */
 	& .apple-board-shell {
 		outline: 1px solid var(--bp-fine);

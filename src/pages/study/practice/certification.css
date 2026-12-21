@@ -44,7 +44,7 @@
 .cert-head .cert-chips { margin-top: 8px; }
 .cert-head .page-heading { margin-bottom: 10px; } /* themes that rule under the title (retro, terminal) must not touch the chips */
 .study-page .cert-official { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 700; color: var(--app-accent-text); text-underline-offset: 3px; }
-.cert-exam { border: 1px solid var(--app-hairline); border-radius: var(--appearance-card-radius, 12px); background: var(--app-surface); }
+.cert-exam { min-width: 0; max-width: 100%; border: 1px solid var(--app-hairline); border-radius: var(--appearance-card-radius, 12px); background: var(--app-surface); }
 .cert-exam summary { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; cursor: pointer; font-weight: 750; list-style: none; white-space: nowrap; }
 .cert-exam summary::-webkit-details-marker { display: none; }
 .cert-exam summary::after { content: ''; flex: none; width: 8px; height: 8px; margin: 0 4px 0 auto; border-right: 2px solid var(--app-muted); border-bottom: 2px solid var(--app-muted); transform: translateY(-2px) rotate(45deg); transition: transform .15s; }
@@ -97,7 +97,8 @@
 .cert-table th, .cert-table td { padding: 9px 14px; text-align: left; vertical-align: top; border-top: 1px solid var(--app-hairline); }
 .cert-table thead th { background: var(--app-accent-soft); color: var(--app-accent-text); font-weight: 750; white-space: nowrap; }
 .cert-table tbody th { font-weight: 700; color: var(--app-text); }
-.cert-examples { margin: 0; padding-left: 1.4em; display: grid; gap: 10px; }
+/* The reset removes list markers, so the old 1.4em indent only made the cards start 22px inside the heading and end flush right. */
+.cert-examples { margin: 0; padding-left: 0; display: grid; gap: 10px; }
 .cert-examples li { padding: 12px 14px; border-radius: var(--appearance-card-radius, 12px); background: var(--app-surface-soft); }
 .cert-examples li::marker { color: var(--app-accent-text); font-weight: 750; }
 .cert-examples details { margin-top: 6px; }

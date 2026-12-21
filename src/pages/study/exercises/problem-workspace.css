@@ -87,12 +87,14 @@
 
 @media (max-width: 900px) {
   .judge-problem .ex-columns { grid-template-columns: 1fr; }
-  .judge-view-nav { position: sticky; top: var(--apple-nav-height, 44px); z-index: 3; margin-inline: 12px; padding: 7px; border: 1px solid var(--app-hairline); border-radius: 12px; background: var(--app-surface); }
+  /* `.ex-page > nav` (margin auto) outranks the single-class margin-inline below, so the bar ran edge to edge while the cards sit 12px in. */
+  .judge-problem > :is(.judge-view-nav, .judge-mobile-nav) { margin-inline: 12px; margin-bottom: 10px; }
+  .judge-view-nav { position: sticky; top: var(--apple-nav-height, 44px); z-index: 3; margin-inline: 12px; padding: 7px; border: 1px solid var(--app-hairline); border-radius: var(--appearance-card-radius, 12px); background: var(--app-surface); }
   .judge-layout-toggle { display: none; }
   .judge-view-tabs { flex: 1; border: 0; padding: 0; }
   .judge-view-tabs button { flex: 1; min-width: 0; padding-inline: 4px; font-size: 13px; }
-  .judge-mobile-nav { display: flex; position: sticky; top: var(--apple-nav-height, 44px); z-index: 3; gap: 4px; margin-inline: 12px; padding: 7px; border: 1px solid var(--app-hairline); border-radius: 12px; background: var(--app-surface); }
-  .judge-mobile-nav a { flex: 1; min-height: 40px; display: grid; place-items: center; color: var(--app-text); border-radius: 8px; text-align: center; font-size: 13px; font-weight: 700; text-decoration: none; }
+  .judge-mobile-nav { display: flex; position: sticky; top: var(--apple-nav-height, 44px); z-index: 3; gap: 4px; margin-inline: 12px; padding: 7px; border: 1px solid var(--app-hairline); border-radius: var(--appearance-card-radius, 12px); background: var(--app-surface); }
+  .judge-mobile-nav a { flex: 1; min-height: 40px; display: grid; place-items: center; color: var(--app-text); border-radius: var(--appearance-control-radius, 8px); text-align: center; font-size: 13px; font-weight: 700; text-decoration: none; }
   .judge-mobile-nav a:hover { background: var(--app-accent-soft); }
   .judge-mobile-nav a:focus-visible { outline: 2px solid var(--app-accent); outline-offset: -2px; }
   .judge-problem :is(#judge-statement, #judge-workspace, #judge-results, #judge-help) { scroll-margin-top: 112px; }

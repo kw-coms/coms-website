@@ -684,7 +684,7 @@ public class EligibleMemberService {
                             suggestedAccount == null ? null : suggestedAccount.getStudentId(),
                             suggestedAccount == null ? null : suggestedAccount.getEmail(),
                             member.getInitialRole().name(),
-                            member.getOfficerHistory());
+                            member.getOfficerHistory(), member.getAcademicStatus());
                 })
                 .toList();
     }
@@ -751,6 +751,12 @@ public class EligibleMemberService {
     /** @param officerHistory null 이면 기존 값 유지, 공백이면 지운다. */
     public void updateEligibleMember(Long id, String studentId, String name, String generation, String phone,
                                      String department, String email, String officerHistory) {
+        updateEligibleMember(id, studentId, name, generation, phone, department, email, officerHistory, null);
+    }
+
+    public void updateEligibleMember(Long id, String studentId, String name, String generation, String phone,
+                                     String department, String email, String officerHistory,
+                                     EligibleMember.AcademicStatus academicStatus) {
         String normalizedOfficerHistory = normalizeOfficerHistory(officerHistory);
         EligibleMember member = eligibleMemberRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "명부에서 해당 항목을 찾을 수 없습니다."));
@@ -784,6 +790,7 @@ public class EligibleMemberService {
         if (email != null) {
             member.setEmail(normalizeEmail(email));
         }
+        if (academicStatus != null) member.setAcademicStatus(academicStatus);
         if (officerHistory != null) {
             member.setOfficerHistory(normalizedOfficerHistory);
         }

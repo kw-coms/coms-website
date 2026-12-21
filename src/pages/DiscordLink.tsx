@@ -58,7 +58,7 @@ export default function DiscordLink() {
   return (
     <div id="settings-discord" className="mt-4 rounded-xl border border-[var(--app-hairline)] p-4">
       <h3 className="font-semibold">디스코드 회원 인증</h3>
-      <p className="my-2 text-sm">본인의 디스코드 계정을 연결하면 계정 ID를 저장하고 기수와 재학 구분을 서버 역할로 표시합니다. 명부 기준으로 입학 후 7년이 지나면 졸업생으로 표시돼요. 정보가 다르면 연결 전에 운영진에게 문의해 주세요.</p>
+      <p className="my-2 text-sm">본인의 디스코드 계정을 연결하면 계정 ID를 저장하고 기수와 재학 구분을 서버 역할로 표시합니다. 운영진이 지정한 재학 구분을 우선 적용하고, 지정되지 않은 경우 입학 후 7년부터 졸업생으로 추정해요. 등록된 학과도 디스코드에 표시돼요. 정보가 다르면 연결 전에 운영진에게 문의해 주세요.</p>
       <button type="button" className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white" disabled={busy} onClick={start}>
         {busy ? '확인 중…' : '디스코드 연결 및 역할 갱신'}
       </button>

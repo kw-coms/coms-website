@@ -47,7 +47,10 @@ function Frame() {
     const root = document.getElementById('main-content')
     if (!root) return
     const read = () => {
-      const h = root.querySelector('h1')?.textContent?.trim()
+      // A two-line title is one <h1> with a <br>; textContent drops the break and glues "C 언어" to "변수부터".
+      const title = root.querySelector('h1')?.cloneNode(true) as HTMLElement | undefined
+      title?.querySelectorAll('br').forEach((br) => br.replaceWith(' '))
+      const h = title?.textContent?.replace(/\s+/g, ' ').trim()
       if (h) setSeen((cur) => (cur.path === pathname && cur.name === h ? cur : { path: pathname, name: h }))
     }
     read()

@@ -24,6 +24,19 @@ class DiscordLinkTest {
         assertEquals(new RosterRoles("54기","재학생"), RosterRoles.from(row,2026));
     }
 
+    @Test void manualStatusWinsOnEveryRefreshAndCanBeReset() {
+        row.setAdmissionYear(2022);
+        row.setGeneration("55");
+        row.setDepartment("정보과학교육원 컴퓨터공학");
+        row.setAcademicStatus(EligibleMember.AcademicStatus.GRADUATE);
+        assertEquals(new RosterRoles("55기","졸업생","정과원 · 컴퓨터공학"), RosterRoles.from(row,2026));
+        assertEquals("졸업생", RosterRoles.from(row,2027).status());
+        row.setAcademicStatus(EligibleMember.AcademicStatus.STUDENT);
+        assertEquals("재학생", RosterRoles.from(row,2035).status());
+        row.setAcademicStatus(EligibleMember.AcademicStatus.AUTO);
+        assertEquals("졸업생", RosterRoles.from(row,2035).status());
+    }
+
     @Test void rejectsUnknownAndInvalidRows() {
         assertThrows(ResponseStatusException.class, () -> RosterRoles.from(row,2026));
         row.setGeneration("0기");

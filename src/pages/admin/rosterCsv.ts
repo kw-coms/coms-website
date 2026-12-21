@@ -8,6 +8,7 @@ import { FIRST_GENERATION_YEAR, displayStudentId } from '../../utils/roleAccess'
 // already on screen: no request is made and nothing is stored.
 
 type RosterRow = {
+  academicStatus?: string | null
   studentId?: string | null
   name?: string | null
   department?: string | null
@@ -50,6 +51,8 @@ export function rosterAdmissionYear(row: RosterRow): number | null {
 
 /** EligibleMemberService.isGraduate 의 거울. 알 수 없으면 추측하지 않고 null 을 돌려준다. */
 export function isGraduateRow(row: RosterRow, now = new Date()): boolean | null {
+  if (row.academicStatus === 'GRADUATE') return true
+  if (row.academicStatus === 'STUDENT') return false
   const admissionYear = rosterAdmissionYear(row)
   if (admissionYear === null) return null
   return admissionYear <= now.getFullYear() - GRADUATE_AFTER_YEARS

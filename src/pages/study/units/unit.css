@@ -19,7 +19,9 @@
 /* Unit page: article on the left, sticky rail on the right. On a phone the rail comes first so the button is near the top. */
 .unit-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 40px; align-items: start; }
 .unit-main { grid-column: 1; grid-row: 1; }
-.unit-rail { grid-column: 2; grid-row: 1; position: sticky; top: calc(var(--apple-nav-height, 44px) + 20px); display: grid; gap: 14px; max-height: calc(100vh - var(--apple-nav-height, 44px) - 40px); overflow-y: auto; }
+.unit-rail { grid-column: 2; grid-row: 1; display: grid; gap: 14px; }
+/* 기둥 높이(약 1000px)가 창보다 낮을 때만 따라다니게 한다. 낮은 창에서는 안쪽 스크롤에 평가 카드가 숨었다. */
+@media (min-height: 1100px) { .unit-rail { position: sticky; top: calc(var(--apple-nav-height, 44px) + 20px); max-height: calc(100vh - var(--apple-nav-height, 44px) - 40px); overflow-y: auto; } }
 .unit-card { border: 1px solid var(--app-hairline); border-radius: var(--appearance-card-radius, var(--r-lg)); background: var(--app-surface); overflow: hidden; padding: 20px; }
 .unit-card-top { display: grid; gap: 10px; justify-items: start; }
 .unit-card-title { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -.01em; line-height: 1.3; }

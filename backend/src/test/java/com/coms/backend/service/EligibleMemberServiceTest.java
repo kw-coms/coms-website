@@ -43,6 +43,22 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @Transactional
 @Import(EligibleMemberServiceTest.FixedClockConfig.class)
 class EligibleMemberServiceTest {
+    @Test
+    void academicStatusPersistsUntilExplicitReset() {
+        eligibleMemberService.addSingle("2026991101", "테스트", "60", null);
+        var member = eligibleMemberRepository.findByStudentId("2026991101").orElseThrow();
+        var id = member.getId();
+        eligibleMemberService.updateEligibleMember(id, "2026991101", "테스트", "60", null,
+                null, null, null, EligibleMember.AcademicStatus.GRADUATE);
+        eligibleMemberService.updateEligibleMember(id, "2026991101", "테스트", "60", null, null, null);
+        assertThat(eligibleMemberRepository.findById(id).orElseThrow().getAcademicStatus())
+                .isEqualTo(EligibleMember.AcademicStatus.GRADUATE);
+        eligibleMemberService.updateEligibleMember(id, "2026991101", "테스트", "60", null,
+                null, null, null, EligibleMember.AcademicStatus.AUTO);
+        assertThat(eligibleMemberRepository.findById(id).orElseThrow().getAcademicStatus())
+                .isEqualTo(EligibleMember.AcademicStatus.AUTO);
+    }
+
     @Autowired
     private EligibleMemberService eligibleMemberService;
 

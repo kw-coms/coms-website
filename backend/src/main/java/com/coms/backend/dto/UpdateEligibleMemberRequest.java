@@ -11,5 +11,6 @@ public record UpdateEligibleMemberRequest(
     String phone,
     @Size(max = 100) String department,
     @Email @Size(max = 255) String email,
-    String officerHistory
+    String officerHistory,
+    com.coms.backend.domain.EligibleMember.AcademicStatus academicStatus
 ) {}
