@@ -24,9 +24,9 @@ export default function MapFold({ open, onToggle }: { open: boolean; onToggle: (
 }
 
 /** Stands in for the lazy map while its chunk loads: the same header, so the toggle is reachable at once. */
-export function MapHold({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+export function MapHold({ kind, open, onToggle }: { kind: 'algorithm' | 'ctf'; open: boolean; onToggle: () => void }) {
   return (
-    <section id="problem-map" className={`pm${open ? '' : ' pm--folded'}`} aria-label="문제 지도">
+    <section id="problem-map" className={`pm${open ? '' : ' pm--folded'}`} data-kind={kind} aria-label="문제 지도">
       <div className="pm-head"><h2>문제 지도</h2><MapFold open={open} onToggle={onToggle} /></div>
       {open && <div className="pm-hold" aria-hidden="true" />}
     </section>

@@ -161,7 +161,7 @@ export default function AlgorithmPage() {
 
       {!user && !loading && <div className="judge-live"><Suspense fallback={<div className="judge-live-hold" aria-hidden="true" />}><LiveJudge /></Suspense></div>}
 
-      {!loading && <Suspense fallback={<MapHold open={mapOpen} onToggle={toggleMap} />}>
+      {!loading && <Suspense fallback={<MapHold kind="algorithm" open={mapOpen} onToggle={toggleMap} />}>
         <ProblemMap open={mapOpen} onToggle={toggleMap} kind="algorithm" listId="algorithm-list" entries={numberedExercises} stats={catalogStats} solved={solvedKeys} solvedReady={Boolean(user) && verified !== null} liveNumber={!user ? LIVE_PROBLEM_NUMBER : undefined} />
       </Suspense>}
 
