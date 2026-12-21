@@ -100,20 +100,20 @@
 
 /* Cohort archive */
 .cohort-grid { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); }
-.cohort-card { display: grid; height: 100%; overflow: hidden; border: 1px solid var(--app-hairline); border-radius: var(--r-lg, 16px); background: var(--app-surface); color: var(--app-text); text-decoration: none; }
+.cohort-card { display: grid; grid-template-rows: 5.5rem 1fr; height: 100%; overflow: hidden; border: 1px solid var(--app-hairline); border-radius: var(--r-lg, 16px); background: var(--app-surface); color: var(--app-text); text-decoration: none; }
 .cohort-card:hover { border-color: var(--app-hairline-strong); }
 .cohort-card:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
-.cohort-cover { position: relative; display: flex; align-items: flex-end; min-height: 5.5rem; overflow: hidden; background: var(--app-accent-soft); color: var(--app-accent-text); }
+.cohort-cover { position: relative; display: flex; align-items: flex-end; height: 5.5rem; overflow: hidden; background: var(--app-accent-soft); color: var(--app-accent-text); }
 .cohort-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .cohort-gen { position: relative; z-index: 1; margin: 0.6rem 0.9rem; font-size: 2.1rem; font-weight: 900; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .cohort-gen small { margin-left: 0.1rem; font-size: 1rem; font-weight: 700; }
 .cohort-cover img + .cohort-gen { padding: 0.15rem 0.55rem; border-radius: var(--r-md, 8px); background: var(--app-surface); color: var(--app-text); }
-.cohort-body { display: grid; gap: 0.45rem; padding: 0.75rem 0.9rem 0.9rem; }
+.cohort-body { display: grid; align-content: start; gap: 0.45rem; padding: 0.75rem 0.9rem 0.9rem; }
 .cohort-year { font-size: 0.75rem; font-weight: 700; color: var(--app-muted); }
 .cohort-summary { font-size: 0.85rem; line-height: 1.45; color: var(--app-muted); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.cohort-numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.2rem, 1fr)); gap: 0.4rem; margin: 0; }
+.cohort-numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.6rem, 1fr)); gap: 0.4rem; }
 .cohort-numbers > div { display: grid; gap: 0.1rem; padding: 0.4rem 0.5rem; border-radius: var(--r-md, 8px); background: var(--app-surface-soft); }
-.cohort-numbers dt { font-size: 0.68rem; color: var(--app-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cohort-numbers dt { font-size: 0.68rem; color: var(--app-muted); line-height: 1.25; overflow-wrap: anywhere; }
 .cohort-numbers dd { margin: 0; font-size: 1.3rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .cohort-hero-photo { display: block; width: 100%; max-height: 20rem; object-fit: cover; border-radius: var(--r-lg, 16px); }
 .cohort-section h2 { display: flex; align-items: baseline; gap: 0.5rem; margin: 0 0 0.5rem; font-size: 1.05rem; font-weight: 800; }
