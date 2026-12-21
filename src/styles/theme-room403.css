@@ -1069,6 +1069,19 @@
 		letter-spacing: 0.04em;
 	}
 
+	/* The cabinet door is dark in both modes: its text tokens must be the dark-surface ones (light mode left the hint and note
+	   dim grey on steel), and a disabled submit stays legible while still looking switched off. */
+	& .ctf-flag {
+		--app-text: #eceee9;
+		--app-muted: #c3c7c0;
+	}
+
+	& .ctf-flag form button:disabled {
+		opacity: 1;
+		background: color-mix(in srgb, var(--app-accent) 50%, #1a1e21) !important;
+		color: #f4efe6 !important;
+	}
+
 	& .ctf-flag :is(input, textarea) {
 		background: #14171a !important;
 		color: #e8eae6 !important;
