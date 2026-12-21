@@ -363,7 +363,8 @@
 	& .bp-master[data-cam] .bp-board__tb .bp-stamp {
 		position: absolute;
 		left: 50%;
-		top: 38%;
+		/* its bottom edge rests a little above the title block instead of lying across its text (stamp height 640 = 2 x 320) */
+		top: -344px;
 		width: 640px;
 		margin-left: -320px;
 		transform: translateY(-50%) rotate(-12deg);
