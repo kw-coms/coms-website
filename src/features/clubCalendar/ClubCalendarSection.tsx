@@ -732,7 +732,7 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
 
         {/* Below the calendar: above it, the two forms pushed the month under the fold for every officer visit. */}
         {isAdmin && !isLocked && (
-          <div ref={composerRef} className="mt-4">
+          <div ref={composerRef}>
             <CalendarScheduleComposer
               key={editingDateSchedule ? `date-edit-${editingDateSchedule.id}` : 'calendar-composer'}
               onDateCreated={handleDateCreated}

@@ -262,7 +262,7 @@ export function ArchiveListView({
                           </span>
                         )}
                       </td>
-                      <td {...clickableCell(open)} className="cursor-pointer px-4 py-4">{formatSize(archiveFileSize(file))}</td>
+                      <td {...clickableCell(open)} className="cursor-pointer whitespace-nowrap px-4 py-4">{formatSize(archiveFileSize(file))}</td>
                       <td {...clickableCell(open)} className="cursor-pointer whitespace-nowrap px-4 py-4">{file.uploaderName ? memberLabel(file.uploaderName, file.uploaderGeneration) : file.uploadedBy || '-'}</td>
                       <td {...clickableCell(open)} className="cursor-pointer px-4 py-4">
                         <span className="block whitespace-nowrap">{formatDate(file.uploadedAt)}</span>

@@ -419,6 +419,8 @@
 	color: var(--app-text);
 	font-size: 0.9rem;
 	font-weight: 700;
+	/* the window name stays on one line; when the bar is narrow the subtitle gives way instead */
+	white-space: nowrap;
 }
 
 .coms-visual-sub {
@@ -427,6 +429,9 @@
 	font: 500 0.7rem/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 	letter-spacing: 0.04em;
 	white-space: nowrap;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
 
 .coms-visual-body {
