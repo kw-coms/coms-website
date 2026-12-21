@@ -315,3 +315,38 @@
 @media (prefers-reduced-motion: reduce) {
   .compact-home__learning-link, .compact-home__next, .compact-home__row, .compact-home__icon { transition: none; }
 }
+
+/* Squared appearances: the home's card, tiles and buttons take the theme's frame and corner tokens
+   instead of the standard 24/14/12px roundings, so they match the boxes around them. */
+:root:is([data-appearance-theme='terminal'], [data-appearance-theme='retro'], [data-appearance-theme='blueprint']) .compact-home {
+  & .compact-home__hero {
+    border-color: transparent;
+    border-radius: var(--appearance-card-radius);
+    background: var(--app-surface);
+    box-shadow: var(--appearance-card-frame);
+  }
+
+  /* The shared frame is painted inside the box, so the title and tiles need their own inset. */
+  & .compact-home__now { padding: 1.25rem 1rem 1rem; }
+
+  & :is(.compact-home__learning-link, .compact-home__next, .compact-home__quick a, .compact-home__row, .compact-home__icon, .compact-home__work-feature) {
+    border-radius: var(--appearance-control-radius);
+  }
+
+  & :is(.compact-home__primary, .compact-home__secondary) {
+    border-radius: var(--appearance-control-radius);
+    box-shadow: var(--appearance-control-shadow);
+  }
+
+  & .compact-home__primary {
+    background: var(--appearance-primary-bg, var(--app-accent));
+    color: var(--appearance-primary-color, var(--app-accent-on, #fff));
+  }
+
+  & .compact-home__primary:hover {
+    background: var(--appearance-primary-hover-bg, var(--app-accent-hover));
+    color: var(--appearance-primary-hover-color, var(--app-accent-hover-on, #fff));
+  }
+
+  & .compact-home__secondary { background: var(--app-surface); }
+}
