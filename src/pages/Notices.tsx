@@ -865,7 +865,7 @@ function NoticeBoard() {
                 (plain) => <div className="whitespace-pre-wrap px-4 py-5 sm:px-5 sm:py-7">{linkify(plain)}</div>,
               )}
             </div>
-            <div className="flex items-center justify-center border-t border-[var(--app-hairline)] bg-[#fafafa] px-4 py-4 sm:px-5">
+            <div className="notice-vote-bar flex items-center justify-center border-t border-[var(--app-hairline)] bg-[var(--app-surface-soft)] px-4 py-4 sm:px-5">
               {user && <button
                 type="button"
                 onClick={handleNoticeVote}

@@ -834,8 +834,15 @@
 	& .apple-board-shell article {
 		position: relative;
 		margin-top: 14px;
+		/* The tape sticks out above the sheet; an inherited overflow clip cut its top half. */
+		overflow: visible;
 		background: var(--rm-sheet);
 		box-shadow: 0 16px 28px -14px rgb(0 0 0 / 0.65) !important;
+	}
+
+	/* The vote row is part of the sheet, not a second paper. */
+	& .apple-board-shell article .notice-vote-bar {
+		background: transparent;
 	}
 
 	& .apple-board-shell article::before {
