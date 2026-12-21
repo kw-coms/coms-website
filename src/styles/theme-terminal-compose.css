@@ -242,6 +242,11 @@
 		padding-inline: 0.5rem;
 	}
 
+	/* A search box keeps the left room its own magnifier icon needs (the icon sits in the previous sibling). */
+	& main svg + input:not([type='checkbox']):not([type='radio']):not(.apple-control-strip *, .coms-quick-panel *) {
+		padding-inline-start: 2.25rem;
+	}
+
 	& main :is(input, textarea):focus:not(.apple-control-strip *) {
 		border-bottom-color: var(--app-accent);
 		background: color-mix(in srgb, var(--app-accent) 10%, transparent);
