@@ -350,3 +350,12 @@
 
   & .compact-home__secondary { background: var(--app-surface); }
 }
+
+/* The works banner: a dark slab on light pages, a raised dark panel on dark ones (not a white plate),
+   with its text centred beside the picture instead of hanging from the top. */
+:root[data-theme-mode='dark'] .compact-home__work-feature {
+  background: var(--app-surface-elevated, var(--app-surface));
+  color: var(--app-text);
+}
+
+.compact-home__work-feature > div { align-content: center; }
