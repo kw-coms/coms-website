@@ -167,7 +167,7 @@ export default function Admin({ onBack }: { onBack: () => void }) {
                 <button
                   type="button"
                   onClick={() => selectTab(resolvedActiveTab === 'members' ? 'roster' : 'members')}
-                  className="font-semibold text-blue-500 underline-offset-2 hover:underline"
+                  className="font-semibold text-[var(--app-accent-text)] underline-offset-2 hover:underline"
                 >
                   {resolvedActiveTab === 'members' ? '명부 인증 탭' : '회원 관리 탭'}
                 </button>

@@ -194,7 +194,7 @@ export default function AdminSponsors() {
         />
       )}
 
-      <section className="overflow-x-auto rounded-lg border border-[var(--app-hairline)] bg-white/60">
+      <section tabIndex={0} role="region" aria-label="후원자 표" className="coms-scroll-x rounded-lg border border-[var(--app-hairline)] bg-white/60">
         <table className="w-full min-w-[46rem] text-left text-sm">
           <thead className="bg-black/[0.04] text-xs font-bold text-[var(--theme-body-muted)]">
             <tr>
@@ -253,15 +253,13 @@ export default function AdminSponsors() {
                 </td>
               </tr>
             ))}
-            {sponsors.length === 0 && (
-              <tr>
-                <td colSpan={7} className="px-3 py-10 text-center text-sm font-semibold text-[var(--theme-body-muted)]">
-                  아직 등록된 후원자가 없습니다.
-                </td>
-              </tr>
-            )}
           </tbody>
         </table>
+        {sponsors.length === 0 && (
+          <p className="sticky left-0 w-[min(100%,calc(100vw-3rem))] px-3 py-10 text-center text-sm font-semibold text-[var(--theme-body-muted)]">
+            아직 등록된 후원자가 없습니다.
+          </p>
+        )}
       </section>
 
       <AdminSponsorTiers tiers={tiers} onChanged={setTiers} />

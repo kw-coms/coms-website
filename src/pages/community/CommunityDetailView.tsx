@@ -199,7 +199,7 @@ export default function CommunityDetailView({
               <span>추천 {postScore(currentPost)}</span>
             </div>
           </div>
-          <div className="min-h-[220px] sm:min-h-[280px]">
+          <div className="min-h-[96px] sm:min-h-[120px]">
             {renderPostBlocks(currentPost, {
               onPollVote,
               onPollClose: currentPost.editable ? onPollClose : null,

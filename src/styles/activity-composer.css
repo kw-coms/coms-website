@@ -48,6 +48,13 @@
 	padding-top: 3.5rem;
 }
 
+/* As a page of its own (not embedded) the section starts under the fixed header: 48px of padding is less than the taller header of the terminal and room403 themes on a phone. */
+@media (max-width: 639px) {
+	.activity-proof-section:not(.activity-proof-section-compact) {
+		padding-top: calc(var(--apple-nav-height, 44px) + 2.5rem);
+	}
+}
+
 .activity-proof-note {
 	background: color-mix(in srgb, var(--app-surface) 88%, transparent) !important;
 }

@@ -59,7 +59,8 @@
 		outline: 0;
 		border-inline: 0;
 		border-block: 1px solid var(--app-hairline-strong);
-		background: transparent;
+		/* Opaque, so the floor-board rules run behind the directory, not through its link rows. */
+		background: var(--app-bg);
 	}
 
 	& :is(.apple-board-hero, .apps-directory-toolbar, .apps-directory .apps-group) {
@@ -356,7 +357,6 @@
 		transition: transform 0.2s ease;
 	}
 
-	& .apple-board-shell .apple-table tbody tr:nth-child(even) { transform: translateX(10px); }
 	& .apple-board-shell .apple-table tbody tr:hover { transform: translateX(0) translateY(-1px); }
 
 	& .apple-board-shell .apple-table tbody td:first-child {
@@ -507,6 +507,7 @@
 	& .ui-empty {
 		position: relative;
 		overflow: hidden;
+		padding-inline-end: 6.5rem;
 		background-image: radial-gradient(ellipse 70% 90% at 100% 100%, rgb(0 0 0 / 0.22), transparent 70%);
 	}
 
@@ -535,7 +536,6 @@
 	}
 
 	@media (max-width: 899px) {
-		& .apple-board-shell .apple-table tbody tr:nth-child(even) { transform: none; }
 		& :is(.apps-grid, .study-hub-grid) { row-gap: 1.75rem; }
 	}
 
@@ -621,8 +621,6 @@
 		background: var(--rm-sheet);
 		box-shadow: 0 8px 14px -6px rgb(0 0 0 / 0.55);
 	}
-
-	& .apple-board-shell .apple-table tbody tr:nth-child(even) { transform: translateX(14px) rotate(0deg); }
 
 	& .apple-board-shell .apple-table tbody td:first-child::before {
 		top: -6px;
@@ -1002,6 +1000,7 @@
 	/* Post and notice detail: the article is a full sheet taped to the board; the board shows around it. */
 	& .apple-board-shell article {
 		margin: 22px 8px 8px;
+		overflow: visible;
 		padding: 2rem 2.25rem !important;
 		border: 1px solid color-mix(in srgb, #fff 16%, transparent);
 		box-shadow: 0 22px 34px -12px rgb(0 0 0 / 0.7) !important;
@@ -1028,7 +1027,7 @@
 		box-shadow: 0 8px 14px -8px rgb(0 0 0 / 0.6);
 	}
 
-	& .apple-board-shell article [class*='divide-y'] > *:nth-child(even) { margin-left: 34px; }
+	& .apple-board-shell article [class*='divide-y']:not(ul) > *:nth-child(even) { margin-left: 34px; }
 
 	/* Shelves: real planks, thick, with the shadow below, cards standing on them. */
 	& :is(.apps-grid > *, .study-hub-grid > *)::after {

@@ -95,7 +95,7 @@ function PeriodPanel({ period }: { period: DuesPeriod }) {
   return (
     <article className="space-y-3 rounded-xl border border-[var(--app-hairline)] p-4">
       <header className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-base font-bold">{period.name} · {period.amount.toLocaleString('ko-KR')}원 · 기한 {period.dueDate}</h3>
+        <h3 className="text-base font-bold">{period.name} · {period.amount.toLocaleString('ko-KR')}원 · <span className="whitespace-nowrap">기한 {period.dueDate}</span></h3>
       </header>
       <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-5" aria-label="납부 합계">
         <div><dt className="text-xs text-[var(--app-muted)]">납부</dt><dd className="font-bold tabular-nums">{period.paid}명</dd></div>
@@ -145,18 +145,18 @@ function PeriodPanel({ period }: { period: DuesPeriod }) {
         <ListCount shown={records.length} total={allRecords?.length ?? 0} />
       </div>
       {detail.isError && <ErrorState title="납부 현황을 불러오지 못했습니다." onRetry={() => void detail.refetch()} />}
-      <div className="overflow-x-auto">
+      <div tabIndex={0} role="region" aria-label="회비 납부 표" className="coms-scroll-x">
         <table className="w-full min-w-[36rem] text-left text-sm">
           <caption className="sr-only">{period.name} 회원별 납부 현황</caption>
-          <thead><tr><th scope="col" className="w-10 py-2"><input type="checkbox" className="h-5 w-5" aria-label="보이는 회원 모두 선택" checked={allShown}
+          <thead><tr><th scope="col" className="w-10 py-2 pl-3"><input type="checkbox" className="h-5 w-5" aria-label="보이는 회원 모두 선택" checked={allShown}
             onChange={() => setSelected((prev) => (allShown ? prev.filter((id) => !records.some((r) => r.id === id)) : [...new Set([...prev, ...records.map((r) => r.id)])]))} /></th><th scope="col">이름</th><th scope="col">상태</th><th scope="col">납부일</th><th scope="col">신고·메모</th></tr></thead>
           <tbody>
             {records.map((r) => (
               <tr key={r.id} className="border-t border-[var(--app-hairline)]">
-                <td className="py-1"><input type="checkbox" className="h-5 w-5" aria-label={`${r.name} 선택`} checked={selected.includes(r.id)} onChange={() => toggle(r.id)} /></td>
+                <td className="py-1 pl-3"><input type="checkbox" className="h-5 w-5" aria-label={`${r.name} 선택`} checked={selected.includes(r.id)} onChange={() => toggle(r.id)} /></td>
                 <td>{r.name} <span className="text-xs text-[var(--app-muted)]">{r.studentId}</span></td>
-                <td><DuesStatusChip status={r.status} /></td><td>{r.paidOn ?? '-'}</td>
-                <td className="break-words">
+                <td className="pr-3"><DuesStatusChip status={r.status} /></td><td className="whitespace-nowrap">{r.paidOn ?? '-'}</td>
+                <td className="break-words py-2">
                   {r.status === 'REPORTED' && (
                     <span className="mr-2 inline-flex flex-wrap items-center gap-2">
                       <span>{r.reportedAt?.slice(0, 10)} 신고{r.reportNote ? `: ${r.reportNote}` : ''}</span>

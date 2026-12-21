@@ -413,7 +413,7 @@ function SaveStatus({ name, state, onUndo }: {
         <>
           <span className="text-[var(--app-accent-text)]">저장됨</span>
           {state.undo && (
-            <button type="button" onClick={() => onUndo(state.undo)} className="min-h-11 px-1 text-blue-500 underline-offset-2 hover:underline">되돌리기</button>
+            <button type="button" onClick={() => onUndo(state.undo)} className="min-h-11 px-1 text-[var(--app-accent-text)] underline-offset-2 hover:underline">되돌리기</button>
           )}
         </>
       )}

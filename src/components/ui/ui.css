@@ -54,3 +54,55 @@
 
 /* Empty state: a quiet block inside the page, one radius and one tint. */
 :root .ui-empty { border-radius: var(--r-md); background: var(--app-surface-soft); color: var(--app-muted); }
+
+/* A wide table inside a narrow card: the edge that still has more to scroll to shows a soft shadow (pure CSS, no script).
+   The two "local" layers cover the shadow once the scroll reaches that end. */
+.coms-scroll-x {
+	overflow-x: auto;
+	/* Longhands, not the shorthand: the element keeps whatever background colour it already had. */
+	background-image:
+		linear-gradient(to right, var(--scroll-cover, var(--app-surface)) 30%, transparent),
+		linear-gradient(to left, var(--scroll-cover, var(--app-surface)) 30%, transparent),
+		linear-gradient(to right, color-mix(in srgb, var(--app-text) 22%, transparent), transparent),
+		linear-gradient(to left, color-mix(in srgb, var(--app-text) 22%, transparent), transparent);
+	background-position: left center, right center, left center, right center;
+	background-size: 1.5rem 100%, 1.5rem 100%, 0.75rem 100%, 0.75rem 100%;
+	background-repeat: no-repeat;
+	background-attachment: local, local, scroll, scroll;
+}
+
+/* Tinted pill chips with a translucent border: without this the tint paints under the border and the curved corners show a cyan dotted fringe. */
+:root span.rounded-full.border { background-clip: padding-box; }
+
+/* A placeholder longer than its field ends in an ellipsis instead of being cut mid-letter. */
+:root input[placeholder] { text-overflow: ellipsis; }
+
+/* File picker: one look for the field and its button, from the same tokens as the other fields (the browser's default grey button is not themed). */
+:root input[type='file']:not(.sr-only):not(.hidden) {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 100%;
+	min-height: 2.375rem;
+	padding: 3px;
+	border: 1px solid var(--app-hairline);
+	border-radius: var(--r-sm);
+	background: color-mix(in srgb, var(--app-text) 4%, transparent);
+	color: var(--app-muted);
+	font-size: var(--t-ui);
+}
+:root input[type='file']::file-selector-button {
+	margin-right: 0.75rem;
+	min-height: 2rem;
+	padding: 0 0.9rem;
+	border: 1px solid var(--app-hairline-strong);
+	border-radius: var(--r-sm);
+	background: var(--app-surface);
+	color: var(--app-text);
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+}
+:root input[type='file']:disabled::file-selector-button { cursor: not-allowed; opacity: 0.5; }
+
+/* Native checkboxes and radios take the theme accent instead of the browser's default blue. Low specificity: a screen's own accent (the study "done" check) still wins. */
+:where(:root) input[type='checkbox'], :where(:root) input[type='radio'] { accent-color: var(--app-accent); }

@@ -203,6 +203,12 @@
 	--appearance-label-spacing: 0.1em;
 	--appearance-card-radius: 2px;
 	--appearance-control-radius: 2px;
+	/* The shared radius tokens follow the theme's corner, so pages that read them (draw, booking, fields, cards) stay square. */
+	--r-sm: var(--appearance-control-radius);
+	--r-md: var(--appearance-card-radius);
+	--r-lg: var(--appearance-card-radius);
+	--r-xl: var(--appearance-card-radius);
+	--r-pill: var(--appearance-control-radius);
 	--appearance-section-rule:
 		linear-gradient(var(--preset-ink), var(--preset-ink)) left bottom 2px / 100% 1px no-repeat,
 		linear-gradient(90deg, var(--preset-ink) 1px, transparent 1px calc(100% - 1px), var(--preset-ink)) bottom / 100% 5px no-repeat;
@@ -248,6 +254,12 @@
 	--appearance-label-spacing: 0.04em;
 	--appearance-card-radius: 2px;
 	--appearance-control-radius: 2px;
+	/* The shared radius tokens follow the theme's corner, so pages that read them (draw, booking, fields, cards) stay square. */
+	--r-sm: var(--appearance-control-radius);
+	--r-md: var(--appearance-card-radius);
+	--r-lg: var(--appearance-card-radius);
+	--r-xl: var(--appearance-card-radius);
+	--r-pill: var(--appearance-control-radius);
 	--appearance-frame-ink: var(--app-hairline-strong);
 	--appearance-section-rule: linear-gradient(var(--app-hairline-strong), var(--app-hairline-strong)) bottom / 100% 1px no-repeat;
 }

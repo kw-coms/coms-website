@@ -235,7 +235,7 @@ export default function CommunityListView({
       <div className="apple-control-strip px-4 py-4 sm:px-8">
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div className="-mx-1 overflow-x-auto pb-1 touch-pan-x">
+            <div className="coms-scroll-x -mx-1 pb-1 touch-pan-x">
               <div className="flex min-w-max gap-2 px-1 text-sm font-bold lg:min-w-0 lg:flex-wrap">
                 {boardFilterOptions.map((item) => (
                   <button
@@ -396,7 +396,7 @@ export default function CommunityListView({
                       </button>
                     )}
                   </td>
-                  <td {...clickableCell(open)} className="cursor-pointer px-4 py-4 text-center text-xs text-[var(--app-subtle)]">{shortDate(post.createdAt)}</td>
+                  <td {...clickableCell(open)} className="cursor-pointer whitespace-nowrap px-4 py-4 text-center text-xs text-[var(--app-subtle)]">{shortDate(post.createdAt)}</td>
                   <td {...clickableCell(open)} className="cursor-pointer px-4 py-4 text-center text-xs">{post.viewCount}</td>
                   <td {...clickableCell(open)} className="cursor-pointer px-4 py-4 text-center text-xs">{postScore(post)}</td>
                 </tr>
@@ -405,7 +405,7 @@ export default function CommunityListView({
           </tbody>
         </table>
       </div>
-      <div className="apple-control-strip border-t px-5 py-4 sm:px-8">
+      <div className="apple-control-strip border-t border-[var(--app-hairline)] px-5 py-4 sm:px-8">
         {renderPagination('bottom')}
       </div>
     </>

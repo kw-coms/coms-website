@@ -86,7 +86,7 @@ export default function AdminSponsorPageDesign({ settings, onSaved }: {
         </a>
       </div>
 
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label className={labelClass}>
           히어로 제목
           <input value={form.heroTitle} onChange={(e) => update({ heroTitle: e.target.value })} maxLength={80} className={fieldClass} />
@@ -132,7 +132,7 @@ export default function AdminSponsorPageDesign({ settings, onSaved }: {
             type="color"
             value={normalizeAccentColor(form.accentColor)}
             onChange={(e) => update({ accentColor: e.target.value })}
-            className="mt-1 h-10 w-24 cursor-pointer rounded-lg border border-[var(--app-hairline)] bg-white"
+            className="mt-1 block h-10 w-24 cursor-pointer rounded-lg border border-[var(--app-hairline)] bg-white"
           />
         </label>
 
@@ -163,7 +163,7 @@ export default function AdminSponsorPageDesign({ settings, onSaved }: {
           총 후원자 수 표시
         </label>
 
-        <div className="sm:col-span-2">
+        <div className="min-w-0 sm:col-span-2">
           <p className={labelClass}>소개글</p>
           <div className="mt-1">
             <RichBodyEditor

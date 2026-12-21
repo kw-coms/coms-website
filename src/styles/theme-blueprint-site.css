@@ -461,8 +461,8 @@
 		outline-offset: 2px;
 	}
 
-	/* The offset mark is for sign-in style forms; on the judge screens it reads as a second border and touches the field above. */
-	& :is(form, .appearance-auth-panel):not(.judge-zone *) button[type='submit'] {
+	/* The offset mark is for the sign-in panel only: on other forms it reads as a second border around the main button. */
+	& .appearance-auth-panel:not(.judge-zone *) button[type='submit'] {
 		outline: 1px solid var(--bp-line);
 		outline-offset: 4px;
 	}

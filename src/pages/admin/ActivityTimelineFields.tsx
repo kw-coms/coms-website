@@ -6,7 +6,7 @@ const statusNames: Record<string, string> = {
   PLANNED: '예정', CONFIRMED: '확정', LIVE: '진행 중', DONE: '완료',
 }
 const seasons = ['1학기', '여름방학', '2학기', '겨울방학']
-const inputClass = 'shape-cut-sm border border-[var(--app-hairline)] bg-white/70 px-3 py-2 text-sm text-[var(--theme-body-dark)] outline-none focus:ring-2 focus:ring-[var(--theme-accent)]/50'
+const inputClass = 'shape-cut-sm border border-[var(--app-hairline)] bg-white/70 px-3 py-2 w-full min-w-0 text-sm text-[var(--theme-body-dark)] outline-none focus:ring-2 focus:ring-[var(--theme-accent)]/50'
 
 export function ActivityTimelineFields({ value, onChange }: {
   value: TimelineFields
@@ -43,7 +43,7 @@ export function ActivityTimelineFields({ value, onChange }: {
       <input type="checkbox" checked={value.showOnTimeline} onChange={(event) => onChange({ showOnTimeline: event.target.checked })} />
       타임라인에 표시
     </label>
-    <label className="grid gap-1 text-xs font-semibold text-[var(--theme-body-muted)]">
+    <label className="grid content-start gap-1 text-xs font-semibold text-[var(--theme-body-muted)]">
       상태
       <select value={value.timelineStatus} onChange={(event) => onChange({ timelineStatus: event.target.value })} className={inputClass}>
         <option value="">자동</option>
@@ -51,7 +51,7 @@ export function ActivityTimelineFields({ value, onChange }: {
       </select>
       <span aria-live="polite" className="font-normal">{preview.key !== previewKey ? '자동 상태 계산 중…' : preview.error ? '자동 상태를 불러오지 못했습니다.' : `자동이면 현재 ${statusNames[preview.status] || '계산 중…'}`}</span>
     </label>
-    <label className="grid gap-1 text-xs font-semibold text-[var(--theme-body-muted)]">
+    <label className="grid content-start gap-1 text-xs font-semibold text-[var(--theme-body-muted)]">
       학기
       <select value={selected} onChange={(event) => onChange({ timelineTerm: event.target.value })} className={inputClass}>
         {years.flatMap((optionYear) => seasons.map((season) => {
