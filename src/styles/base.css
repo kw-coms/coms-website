@@ -332,6 +332,11 @@ select {
 	border-bottom: 1px solid var(--app-hairline);
 }
 
+/* 가로 스크롤 줄의 가장자리 덮개는 줄이 앉은 바탕색과 같아야 한다. 다르면 칩 줄 끝에 사각 바탕이 비친다. */
+.apple-control-strip .coms-scroll-x {
+	--scroll-cover: var(--app-surface-soft);
+}
+
 .apple-chip {
 	border-radius: var(--r-pill);
 	border: 1px solid var(--app-hairline);

@@ -794,6 +794,10 @@
 		border-block-end: 2px solid var(--bp-line);
 	}
 
+	& .apple-board-shell .apple-control-strip .coms-scroll-x {
+		--scroll-cover: var(--app-surface);
+	}
+
 	& .apple-board-shell > .apple-control-strip {
 		background: transparent;
 		border: 0;

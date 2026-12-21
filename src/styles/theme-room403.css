@@ -670,6 +670,7 @@
 	}
 
 	& .apple-board-shell :is(.apple-control-strip, .apple-soft-panel) { background-color: var(--rm-sheet); }
+	& .apple-board-shell .apple-control-strip .coms-scroll-x { --scroll-cover: var(--rm-sheet); }
 
 	/* Shelves: solid wooden planks with a shadow line under each row of cards. */
 	& :is(.apps-grid > *, .study-hub-grid > *)::after {

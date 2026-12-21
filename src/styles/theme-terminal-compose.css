@@ -116,6 +116,11 @@
 		background: transparent;
 	}
 
+	/* 줄 바탕이 투명하니 덮개는 보드 바탕(표면색). */
+	& .apple-board-shell .apple-control-strip .coms-scroll-x {
+		--scroll-cover: var(--app-surface);
+	}
+
 	& .apple-board-shell div:has(> .apple-table) {
 		border: 0 !important;
 		box-shadow: none !important;
