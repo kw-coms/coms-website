@@ -320,7 +320,12 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, view, battleCod
     }
     try {
       const result = await gradeExercise(problem, lang, codeRef.current[lang] ?? '', controller.signal, number, battleCode, tournament)
-      if (!finish('grade', result)) { endAttempt({ state: 'failed' }); return }
+      if (!finish('grade', result)) {
+        endAttempt({ state: 'failed' })
+        // A timed-out run may still have been recorded: read the table again.
+        if (number !== undefined) void queryClient.invalidateQueries({ queryKey: [SUBMISSIONS_KEY] })
+        return
+      }
       if (result.kind === 'graded') {
         setGrade(result.grade)
         endAttempt({ state: 'done', grade: result.grade })
@@ -338,6 +343,8 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, view, battleCod
       }
     } catch (error) {
       endAttempt({ state: 'failed' })
+      // The request may have reached the server before the connection failed: read the table again.
+      if (number !== undefined) void queryClient.invalidateQueries({ queryKey: [SUBMISSIONS_KEY] })
       if (!controller.signal.aborted) setMessage(error instanceof Error ? error.message : '채점에 실패했어요.')
     }
     finally { setBusy(false); abortRef.current = null }

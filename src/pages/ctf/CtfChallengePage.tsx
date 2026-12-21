@@ -149,6 +149,8 @@ function MemberChallenge({ id, studentId, catalog, search, view, favorites }: { 
         setFeedback('플래그가 맞지 않습니다. 자료의 단서를 다시 확인해 보세요.')
       }
     } catch (error) {
+      // The answer may have been recorded before the connection failed: read the solved list again.
+      void client.invalidateQueries({ queryKey: progressKey })
       setFeedback(error instanceof Error ? error.message : '제출에 실패했습니다. 다시 시도해 주세요.')
     } finally {
       setPending(false)
