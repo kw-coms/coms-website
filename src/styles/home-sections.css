@@ -53,6 +53,10 @@
 	--gy: 4%;
 }
 
+.coms-sec-links {
+	padding-block: 1.5rem;
+}
+
 .coms-sec-low {
 	--gx: 50%;
 	--gy: 78%;
