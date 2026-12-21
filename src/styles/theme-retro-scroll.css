@@ -1418,7 +1418,9 @@
 
 	& .rs-judge__open .apple-action-primary {
 		justify-self: start;
+		gap: 0.5rem;
 		min-height: 44px;
+		padding: 0 1.1rem;
 	}
 
 	/* the judge's run shows on the desktop: hourglass cursor over its window, the tray glass and the disk LED */
@@ -1682,6 +1684,9 @@
 	& .rs-facts div {
 		display: flex;
 		flex-wrap: wrap;
+		align-items: center;
+		min-height: 2.75rem;
+		box-sizing: border-box;
 		gap: 0.25rem 1rem;
 		padding: 0.5rem 0.8rem;
 		background: var(--rs-field);
@@ -1706,6 +1711,7 @@
 	}
 
 	& .rs-facts a {
+		min-height: 0;
 		color: var(--rs-accent);
 		text-underline-offset: 0.2em;
 	}
