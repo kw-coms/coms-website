@@ -73,8 +73,8 @@
 .judge-result-count { margin: 16px 0 8px; color: var(--app-muted); font-size: 14px; }
 
 /* The table: status, number, title with chips, tier, solvers, acceptance. The whole row is one link. */
-.judge-table { --judge-cols: 40px 64px minmax(0, 1fr) 112px 88px; list-style: none; padding: 0; margin: 0; border: 1px solid var(--app-hairline); border-radius: var(--r-md); overflow: hidden; background: var(--app-surface); }
-.judge-table[data-rate] { --judge-cols: 40px 64px minmax(0, 1fr) 112px 88px 72px; }
+.judge-table { --judge-cols: 40px 64px minmax(0, 1fr) 136px 88px; list-style: none; padding: 0; margin: 0; border: 1px solid var(--app-hairline); border-radius: var(--r-md); overflow: hidden; background: var(--app-surface); }
+.judge-table[data-rate] { --judge-cols: 40px 64px minmax(0, 1fr) 136px 88px 72px; }
 .judge-table > li + li { border-top: 1px solid var(--app-hairline); }
 .judge-table-head, .judge-table-row { display: grid; grid-template-columns: var(--judge-cols); align-items: center; gap: 12px; }
 .judge-table-head { min-height: 40px; padding: 0 16px; background: var(--app-surface-soft); color: var(--app-muted); font-size: 13px; font-weight: 600; }
@@ -102,7 +102,7 @@
 @media (max-width: 980px) {
   .judge-catalog-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .judge-catalog-filters .judge-search { grid-column: 1 / -1; }
-  .judge-table, .judge-table[data-rate] { --judge-cols: 36px 56px minmax(0, 1fr) 104px; }
+  .judge-table, .judge-table[data-rate] { --judge-cols: 36px 56px minmax(0, 1fr) 136px; }
   .judge-table-solvers, .judge-table-rate, .judge-table-head span:is(:nth-child(5), :nth-child(6)) { display: none; }
 }
 @media (max-width: 650px) {
