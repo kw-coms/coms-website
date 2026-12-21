@@ -151,7 +151,7 @@ export default function AdminPermissions() {
             <tr className="border-b border-[var(--app-hairline)] text-left">
               <th scope="col" className="py-2 pl-2 pr-2 font-bold text-[var(--theme-body-dark)]">권한</th>
               {matrix.roles.map((role) => (
-                <th key={role} scope="col" className="w-11 px-0.5 py-2 text-center text-[11px] font-bold leading-tight text-[var(--theme-body-dark)] sm:w-14 sm:text-xs">
+                <th key={role} scope="col" className="w-11 whitespace-nowrap px-0.5 py-2 text-center text-[11px] font-bold leading-tight text-[var(--theme-body-dark)] sm:w-14 sm:text-xs">
                   {ROLE_LABELS[role] || role}
                 </th>
               ))}
