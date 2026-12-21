@@ -192,6 +192,7 @@ export default function AdminDues() {
         {!creating && <button type="button" className={button} onClick={() => setCreating(true)}>회비 기간 만들기</button>}
       </div>
       {creating && <PeriodForm onDone={() => setCreating(false)} />}
+      {periods.isPending && <p role="status" className="text-sm text-[var(--theme-body-muted)]">회비 기간을 불러오는 중...</p>}
       {periods.isError && <ErrorState title="회비 기간을 불러오지 못했습니다." onRetry={() => void periods.refetch()} />}
       {periods.data?.length === 0 && <p className="text-sm">등록된 회비 기간이 없습니다.</p>}
       {periods.data?.map((period) => <PeriodPanel key={period.id} period={period} />)}

@@ -57,6 +57,7 @@ export default function AdminRecruitFaq() {
           {loadError} <button type="button" onClick={load} className="underline">다시 불러오기</button>
         </p>
       )}
+      {!items && !loadError && <p role="status" className="mt-3 text-sm text-[var(--theme-body-muted)]">질문 목록을 불러오는 중...</p>}
       {items && (
         <>
           <ol className="mt-3 space-y-3">
