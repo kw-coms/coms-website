@@ -81,7 +81,7 @@ export default function AdminRecruitFaq() {
           </ol>
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" onClick={() => setItems((prev) => prev && [...prev, { question: '', answer: '' }])} disabled={items.length >= MAX_ITEMS} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--app-hairline)] px-3 text-sm font-semibold disabled:opacity-50"><Plus size={15} aria-hidden="true" />질문 추가</button>
-            <button type="submit" disabled={saving} className="shape-cut-sm bg-[var(--theme-text)] px-4 py-2 text-sm font-semibold text-[var(--theme-bg)] disabled:opacity-50">{saving ? '저장 중...' : '질문 저장'}</button>
+            <button type="submit" disabled={saving} className="rounded-full bg-[var(--app-accent)] px-4 py-2 text-sm font-bold text-white transition hover:bg-[var(--app-accent-hover)] disabled:opacity-50">{saving ? '저장 중...' : '질문 저장'}</button>
           </div>
         </>
       )}
