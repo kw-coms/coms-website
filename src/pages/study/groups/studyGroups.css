@@ -19,6 +19,7 @@
 .study-group-card strong { font-size: 19px; }
 .study-group-card > span:not(.study-group-state) { color: var(--app-muted); font-size: 14px; }
 .study-group-card .study-group-state { align-self: start; }
+.study-groups-head .study-group-state { margin-bottom: 10px; } /* the heading's crumb line sat 0px under the badge */
 .study-group-note { padding: 16px; border-radius: var(--appearance-card-radius, var(--al-radius, 12px)); background: var(--app-accent-soft); }
 .study-group-note a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; color: var(--app-accent-text); text-decoration: underline; }
 .study-group-related { display: flex; gap: 10px; flex-wrap: wrap; margin: 24px 0; }
