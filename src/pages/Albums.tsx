@@ -347,9 +347,8 @@ function UploadPanel({ albumId, onDone }: { albumId: number; onDone: () => void 
     } catch (error) {
       const done = uploaded > 0 ? ` (앞의 ${uploaded}장은 올라갔어요.)` : ''
       const failure = `${(error as Error).message || '사진을 올리지 못했습니다.'}${done}`
-      // 토스트는 사라지므로 어디까지 올라갔는지는 아래 안내 목록에도 남긴다.
+      // 사라지는 토스트 대신 화면의 안내 목록에 남긴다: 어디까지 올라갔는지 다시 볼 수 있어야 한다.
       setNotes([...messages, failure])
-      showToast({ message: failure, tone: 'error' })
     } finally {
       // Batches that went up before a failure are already in the album: show them either way.
       onDone()

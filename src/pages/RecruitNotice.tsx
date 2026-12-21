@@ -2,10 +2,9 @@ import PageHeading from '../components/PageHeading'
 import { ArrowLeft, CheckCircle2, Mail, PenLine, Rocket, Users } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import RecruitFacts from '../components/RecruitFacts'
-import { getPublicSiteSettings } from '../services/siteSettingsApi'
+import { defaultSiteSettings, getPublicSiteSettings } from '../services/siteSettingsApi'
 import { useRecruitClock } from '../hooks/useRecruitClock'
 import { recruitState } from '../utils/recruitState'
-import ErrorState from '../components/common/ErrorState'
 import { Skeleton, SkeletonGroup } from '../components/common/Skeleton'
 
 const recruitDetails = [
@@ -34,7 +33,8 @@ export default function RecruitNotice({ onBack, onApply }: { onBack: () => void;
   })
   const siteSettings = siteSettingsQuery.data
   useRecruitClock(siteSettings)
-  const recruit = siteSettings ? recruitState(siteSettings) : null
+  // 기다리는 동안에만 비워 둔다. 조회가 실패하면 예전처럼 기본 안내를 보여 준다.
+  const recruit = siteSettings ? recruitState(siteSettings) : siteSettingsQuery.isError ? recruitState(defaultSiteSettings) : null
   const contactLinks = siteSettings?.contactLinks || [{ label: '메일로 문의', href: 'mailto:kwcoms69@gmail.com' }]
 
   return (
@@ -63,8 +63,6 @@ export default function RecruitNotice({ onBack, onApply }: { onBack: () => void;
                 {recruit.canApply ? '지원서 작성하기' : '모집 알림 받기'}
               </button>
             </>
-          ) : siteSettingsQuery.isError ? (
-            <ErrorState className="mt-4" title="모집 정보를 불러오지 못했습니다." onRetry={() => siteSettingsQuery.refetch()} />
           ) : (
             <SkeletonGroup label="모집 정보를 불러오는 중">
               <Skeleton className="mt-4 h-6 w-48 rounded" />
