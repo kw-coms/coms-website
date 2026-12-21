@@ -5,7 +5,7 @@
 .unit-crumbs a:hover { color: var(--app-text); }
 .unit-page a:focus-visible, .unit-page button:focus-visible, .unit-paths a:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; border-radius: var(--r-sm); }
 .unit-head h1 { margin-bottom: 4px; }
-.unit-head p { margin: 0 0 24px; color: var(--app-subtle); font-size: var(--t-body); }
+.unit-head > p { margin: 0 0 24px; color: var(--app-subtle); font-size: var(--t-body); }
 
 .unit-chip { display: inline-flex; align-items: center; min-height: 26px; padding: 0 10px; border-radius: var(--r-sm); background: var(--app-surface-soft); color: var(--app-muted); font-size: var(--t-small); font-weight: 700; }
 .unit-chip--outline { background: none; border: 1px solid var(--app-hairline-strong); }
