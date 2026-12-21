@@ -36,15 +36,15 @@ const TIER_ORDER = ['bronze', 'silver', 'gold', 'platinum', 'diamond', 'ruby', '
 // Grouped by what the reader wants: look back, compete, or make and set up.
 const toolGroups = [
   { title: '내 기록', tools: [
-    { to: '/study/algorithms/status', label: '내 제출 현황', note: '낸 제출을 최신순으로', Icon: History },
-    { to: '/study/algorithms/problem-sets', label: '문제집', note: '문제를 모아 링크로 공유', Icon: FolderOpen },
+    { to: '/study/algorithms/status', label: '내 제출 현황', note: '낸 제출을 최신순으로 확인', Icon: History },
+    { to: '/study/algorithms/problem-sets', label: '문제집', note: '문제를 모아 링크로 공유하기', Icon: FolderOpen },
   ] },
   { title: '겨루기', tools: [
-    { to: '/study/algorithms/battles', label: '친선 배틀', note: '친구와 같은 문제를 동시에', Icon: Swords },
+    { to: '/study/algorithms/battles', label: '친선 배틀', note: '친구와 같은 문제를 동시에 풀기', Icon: Swords },
     { to: '/study/algorithms/tournaments', label: '알고리즘 대회', note: '라운드로 겨루는 동아리 대회', Icon: Trophy },
   ] },
   { title: '만들기·설정', tools: [
-    { to: '/study/algorithms/authoring', label: '문제 출제', note: '새 문제를 제안하고 검증', Icon: FilePlus2 },
+    { to: '/study/algorithms/authoring', label: '문제 출제', note: '새 문제를 제안하고 검증받기', Icon: FilePlus2 },
     { to: '/study/algorithms/external', label: '외부 알고리즘 문제', note: 'Codeforces 문제와 대회 일정', Icon: ExternalLink },
     { to: '/study/algorithms/settings', label: '코딩 설정', note: '기본 언어와 코드 템플릿', Icon: Settings2, remember: true },
   ] },
