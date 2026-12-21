@@ -234,6 +234,7 @@
 		border: 0;
 		border-radius: 0;
 		background: var(--rs-face);
+		--appearance-pop-bg: var(--rs-face);
 		color: var(--rs-ink);
 		box-shadow: var(--rs-raise), 0 0 0 1px var(--rs-edge);
 	}
