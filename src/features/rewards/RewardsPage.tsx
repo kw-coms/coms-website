@@ -53,7 +53,11 @@ export default function RewardsPage() {
   if (query.isPending) {
     return <SkeletonGroup label="보상을 불러오는 중"><div className="space-y-3"><Skeleton className="h-9 w-40" /><Skeleton className="h-28 w-full" /></div></SkeletonGroup>
   }
-  if (!data) return <p role="alert" className="ui-error">보상을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>
+  if (!data) return <div className="mx-auto max-w-[1132px] [[data-appearance-layout=aligned]_&]:max-w-none">
+    <PageHeading>보상</PageHeading>
+    <p role="alert" className="ui-error mt-4">보상을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>
+    <button type="button" className="ui-btn ui-btn--secondary mt-3" onClick={() => void query.refetch()}>다시 시도</button>
+  </div>
 
   const badges = data.rewards.filter((reward) => reward.type === 'BADGE')
   const backgrounds = data.rewards.filter((reward) => reward.type === 'BACKGROUND')
