@@ -48,9 +48,12 @@ function ExerciseCatalog({ id }: { id: string }) {
   const verified = useJudgeProgress(Boolean(user))
   const [searchParams, setSearchParams] = useSearchParams()
   const chapter = searchParams.get('chapter') ?? ''
-  const topic = searchParams.get('topic') ?? ''
-  const level = searchParams.get('level') ?? ''
-  const status = searchParams.get('status') ?? ''
+  const rawTopic = searchParams.get('topic') ?? ''
+  // 메뉴에 없는 값은 버린다: 메뉴는 '전체'인데 목록만 비는 일이 없게.
+  const rawLevel = searchParams.get('level') ?? ''
+  const level = ['1', '2', '3', '4', '5'].includes(rawLevel) ? rawLevel : ''
+  const rawStatus = searchParams.get('status') ?? ''
+  const status = STATUS_OPTIONS.some((o) => o.key === rawStatus) ? rawStatus : ''
   // Filters live in the address, so reload and Back from a problem keep them.
   const setFilter = (key: 'chapter' | 'topic' | 'level' | 'status', value: string) => {
     setSearchParams((current) => {
@@ -76,6 +79,7 @@ function ExerciseCatalog({ id }: { id: string }) {
   const next = recommendProblem(problems, id, progress, courseProgress.data?.chapters ?? [])
   const nextNumber = next ? numberedProblemNumber(next.id) : undefined
   const topics = [...new Set(problems.flatMap((p) => p.topics))]
+  const topic = topics.includes(rawTopic) ? rawTopic : ''
   const mixedLangs = new Set(problems.map((p) => ('langs' in p ? p.langs.join('/') : 'web'))).size > 1
   const visible = problems.filter((p) => (!chapter || chapterOf(p, id) === chapter) && (!topic || p.topics.includes(topic)) && (!level || p.level === Number(level)) && (!status || stateOf(progress[p.id]).key === status))
   return <div className="study-page ex-page"><div className="ex-container">
