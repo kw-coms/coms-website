@@ -236,6 +236,7 @@
 
 .fs-figures a {
 	display: grid;
+	align-content: start;
 	gap: 0.2rem;
 	height: 100%;
 	padding: clamp(0.9rem, 2vw, 1.4rem) 1rem clamp(0.9rem, 2vw, 1.4rem) 0;
@@ -1272,6 +1273,11 @@
 
 	.fs-figures li:nth-child(odd) a {
 		padding-left: 0;
+	}
+
+	/* An odd last figure takes the whole row, so the two-column grid has no empty cell beside it. */
+	.fs-figures li:last-child:nth-child(odd) {
+		grid-column: 1 / -1;
 	}
 
 	.fs-figures li {
@@ -2561,7 +2567,8 @@
 	padding-block: clamp(2rem, 5vh, 3.5rem) clamp(1rem, 3vh, 2rem);
 }
 
-.fs-figures a {
+.fs-figures a,
+.fs-figures li + li a {
 	padding-top: 1rem;
 }
 
