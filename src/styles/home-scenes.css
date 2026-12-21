@@ -411,6 +411,11 @@
 	margin-top: clamp(4rem, 9vw, 7rem);
 }
 
+/* The figures above the frames take the frames' column gap, so their edges line up with the frames below. */
+.scene-activities .scene-stats {
+	gap: clamp(1.5rem, 4vw, 4rem);
+}
+
 .scene-frame {
 	position: relative;
 	display: block;
