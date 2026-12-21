@@ -214,7 +214,7 @@ export const edges: RoadmapEdge[] = [
   ...edgeList.map(([from, to]): RoadmapEdge => ({ key: `${from}>${to}`, from, to, kind: 'course', cross: trackOf[from] !== trackOf[to], track: trackOf[to], d: curve(from, to, trackOf[from] !== trackOf[to]) })),
 ]
 
-/** The box around the given nodes. With `withEdges` it also holds the curves that join them: for a fitted view, where a curve outside the box would be clipped. */
+/** The box around the given nodes alone. */
 function nodeBox(keys: string[]) {
   let x0 = Infinity
   let y0 = Infinity
@@ -230,6 +230,7 @@ function nodeBox(keys: string[]) {
   }
   return { x0, y0, x1, y1 }
 }
+/** The box around the given nodes. With `withEdges` it also holds the curves that join them: for a fitted view, where a curve outside the box would be clipped. */
 export function bounds(keys: string[], withEdges = false) {
   let { x0, y0, x1, y1 } = nodeBox(keys)
   // Edges bend outside the nodes they join (the router swings them around other nodes): a fitted view must hold the whole curve, or the stage clips it. The first view stays centred on the nodes alone.
