@@ -396,7 +396,7 @@ export default function CommunityListView({
                       </button>
                     )}
                   </td>
-                  <td {...clickableCell(open)} className="cursor-pointer px-4 py-4 text-center text-xs text-[var(--app-subtle)]">{shortDate(post.createdAt)}</td>
+                  <td {...clickableCell(open)} className="cursor-pointer whitespace-nowrap px-4 py-4 text-center text-xs text-[var(--app-subtle)]">{shortDate(post.createdAt)}</td>
                   <td {...clickableCell(open)} className="cursor-pointer px-4 py-4 text-center text-xs">{post.viewCount}</td>
                   <td {...clickableCell(open)} className="cursor-pointer px-4 py-4 text-center text-xs">{postScore(post)}</td>
                 </tr>
