@@ -764,3 +764,11 @@
 :root[data-theme-mode='dark']:not([data-appearance-theme='terminal'], [data-appearance-theme='retro'], [data-appearance-theme='blueprint'], [data-appearance-theme='room403']) .member-hero-cover[data-art-key='bg:plain'] {
 	background: linear-gradient(120deg, #1e293b, #334155) !important;
 }
+
+/* Project status chips (app cards, operator works tab): the ink is remapped for dark above, so the pale tint behind it is too. */
+:root[data-theme-mode='dark'] .apple-route :is(.bg-\[\#eaf8ee\], .bg-\[\#fff4de\], .bg-\[\#f0ecff\]) {
+	background-color: color-mix(in srgb, currentColor 16%, var(--app-surface)) !important;
+}
+
+:root[data-theme-mode='dark'] .apple-route .text-\[\#b76e00\] { color: #fbbf24 !important; }
+:root[data-theme-mode='dark'] .apple-route .text-\[\#6e3fd8\] { color: #c4b5ff !important; }
