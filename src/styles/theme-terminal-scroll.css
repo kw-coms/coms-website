@@ -468,14 +468,18 @@
 	}
 
 	& .tm-sh__close {
+		position: sticky;
+		top: 0;
+		z-index: 1;
+		float: right;
 		display: inline-flex;
 		align-items: center;
 		gap: 0.5rem;
 		min-height: 36px;
-		margin-top: 0.6rem;
+		margin: 0 0 0.3rem 0.6rem;
 		padding: 0 0.7rem;
 		border: 1px solid var(--tm-line);
-		background: transparent;
+		background: var(--tm-panel);
 		color: var(--tm-dim);
 		font: inherit;
 		font-size: 0.8125rem;
@@ -747,14 +751,10 @@
 			overflow: hidden auto;
 		}
 
+		/* the answer takes its own band above the prompt and the steps shrink to make room (it used to float over the step and cut its last rows in half) */
 		& .tm-sh {
-			position: absolute;
-			left: 0;
-			right: 0;
-			bottom: var(--tm-prompt);
-			z-index: 3;
-			max-height: 58%;
-			box-shadow: 0 -18px 30px -10px rgba(0, 0, 0, 0.5);
+			flex: none;
+			max-height: 50%;
 		}
 
 		& .tm-prompt__hint {
@@ -774,7 +774,7 @@
 	/* ===== steps ===== */
 	/* 0: motd */
 	& #tm-intro {
-		justify-content: center;
+		justify-content: safe center; /* short window (answer band open): start at the top instead of cutting it off */
 	}
 
 	& .tm-label {
