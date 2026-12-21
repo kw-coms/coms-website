@@ -537,6 +537,46 @@
 		min-height: 560px;
 	}
 
+	/* The landscape sheets that hold little (schedule, procedure, join): the content sits in the middle of the paper and the link rests at the foot,
+	   so a sheet with one short block is not a few lines at the top of a large empty rectangle. */
+	& .bp-master[data-cam] #bp-club .bp-region__paper,
+	& .bp-master[data-cam] #bp-try .bp-region__paper,
+	& .bp-master[data-cam] #bp-join .bp-region__paper {
+		display: flex;
+		flex-direction: column;
+	}
+
+	& .bp-master[data-cam] #bp-club .bp-region__paper > .bp-region__head,
+	& .bp-master[data-cam] #bp-try .bp-region__paper > .bp-region__head,
+	& .bp-master[data-cam] #bp-join .bp-region__paper > .bp-region__head {
+		flex: none;
+	}
+
+	& .bp-master[data-cam] #bp-club .bp-region__paper > .bp-empty {
+		flex: 1;
+		display: grid;
+		place-items: center;
+		margin-bottom: 0;
+		font-size: 1.15rem;
+	}
+
+	& .bp-master[data-cam] #bp-club .bp-region__paper > .bp-more {
+		margin-top: auto;
+	}
+
+	& .bp-master[data-cam] #bp-try .bp-region__paper > .bp-steps {
+		margin-block: auto;
+	}
+
+	& .bp-master[data-cam] #bp-try .bp-region__paper > .bp-lede {
+		flex: none;
+	}
+
+	& .bp-master[data-cam] #bp-try .bp-region__paper > .bp-more {
+		flex: none;
+		margin-top: 0;
+	}
+
 	/* The key plan sits over the bottom-left of the view: A-07 ends in a photo row, so it keeps that corner clear. */
 	& .bp-master[data-cam] #bp-notes .bp-region__paper {
 		padding-bottom: 9rem;

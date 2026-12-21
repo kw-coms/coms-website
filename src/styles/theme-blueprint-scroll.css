@@ -1058,7 +1058,8 @@
 
 	& .bp-sched__axis {
 		position: relative;
-		height: 1.4rem;
+		/* two stacked lines: the end dates on top, the month ticks under them */
+		height: 2.1rem;
 	}
 
 	& .bp-sched__axis i {
