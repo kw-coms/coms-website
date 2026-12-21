@@ -870,7 +870,7 @@
 }
 
 /* Community pages: the board shell loses its frame here, so the slim top bar (Community • title, back button) needs its own inner
-   padding and some air before the page head under it. The bookmarks bar's back button repeats the one above it. */
+   padding and some air before the page head under it. The bookmarks bar holds only a back button that repeats the one above it, so it is hidden. */
 :root[data-appearance-layout='aligned'] {
 	& .apple-board-shell > .apple-board-minibar {
 		padding-inline: 1rem;
@@ -880,7 +880,7 @@
 		margin-top: 1rem;
 	}
 
-	& .apple-board-minibar [data-duplicate-back] {
+	& .apple-board-minibar:has([data-duplicate-back]) {
 		display: none;
 	}
 }
