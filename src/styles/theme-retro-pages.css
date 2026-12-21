@@ -536,7 +536,7 @@
 	}
 
 	& .coms-confirm-ok.is-danger {
-		color: #8b1a1a !important;
+		color: var(--appearance-error-text) !important;
 	}
 
 	/* toasts: balloon tips on the taskbar side */
