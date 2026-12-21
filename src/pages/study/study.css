@@ -1187,3 +1187,6 @@
 
 /* Printing: no floating or sticky aids, black on white measure stays. */
 @media print { .study-page .step-outline { display: none !important; } }
+
+/* The problem screens' own buttons (hint, retry, ...) hard-code 8px; follow the theme's control corner (square themes) like the tabs beside them. */
+:root .study-page.ex-page button { border-radius: var(--appearance-control-radius, 8px); }
