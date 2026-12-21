@@ -295,6 +295,11 @@
 		--retro-card-title: var(--rs-select);
 	}
 
+	/* The card grid is a sunken well like the tables, so an odd last row leaves a dark gap and not a light slab. */
+	& .apps-directory .apps-grid {
+		background: var(--rs-field);
+	}
+
 	& .coms-inner-page :is(table, .apple-table) {
 		border-collapse: separate;
 		border-spacing: 0;
