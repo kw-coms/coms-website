@@ -108,14 +108,14 @@
 		background: transparent;
 	}
 
-	/* Study path cards: the head takes the sheet's accent and the start button is a square mark, not a pill. */
+	/* Study path cards: the head takes the sheet's accent; every .ui-btn (start, resume, ...) is a square mark, not a pill. */
 	& .path-card-top {
 		border-radius: 0;
 		background: color-mix(in srgb, var(--app-accent) 16%, var(--app-surface));
 		box-shadow: inset 0 0 0 1px var(--bp-rule);
 	}
 
-	& .path-card .ui-btn {
+	& .ui-btn {
 		border-radius: 0;
 	}
 
