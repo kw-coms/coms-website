@@ -69,7 +69,8 @@ export default function CtfCatalogPage() {
     const inFamily = all.filter((item) => ctfTierFamily(item) === family)
     return { family, label, total: inFamily.length, solved: inFamily.filter((item) => solved.has(item.id)).length }
   })
-  const showProgress = Boolean(user) && progress.isSuccess
+  // The summary counts need both lists: with only the member's record in, "아직 푼 문제가 없어요" would flash for a member who has solved some.
+  const showProgress = Boolean(user) && progress.isSuccess && challenges.isSuccess
   // A solved/unsolved filter has nothing to compare with until the member's progress arrives.
   const statusPending = Boolean(user && status && progress.isPending)
   const search = params.size ? `?${params}` : ''

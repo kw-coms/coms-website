@@ -1,6 +1,6 @@
 import Chip from '../../../components/ui/Chip'
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useIsFetching, useQuery } from '@tanstack/react-query'
 import { ArrowLeft, Check, ExternalLink, FilePlus2, FolderOpen, History, RotateCcw, Settings2, Share2, Swords, Trophy } from 'lucide-react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import MemberLock from '../../../components/MemberLock'
@@ -60,6 +60,9 @@ export default function AlgorithmPage() {
   const tierOf = (problem: Parameters<typeof algorithmTier>[0], number: number) => algorithmTier(problem, number, catalogStats)
   const location = useLocation()
   const verified = useJudgeProgress(Boolean(user))
+  // Until the first answer, "아직 푼 문제가 없어요" would be a guess.
+  const progressFetching = useIsFetching({ queryKey: ['judge-progress'] }) > 0
+  const progressLoading = verified === null && progressFetching
   const saved = useProgress()
   const favorites = useFavorites('algorithm', user ? String(user.studentId) : null)
   const [now, setNow] = useState(Date.now)
@@ -123,7 +126,7 @@ export default function AlgorithmPage() {
       </nav>
       <div className="judge-titlebar"><h1 className="judge-catalog-title">알고리즘 문제</h1></div>
 
-      {user && <TierProgress items={familyCounts} summary={progressSummary}>
+      {user && !progressLoading && <TierProgress items={familyCounts} summary={progressSummary}>
         {verified && <button type="button" onClick={() => void share()}><Share2 size={16} aria-hidden="true" />기록 공유</button>}
         {shareMessage && <span role="status">{shareMessage}</span>}
       </TierProgress>}
