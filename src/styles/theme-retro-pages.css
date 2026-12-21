@@ -756,7 +756,7 @@
 	}
 
 	/* the problem and challenge pages are windows too (workspace: the widest window) */
-	& .judge-zone > main.ex-page:not(.judge-catalog) {
+	& .judge-zone > main.ex-page:not(.judge-catalog, :has(> .ex-container)) {
 		--rp-bar: 32px;
 		position: relative;
 		box-sizing: border-box;
@@ -774,7 +774,7 @@
 		overflow-x: clip;
 	}
 
-	& .judge-zone > main.ex-page:not(.judge-catalog)::before {
+	& .judge-zone > main.ex-page:not(.judge-catalog, :has(> .ex-container))::before {
 		content: var(--rs-page-title, 'COM’s');
 		position: absolute;
 		top: calc(var(--rp-bar) * -1 + 3px);
@@ -786,7 +786,7 @@
 		pointer-events: none;
 	}
 
-	& .judge-zone > main.ex-page:not(.judge-catalog) :is(h1, h2, .page-title, .page-crumb) {
+	& .judge-zone > main.ex-page:not(.judge-catalog, :has(> .ex-container)) :is(h1, h2, .page-title, .page-crumb) {
 		color: var(--rs-ink);
 	}
 
