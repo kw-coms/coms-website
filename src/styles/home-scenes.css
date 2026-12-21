@@ -1197,3 +1197,18 @@
 :root[data-perf='lite'] .scene-recruit__drift {
 	transform: none;
 }
+
+/* The phone's static code example is not a scroll box, so a long line wraps (continuation lines hang under the code, not
+   the line number) instead of being cut at the card's edge, and the card is as tall as its lines instead of a fixed height. */
+:root .judge-still.judge-still[data-compact] pre.judge-still__code {
+  height: auto;
+  overflow: visible;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+:root .judge-still.judge-still[data-compact] pre.judge-still__code > code > span {
+  display: block;
+  padding-left: 3.25rem;
+  text-indent: -3.25rem;
+}
