@@ -1320,7 +1320,6 @@
 		/* its own size: `.rm-map a` fills the plan, which made this link a plan-sized invisible box */
 		width: auto;
 		height: auto;
-		text-shadow: 0 0 8px var(--app-bg), 0 0 14px var(--app-bg);
 		display: inline-flex;
 		white-space: nowrap;
 		align-items: center;
