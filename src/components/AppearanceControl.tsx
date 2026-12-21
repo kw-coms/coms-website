@@ -272,9 +272,9 @@ export default function AppearanceControl({
                         ))}
                       </div>
                     </div>
-                    <div className="pb-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 py-3">
                       <span id={`${dialogId}-home-layout`} className={groupLabel}>홈 구성</span>
-                      <div role="radiogroup" aria-labelledby={`${dialogId}-home-layout`} className={`${segment} mt-2`} onKeyDown={(event) => {
+                      <div role="radiogroup" aria-labelledby={`${dialogId}-home-layout`} className={segment} onKeyDown={(event) => {
                         const next: HomeLayout | null = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 'compact' : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? 'scenes' : null
                         if (!next) return
                         event.preventDefault()

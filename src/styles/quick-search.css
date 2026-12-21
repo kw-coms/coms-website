@@ -185,6 +185,18 @@
 	padding: 0.2rem 0.35rem;
 }
 
+/* Touch: the close button is a 44px target. */
+@media (max-width: 639px), (hover: none) {
+	.coms-quick-esc {
+		display: inline-flex;
+		min-width: 2.75rem;
+		min-height: 2.75rem;
+		align-items: center;
+		justify-content: center;
+		padding: 0.35rem 0.7rem;
+	}
+}
+
 /* The key hints are for a keyboard; a phone has none. */
 @media (min-width: 640px) and (hover: hover) {
 	.coms-quick-keys {

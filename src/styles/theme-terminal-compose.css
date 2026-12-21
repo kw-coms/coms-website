@@ -725,13 +725,11 @@
 	}
 
 	& .coms-confirm-card:not(:has(.coms-confirm-title))::before {
-		content: attr(aria-label);
+		/* 제목 없는 확인 대화상자의 aria-label 은 본문 문장이라 띠에 넣지 않는다. */
+		content: 'confirm';
 		position: absolute;
 		top: -0.8em;
 		left: 1rem;
-		max-width: calc(100% - 2rem);
-		overflow: hidden;
-		text-overflow: ellipsis;
 		white-space: nowrap;
 		padding: 0 0.5rem;
 		background: var(--app-surface);

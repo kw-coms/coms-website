@@ -112,6 +112,11 @@
 		color: var(--app-accent-on, #04120a);
 	}
 
+	/* 메뉴의 현재 항목: 글자·아이콘이 제 색을 고집해 같은 색 바탕에 묻히던 것을 바탕 위 글자색으로 */
+	& .nav-m-item[aria-current='page'] :is(.nav-m-label, .nav-m-icon, .nav-m-sub) {
+		color: inherit;
+	}
+
 	&:not([data-theme-mode='dark']) :is(.nav-group-btn[data-active='true'], .apple-mobile-tab[aria-current='page']) {
 		background: var(--app-text);
 		color: var(--app-bg);

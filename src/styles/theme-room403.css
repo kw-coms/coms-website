@@ -1101,6 +1101,34 @@
 
 	& .apple-board-shell article [class*='divide-y']:not(ul) > *:nth-child(even) { margin-left: 34px; }
 
+	/* 폰 폭: 종이 둘레 여백을 줄이고, 답글 묶음(divide-y 안의 divide-y)에는 쪽지 모양을 다시 입히지 않는다.
+	   입히면 단계마다 여백 18 + 안쪽 16 + 띠 5 가 쌓여 3단 답글의 본문이 60px 안팎으로 좁아진다. 들여쓰기는 줄마다 인라인으로 준 단계당 12px 뿐. */
+	@media (max-width: 639px) {
+		& .apple-board-shell article {
+			margin: 18px 0 8px;
+			padding: 1rem 0.75rem !important;
+		}
+
+		& .apple-board-shell article::after {
+			right: 20px;
+		}
+
+		& .apple-board-shell article [class*='divide-y'] > * {
+			margin-bottom: 8px;
+			padding: 0.65rem 0.75rem;
+		}
+
+		& .apple-board-shell article [class*='divide-y'] > [class*='divide-y'] {
+			margin: 0;
+			padding: 0;
+			border-left: 0;
+			background: none;
+			box-shadow: none;
+		}
+
+		& .apple-board-shell article [class*='divide-y']:not(ul) > *:nth-child(even) { margin-left: 0; }
+	}
+
 	/* Shelves: real planks, thick, with the shadow below, cards standing on them. */
 	& :is(.apps-grid > *, .study-hub-grid > *)::after {
 		inset: auto -0.9rem -1.9rem;

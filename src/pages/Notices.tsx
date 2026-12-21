@@ -683,10 +683,10 @@ function NoticeBoard() {
               </SkeletonGroup>
             )}
             {!loading && error && (
-              <ErrorState className="mx-5 mt-5 sm:mx-7" message={error} onRetry={refreshNotices} />
+              <ErrorState className="mx-5 my-5 sm:mx-7 sm:mb-7" message={error} onRetry={refreshNotices} />
             )}
             {!loading && !error && filteredNotices.length === 0 && (
-              <p className="px-4 py-10 text-center text-sm text-[var(--app-muted)] sm:py-16">등록된 글이 없습니다.</p>
+              <div className="mx-5 my-5 rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)] px-4 py-12 text-center text-sm font-semibold text-[var(--app-muted)] sm:mx-7 sm:mb-7">등록된 글이 없습니다.</div>
             )}
             {!loading && !error && filteredNotices.length > 0 && (
               <>
