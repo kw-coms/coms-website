@@ -217,7 +217,7 @@ function MemberChallenge({ id, studentId, catalog, search, view, favorites }: { 
     {!solved ? <p>문제를 해결하면 풀이가 열려요. 막혔다면 <Link to={`${here}${search}`}>문제 화면의 힌트</Link>를 먼저 확인해 보세요.</p>
       : detail.data?.explanation ? <div className="ctf-explanation"><MiniMarkdown text={detail.data.explanation} /></div>
         : <p>아직 등록된 풀이가 없어요.</p>}
-    <p className="ctf-solver-note">푼 회원의 풀이 공유는 곧 열려요. 지금은 '후기' 탭에서 소감을 남길 수 있어요.</p>
+    <p className="ctf-solver-note">푼 소감은 '후기' 탭에서 남길 수 있어요.</p>
   </section>
   const main = view === 'questions' ? (current?.number === undefined ? <p className="ctf-state">질문을 열 수 없어요.</p> : <ProblemHelp kind="ctf" number={current.number} title={current.title} hints={[]} />)
     : view === 'writeup' ? writeup
