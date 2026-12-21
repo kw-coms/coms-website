@@ -108,7 +108,7 @@ export function ArchiveListView({
         {loading ? (
           <>
             {/* Mobile skeleton cards */}
-            <div className="grid gap-3 p-4 md:hidden">
+            <div className="grid gap-3 p-4 lg:hidden">
               {Array.from({ length: 5 }).map((_, i) => (
                 <div key={i} className="apple-soft-panel p-4">
                   <span className="flex items-center gap-2">
@@ -125,7 +125,7 @@ export function ArchiveListView({
               ))}
             </div>
             {/* Desktop skeleton table */}
-            <div className="coms-scroll-x hidden overflow-x-auto md:block" style={SCROLL_COVER}>
+            <div className="coms-scroll-x hidden overflow-x-auto lg:block" style={SCROLL_COVER}>
               <table className="apple-table w-full min-w-[760px] text-left text-sm">
                 <thead className="border-b border-[var(--app-hairline)]">
                   <tr>
@@ -168,7 +168,7 @@ export function ArchiveListView({
           </div>
         ) : (
           <>
-          <div className="grid grid-cols-1 gap-3 p-4 md:hidden">
+          <div className="grid grid-cols-1 gap-3 p-4 lg:hidden">
             {visibleFiles.map((file) => {
               const open = () => onOpenFile(file)
               const attachmentCount = archiveAttachments(file).length
@@ -218,7 +218,7 @@ export function ArchiveListView({
               )
             })}
           </div>
-          <div className="coms-scroll-x hidden overflow-x-auto md:block" style={SCROLL_COVER}>
+          <div className="coms-scroll-x hidden overflow-x-auto lg:block" style={SCROLL_COVER}>
             <table className="apple-table w-full min-w-[760px] text-left text-sm">
               <thead className="border-b border-[var(--app-hairline)]">
                 <tr>
@@ -262,7 +262,7 @@ export function ArchiveListView({
                           </span>
                         )}
                       </td>
-                      <td {...clickableCell(open)} className="cursor-pointer px-4 py-4">{formatSize(archiveFileSize(file))}</td>
+                      <td {...clickableCell(open)} className="cursor-pointer whitespace-nowrap px-4 py-4">{formatSize(archiveFileSize(file))}</td>
                       <td {...clickableCell(open)} className="cursor-pointer whitespace-nowrap px-4 py-4">{file.uploaderName ? memberLabel(file.uploaderName, file.uploaderGeneration) : file.uploadedBy || '-'}</td>
                       <td {...clickableCell(open)} className="cursor-pointer px-4 py-4">
                         <span className="block whitespace-nowrap">{formatDate(file.uploadedAt)}</span>

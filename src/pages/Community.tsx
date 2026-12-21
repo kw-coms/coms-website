@@ -444,7 +444,7 @@ export default function Community({ onBack }: { onBack: () => void }) {
                 </div>
               </div>
               {/* Skeleton post rows — mobile cards */}
-              <div className="m-4 space-y-3 md:hidden">
+              <div className="m-4 space-y-3 lg:hidden">
                 {Array.from({ length: 6 }).map((_, i) => (
                   <div key={i} className="apple-soft-panel p-4 space-y-3">
                     <div className="flex gap-2">
@@ -462,8 +462,8 @@ export default function Community({ onBack }: { onBack: () => void }) {
                 ))}
               </div>
               {/* Skeleton post rows — desktop table */}
-              <div className="m-5 hidden overflow-x-auto rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)] md:block sm:m-8">
-                <table className="w-full min-w-[860px] border-collapse text-sm">
+              <div className="m-5 hidden overflow-x-auto rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)] lg:block sm:m-8">
+                <table className="w-full min-w-[720px] border-collapse text-sm">
                   <thead className="border-b border-[var(--app-hairline)]">
                     <tr>
                       {['번호', '말머리', '제목', '글쓴이', '작성일', '조회', '추천'].map((col) => (

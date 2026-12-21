@@ -304,7 +304,7 @@ export default function CommunityListView({
         </div>
       </div>
       {error && <p className="mx-5 mt-5 ui-error ui-error--box sm:mx-7">{error}</p>}
-      <div className="community-mobile-posts m-4 space-y-3 md:hidden">
+      <div className="community-mobile-posts m-4 space-y-3 lg:hidden">
         {loading && (
           <SkeletonGroup label="게시글을 불러오는 중">
             <div className="space-y-3">
@@ -326,13 +326,13 @@ export default function CommunityListView({
         )}
         {visiblePosts.map(renderPostCard)}
       </div>
-      <div className="m-5 hidden overflow-x-auto rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)] md:block sm:m-8">
-        <table className="apple-table w-full min-w-[860px] border-collapse text-sm">
+      <div className="m-5 hidden overflow-x-auto rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)] lg:block sm:m-8">
+        <table className="apple-table w-full min-w-[720px] border-collapse text-sm">
           <thead className="border-b border-[var(--app-hairline)]">
             <tr>
               <th className="w-20 px-4 py-3 font-semibold">번호</th>
               <th className="w-24 px-4 py-3 font-semibold">말머리</th>
-              <th className="px-4 py-3 text-left font-semibold">제목</th>
+              <th className="min-w-[14rem] px-4 py-3 text-left font-semibold">제목</th>
               <th className="w-36 px-4 py-3 font-semibold">글쓴이</th>
               <th className="w-28 px-4 py-3 font-semibold">작성일</th>
               <th className="w-20 px-4 py-3 font-semibold">조회</th>
@@ -370,8 +370,8 @@ export default function CommunityListView({
                 >
                   <td {...clickableCell(open)} className="cursor-pointer px-4 py-4 text-center text-xs text-[var(--app-subtle)]">{post.id}</td>
                   <td {...clickableCell(open)} className="cursor-pointer px-4 py-4 text-center text-xs font-bold text-[var(--app-accent-text)]">{categoryLabel(post.category || 'GENERAL')}</td>
-                  <td {...clickableCell(open)} className="cursor-pointer px-4 py-4">
-                    <span className="flex max-w-full min-w-0 items-center gap-1 text-left font-semibold text-[var(--app-text)] lg:max-w-[520px]">
+                  <td {...clickableCell(open)} className="w-full max-w-0 cursor-pointer px-4 py-4">
+                    <span className="flex max-w-full min-w-0 items-center gap-1 text-left font-semibold text-[var(--app-text)]">
                       {post.pinned && <Chip variant="pinned">고정</Chip>}
                       {concept && <Chip variant="concept">개념글</Chip>}
                       {renderPostTitleWithCount(post)}

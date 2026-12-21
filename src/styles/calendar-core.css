@@ -302,6 +302,12 @@
 	box-shadow: 0 12px 36px rgba(0, 0, 0, 0.06);
 }
 
+/* A 1fr track grows to its widest unbreakable text (the comma-joined column list): let the card shrink to the page in every layout. */
+.calendar-csv-import > * {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
 .calendar-csv-import textarea {
 	width: 100%;
 	min-height: 5.2rem;

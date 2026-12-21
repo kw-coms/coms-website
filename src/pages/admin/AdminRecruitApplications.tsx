@@ -387,7 +387,7 @@ export default function AdminRecruitApplications({ applications, loading, error,
                     <td className="px-2 py-2 font-mono">{log.studentId || '-'}</td>
                     <td className="px-2 py-2">{log.generation ? `${log.generation}기` : '-'}</td>
                     <td className="px-2 py-2">{log.department || '-'}</td>
-                    <td className="px-2 py-2">{log.phone || '-'}</td>
+                    <td className="whitespace-nowrap px-2 py-2">{log.phone || '-'}</td>
                     <td className="px-2 py-2">{log.promotedBy || '-'}</td>
                     <td className="px-2 py-2 max-w-[220px] truncate" title={log.adminNote || ''}>{log.adminNote || '-'}</td>
                   </tr>

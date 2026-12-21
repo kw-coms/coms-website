@@ -220,7 +220,8 @@ function FallSpine({ events, now, onOpen }: { events: TimelineEvent[]; now: numb
         const photo = event.photoId ? photoById.get(event.photoId) : undefined
         return (
           <li key={event.id} id={event.fromDb ? `act-${event.id}` : undefined} className="act-row" data-status={status}>
-            <div className="act-date">
+            {/* a short range ("11.08 – 11.15") stays on one line; a full-date range is wider than the date column and may wrap */}
+            <div className={event.dateLabel.length <= 14 ? 'act-date whitespace-nowrap' : 'act-date'}>
               {event.start ? <time dateTime={event.start.slice(0, 10)}>{event.dateLabel}</time> : <span>{event.dateLabel}</span>}
             </div>
             {event.id === 'fall-founding' ? (

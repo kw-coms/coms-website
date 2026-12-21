@@ -573,7 +573,7 @@ export default function AdminRoster() {
                 <col style={{ width: '124px' }} />
                 <col style={{ width: '220px' }} />
                 <col style={{ width: '200px' }} />
-                <col style={{ width: '280px' }} />
+                <col style={{ width: '176px' }} />
               </colgroup>
               <thead role="rowgroup" className="sticky top-0 bg-[var(--app-surface)] text-xs font-semibold text-[var(--theme-body-muted)]">
                 <tr role="row">
@@ -676,7 +676,7 @@ export default function AdminRoster() {
                           {member.suggestedMemberId != null && (
                             <div className="mb-2 border-l-2 border-amber-500 pl-2 text-xs text-[var(--theme-body-dark)]" role="note" aria-label="추정 · 확인 필요">
                               <strong>추정 · 확인 필요</strong>
-                              <p>학번 {displayStudentId(member.suggestedStudentId) || '-'} · 이메일 {member.suggestedEmail || '-'}</p>
+                              <p className="[overflow-wrap:anywhere]">학번 {displayStudentId(member.suggestedStudentId) || '-'} · 이메일 {member.suggestedEmail || '-'}</p>
                               <p className="text-[var(--theme-body-muted)]">계정에 입력된 이름과 전화번호가 일치합니다. 본인 확인 후 적용하세요.</p>
                               <button type="button" disabled={applyingId !== null} onClick={() => handleApplySuggestion(member)} className="mt-1 min-h-11 rounded border border-[var(--app-hairline-strong)] bg-[var(--app-surface-soft)] px-2 font-semibold text-[var(--app-text)] disabled:opacity-50">
                                 {applyingId === member.id ? '적용 중...' : '적용'}
