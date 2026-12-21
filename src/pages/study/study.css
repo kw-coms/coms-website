@@ -513,6 +513,7 @@
 .study-page .study-back { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; max-width: calc(var(--step-col) + 48px); margin: 0 auto; padding: 20px 24px 0; font-size: 14px; }
 .study-page .study-back a { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); text-decoration: none; font-weight: 600; }
 .study-page .study-back a:hover { color: var(--text); }
+@media (max-width: 900px) { .study-page .study-back { padding-inline: 16px; } } /* the lesson column's own gutter below 900px */
 .study-page .study-back a { min-height: 32px; }
 .study-page .study-back a.study-back-practice { margin-left: auto; color: var(--accent-text); font-weight: 700; }
 .study-page .study-loading { max-width: calc(var(--step-col) + 48px); margin: 0 auto; padding: 60px 24px; color: var(--muted); }
