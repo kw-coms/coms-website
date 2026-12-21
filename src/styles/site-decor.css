@@ -335,7 +335,8 @@
 		padding-bottom: env(safe-area-inset-bottom);
 		border-width: 1px 0 0;
 		border-radius: 1.25rem 1.25rem 0 0;
-		box-shadow: 0 0 0 100vmax color-mix(in srgb, #000 50%, transparent);
+		/* !important: the angular themes set their own frame shadow on every dialog, which dropped the dimming behind the sheet. */
+		box-shadow: 0 0 0 100vmax color-mix(in srgb, #000 50%, transparent) !important;
 		animation: appearance-sheet 200ms ease-out;
 	}
 
