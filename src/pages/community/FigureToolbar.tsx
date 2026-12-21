@@ -7,13 +7,13 @@ function MediaAlignControls({ value, onChange }: {
   onChange: (value: string) => void
 }) {
   return (
-    <div className="flex items-center gap-1 rounded-full border border-[var(--app-hairline)] bg-white/85 px-2 py-1 shadow-sm">
+    <div className="flex items-center gap-1 rounded-full border border-[var(--app-hairline)] bg-[var(--app-surface-elevated)] px-2 py-1 shadow-sm">
       {MEDIA_ALIGN_OPTIONS.map((option) => (
         <button
           key={option.value}
           type="button"
           onClick={() => onChange(option.value)}
-          className={`rounded-full px-2 py-0.5 text-[11px] font-semibold transition ${value === option.value ? 'bg-[var(--theme-text)] text-[var(--theme-bg)]' : 'text-[var(--theme-body-muted)] hover:bg-black/5 hover:text-[var(--theme-body-dark)]'}`}
+          className={`rounded-full px-2 py-0.5 text-[11px] font-semibold transition ${value === option.value ? 'bg-[var(--theme-text)] text-[var(--theme-bg)]' : 'text-[var(--theme-body-muted)] hover:bg-[var(--app-surface-soft)] hover:text-[var(--theme-body-dark)]'}`}
         >
           {option.label}
         </button>
@@ -94,11 +94,11 @@ export default function FigureToolbar({ editorRef, figId, meta, onResize, onAlig
       <div className="pointer-events-none fixed z-40 border-2 border-blue-500"
         style={{ left: rect.left, top: rect.top, width: rect.width, height: rect.height }} />
       <div ref={toolbarRef}
-        className="fixed z-50 flex items-center gap-1 whitespace-nowrap rounded border border-[var(--app-hairline)] bg-white/95 px-2 py-1 shadow backdrop-blur-sm"
+        className="fixed z-50 flex items-center gap-1 whitespace-nowrap rounded border border-[var(--app-hairline)] bg-[var(--app-surface-elevated)] px-2 py-1 shadow backdrop-blur-sm"
         style={{ left: rect.left + rect.width / 2, top: toolbarTop, transform: 'translateX(-50%)' }}
       >
         <MediaAlignControls value={meta?.align || 'center'} onChange={onAlign} />
-        <span className="mx-0.5 h-3 w-px bg-black/15" />
+        <span className="mx-0.5 h-3 w-px bg-[var(--app-hairline)]" />
         <button type="button" onClick={onDelete}
           className="rounded px-1.5 py-0.5 text-[11px] font-semibold text-red-500 hover:bg-red-50">삭제</button>
       </div>
