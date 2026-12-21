@@ -59,11 +59,16 @@
    The two "local" layers cover the shadow once the scroll reaches that end. */
 .coms-scroll-x {
 	overflow-x: auto;
-	background:
-		linear-gradient(to right, var(--scroll-cover, var(--app-surface)) 30%, transparent) left center / 1.5rem 100% no-repeat local,
-		linear-gradient(to left, var(--scroll-cover, var(--app-surface)) 30%, transparent) right center / 1.5rem 100% no-repeat local,
-		linear-gradient(to right, color-mix(in srgb, var(--app-text) 22%, transparent), transparent) left center / 0.75rem 100% no-repeat scroll,
-		linear-gradient(to left, color-mix(in srgb, var(--app-text) 22%, transparent), transparent) right center / 0.75rem 100% no-repeat scroll;
+	/* Longhands, not the shorthand: the element keeps whatever background colour it already had. */
+	background-image:
+		linear-gradient(to right, var(--scroll-cover, var(--app-surface)) 30%, transparent),
+		linear-gradient(to left, var(--scroll-cover, var(--app-surface)) 30%, transparent),
+		linear-gradient(to right, color-mix(in srgb, var(--app-text) 22%, transparent), transparent),
+		linear-gradient(to left, color-mix(in srgb, var(--app-text) 22%, transparent), transparent);
+	background-position: left center, right center, left center, right center;
+	background-size: 1.5rem 100%, 1.5rem 100%, 0.75rem 100%, 0.75rem 100%;
+	background-repeat: no-repeat;
+	background-attachment: local, local, scroll, scroll;
 }
 
 /* Tinted pill chips with a translucent border: without this the tint paints under the border and the curved corners show a cyan dotted fringe. */
@@ -99,5 +104,5 @@
 }
 :root input[type='file']:disabled::file-selector-button { cursor: not-allowed; opacity: 0.5; }
 
-/* Native checkboxes and radios take the theme accent instead of the browser's default blue. */
-:root input[type='checkbox'], :root input[type='radio'] { accent-color: var(--app-accent); }
+/* Native checkboxes and radios take the theme accent instead of the browser's default blue. Low specificity: a screen's own accent (the study "done" check) still wins. */
+:where(:root) input[type='checkbox'], :where(:root) input[type='radio'] { accent-color: var(--app-accent); }

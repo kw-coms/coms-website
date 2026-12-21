@@ -145,7 +145,7 @@ function PeriodPanel({ period }: { period: DuesPeriod }) {
         <ListCount shown={records.length} total={allRecords?.length ?? 0} />
       </div>
       {detail.isError && <ErrorState title="납부 현황을 불러오지 못했습니다." onRetry={() => void detail.refetch()} />}
-      <div className="coms-scroll-x">
+      <div tabIndex={0} role="region" aria-label="회비 납부 표" className="coms-scroll-x">
         <table className="w-full min-w-[36rem] text-left text-sm">
           <caption className="sr-only">{period.name} 회원별 납부 현황</caption>
           <thead><tr><th scope="col" className="w-10 py-2 pl-3"><input type="checkbox" className="h-5 w-5" aria-label="보이는 회원 모두 선택" checked={allShown}

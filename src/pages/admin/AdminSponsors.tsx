@@ -194,7 +194,7 @@ export default function AdminSponsors() {
         />
       )}
 
-      <section className="coms-scroll-x rounded-lg border border-[var(--app-hairline)] bg-white/60">
+      <section tabIndex={0} role="region" aria-label="후원자 표" className="coms-scroll-x rounded-lg border border-[var(--app-hairline)] bg-white/60">
         <table className="w-full min-w-[46rem] text-left text-sm">
           <thead className="bg-black/[0.04] text-xs font-bold text-[var(--theme-body-muted)]">
             <tr>
