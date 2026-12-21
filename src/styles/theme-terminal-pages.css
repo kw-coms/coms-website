@@ -219,6 +219,11 @@
 		text-align: center;
 	}
 
+	/* The error panel is icon + text in a row; centring only its text left the title and message on different edges. */
+	& .coms-error-state {
+		text-align: left;
+	}
+
 	& .ui-empty::before {
 		content: '$ _';
 		display: block;

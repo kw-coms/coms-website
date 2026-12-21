@@ -104,6 +104,9 @@
 		border: 1px solid var(--term-rule);
 		box-shadow: none;
 		background: var(--app-surface-soft);
+		/* The frame is an inset ring, which opaque children (the form, the sidebar) paint over; an outline sits above them. */
+		outline: 1px solid var(--appearance-card-stroke);
+		outline-offset: -1px;
 	}
 
 	& .apple-board-shell :is(.apple-control-strip, .community-pagination) {
