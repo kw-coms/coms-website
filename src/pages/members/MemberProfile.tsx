@@ -1,5 +1,5 @@
 import MemberAwards from '../../features/records/MemberAwards'
-import { useEffect, useMemo, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useMemo, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Award, BookOpen, ChevronRight, Code2, FileText, Flag, MessageSquare, Pencil, ThumbsUp, Users } from 'lucide-react'
@@ -11,9 +11,6 @@ import { getMemberProfile, getMemberSolves, resolveProfileId, type MemberProfile
 import { queryKeys } from '../../services/queryKeys'
 import { badgeLabel, isSafeLink, linkDisplay, linkTypeOption, memberProfilePath, PROFILE_ID_PATTERN } from '../../utils/memberProfile'
 import { findStudy } from '../study/studies'
-import { JUDGE_TIER_FAMILIES, judgeTier } from '../study/exercises/judgeTiers'
-import { JudgeTierBadge } from '../study/exercises/JudgeTierBadge'
-import { useNumberedCatalog } from '../study/exercises/useNumberedCatalog'
 import { CTF_CATEGORIES } from '../ctf/ctfLabels'
 import CommunityPostRow from '../community/CommunityPostRow'
 import { useBookmarkMutation } from '../community/useBookmarkMutation'
@@ -21,9 +18,12 @@ import BadgeEmblem from '../../features/rewards/art/BadgeEmblem'
 import ProfileBackground from '../../features/rewards/art/ProfileBackground'
 import { RARITY_LABELS } from '../../features/rewards/rewards'
 import { apiUrl } from '../../services/apiClient'
+import { listTitleClass, metaClass, rowClass, rowLinkClass, shortDate } from './profileStyles'
 import LinkIcon from './LinkIcon'
 import ProfileAvatar from './ProfileAvatar'
 import './members.css'
+
+const SolvedProblems = lazy(() => import('./SolvedProblems'))
 
 // DESIGN.md values: panels r16 + 1px line, chips 24 high 12/600 pill, buttons 44 high 14/700 pill. The profile keeps
 // its panels tight (16/20 inside, 16 headings) so a page of them reads as one sheet, not a stack of big boxes.
@@ -35,15 +35,7 @@ const secondaryButtonClass = 'apple-action-secondary inline-flex h-11 items-cent
 // Tool-page title. `!` because the shared .page-heading > h1.page-title rule sits outside Tailwind's layers.
 const titleClass = 'break-words text-[length:clamp(1.75rem,3vw,2.75rem)]! leading-[1.2]! font-bold'
 const nameClass = 'break-words text-[length:clamp(1.5rem,2.4vw,2rem)]! leading-[1.2]! font-bold'
-const listTitleClass = 'mb-2 text-xs font-semibold text-[var(--app-subtle)]'
-const rowClass = 'flex min-h-11 items-center justify-between gap-3 py-2'
-const rowLinkClass = 'min-w-0 truncate text-sm font-semibold text-[var(--app-text)] hover:text-[var(--app-accent-text)] hover:underline'
-const metaClass = 'text-[13px] tabular-nums text-[var(--app-subtle)]'
 
-// The judge's tier families, harder first, with unrated last; their colours come from .judge-tier.
-const TIER_FAMILIES = [...JUDGE_TIER_FAMILIES.slice(1), JUDGE_TIER_FAMILIES[0]]
-
-const shortDate = (value: string | number) => new Date(value).toLocaleDateString('ko-KR', { year: 'numeric', month: 'short', day: 'numeric' })
 
 /**
  * /members/:profileId. An old link carries a student id instead (/members/2026…): it is swapped for the profile id the
@@ -304,23 +296,12 @@ function Empty({ mine, text, action, to }: { mine: boolean; text: string; action
 }
 
 function AlgorithmSection({ profileId, mine }: { profileId: string; mine: boolean }) {
-  const catalog = useNumberedCatalog()
   const solvesQuery = useQuery({
     queryKey: queryKeys.members.solves(profileId),
     queryFn: ({ signal }) => getMemberSolves(profileId, signal),
     retry: false,
   })
-  const byNumber = useMemo(() => new Map(catalog.map((entry) => [entry.number, entry.problem])), [catalog])
   const solved = useMemo(() => solvesQuery.data?.solved ?? [], [solvesQuery.data])
-  const families = useMemo(() => {
-    const counts = new Map<string, number>()
-    for (const number of solved) {
-      const problem = byNumber.get(number)
-      const family = problem ? judgeTier(problem).family : 'unrated'
-      counts.set(family, (counts.get(family) ?? 0) + 1)
-    }
-    return TIER_FAMILIES.map((family) => ({ ...family, count: counts.get(family.value) ?? 0 })).filter((family) => family.count > 0)
-  }, [solved, byNumber])
 
   return (
     <Section title="알고리즘" icon={<Code2 size={17} aria-hidden="true" />} summary={solvesQuery.isSuccess && <Count value={solved.length} unit="문제 해결" />}>
@@ -330,40 +311,7 @@ function AlgorithmSection({ profileId, mine }: { profileId: string; mine: boolea
         <Empty mine={mine} text="아직 푼 문제가 없어요." action="알고리즘 문제 풀러 가기" to="/study/algorithms" />
       )}
       {solvesQuery.isSuccess && solved.length > 0 && (
-        <div className="space-y-4">
-          <div>
-            <div className="member-tier-bar flex h-3 overflow-hidden rounded-full bg-[var(--app-surface-soft)]" role="img"
-              aria-label={`티어별 푼 문제: ${families.map((family) => `${family.label} ${family.count}`).join(', ')}`}>
-              {families.map((family) => <span key={family.value} className="judge-tier" data-family={family.value} style={{ width: `${(family.count / solved.length) * 100}%` }} />)}
-            </div>
-            <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-[var(--app-muted)]" aria-hidden="true">
-              {families.map((family) => (
-                <li key={family.value} className="inline-flex items-center gap-1.5">
-                  <span className="member-tier-dot judge-tier" data-family={family.value} />{family.label} {family.count}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <h3 className={listTitleClass}>최근 푼 문제</h3>
-            <ul className="divide-y divide-[var(--app-hairline)]">
-              {solvesQuery.data.recent.slice(0, 5).map((entry) => {
-                const problem = byNumber.get(entry.number)
-                return (
-                  <li key={entry.number} className={rowClass}>
-                    <Link to={`/study/algorithms/${entry.number}`} className={rowLinkClass}>
-                      {entry.number}번{problem ? ` ${problem.title}` : ''}
-                    </Link>
-                    <span className="flex shrink-0 items-center gap-2">
-                      {problem && <JudgeTierBadge problem={problem} />}
-                      <time className={metaClass} dateTime={new Date(entry.at).toISOString()}>{shortDate(entry.at)}</time>
-                    </span>
-                  </li>
-                )
-              })}
-            </ul>
-          </div>
-        </div>
+        <Suspense fallback={<Skeleton className="h-24 w-full" />}><SolvedProblems solved={solved} recent={solvesQuery.data.recent} /></Suspense>
       )}
     </Section>
   )
