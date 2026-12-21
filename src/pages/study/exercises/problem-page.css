@@ -60,7 +60,8 @@
 .pj-main { min-width: 0; max-width: 760px; }
 @media (min-width: 1200px) {
   .pj-body:has(> .pj-rail) { grid-template-columns: minmax(0, 760px) 300px; justify-content: space-between; gap: 64px; }
-  .pj-rail { position: sticky; top: calc(var(--apple-nav-height, 44px) + 44px + 24px); align-self: start; }
+  /* The rail stops 72px above the window's bottom edge (the floating 질문하기 button) and scrolls inside when it is taller. */
+  .pj-rail { position: sticky; top: calc(var(--apple-nav-height, 44px) + 44px + 24px); align-self: start; max-height: calc(100dvh - var(--apple-nav-height, 44px) - 44px - 24px - 72px); overflow-y: auto; overscroll-behavior: contain; }
 }
 
 .pj-statement.ex-statement { position: static; max-height: none; overflow: visible; font-size: 17px; line-height: 1.75; }
