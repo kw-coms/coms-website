@@ -96,6 +96,14 @@ select {
 		backdrop-filter 320ms ease;
 }
 
+/* On a monitor much wider than the page column the logo and the account buttons stay near the content instead of
+   sitting at the two far edges (folio aligns its bar to the column itself, layout-aligned.css). */
+@media (min-width: 1800px) {
+	:root:not([data-appearance-layout='aligned']) .apple-global-nav > .apple-topbar {
+		padding-inline: max(2rem, calc((100% - 1680px) / 2));
+	}
+}
+
 /* Kakao-style header: transparent at the very top, solidifies on scroll. */
 .apple-global-nav:not(.is-scrolled) .apple-topbar {
 	background: transparent !important;
@@ -191,7 +199,8 @@ select {
 }
 
 .apple-detail-hero {
-	min-height: calc(88svh - var(--apple-nav-height));
+	/* capped: on a tall monitor 88svh left a short intro floating in 1200px of empty hero */
+	min-height: min(calc(88svh - var(--apple-nav-height)), 46rem);
 }
 
 @media (min-width: 640px) {

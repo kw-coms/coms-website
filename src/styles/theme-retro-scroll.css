@@ -298,10 +298,14 @@
 		height: calc(100svh + (var(--rs-steps, 7) - 1) * 52svh);
 	}
 
+	/* The desk is one screen, at most 1920px wide: windows are sized in percent of it, and on an ultrawide monitor an
+	   uncapped desk made them 3000px wide. */
 	& .rs-scroll[data-mode='desk'] .rs-stage {
 		position: sticky;
 		top: 0;
 		display: block;
+		max-width: 1920px;
+		margin-inline: auto;
 		height: 100svh;
 		padding: 0;
 		overflow: hidden;

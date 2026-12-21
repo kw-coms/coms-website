@@ -83,9 +83,11 @@
 		height: calc(100svh - var(--bp-nav));
 	}
 
+	/* At most 2560px wide: the camera frames one region at up to 1.4x, so on an ultrawide monitor an uncapped view ran
+	   past the edge of the sheet and showed the empty page beside it. */
 	& .bp-master[data-cam] .bp-view {
 		position: absolute;
-		inset: 0;
+		inset: 0 max(0px, calc((100% - 2560px) / 2));
 		overflow: clip;
 		background: var(--bp-page);
 	}
