@@ -55,6 +55,10 @@ class CtfControllerIntegrationTest {
     @Autowired MemberRepository members;
     @Autowired JwtTokenProvider tokens;
     @Autowired JdbcClient jdbc;
+    @Autowired com.coms.backend.service.CtfService ctfService;
+
+    // Tests roll back, so the after-commit eviction never fires; start each one from an empty list cache.
+    @org.junit.jupiter.api.BeforeEach void emptyListCache() { ctfService.clearAggregateCache(); }
     @MockitoBean CtfCatalog catalog;
 
     @Test void publicListAndPrivateDetailNeverExposeAnswer() throws Exception {
@@ -147,6 +151,8 @@ class CtfControllerIntegrationTest {
         when(catalog.get(ID)).thenReturn(source);
         Cookie first = member("2099000032", Member.Role.USER);
         Cookie other = member("2099000033", Member.Role.USER);
+        // Cached before the solve: the solve itself must clear it.
+        mvc.perform(get("/api/ctf/challenges")).andExpect(jsonPath("$[0].solvedCount").value(0));
         mvc.perform(post("/api/ctf/challenges/{id}/submissions", ID).cookie(first)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"flag\":\"COMS{guess}\"}"))
                 .andExpect(status().isForbidden());

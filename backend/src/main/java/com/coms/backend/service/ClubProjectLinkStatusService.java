@@ -42,6 +42,8 @@ public class ClubProjectLinkStatusService {
     private static final Logger log = LoggerFactory.getLogger(ClubProjectLinkStatusService.class);
     /** A link that fails is tried once more before it is called down: one lost request is not an outage. */
     private static final Duration RETRY_PAUSE = Duration.ofSeconds(3);
+    /** One round stops starting new checks after this long, so dead links cannot hold a scheduler thread for long; the rest wait for the next round. */
+    private static final Duration ROUND_BUDGET = Duration.ofMinutes(5);
 
     /** What answers at an https address, after redirects. */
     @FunctionalInterface
@@ -60,48 +62,68 @@ public class ClubProjectLinkStatusService {
     private final Resolver resolver;
     private final Clock clock;
     private final Duration retryPause;
+    private final Duration roundBudget;
     private final Map<Long, ClubProjectLinkStatusResponse> statuses = new ConcurrentHashMap<>();
 
     @Autowired
     public ClubProjectLinkStatusService(ClubProjectRepository repository, LinkPreviewService linkPreviewService, Clock clock) {
-        this(repository, linkPreviewService::finalStatus, linkPreviewService::requireResolvable, clock, RETRY_PAUSE);
+        this(repository, linkPreviewService::finalStatus, linkPreviewService::requireResolvable, clock, RETRY_PAUSE, ROUND_BUDGET);
     }
 
     ClubProjectLinkStatusService(ClubProjectRepository repository, Probe probe, Resolver resolver, Clock clock, Duration retryPause) {
+        this(repository, probe, resolver, clock, retryPause, ROUND_BUDGET);
+    }
+
+    ClubProjectLinkStatusService(ClubProjectRepository repository, Probe probe, Resolver resolver, Clock clock, Duration retryPause,
+                                 Duration roundBudget) {
         this.repository = repository;
         this.probe = probe;
         this.resolver = resolver;
         this.clock = clock;
         this.retryPause = retryPause;
+        this.roundBudget = roundBudget;
     }
 
     /** What the last look found, one entry per catalogue item that has a link. */
     public List<ClubProjectLinkStatusResponse> list() {
-        Set<Long> publicIds = repository.findAll().stream()
-                .filter(project -> project.getReviewStatus() == ClubProject.ReviewStatus.APPROVED)
-                .map(ClubProject::getId).collect(java.util.stream.Collectors.toSet());
+        Set<Long> publicIds = new HashSet<>(repository.findIdsByReviewStatus(ClubProject.ReviewStatus.APPROVED));
         return statuses.values().stream()
                 .filter(status -> publicIds.contains(status.projectId()))
                 .sorted(Comparator.comparing(ClubProjectLinkStatusResponse::projectId))
                 .toList();
     }
 
-    /** Looks at every link once. Entries that are gone, or no longer have a link, are forgotten. */
+    /**
+     * Looks at every link once, links never looked at or looked at longest ago first; past the round budget the rest
+     * keep their last result until the next round. Entries that are gone, or no longer have a link, are forgotten.
+     */
     public void checkAll() {
         Set<Long> withLink = new HashSet<>();
-        int down = 0;
+        List<ClubProject> due = new java.util.ArrayList<>();
         for (ClubProject project : repository.findAll()) {
             if (project.getReviewStatus() != ClubProject.ReviewStatus.APPROVED) continue;
-            String link = project.getLinkUrl() == null ? "" : project.getLinkUrl().trim();
-            if (link.isEmpty()) continue;
+            if (project.getLinkUrl() == null || project.getLinkUrl().trim().isEmpty()) continue;
             withLink.add(project.getId());
+            due.add(project);
+        }
+        due.sort(Comparator.comparing(project -> {
+            ClubProjectLinkStatusResponse last = statuses.get(project.getId());
+            return last == null ? LocalDateTime.MIN : last.checkedAt();
+        }));
+        long started = System.nanoTime();
+        int down = 0;
+        int looked = 0;
+        for (ClubProject project : due) {
+            if (looked > 0 && System.nanoTime() - started > roundBudget.toNanos()) break;
+            String link = project.getLinkUrl().trim();
             String state = stateOf(link);
+            looked++;
             if (DOWN.equals(state)) down++;
             statuses.put(project.getId(), new ClubProjectLinkStatusResponse(project.getId(), link, state, LocalDateTime.now(clock)));
         }
         statuses.keySet().retainAll(withLink);
         // Counts only: an address in the log would be no secret, but nothing needs it there.
-        log.info("App catalogue links checked: {} looked at, {} not answering", withLink.size(), down);
+        log.info("App catalogue links checked: {} of {} looked at, {} not answering", looked, withLink.size(), down);
     }
 
     private String stateOf(String link) {

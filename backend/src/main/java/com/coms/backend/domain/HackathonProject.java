@@ -8,6 +8,7 @@ import jakarta.persistence.CollectionTable;
 import jakarta.persistence.ElementCollection;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Version;
+import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.ColumnDefault;
 import java.util.HashSet;
 import java.util.Set;
@@ -41,6 +42,7 @@ public class HackathonProject {
     @Version
     private long version;
     @ElementCollection
+    @BatchSize(size = 50)
     @CollectionTable(name = "hackathon_project_members", joinColumns = @JoinColumn(name = "project_id"))
     @Column(name = "member_id", nullable = false)
     private Set<Long> memberIds = new HashSet<>();

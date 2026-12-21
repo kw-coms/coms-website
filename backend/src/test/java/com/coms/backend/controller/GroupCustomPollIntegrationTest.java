@@ -149,6 +149,7 @@ class GroupCustomPollIntegrationTest {
         mvc.perform(get("/api/study-groups/{id}/polls", id).cookie(cookie(MEMBER))).andExpect(jsonPath("$.length()").value(1));
         mvc.perform(put("/api/meeting-polls/{id}/availability", pollId).cookie(cookie(MEMBER)).header("Origin", ORIGIN)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"slots\":\"000111\"}")).andExpect(status().isOk());
+        mvc.perform(get("/api/study-groups/{id}/polls", id).cookie(cookie(MEMBER))).andExpect(jsonPath("$[0].participantCount").value(1));
         String confirm = "{\"date\":\"" + day + "\",\"startMinute\":1170}";
         mvc.perform(post("/api/study-groups/{id}/polls/{p}/confirm", id, pollId).cookie(cookie(MEMBER)).header("Origin", ORIGIN)
                 .contentType(MediaType.APPLICATION_JSON).content(confirm)).andExpect(status().isForbidden());

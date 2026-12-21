@@ -122,14 +122,20 @@ public class MemberProfileController {
         return ResponseEntity.noContent().build();
     }
 
-    /** 96 or 400 px. Members only, like the profile; revalidated each time, and the URL carries a version. */
+    /**
+     * 96 or 400 px. Members only, like the profile. The URL carries a version (?v=, the photo's update time): a request with
+     * the current version is cached for a year, anything else is revalidated each time.
+     */
     @PreAuthorize("hasRole('ASSOCIATE')")
     @GetMapping("/api/members/{profileId}/avatar")
-    public ResponseEntity<Resource> getMemberAvatar(@PathVariable String profileId, @RequestParam(defaultValue = "96") int size, WebRequest request) {
+    public ResponseEntity<Resource> getMemberAvatar(@PathVariable String profileId, @RequestParam(defaultValue = "96") int size,
+                                                       @RequestParam(required = false) Long v, WebRequest request) {
         String studentId = profiles.studentIdOf(profileId);
         if (studentId == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "프로필 사진이 없습니다.");
         MemberAvatarService.AvatarFile file = avatars.file(studentId, size > 96);
-        return image(file.resource(), file.name(), file.lastModifiedMillis(), request);
+        CacheControl cache = v != null && v == file.lastModifiedMillis()
+                ? CacheControl.maxAge(java.time.Duration.ofDays(365)).cachePrivate().immutable() : CacheControl.noCache().cachePrivate();
+        return image(file.resource(), file.name(), file.lastModifiedMillis(), request, cache);
     }
 
     @PreAuthorize("hasRole('ASSOCIATE')")
@@ -156,9 +162,13 @@ public class MemberProfileController {
     // is sent only where the upload time is known (a photo; reward art has none, and its creation time is not it).
     // checkNotModified writes both headers itself, on the 200 as well as the 304.
     static ResponseEntity<Resource> image(Resource resource, String storedName, long lastModified, WebRequest request) {
+        return image(resource, storedName, lastModified, request, CacheControl.noCache().cachePrivate());
+    }
+
+    static ResponseEntity<Resource> image(Resource resource, String storedName, long lastModified, WebRequest request, CacheControl cache) {
         if (request.checkNotModified("\"" + storedName + "\"", lastModified)) {
-            return ResponseEntity.status(304).cacheControl(CacheControl.noCache().cachePrivate()).build();
+            return ResponseEntity.status(304).cacheControl(cache).build();
         }
-        return ResponseEntity.ok().cacheControl(CacheControl.noCache().cachePrivate()).contentType(MediaType.IMAGE_JPEG).body(resource);
+        return ResponseEntity.ok().cacheControl(cache).contentType(MediaType.IMAGE_JPEG).body(resource);
     }
 }

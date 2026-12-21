@@ -36,7 +36,9 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.OptionalInt;
 
+import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 import static org.hamcrest.Matchers.startsWith;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -539,6 +541,13 @@ class MemberRewardIntegrationTest {
             assertEquals(size[1], decoded.getHeight());
         }
         mvc.perform(get("/api/members/{id}/avatar", pid(OWNER))).andExpect(status().isUnauthorized());
+        // Only the versioned address (what the profile hands out) is cached for a year; a bare or stale one is revalidated.
+        mvc.perform(get(large).cookie(other)).andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", allOf(containsString("private"), containsString("max-age=31536000"), containsString("immutable"))));
+        mvc.perform(get("/api/members/{id}/avatar", pid(OWNER)).cookie(other)).andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", allOf(containsString("no-cache"), containsString("private"), not(containsString("immutable")))));
+        mvc.perform(get("/api/members/{id}/avatar", pid(OWNER)).param("v", "1").cookie(other)).andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", not(containsString("immutable"))));
 
         // Replacing gives a new address, so no browser keeps the old photo.
         String replaced = com.jayway.jsonpath.JsonPath.read(uploadAvatar(owner, new MockMultipartFile("file", "me.png", "image/png", png(400, 400)))

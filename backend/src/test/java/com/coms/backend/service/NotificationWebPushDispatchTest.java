@@ -39,7 +39,9 @@ class NotificationWebPushDispatchTest {
     NotificationWebPushDispatchTest() {
         Member author = mock(Member.class);
         when(author.getId()).thenReturn(42L);
+        when(author.getStudentId()).thenReturn("author");
         when(members.findByStudentId("author")).thenReturn(Optional.of(author));
+        when(members.findByStudentIdIn(any())).thenReturn(java.util.List.of(author));
         service.setWebPushSender(webPush);
         service.setWebPushExecutor(Runnable::run);
     }

@@ -139,4 +139,17 @@ class ClubCohortIntegrationTest {
                 })).andExpect(status().isForbidden());
         mvc.perform(get("/api/cohorts/94/cover")).andExpect(status().isNotFound());
     }
+
+    @Test
+    void hidingAnActivityShowsInTheCohortDetailAtOnce() throws Exception {
+        Member staff = member("2099300032", Member.Role.OFFICER, "93");
+        mvc.perform(put("/api/cohorts/93").header("Origin", ORIGIN).cookie(login(staff))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"summary\":\"\",\"year\":2026}")).andExpect(status().isOk());
+        activity("곧 숨길 행사", true);
+        mvc.perform(get("/api/cohorts/93")).andExpect(jsonPath("$.card.events").value(1));
+        ClubActivity row = activities.findAll().stream().filter(a -> "곧 숨길 행사".equals(a.getTitle())).findFirst().orElseThrow();
+        row.setShowOnTimeline(false);
+        activities.saveAndFlush(row);
+        mvc.perform(get("/api/cohorts/93")).andExpect(jsonPath("$.card.events").value(0));
+    }
 }
