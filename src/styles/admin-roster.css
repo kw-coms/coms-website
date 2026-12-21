@@ -57,6 +57,9 @@
 /* The table (about 1170px) is wider than the admin column (about 810px) at every desktop width,
    so the 관리 column stays pinned to the right edge instead of sitting behind a horizontal scroll. */
 @media (min-width: 640px) {
+  /* above the pinned body cells, which would otherwise slide over the sticky header row */
+  .coms-roster-table thead { z-index: 2; }
+
   .coms-roster-table :is(th, td):last-child:not([colspan]) {
     position: sticky;
     right: 0;
