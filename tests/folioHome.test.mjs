@@ -56,6 +56,17 @@ assert.ok(text.includes('지난 활동'), 'the recent activity still shows with 
 assert.ok(!text.includes('Invalid'), 'no "Invalid Date" text')
 assert.equal(errors.filter((line) => /RangeError|boundary/i.test(line)).length, 0, 'no render error')
 
+// The site layout setting decides which block leads; the album above gives the photos block something to show.
+const { setSiteLayout } = await import('../src/utils/siteLayout.ts')
+globalThis.Event = window.Event // setSiteLayout announces the change with a DOM event; Node's own Event is not one this window accepts
+const order = () => [...host.querySelectorAll('#about, #learn, #photos')].map((section) => section.id)
+assert.deepEqual(order(), ['about', 'learn', 'photos'], 'intro: the club intro leads')
+await act(async () => setSiteLayout('learn'))
+assert.deepEqual(order(), ['learn', 'about', 'photos'], 'learn: 배움 leads')
+await act(async () => setSiteLayout('works'))
+assert.deepEqual(order(), ['photos', 'about', 'learn'], 'works: the photos lead')
+await act(async () => setSiteLayout('intro'))
+
 await act(async () => root.unmount())
-console.log('folio home date tests passed')
+console.log('folio home date and layout order tests passed')
 process.exit(0) // the query client keeps its gc timers alive
