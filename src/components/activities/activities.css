@@ -454,8 +454,6 @@
 	font-size: 1.05rem;
 	font-weight: 800;
 	font-variant-numeric: tabular-nums;
-	/* a date range stays on one line: a theme's wider label font broke "11.08 – 11.15" in two */
-	white-space: nowrap;
 }
 
 .act-date span {
