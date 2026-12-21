@@ -287,8 +287,9 @@
 
 	& .bp-pg-tb {
 		display: grid;
-		grid-template-columns: minmax(0, 2.2fr) repeat(4, minmax(0, 1fr));
-		width: min(100%, 44rem);
+		/* The revision cell carries the semester label ("2026 Semester Ready"): wide enough for one line. */
+		grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)) minmax(0, 1.9fr);
+		width: min(100%, 50rem);
 		margin: 0;
 		border: 2px solid var(--bp-line);
 		background: var(--app-surface);
