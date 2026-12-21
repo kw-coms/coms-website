@@ -7,7 +7,7 @@ import type { SortDirection } from '../../utils/listTools'
  */
 
 const fieldClass =
-  'min-h-10 rounded-full border border-[var(--app-hairline)] bg-[var(--app-surface)] text-sm text-[var(--app-text)] outline-none focus:ring-2 focus:ring-[var(--app-accent)]/30'
+  'min-h-10 max-sm:min-h-11 rounded-full border border-[var(--app-hairline)] bg-[var(--app-surface)] text-sm text-[var(--app-text)] outline-none focus:ring-2 focus:ring-[var(--app-accent)]/30'
 
 export function ListSearch({ value, onChange, placeholder, label }: {
   value: string

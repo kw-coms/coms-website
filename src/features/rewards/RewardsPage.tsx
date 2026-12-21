@@ -15,7 +15,7 @@ import ProfileBackground from './art/ProfileBackground'
 import { progressPercent, RARITY_LABELS, rewardDate } from './rewards'
 
 const MAX_FEATURED = 3
-const chip = (active: boolean) => `inline-flex h-8 items-center gap-1 rounded-full border px-3 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)] ${active
+const chip = (active: boolean) => `inline-flex h-8 max-sm:h-11 max-sm:min-w-11 items-center gap-1 rounded-full border px-3 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)] ${active
   ? 'border-[var(--app-accent-border)] bg-[var(--app-accent-soft)] text-[var(--app-accent-text)]'
   : 'border-[var(--app-hairline)] bg-[var(--app-surface-soft)] text-[var(--app-text)] hover:border-[var(--app-accent-border)]'}`
 // The selected button is also disabled (nothing left to do), so it must not take the dimmed disabled look: white on a 45% blue was unreadable.
