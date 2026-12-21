@@ -107,42 +107,79 @@ class DiscordGateway {
         if (!result.containsKey(generation)) {
             if (!generation.matches("[1-9][0-9]{0,2}기")) throw unavailable();
             String name = PREFIX + generation;
-            var roles = get("/roles", Role[].class);
-            if (roles == null || Arrays.stream(roles).anyMatch(r -> name.equals(r.name()))) throw unavailable();
-            Role created = api.post().uri(root + "/roles").header("Authorization","Bot " + bot)
-                .body(Map.of("name",name,"permissions","0","hoist",false,"mentionable",false))
-                .retrieve().body(Role.class);
-            if (created == null || created.managed() || !name.equals(created.name())
-                || !"0".equals(created.permissions()) || !created.id().matches("[0-9]{17,20}")) throw unavailable();
+            Role created = createLabel(name);
             db.update("INSERT INTO discord_cohort_roles(generation, role_id) VALUES (?,?)",generation,created.id());
             result.put(generation,created.id());
         }
         return result;
     }
 
+    private Role createLabel(String name) {
+        var roles = get("/roles", Role[].class);
+        if (roles == null || Arrays.stream(roles).anyMatch(r -> name.equals(r.name()))) throw unavailable();
+        Role created = api.post().uri(root + "/roles").header("Authorization","Bot " + bot)
+            .body(Map.of("name",name,"permissions","0","hoist",false,"mentionable",false))
+            .retrieve().body(Role.class);
+        if (created == null || created.managed() || !name.equals(created.name())
+            || !"0".equals(created.permissions()) || !created.id().matches("[0-9]{17,20}")) throw unavailable();
+        return created;
+    }
+
+    record Department(String name, String id, String legacy) {}
+
+    private synchronized String departmentRole(String name, List<String> current, Map<String,String> expected) {
+        var entries = db.query("SELECT department, role_id, legacy_id FROM discord_department_roles",
+            (rs, index) -> new Department(rs.getString(1), rs.getString(2), rs.getString(3)));
+        String wanted = null;
+        for (Department entry : entries) {
+            String id = entry.id();
+            String label = entry.legacy() == null ? entry.name() : PREFIX + entry.name();
+            if (entry.name().equals(name)) {
+                if (entry.legacy() != null && current.contains(entry.legacy())) {
+                    // Never edit manually assigned roles above the bot.
+                    wanted = null;
+                } else {
+                    if (id == null) {
+                        Role created = createLabel(label);
+                        id = created.id();
+                        db.update("UPDATE discord_department_roles SET role_id=? WHERE department=? AND role_id IS NULL", id, name);
+                    }
+                    wanted = id;
+                }
+            }
+            if (id != null) expected.put(id, label);
+        }
+        return wanted;
+    }
+
     void sync(String user, RosterRoles target) {
         if (!enabled()) throw unavailable();
         String path = "/members/" + user;
         var current = get(path, MemberRoles.class);
+        if (current == null || current.roles() == null) throw unavailable();
         var ids = roleIds(target.generation());
+        Map<String,String> expected = new HashMap<>();
+        ids.forEach((key, id) -> expected.put(id, PREFIX + key));
+        Set<String> wanted = new HashSet<>(Set.of(ids.get(target.status()), ids.get(target.generation())));
+        String department = departmentRole(target.department(), current.roles(), expected);
+        if (department != null) wanted.add(department);
         var roles = get("/roles", Role[].class);
-        if (roles == null || current == null || current.roles() == null) throw unavailable();
-        Set<String> wanted = Set.of(ids.get(target.status()), ids.get(target.generation()));
-        Set<String> held = managed(current.roles(),ids);
+        if (roles == null) throw unavailable();
+        Set<String> held = managed(current.roles(),expected);
         Set<String> validate = new HashSet<>(held);
         validate.addAll(wanted);
         for (Role r : roles) {
-            if (r.name().startsWith(PREFIX) && r.id().equals(ids.get(r.name().substring(PREFIX.length()))) && !r.managed() && "0".equals(r.permissions())) validate.remove(r.id());
+            if (r.name().equals(expected.get(r.id())) && !r.managed() && "0".equals(r.permissions())) validate.remove(r.id());
         }
         if (!validate.isEmpty()) throw unavailable();
         for (String id : wanted) if (!held.contains(id)) change(path, id, HttpMethod.PUT);
         for (String id : held) if (!wanted.contains(id)) change(path, id, HttpMethod.DELETE);
-        if (!wanted.equals(managed(get(path, MemberRoles.class).roles(),ids))) throw unavailable();
+        if (!wanted.equals(managed(get(path, MemberRoles.class).roles(),expected))) throw unavailable();
     }
 
     private Set<String> managed(List<String> roles, Map<String,String> ids) {
         var held = new HashSet<>(roles);
-        held.retainAll(ids.values());
+        held.retainAll(ids.keySet());
         return held;
     }
 

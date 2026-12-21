@@ -171,7 +171,7 @@ public class AdminController {
     public ResponseEntity<Void> updateEligibleMember(Authentication authentication,
                                                      @PathVariable Long id,
                                                      @Valid @RequestBody UpdateEligibleMemberRequest request) {
-        eligibleMemberService.updateEligibleMember(id, request.studentId(), request.name(), request.generation(), request.phone(), request.department(), request.email(), request.officerHistory());
+        eligibleMemberService.updateEligibleMember(id, request.studentId(), request.name(), request.generation(), request.phone(), request.department(), request.email(), request.officerHistory(), request.academicStatus());
         auditLogService.record(authentication.getName(), "ADMIN_ELIGIBLE_MEMBER_UPDATE", "ELIGIBLE_MEMBER",
                 String.valueOf(id), "studentId=" + request.studentId() + ", name=" + request.name(), null);
         return ResponseEntity.noContent().build();

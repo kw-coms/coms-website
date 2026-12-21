@@ -122,7 +122,7 @@ export async function addEligibleMember(payload) {
   })
 }
 
-export async function updateEligibleMember(id, studentId, name, phone, generation, department: string, email: string | null, officerHistory?: string) {
+export async function updateEligibleMember(id, studentId, name, phone, generation, department: string, email: string | null, officerHistory?: string, academicStatus?: string) {
   return requestNoContent(`/api/admin/eligible-members/${id}`, {
     method: 'PATCH',
     body: JSON.stringify({
@@ -134,6 +134,7 @@ export async function updateEligibleMember(id, studentId, name, phone, generatio
       email,
       // Empty string clears the history; an omitted key (undefined is dropped by JSON.stringify) keeps the stored value.
       officerHistory,
+      academicStatus,
     }),
   })
 }

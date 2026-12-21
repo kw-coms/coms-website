@@ -4,6 +4,10 @@ import { isGraduateRow, rosterAdmissionYear, rosterToCsv } from '../src/pages/ad
 // 2026 기준 졸업 경계는 2019 입학(= 올해 - 7). 시계에 흔들리지 않게 날짜를 주입한다.
 const NOW = new Date('2026-10-13T00:00:00Z')
 
+assert.equal(isGraduateRow({ academicStatus: 'GRADUATE', admissionYear: 2025 }, NOW), true)
+assert.equal(isGraduateRow({ academicStatus: 'STUDENT', admissionYear: 2010 }, NOW), false)
+assert.equal(isGraduateRow({ academicStatus: 'AUTO', admissionYear: 2010 }, NOW), true)
+
 // 졸업생으로 등록된 명부 행은 학번이 없다 — G{입학연도}-{명부번호} 는 가입할 때 비로소 발급된다.
 // 그래서 학번 모양이 아니라 입학연도로 가른다.
 assert.equal(isGraduateRow({ studentId: null, admissionYear: 2015 }, NOW), true)

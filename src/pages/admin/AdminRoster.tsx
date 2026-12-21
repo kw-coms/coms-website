@@ -11,7 +11,7 @@ import { Download, Printer } from 'lucide-react'
 import RosterBooklet from '../../features/rosterBooklet/BookletPrintView'
 import { listClubOfficers } from '../../services/clubOfficerApi'
 import type { TermView } from '../../features/clubOfficers/clubOfficers'
-import { downloadRosterCsv } from './rosterCsv'
+import { downloadRosterCsv, isGraduateRow } from './rosterCsv'
 import AdminSignupApprovals from './AdminSignupApprovals'
 import '../../styles/admin-roster.css'
 
@@ -42,7 +42,7 @@ export default function AdminRoster() {
   const [addResult, setAddResult] = useState('')
   const [addError, setAddError] = useState('')
   const [editingId, setEditingId] = useState(null)
-  const [editForm, setEditForm] = useState({ studentId: '', name: '', phone: '', email: '', generation: '', department: '', officerHistory: '' })
+  const [editForm, setEditForm] = useState({ academicStatus: 'AUTO', studentId: '', name: '', phone: '', email: '', generation: '', department: '', officerHistory: '' })
   const [editSaving, setEditSaving] = useState(false)
   const [applyingId, setApplyingId] = useState<number | null>(null)
   const [applyError, setApplyError] = useState<{ id: number; message: string } | null>(null)
@@ -78,7 +78,7 @@ export default function AdminRoster() {
     const narrowed = roster.filter((member) => {
       if (member.id === editingId) return true
       if (signupKnown && signupFilter !== 'ALL' && hasAccount(member) !== (signupFilter === 'JOINED')) return false
-      return matchesQuery(rosterQuery, [member.name, member.studentId, member.department, member.phone, member.email, member.officerHistory, member.generation && `${member.generation}기`])
+      return matchesQuery(rosterQuery, [member.name, member.studentId, member.department, member.phone, member.email, member.officerHistory, statusLabel(member), member.generation && `${member.generation}기`])
     })
     if (!rosterSort) return narrowed
     const { key, direction } = rosterSort
@@ -237,6 +237,7 @@ export default function AdminRoster() {
       email: member.email || '',
       generation: member.generation == null ? '' : String(member.generation),
       department: member.department || '',
+      academicStatus: member.academicStatus || 'AUTO',
       officerHistory: member.officerHistory || '',
     })
   }
@@ -263,6 +264,7 @@ export default function AdminRoster() {
         editForm.department.trim(),
         original?.emailFromAccount && editForm.email.trim() === original.email ? null : editForm.email.trim(),
         editForm.officerHistory.trim(),
+        editForm.academicStatus,
       )
       setEditingId(null)
       await loadRoster()
@@ -354,6 +356,9 @@ export default function AdminRoster() {
 
   return (
     <div className="space-y-6">
+      <datalist id="roster-departments">
+        {rosterDepartments.map(name => <option key={name} value={name} />)}
+      </datalist>
       {booklet && <RosterBooklet members={roster} terms={booklet} />}
       <AdminSignupApprovals />
       <div className="rounded-lg border border-[var(--app-hairline)] bg-black/5 p-4">
@@ -447,7 +452,7 @@ export default function AdminRoster() {
           <label className="flex flex-col gap-0.5 text-[10px] text-[var(--theme-body-muted)]">
             학부/학과
             <input
-              value={addForm.department}
+              list="roster-departments" value={addForm.department}
               onChange={(e) => setAddForm((p) => ({ ...p, department: e.target.value }))}
               placeholder="컴퓨터정보공학부"
               maxLength={100}
@@ -503,7 +508,7 @@ export default function AdminRoster() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-sm font-semibold text-[var(--theme-body-dark)]">명부 확인 · 편집</p>
-            <p className="mt-1 text-xs text-[var(--theme-body-muted)]">가입 허용 명부에 등록된 학번과 이름을 확인하고 수정합니다.</p>
+            <p className="mt-1 text-xs text-[var(--theme-body-muted)]">수정에서 재학 구분을 지정하면 자동 추정보다 우선합니다. 학과는 목록에서 선택해 주세요. 디스코드 역할은 회원이 다음에 인증할 때 갱신됩니다.</p>
           </div>
           <button
             type="button"
@@ -593,6 +598,14 @@ export default function AdminRoster() {
                     {editingId === member.id ? (
                       <td role="cell" colSpan={8} className="coms-roster-edit px-3 py-3">
                         <div className="flex flex-wrap items-center gap-2">
+                          <label className="flex flex-col gap-0.5">
+                            <span className="text-[10px] text-[var(--theme-body-muted)]">재학 구분</span>
+                            <select className={inputCls} value={editForm.academicStatus} onChange={e => setEditForm(p => ({ ...p, academicStatus: e.target.value }))}>
+                              <option value="AUTO">자동 추정 (입학 후 7년)</option>
+                              <option value="STUDENT">재학생</option>
+                              <option value="GRADUATE">졸업생</option>
+                            </select>
+                          </label>
                           {/* Always rendered. Showing it only while the draft had a value hid it for
                               학번 미입력 rows (which are completed right here) and unmounted it the
                               moment an existing 학번 was cleared to retype it. */}
@@ -606,7 +619,7 @@ export default function AdminRoster() {
                           </label>
                           <label className="flex flex-col gap-0.5">
                             <span className="text-[10px] text-[var(--theme-body-muted)]">학부/학과</span>
-                            <input value={editForm.department} onChange={(e) => setEditForm((p) => ({ ...p, department: e.target.value }))} maxLength={100} placeholder="컴퓨터정보공학부" className={`${inputCls} w-48`} />
+                            <input list="roster-departments" value={editForm.department} onChange={(e) => setEditForm((p) => ({ ...p, department: e.target.value }))} maxLength={100} placeholder="컴퓨터정보공학부" className={`${inputCls} w-48`} />
                           </label>
                           <label className="flex flex-col gap-0.5">
                             <span className="text-[10px] text-[var(--theme-body-muted)]">기수</span>
@@ -655,7 +668,7 @@ export default function AdminRoster() {
                           </span>
                         </td>
                         <td role="cell" data-label="학부/학과" className="px-3 py-3 text-xs text-[var(--theme-body-muted)]">{member.department || '-'}</td>
-                        <td role="cell" data-label="기수" className="px-3 py-3 text-xs text-[var(--theme-body-muted)]">{member.generation ? `${member.generation}기` : '-'}</td>
+                        <td role="cell" data-label="기수" className="px-3 py-3 text-xs text-[var(--theme-body-muted)]">{member.generation ? `${member.generation}기` : '-'}<span className="block whitespace-nowrap text-[11px]">{statusLabel(member)}</span></td>
                         <td role="cell" data-label="전화번호" className="px-3 py-3 text-xs text-[var(--theme-body-muted)]"><span>{member.phone || '-'} {member.phoneFromAccount && <span className="coms-roster-account" role="note" aria-label="계정에서 채운 전화번호">계정</span>}</span></td>
                         <td role="cell" data-label="이메일" className="px-3 py-3 text-xs text-[var(--theme-body-muted)]"><span>{member.email || '-'} {member.emailFromAccount && <span className="coms-roster-account" role="note" aria-label="계정에서 채운 이메일">계정</span>}</span></td>
                         <td role="cell" data-label="회장단 이력" title={member.officerHistory || undefined} className="px-3 py-3 text-xs text-[var(--theme-body-muted)]"><span className="block truncate">{member.officerHistory || '-'}</span></td>
@@ -725,4 +738,66 @@ export default function AdminRoster() {
       </div>
     </div>
   )
+}
+
+const rosterDepartments = [
+  '전자공학과',
+  '전자통신공학과',
+  '전자융합공학과',
+  '전기공학과',
+  '전자재료공학과',
+  '반도체시스템공학부',
+  '컴퓨터정보공학부',
+  '소프트웨어학부',
+  '정보융합학부',
+  '로봇학부',
+  '지능형로봇학과',
+  '건축공학과',
+  '화학공학과',
+  '환경공학과',
+  '건축학과',
+  '수학과',
+  '전자바이오물리학과',
+  '화학과',
+  '스포츠융합과학과',
+  '정보콘텐츠학과(야)',
+  '국어국문학과',
+  '영어산업학과',
+  '미디어커뮤니케이션학부',
+  '산업심리학과',
+  '동북아문화산업학부',
+  '행정학과',
+  '법학부',
+  '국제학부',
+  '자산관리학과',
+  '경영학부',
+  '국제통상학부',
+  '금융부동산법무학과',
+  '게임콘텐츠학과',
+  '스마트전기전자학과',
+  '스포츠상담재활학과',
+  '자율전공학부',
+  '정과원 · 컴퓨터공학',
+  '정과원 · 전자공학',
+  '정과원 · 정보보호학',
+  '정과원 · 인공지능',
+  '정과원 · 멀티미디어학',
+  '정과원 · 게임프로그래밍학',
+  '정과원 · 만화예술(웹툰)',
+  '정과원 · 경영학',
+  '정과원 · 사회복지학',
+  '정과원 · 관광경영학',
+  '정과원 · 호텔경영학',
+  '정과원 · 외식경영학',
+  '정과원 · 체육학(체육학)',
+  '정과원 · 체육학(스포츠건강재활학)',
+  '정과원 · 디지털아트학(영상편집)',
+  '정과원 · 문예창작학(웹소설·드라마작가과정)',
+]
+
+const statusLabel = (member: Parameters<typeof isGraduateRow>[0]) => {
+  const graduate = isGraduateRow(member)
+  if (graduate === null) return '미확인'
+  const manual = member.academicStatus && member.academicStatus !== 'AUTO'
+  return (graduate ? '졸업생' : '재학생') + (manual ? ' · 지정' : ' · 추정')
 }
