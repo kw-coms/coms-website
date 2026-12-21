@@ -92,6 +92,11 @@
 		background: var(--bp-page);
 	}
 
+	/* Past the cap the stage's own grid shows on both sides; a flat page colour inside the view left a seam beside it. */
+	@media (min-width: 2561px) {
+		& .bp-master[data-cam] .bp-view { background: none; }
+	}
+
 	& .bp-master[data-cam] .bp-board {
 		position: relative;
 		display: grid;
@@ -386,7 +391,8 @@
 	/* Heads-up display: the grid reference of the current region and the key plan with the viewport rectangle. */
 	& .bp-hud {
 		position: absolute;
-		inset: 0;
+		/* the same measure as the camera view, so the reference and the key plan stay on the sheet */
+		inset: 0 max(0px, calc((100% - 2560px) / 2));
 		z-index: 5;
 		pointer-events: none;
 	}

@@ -1313,10 +1313,13 @@
 		text-shadow: 0 0 8px var(--app-bg), 0 0 14px var(--app-bg);
 	}
 
-	& .rm-map__door {
+	/* Above the plan, at its right end: hung beside the plan it lay over whatever station the camera was passing. */
+	& .rm-map a.rm-map__door {
 		position: absolute;
-		left: calc(100% + 6px);
-		bottom: 0;
+		inset: auto 0 calc(100% - 6px) auto;
+		/* its own size: `.rm-map a` fills the plan, which made this link a plan-sized invisible box */
+		width: auto;
+		height: auto;
 		display: inline-flex;
 		white-space: nowrap;
 		align-items: center;
