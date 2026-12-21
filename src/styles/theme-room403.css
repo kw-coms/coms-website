@@ -798,12 +798,15 @@
 	}
 
 	& [data-members-gate] h1, & [data-members-gate] h2 {
+		/* A brass name plate, not a button: flat metal, no raised border or bevel (it is not clickable). */
 		padding: 0.5rem 1rem;
-		border: 2px solid #6b4b12;
-		border-radius: 3px;
-		background: linear-gradient(#f3d98c, #c99a3a);
+		border: 0;
+		border-radius: 1px;
+		background: #d6b05a;
+		box-shadow: none;
 		color: #2a1c05;
 		font-size: 1.25rem;
+		cursor: default;
 	}
 
 	/* 404 and empty corners: bigger, solid lines, a vignette that makes the corner dark. */
