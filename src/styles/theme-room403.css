@@ -829,6 +829,32 @@
 		background-repeat: no-repeat !important;
 	}
 
+	/* 보상: the title and its sentence run along the top left, right where the lamp / window drawing hangs. On wide screens
+	   it moves to the free stretch between the sentence and the profile button; on phones, where the text takes the whole
+	   width, it starts under the header instead of crossing the words. */
+	&[data-theme-mode='dark'] .apple-route:has(.member-rewards) {
+		background-position: 62% 40px, 0 0 !important;
+	}
+
+	&:not([data-theme-mode='dark']) .apple-route:has(.member-rewards) {
+		background-position: 68% 64px, 0 0 !important;
+	}
+
+	/* the plate rule under the title ends right on top of the sentence: leave a line of air */
+	& .member-rewards > header .page-heading + p {
+		margin-top: 0.65rem;
+	}
+
+	@media (max-width: 760px) {
+		&[data-theme-mode='dark'] .apple-route:has(.member-rewards) {
+			background-position: 7% 262px, 0 0 !important;
+		}
+
+		&:not([data-theme-mode='dark']) .apple-route:has(.member-rewards) {
+			background-position: -215px 282px, 0 0 !important;
+		}
+	}
+
 	/* Profile cover: a dark wall with the lamp on it and a wooden skirting, not a pale band. */
 	& .member-hero-cover {
 		background-image:
