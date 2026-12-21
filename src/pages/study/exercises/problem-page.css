@@ -69,7 +69,7 @@
 .pj-io { min-width: 0; }
 .pj-io-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .pj .pj-io-head h2 { margin: 0; }
-.pj-example pre, .pj-statement pre { margin: 0; padding: 14px 16px; overflow: auto; border: 1px solid var(--app-hairline); border-radius: var(--r-md); background: var(--app-surface); color: var(--app-text); font: 14px/1.6 var(--study-mono); white-space: pre; }
+.pj .pj-example pre, .pj .pj-statement pre { margin: 0; padding: 14px 16px; overflow: auto; border: 1px solid var(--app-hairline); border-radius: var(--r-md); background: var(--app-surface); color: var(--app-text); font: 14px/1.6 var(--study-mono); white-space: pre; }
 .pj-example pre:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
 .pj-example pre code { padding: 0; background: none; font: inherit; }
 .pj-example-foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
