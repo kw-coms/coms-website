@@ -481,8 +481,15 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, view, battleCod
         settings={<Link className="pj-quiet-link" to="/study/algorithms/settings" state={{ from: location.pathname + location.search + location.hash }}><Settings2 size={16} aria-hidden="true" />코딩 설정</Link>}
         statement={statement} sharedNotice={sharedNotice} editor={codeEditor} actions={actionButtons} stdin={stdinBox} results={resultsPanel} />
         : <div className="pj-body" data-view={view}>
-          {view === 'problem' && <>
-            <div className="pj-main">{statement}{answer}</div>
+          {view === 'status' && <ProblemStatus number={number} attempt={attempt} onDiagnostic={focusDiagnostic} notice={statusNotice} />}
+          {/* 문제, 푼 사람, 후기, 힌트·질문 share the reading column and the rail, as the CTF screens do; 채점 현황 is a wide table. */}
+          {view !== 'status' && <>
+            <div className="pj-main">
+              {view === 'problem' ? <>{statement}{answer}</>
+                : view === 'solvers' ? <ProblemSolvers number={number} />
+                  : view === 'reviews' ? <JudgeReviews number={number} studentId={user.studentId} solved={solvedHere} />
+                    : <ProblemHelp number={number} title={problem.title} hints={problem.hints} />}
+            </div>
             <RailWithLatest number={number} attempt={attempt} solved={solvedHere} lesson={lesson} submitTo={viewTo('submit')} statusTo={viewTo('status')}>
               <ProblemStepNav prev={stepTo(steps.prev)} next={stepTo(steps.next)} />
               <ProblemLike number={number} />
@@ -490,10 +497,6 @@ function ProblemBody({ studyId, problem, fromAlgorithms, number, view, battleCod
               <JudgeVote number={number} solved={solvedHere} />
             </RailWithLatest>
           </>}
-          {view === 'status' && <ProblemStatus number={number} attempt={attempt} onDiagnostic={focusDiagnostic} notice={statusNotice} />}
-          {view === 'solvers' && <div className="pj-main"><ProblemSolvers number={number} /></div>}
-          {view === 'reviews' && <div className="pj-main"><JudgeReviews number={number} studentId={user.studentId} solved={solvedHere} /></div>}
-          {view === 'help' && <div className="pj-main"><ProblemHelp number={number} title={problem.title} hints={problem.hints} /></div>}
         </div>}
     </main>
   }
