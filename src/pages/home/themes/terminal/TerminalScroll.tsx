@@ -12,6 +12,7 @@ import JudgeStill from '../../kit/JudgeStill'
 import { CASE_SIZES } from '../../../study/exercises/liveJudge/judgeCases'
 import { useHomeData, useRecruit, shortDate } from '../../kit/useHomeData'
 import { useWide } from '../../kit/useScroll'
+import { useAskObstacle } from '../../../../components/ask/askObstacles'
 import RoomNowCard from '../../RoomNowCard'
 import TerminalField from './TerminalField'
 
@@ -136,6 +137,7 @@ export default function TerminalScroll({ member, settings, activity, recentActiv
   const { recruit, periodIsDefault, cohortState } = useRecruit(settings)
   const calm = useCalm()
   const wide = useWide()
+  useAskObstacle() // the status bar is a fixed bottom bar: the 질문하기 / 맨위로 buttons stack above it
   const tall = useMedia('(min-width: 1180px) and (min-height: 600px)')
   const pinned = !calm && tall
   const motion = !calm

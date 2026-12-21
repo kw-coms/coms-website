@@ -1815,6 +1815,7 @@
 		display: flex;
 		gap: 0.6rem;
 		align-items: flex-start;
+		break-inside: avoid; /* a course and its "← 먼저 ..." line stay in one column when the group splits */
 	}
 
 	& .tm-grp .tm-br {
@@ -2390,9 +2391,9 @@
 			display: none;
 		}
 
+		/* phone: the bar shows only where you are and how far, instead of clipping the other steps */
 		& .tm-status {
-		/* phone: the bar shows only where you are and how far; the 44px top/ask buttons float over its right end, so keep that end clear instead of clipping the other steps */
-			padding-right: 6.6rem;
+			padding-right: 0;
 		}
 
 		& .tm-status ol {
