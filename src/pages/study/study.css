@@ -1193,5 +1193,6 @@
 /* Printing: no floating or sticky aids, black on white measure stays. */
 @media print { .study-page .step-outline { display: none !important; } }
 
-/* The problem screens' own buttons (hint, retry, ...) hard-code 8px; follow the theme's control corner (square themes) like the tabs beside them. */
-:root .study-page.ex-page button { border-radius: var(--appearance-control-radius, 8px); }
+/* The problem screens' own buttons (hint, retry, ...) hard-code 8px; in the themes that set a control corner they follow it, like the tabs beside them.
+   Named themes only: a fallback here would flatten the pill tabs and the favourite button of the themes that set no corner (standard, folio). */
+:root:is([data-appearance-theme='terminal'], [data-appearance-theme='retro'], [data-appearance-theme='blueprint'], [data-appearance-theme='room403']) .study-page.ex-page button { border-radius: var(--appearance-control-radius); }
