@@ -2501,6 +2501,11 @@
 		display: none;
 	}
 
+	/* with the monitor gone the prompt runs under the floating 질문하기 button: keep its hint clear of it */
+	& .tm-scroll[data-pin][data-step='3'] .tm-prompt {
+		padding-right: 8.5rem;
+	}
+
 	& .tm-scroll[data-pin] .tm-judge :is(.lj-gut, .lj-src, .lj-hl, .tm-judge__code) {
 		font-size: 15px;
 		line-height: 25px;
