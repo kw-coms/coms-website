@@ -927,6 +927,12 @@
 		box-shadow: 0 26px 40px -24px #000;
 	}
 
+	/* On its own page the sheet is not the page: the wall stays the wall like on every other page. */
+	& .club-calendar-section:not(.club-calendar-section-compact) {
+		background: none;
+		box-shadow: none;
+	}
+
 	& .club-calendar-section::before {
 		content: '';
 		position: absolute;
