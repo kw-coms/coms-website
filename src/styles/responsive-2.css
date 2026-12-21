@@ -653,7 +653,7 @@
 .club-event-vote-button-selected {
 	border-color: var(--app-accent);
 	background: var(--app-accent);
-	color: white;
+	color: var(--app-accent-on, #fff);
 }
 
 .club-event-danger-button {

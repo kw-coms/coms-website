@@ -109,7 +109,7 @@
 
 .coms-gather-list > li.is-mine .coms-gather-order {
 	background: var(--app-accent);
-	color: #fff;
+	color: var(--app-accent-on, #fff);
 }
 
 @keyframes coms-gather-in {
