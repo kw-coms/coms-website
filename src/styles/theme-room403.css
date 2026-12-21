@@ -120,6 +120,11 @@
 	}
 }
 
+/* Secondary buttons sit on the wall, in front of the lamp cord and rail: opaque, so the line never runs through their label. */
+:root[data-appearance-theme='room403'] .apple-action-secondary {
+	background: var(--app-surface);
+}
+
 /* ------------------------------------------------------------------------------------------------------------------
    The room around every page. The home walks through 403호; the other pages are the same room seen closer: a work lamp
    over the desk (dark) or daylight from the window (light), the ceiling rail along the header, the baseboard and floor
