@@ -751,7 +751,8 @@
 		background-image:
 			linear-gradient(color-mix(in srgb, #000 40%, transparent), color-mix(in srgb, #000 40%, transparent)) !important;
 		background-size: 100% 2px !important;
-		background-position: 0 56% !important;
+		/* the door seam and the knob sit in the strip above the text: at 56% they ran between the two paragraphs and onto the line's last word */
+		background-position: 0 1.1rem !important;
 		background-repeat: no-repeat !important;
 		box-shadow: 0 30px 50px -24px #000, inset 0 0 0 3px color-mix(in srgb, #000 30%, transparent) !important;
 		justify-content: center;
@@ -760,8 +761,8 @@
 	& [data-members-gate]::before {
 		content: '';
 		position: absolute;
-		right: 16px;
-		top: 56%;
+		right: 14px;
+		top: calc(1.1rem - 9px);
 		width: 20px;
 		height: 20px;
 		border-radius: 50%;
@@ -854,6 +855,13 @@
 
 	&:not([data-theme-mode='dark']) .apple-route:has(.member-rewards) {
 		background-position: 68% 64px, 0 0 !important;
+	}
+
+	/* locked page on a phone: centre the lamp's light cone behind the door so its edge does not poke out beside the frame */
+	@media (max-width: 760px) {
+		&[data-theme-mode='dark'] .apple-route:has([data-members-gate]) {
+			background-position: 50% 40px, 0 0 !important;
+		}
 	}
 
 	/* the plate rule under the title ends right on top of the sentence: leave a line of air */
