@@ -3,6 +3,7 @@ package com.coms.backend.security;
 import com.coms.backend.domain.Member;
 import com.coms.backend.repository.MemberRepository;
 import com.coms.backend.repository.RefreshSessionRepository;
+import com.coms.backend.service.AuthService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.Cookie;
@@ -10,7 +11,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
@@ -18,21 +18,21 @@ import java.io.IOException;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtTokenProvider tokenProvider;
-    private final UserDetailsService userDetailsService;
+    private final AuthService authService;
     private final MemberRepository memberRepository;
     private final RefreshSessionRepository refreshSessionRepository;
 
     /** Without session-family checks — for tests that predate refresh sessions. */
-    public JwtAuthenticationFilter(JwtTokenProvider tokenProvider, UserDetailsService userDetailsService,
+    public JwtAuthenticationFilter(JwtTokenProvider tokenProvider, AuthService authService,
                                    MemberRepository memberRepository) {
-        this(tokenProvider, userDetailsService, memberRepository, null);
+        this(tokenProvider, authService, memberRepository, null);
     }
 
-    public JwtAuthenticationFilter(JwtTokenProvider tokenProvider, UserDetailsService userDetailsService,
+    public JwtAuthenticationFilter(JwtTokenProvider tokenProvider, AuthService authService,
                                    MemberRepository memberRepository,
                                    RefreshSessionRepository refreshSessionRepository) {
         this.tokenProvider = tokenProvider;
-        this.userDetailsService = userDetailsService;
+        this.authService = authService;
         this.memberRepository = memberRepository;
         this.refreshSessionRepository = refreshSessionRepository;
     }
@@ -52,6 +52,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     /** Request attribute carrying the authenticated login session's family (absent for legacy tokens). */
     public static final String SESSION_FAMILY_ATTRIBUTE = "coms.sessionFamily";
 
+    /**
+     * Request attribute carrying the signed-in Member exactly as this filter read and checked it for
+     * this request. Set only once the request is authenticated; permission checks later in the same
+     * request use it instead of reading the row again.
+     */
+    public static final String AUTHENTICATED_MEMBER_ATTRIBUTE = "coms.authenticatedMember";
+
     private void authenticate(JwtTokenProvider.AccessClaims claims, HttpServletRequest request) {
         try {
             Member member = memberRepository.findByStudentId(claims.studentId()).orElse(null);
@@ -67,13 +74,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     && !refreshSessionRepository.existsByFamilyAndRevokedAtIsNull(claims.family())) {
                 return;
             }
-            var userDetails = userDetailsService.loadUserByUsername(claims.studentId());
+            // Still checks the ban against the database; only the member row is not read again.
+            var userDetails = authService.loadUser(member);
             var auth = new UsernamePasswordAuthenticationToken(
                     userDetails, null, userDetails.getAuthorities());
             SecurityContextHolder.getContext().setAuthentication(auth);
             if (claims.family() != null) {
                 request.setAttribute(SESSION_FAMILY_ATTRIBUTE, claims.family());
             }
+            request.setAttribute(AUTHENTICATED_MEMBER_ATTRIBUTE, member);
         } catch (Exception e) {
             SecurityContextHolder.clearContext();
         }

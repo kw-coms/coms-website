@@ -805,12 +805,19 @@ public class AuthService implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String studentId) throws UsernameNotFoundException {
-        if (bannedStudentService.isBanned(studentId)) {
-            throw new UsernameNotFoundException("차단된 계정입니다: " + studentId);
-        }
         Member member = memberRepository.findByStudentId(studentId)
                 .orElseThrow(() -> new UsernameNotFoundException("사용자를 찾을 수 없습니다: " + studentId));
+        return loadUser(member);
+    }
 
+    /**
+     * {@link #loadUserByUsername} for a member the caller has just read in this request: the ban is
+     * checked against the database every time, the member row is not read a second time.
+     */
+    public UserDetails loadUser(Member member) throws UsernameNotFoundException {
+        if (bannedStudentService.isBanned(member.getStudentId())) {
+            throw new UsernameNotFoundException("차단된 계정입니다: " + member.getStudentId());
+        }
         return User.builder()
                 .username(member.getStudentId())
                 .password(member.getPassword())
