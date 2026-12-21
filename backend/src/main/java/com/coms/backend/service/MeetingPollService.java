@@ -92,7 +92,10 @@ public class MeetingPollService {
         if (polls.isEmpty()) return List.of();
         java.util.Set<Long> confirmed = new java.util.HashSet<>(events.confirmedPollIds(polls.stream().map(MeetingPoll::getId).toList()));
         Map<String, MemberGenerations.Person> gens = generations.of(polls.stream().map(MeetingPoll::getCreatorStudentId).toList());
-        return polls.stream().map(poll -> toSummary(poll, member, availabilityRepository.findByPollIdOrderByUpdatedAtAscIdAsc(poll.getId()), confirmed.contains(poll.getId()), gens)).toList();
+        Map<Long, List<MeetingPollAvailability>> byPoll = availabilityRepository
+                .findByPollIdInOrderByUpdatedAtAscIdAsc(polls.stream().map(MeetingPoll::getId).toList())
+                .stream().collect(Collectors.groupingBy(MeetingPollAvailability::getPollId));
+        return polls.stream().map(poll -> toSummary(poll, member, byPoll.getOrDefault(poll.getId(), List.of()), confirmed.contains(poll.getId()), gens)).toList();
     }
 
     public MeetingPollDetailResponse create(MeetingPollRequest request, String studentId) {
