@@ -42,6 +42,44 @@
 		overflow-clip-margin: 0.6em;
 	}
 
+	/* (a2) One title rule: the same mono size on every page (the login card keeps its card-title size), and titles start on one left line.
+	   Board pages sit in the 1152px column with the hero padded 2rem; site pages take the same column and padding, so both start at the same x. */
+	& :is(h1.page-title:not(.apple-detail-title, .about-story__title), .apps-directory .site-head h1, .about-story__title) {
+		font-size: clamp(2.25rem, 4.6vw, 4rem);
+		line-height: 1.15;
+	}
+
+	@media (min-width: 768px) {
+		& .apple-page-shell-main .page-transition > .mx-auto.w-full {
+			max-width: none;
+		}
+
+		& .apple-page-shell-main .apple-board-hero {
+			padding-inline: 2rem;
+		}
+
+		& .site-page-inner {
+			max-width: 1152px;
+			padding-inline: 2rem;
+		}
+
+		& .apple-page-shell-main .site-head,
+		& .about-story__inner {
+			padding-inline: 2rem;
+		}
+	}
+
+	@media (min-width: 1280px) {
+		& .apple-detail-hero {
+			padding-left: max(3rem, calc((100vw - 1152px) / 2 + 2rem)) !important;
+		}
+	}
+
+	& :is(.appearance-auth-panel, .account-settings-panel) .page-heading > h1.page-title {
+		font-size: clamp(1.5rem, 4vw, 1.75rem);
+		line-height: 1.25;
+	}
+
 	& .coms-board-icon {
 		display: none;
 	}
