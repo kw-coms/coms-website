@@ -71,3 +71,33 @@
 
 /* A placeholder longer than its field ends in an ellipsis instead of being cut mid-letter. */
 :root input[placeholder] { text-overflow: ellipsis; }
+
+/* File picker: one look for the field and its button, from the same tokens as the other fields (the browser's default grey button is not themed). */
+:root input[type='file']:not(.sr-only):not(.hidden) {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 100%;
+	min-height: 2.375rem;
+	padding: 3px;
+	border: 1px solid var(--app-hairline);
+	border-radius: var(--r-sm);
+	background: color-mix(in srgb, var(--app-text) 4%, transparent);
+	color: var(--app-muted);
+	font-size: var(--t-ui);
+}
+:root input[type='file']::file-selector-button {
+	margin-right: 0.75rem;
+	min-height: 2rem;
+	padding: 0 0.9rem;
+	border: 1px solid var(--app-hairline-strong);
+	border-radius: var(--r-sm);
+	background: var(--app-surface);
+	color: var(--app-text);
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+}
+:root input[type='file']:disabled::file-selector-button { cursor: not-allowed; opacity: 0.5; }
+
+/* Native checkboxes and radios take the theme accent instead of the browser's default blue. */
+:root input[type='checkbox'], :root input[type='radio'] { accent-color: var(--app-accent); }

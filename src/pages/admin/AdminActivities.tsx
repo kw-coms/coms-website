@@ -18,7 +18,7 @@ import { Skeleton, SkeletonGroup } from '../../components/common/Skeleton'
 import { ActivityTimelineFields } from './ActivityTimelineFields'
 import { eventDatePatch, selectedTerm } from './activityTimelineForm'
 
-const ADMIN_INPUT_CLASS = 'shape-cut-sm border border-[var(--app-hairline)] bg-white/70 px-3 py-2 text-sm text-[var(--theme-body-dark)] outline-none focus:ring-2 focus:ring-[var(--theme-accent)]/50'
+const ADMIN_INPUT_CLASS = 'w-full min-w-0 shape-cut-sm border border-[var(--app-hairline)] bg-white/70 px-3 py-2 text-sm text-[var(--theme-body-dark)] outline-none focus:ring-2 focus:ring-[var(--theme-accent)]/50'
 
 export default function AdminActivities() {
   const imageInputRef = useRef(null)
@@ -174,7 +174,7 @@ export default function AdminActivities() {
       <form onSubmit={submit} className="rounded-lg border border-[var(--app-hairline)] bg-black/5 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-sm font-semibold text-[var(--theme-body-dark)]">활동 기록 등록</h2><Link to="/activity-log" className="text-sm font-semibold text-[var(--app-accent-text)] underline">사진과 서식을 쓰는 활동 글쓰기</Link></div>
         <p className="mt-1 text-xs leading-5 text-[var(--theme-body-muted)]">활동과 일정을 등록합니다. 타임라인에 표시하면 방문자에게 제목·내용·날짜가 공개됩니다.</p>
-        <div className="mt-4 grid gap-3 md:grid-cols-2">
+        <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
           <label className="grid gap-1 text-xs font-semibold text-[var(--theme-body-muted)]">
             활동 제목
             <input
