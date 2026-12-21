@@ -549,7 +549,7 @@ function NoticeBoard() {
             {featuredNotices.length > 0 && (
               <>
               {/* Phones: one compact scrolling row instead of four stacked cards. */}
-              <div data-notice-featured-compact className="apple-control-strip flex snap-x gap-2 overflow-x-auto px-4 py-3 sm:hidden" aria-label="최신 공지">
+              <div data-notice-featured-compact className="apple-control-strip flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 py-3 sm:hidden" aria-label="최신 공지">
                 {featuredNotices.map(({ category, notice }) => {
                   const meta = noticeCategoryMeta(category)
                   return (
@@ -762,7 +762,7 @@ function NoticeBoard() {
                               </span>
                             </td>
                             <td className="cursor-pointer px-4 py-3.5 text-center text-xs">{memberLabel(notice.author, notice.authorGeneration)}</td>
-                            <td className="cursor-pointer px-4 py-3.5 text-center text-xs text-[var(--app-subtle)]">{formatDate(notice.createdAt)}</td>
+                            <td className="cursor-pointer px-4 py-3.5 whitespace-nowrap text-center text-xs text-[var(--app-subtle)]">{formatDate(notice.createdAt)}</td>
                           </tr>
                         )
                       })}
