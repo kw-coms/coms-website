@@ -125,7 +125,9 @@ export default function CtfCatalogPage() {
               {favorites.enabled && <FavoriteButton className="judge-row-star" active={favorites.has(item.id)} label={item.number === undefined ? item.title : `${item.number}번 ${item.title}`} onToggle={() => favorites.toggle(item.id)} />}
             </li>
           })}
-        </ul> : <div className="judge-empty"><p>일치하는 문제가 없습니다.</p><button type="button" onClick={() => setParams({}, { replace: true })}>조건 초기화</button></div>)}
+        </ul> : hasFilters ? <div className="judge-empty"><p>일치하는 문제가 없습니다.</p><button type="button" onClick={() => setParams({}, { replace: true })}>조건 초기화</button></div>
+          // No filter and no problem: the open map already says so; a folded map leaves the list to say it.
+          : !mapOpen && <div className="judge-empty"><p>아직 등록된 문제가 없습니다.</p></div>)}
         <JudgePagination page={page} pageCount={pageCount} label="문제 목록 페이지" onPage={(next) => change('page', String(next))} />
       </section>
     </div>
