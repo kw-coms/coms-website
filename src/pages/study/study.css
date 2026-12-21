@@ -77,7 +77,7 @@
 /* ---------- 레이아웃 ---------- */
 /* One centred reading column (--step-col, wider with "넓게"). The side TOC and the per-chapter checkbox of the lesson markup are
    replaced by the stepper and the chapter finish block (StepReaderUi), so they stay in the markup but are not shown. */
-.study-page { --step-col: 1040px; }
+.study-page { --step-col: 1080px; } /* the hub's column, so a lesson starts on the same line as the hub, paths and units */
 .study-page[data-reader-wide] { --step-col: 1240px; }
 .study-page .study-layout {
   display: block;
@@ -645,10 +645,10 @@
 .study-card-desc { color: var(--app-muted); font-size: 14.5px; line-height: 1.6; text-wrap: pretty; }
 .study-card-done { font-size: 12.5px; font-weight: 600; color: var(--app-muted); }
 .study-card-practice { position: relative; z-index: 1; align-self: flex-start; padding: 6px 0; color: var(--app-accent-text); font-size: 13px; font-weight: 700; text-underline-offset: 3px; }
-.study-practice-shell { width: min(100% - 32px, 74rem); margin: 0 auto; padding: 18px 0 48px; }
+.study-practice-shell { width: min(100% - 48px, 1132px); /* the problem screens' column (1180px box, 24px gutter) */ margin: 0 auto; padding: 18px 0 48px; }
 .study-practice-shell > h1 { margin-block: 12px 20px; }
 .study-practice-status, .study-progress-controls { margin-block: 12px; color: var(--app-muted); }
-.study-progress-controls { width: min(100% - 32px, 74rem); margin-inline: auto; }
+.study-progress-controls { width: min(100% - 48px, 1132px); margin-inline: auto; }
 
 @media (max-width: 899px) {
   .study-hub-head { grid-template-columns: 1fr; align-items: start; margin-bottom: 28px; }

@@ -65,8 +65,9 @@ export default function RewardsPage() {
   })
   const unlockedCount = data.rewards.filter((reward) => reward.unlocked).length
 
+  // member-rewards takes the problem screens' column (1132px content); the aligned layout sets its own edge.
   return (
-    <div className="member-rewards min-w-0">
+    <div className="member-rewards mx-auto min-w-0 max-w-[1132px] [[data-appearance-layout=aligned]_&]:max-w-none">
       <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <PageHeading className="text-[length:clamp(1.5rem,2.4vw,2rem)]! leading-[1.2]! font-bold">보상</PageHeading>
