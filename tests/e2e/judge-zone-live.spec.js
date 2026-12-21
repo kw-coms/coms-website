@@ -5,6 +5,8 @@ import { asMember, mockOptionalApis } from './visualSupport.js'
 // iframe) and a map of every problem; members get neither the demo nor its chunk. Reduced motion skips
 // the typing show and the pacing, so the stages are checked by their end states.
 const HUB = '/study/algorithms'
+// The loaded map, not the same-id stand-in shown while its chunk loads: scrolling to the stand-in fails when it is swapped out mid-action.
+const MAP = '#problem-map[aria-labelledby="pm-title"]'
 
 const CTF = [
   { id: 'web-login', number: 1, title: '로그인 우회', category: 'WEB', difficulty: 'BEGINNER', points: 100, summary: '', solvedCount: 3, tier: 4 },
@@ -171,7 +173,7 @@ test.describe('reduced motion', () => {
   test('the problem map is built from the real problem list and filters by topic', async ({ page }) => {
     await setup(page)
     await page.goto(HUB)
-    const map = page.locator('#problem-map')
+    const map = page.locator(MAP)
     await map.scrollIntoViewIfNeeded()
     const algo = map.locator('.pm-block[data-kind="a"]')
     await expect(algo.locator('.pm-cell').first()).toBeVisible({ timeout: 15_000 })
@@ -212,7 +214,7 @@ test.describe('reduced motion', () => {
     await page.goto(HUB)
     await page.locator('.lj').scrollIntoViewIfNeeded()
     await expect(verdict(page)).toHaveText('맞았습니다', { timeout: 15_000 })
-    await page.locator('#problem-map').scrollIntoViewIfNeeded()
+    await page.locator(MAP).scrollIntoViewIfNeeded()
     await expect(page.locator('#problem-map .pm-cell').first()).toBeVisible({ timeout: 15_000 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
   })
@@ -305,7 +307,7 @@ test.describe('the map view and who gets what', () => {
     await page.setViewportSize({ width: 390, height: 844 })
     await setup(page)
     await page.goto(HUB)
-    await page.locator('#problem-map').scrollIntoViewIfNeeded()
+    await page.locator(MAP).scrollIntoViewIfNeeded()
     await expect(cells(page).first()).toBeAttached({ timeout: 15_000 })
     await expect(page.locator('#problem-map .pm-block')).toHaveAttribute('data-view', 'flat')
     await expect(page.locator('.pm-view')).toHaveCount(0)
@@ -318,7 +320,7 @@ test.describe('the map view and who gets what', () => {
       try { localStorage.setItem('kwcoms-perf-mode:v1', 'lite'); localStorage.setItem('kwcoms-problem-map-view:v1', 'tilt') } catch { /* sandboxed frame */ }
     })
     await page.goto(HUB)
-    await page.locator('#problem-map').scrollIntoViewIfNeeded()
+    await page.locator(MAP).scrollIntoViewIfNeeded()
     await expect(cells(page).first()).toBeAttached({ timeout: 15_000 })
     await expect(page.locator('#problem-map .pm-block')).toHaveAttribute('data-view', 'flat')
     await expect(page.locator('.pm-view')).toHaveCount(0)
