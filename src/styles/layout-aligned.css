@@ -707,7 +707,7 @@
 		padding-inline: 0;
 	}
 
-	& :is(.study-back, .study-progress-controls) {
+	& .study-progress-controls {
 		padding-inline: 0;
 	}
 

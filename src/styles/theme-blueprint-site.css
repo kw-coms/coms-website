@@ -129,6 +129,17 @@
 		background: transparent;
 	}
 
+	/* Study path cards: the head takes the sheet's accent; every .ui-btn (start, resume, ...) is a square mark, not a pill. */
+	& .path-card-top {
+		border-radius: 0;
+		background: color-mix(in srgb, var(--app-accent) 16%, var(--app-surface));
+		box-shadow: inset 0 0 0 1px var(--bp-rule);
+	}
+
+	& .ui-btn {
+		border-radius: 0;
+	}
+
 	& :is(.apple-chip, .apps-chip, .ui-chip, .judge-tier, [role='tab']) {
 		border-radius: 0;
 	}
