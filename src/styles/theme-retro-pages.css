@@ -279,6 +279,71 @@
 		box-shadow: var(--rs-sunk), 0 0 0 1px var(--rs-edge) !important;
 	}
 
+	/* study group links (자유 모임, 모임 일정 투표) are plain <a>: give them the same raised button as 스터디 제안하기 */
+	& .coms-inner-page .study-group-related a {
+		border: 0 !important;
+		border-radius: 0 !important;
+		background: var(--rs-face);
+		color: var(--rs-ink);
+		font-family: var(--rs-ui);
+		font-weight: 800;
+		text-decoration: none;
+		box-shadow: var(--rs-raise), 0 0 0 1px var(--rs-edge) !important;
+	}
+
+	& .coms-inner-page .study-group-related a:active {
+		box-shadow: var(--rs-sunk), 0 0 0 1px var(--rs-edge) !important;
+	}
+
+	/* practice screens (C/Java/Python list, SQL, Arduino): square windows, raised buttons */
+	& .coms-inner-page :is(.ex-progress, .ex-recommend, .ex-list, .sql-fixture, .sql-workspace) {
+		border: 0 !important;
+		border-radius: 0 !important;
+		background: var(--rs-face);
+		color: var(--rs-ink);
+		box-shadow: var(--rs-raise), 0 0 0 1px var(--rs-edge) !important;
+	}
+
+	& .coms-inner-page .ex-lang {
+		border: 0;
+		border-radius: 0;
+		background: var(--rs-face);
+		color: var(--rs-ink);
+		box-shadow: var(--rs-raise), 0 0 0 1px var(--rs-edge);
+	}
+
+	& .coms-inner-page :is(.sql-chapter button, .sql-actions button) {
+		border: 0 !important;
+		border-radius: 0 !important;
+		background: var(--rs-face);
+		color: var(--rs-ink);
+		font-family: var(--rs-ui);
+		font-weight: 800;
+		box-shadow: var(--rs-raise), 0 0 0 1px var(--rs-edge) !important;
+	}
+
+	& .coms-inner-page :is(.sql-chapter button[aria-current], .sql-actions button:first-child:not(:disabled)) {
+		background: var(--rs-select);
+		color: var(--rs-accent-on);
+		box-shadow: inset 1px 1px 0 rgb(255 255 255 / 40%), inset -1px -1px 0 rgb(0 0 0 / 45%), 0 0 0 1px var(--rs-edge) !important;
+	}
+
+	& .coms-inner-page :is(.sql-chapter button, .sql-actions button):active:not(:disabled) {
+		box-shadow: var(--rs-sunk), 0 0 0 1px var(--rs-edge) !important;
+	}
+
+	& .coms-inner-page :is(.judge-mobile-nav, .judge-view-nav) {
+		border: 0;
+		border-radius: 0;
+		background: var(--rs-face);
+		box-shadow: var(--rs-raise), 0 0 0 1px var(--rs-edge);
+	}
+
+	& .coms-inner-page .judge-mobile-nav a {
+		border-radius: 0;
+		color: var(--rs-ink);
+	}
+
 	& .coms-inner-page :is(.apple-product-panel, .apple-soft-panel, .coms-card, .study-card, .act-card, .ui-empty, .judge-challenge, .algorithm-card, .site-stats) {
 		border: 0 !important;
 		border-radius: 0 !important;
@@ -664,9 +729,23 @@
 		border-radius: 0 !important;
 	}
 
-	& :is(.unit-progress-bar, .tp-progress > *, [role='progressbar']) {
+	& :is(.unit-progress-bar, .tp-progress > *, [role='progressbar']:not(svg, .unit-bar-track)) { /* the unit's round progress ring is an svg[role=progressbar]: no bar stripes behind it */
 		border-radius: 0 !important;
 		background-image: repeating-linear-gradient(90deg, var(--rs-select) 0 10px, transparent 10px 12px) !important;
+	}
+
+	/* The unit card's bars: the empty track is a pale sunken groove, only the filled part carries the dark stripes. */
+	& .unit-bar-track {
+		height: 12px;
+		padding: 2px;
+		border-radius: 0 !important;
+		background: var(--rs-field) !important;
+		box-shadow: var(--rs-sunk);
+	}
+
+	& .unit-bar-track > span {
+		border-radius: 0 !important;
+		background: repeating-linear-gradient(90deg, var(--rs-select) 0 10px, transparent 10px 12px) !important;
 	}
 
 	& * {

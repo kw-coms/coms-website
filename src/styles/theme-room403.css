@@ -319,6 +319,42 @@
 	}
 
 	& :is(.study-hub-head, .ex-head, .study-groups-head, .judge-catalog) { --rm-wall: var(--rm-art-study); }
+
+	/* study hub title: no darker band, and tall enough for the bookshelf drawing so it stops at the head instead of reaching the menu bar */
+	& .coms-inner-page .study-hub-inner .study-hub-head {
+		min-height: 8.6rem;
+		padding-top: 1.5rem;
+		background-color: transparent;
+	}
+
+	/* practice list / problem headers: the subtitle clears the wooden skirting, the skirting is as wide as the cards under it,
+	   and the "0 / 70 해결" card no longer sits on top of the bookshelf drawing (the drawing moves left of it) */
+	& .ex-page .ex-head {
+		padding-bottom: 22px;
+	}
+
+	& .judge-problem .ex-head {
+		max-width: 1132px;
+		padding-inline: 0;
+	}
+
+	@media (min-width: 1200px) {
+		& .ex-page .ex-head:has(.ex-progress)::after {
+			inset: auto 340px 14px auto;
+		}
+	}
+
+	@media (max-width: 1199px) {
+		& .ex-page .ex-head:has(.ex-progress)::after {
+			display: none;
+		}
+	}
+
+	/* the map sheet's tape strips reach 12px into it; the tab row and buttons inside start below them */
+	& .study-hub-inner .rm-section:not(.rm-section--list) {
+		margin-top: 1rem;
+		padding-top: 22px;
+	}
 	& :is(.pj-head, .about-story__hero) { --rm-wall: var(--rm-art-members); }
 	& .ex-page :is(.ex-head, .pj-head) { --rm-wall: var(--rm-art-study); }
 	& .apps-directory { --rm-wall: var(--rm-art-tools); }
@@ -735,7 +771,8 @@
 		background-image:
 			linear-gradient(color-mix(in srgb, #000 40%, transparent), color-mix(in srgb, #000 40%, transparent)) !important;
 		background-size: 100% 2px !important;
-		background-position: 0 56% !important;
+		/* the door seam and the knob sit in the strip above the text: at 56% they ran between the two paragraphs and onto the line's last word */
+		background-position: 0 1.1rem !important;
 		background-repeat: no-repeat !important;
 		box-shadow: 0 30px 50px -24px #000, inset 0 0 0 3px color-mix(in srgb, #000 30%, transparent) !important;
 		justify-content: center;
@@ -744,8 +781,8 @@
 	& [data-members-gate]::before {
 		content: '';
 		position: absolute;
-		right: 16px;
-		top: 56%;
+		right: 14px;
+		top: calc(1.1rem - 9px);
 		width: 20px;
 		height: 20px;
 		border-radius: 50%;
@@ -827,6 +864,39 @@
 		background-size: 520px 640px, 100% 760px !important;
 		background-position: -215px 64px, 0 0 !important;
 		background-repeat: no-repeat !important;
+	}
+
+	/* 보상: the title and its sentence run along the top left, right where the lamp / window drawing hangs. On wide screens
+	   it moves to the free stretch between the sentence and the profile button; on phones, where the text takes the whole
+	   width, it starts under the header instead of crossing the words. */
+	&[data-theme-mode='dark'] .apple-route:has(.member-rewards) {
+		background-position: 62% 40px, 0 0 !important;
+	}
+
+	&:not([data-theme-mode='dark']) .apple-route:has(.member-rewards) {
+		background-position: 68% 64px, 0 0 !important;
+	}
+
+	/* locked page on a phone: centre the lamp's light cone behind the door so its edge does not poke out beside the frame */
+	@media (max-width: 760px) {
+		&[data-theme-mode='dark'] .apple-route:has([data-members-gate]) {
+			background-position: 50% 40px, 0 0 !important;
+		}
+	}
+
+	/* the plate rule under the title ends right on top of the sentence: leave a line of air */
+	& .member-rewards > header .page-heading + p {
+		margin-top: 0.65rem;
+	}
+
+	@media (max-width: 760px) {
+		&[data-theme-mode='dark'] .apple-route:has(.member-rewards) {
+			background-position: 7% 262px, 0 0 !important;
+		}
+
+		&:not([data-theme-mode='dark']) .apple-route:has(.member-rewards) {
+			background-position: -215px 282px, 0 0 !important;
+		}
 	}
 
 	/* Profile cover: a dark wall with the lamp on it and a wooden skirting, not a pale band. */

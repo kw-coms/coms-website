@@ -237,6 +237,23 @@
 @media (max-width: 700px) {
   .study-page .table-wrap > table { min-width: 38rem; }
 }
+/* A table or drawing that scrolls sideways fades out on the side that still has more, so it does not look cut off.
+   Scroll-driven: the left fade grows over the first 28px of scrolling, the right one shrinks over the last 28px, and
+   nothing is drawn when the box does not overflow. Browsers without scroll timelines keep a thin visible scrollbar. */
+@property --x-fade-l { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --x-fade-r { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@keyframes study-x-fade-l { from { --x-fade-l: 0px; } to { --x-fade-l: 28px; } }
+@keyframes study-x-fade-r { from { --x-fade-r: 28px; } to { --x-fade-r: 0px; } }
+.study-page :is(.table-wrap, figure.figure) { scrollbar-width: thin; }
+@supports (animation-timeline: scroll()) {
+  .study-page :is(.table-wrap, figure.figure) {
+    animation: study-x-fade-l linear both, study-x-fade-r linear both;
+    animation-timeline: scroll(self inline), scroll(self inline);
+    animation-range: 0 28px, calc(100% - 28px) 100%;
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--x-fade-l), #000 calc(100% - var(--x-fade-r)), transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 var(--x-fade-l), #000 calc(100% - var(--x-fade-r)), transparent 100%);
+  }
+}
 /* 비유 카드 */
 .study-page .trio {
   display: grid;

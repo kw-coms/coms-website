@@ -43,6 +43,16 @@ test('the order lines are exactly the agreed set, each joins two known courses, 
   }
 })
 
+test('the fitted bounds hold every edge curve, so the stage never clips a line', () => {
+  const box = bounds(allKeys, true)
+  for (const edge of edges) {
+    for (const part of edge.d.slice(1).split('L')) {
+      const [x, y] = part.split(' ').map(Number)
+      assert.ok(x >= box.x0 && x <= box.x1 && y >= box.y0 && y <= box.y1, `${edge.key} leaves the bounds at ${x},${y}`)
+    }
+  }
+})
+
 test('course and track boxes never overlap and every edge has a drawable path', () => {
   const box = bounds(allKeys)
   assert.ok(box.x1 - box.x0 <= 2400, 'map fits the allowed width')

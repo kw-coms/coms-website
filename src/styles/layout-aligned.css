@@ -272,6 +272,30 @@
 		box-sizing: border-box;
 	}
 
+	/* The wide problem head and tab bar keep their padded box (it carries the sticky bar's fill) but the rule under them
+	   is drawn inside it, from the text's left edge to its right edge, instead of running out past both by one gutter. */
+	& :is(.judge-problem > .ex-head, .pj .pj-head) {
+		position: relative;
+		border-bottom: 0;
+	}
+
+	& :is(.judge-problem > .ex-head, .pj .pj-head)::after {
+		content: '';
+		position: absolute;
+		inset: auto var(--al-gutter) 0;
+		height: 1px;
+		background: color-mix(in srgb, var(--app-text) 38%, transparent);
+		pointer-events: none;
+	}
+
+	& .pj > .pj-tabs {
+		border-bottom: 0;
+		background-image: linear-gradient(color-mix(in srgb, var(--app-text) 18%, transparent), color-mix(in srgb, var(--app-text) 18%, transparent));
+		background-size: calc(100% - 2 * var(--al-gutter)) 1px;
+		background-position: center bottom;
+		background-repeat: no-repeat;
+	}
+
 	& .club-calendar-section {
 		background: none;
 	}
@@ -288,9 +312,9 @@
 		box-sizing: border-box;
 	}
 
-	/* The code workspace is a panel on the page edge, not an inset card. */
+	/* The code workspace is a panel on the page edge; its tabs, editor and buttons keep a small inset from the card border. */
 	& .judge-problem .ex-workspace {
-		padding-inline: 0;
+		padding-inline: clamp(12px, 1.6vw, 20px);
 	}
 
 	/* A grid track of 1fr grows to its widest unbreakable text; let the CSV card shrink to the page. */
