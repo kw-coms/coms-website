@@ -320,6 +320,37 @@
 	}
 }
 
+/* 알림 팝오버, 폰 폭: 열린 메뉴 패널 위에 겹쳐 뜨고 아래가 잘리던 것을 창 아래에 붙는 시트로. 뒤 화면은 그림자 번짐으로 어둡게. */
+@media (max-width: 639px) {
+	.notification-popover {
+		top: auto !important;
+		left: 0 !important;
+		right: 0 !important;
+		bottom: 0 !important;
+		display: flex;
+		width: auto !important;
+		max-width: none;
+		max-height: min(34rem, 85dvh);
+		flex-direction: column;
+		padding-bottom: env(safe-area-inset-bottom);
+		border-width: 1px 0 0;
+		border-radius: 1.25rem 1.25rem 0 0;
+		box-shadow: 0 0 0 100vmax color-mix(in srgb, #000 50%, transparent);
+		animation: appearance-sheet 200ms ease-out;
+	}
+
+	.notification-popover-list {
+		min-height: 0;
+		max-height: none;
+		flex: 1;
+		overscroll-behavior: contain;
+	}
+}
+
+@media (max-width: 639px) and (prefers-reduced-motion: reduce) {
+	.notification-popover { animation: none; }
+}
+
 @keyframes appearance-pop {
 	from { opacity: 0; transform: translateY(6px); }
 }

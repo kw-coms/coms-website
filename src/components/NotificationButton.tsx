@@ -228,14 +228,14 @@ export default function NotificationButton({ alignLeft = false, variant = 'icon'
           role="dialog"
           aria-label="알림"
           tabIndex={-1}
-          className="theme-popover fixed z-[9999] w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)] text-[var(--theme-body-dark)] shadow-2xl"
+          className="theme-popover notification-popover fixed z-[9999] w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)] text-[var(--theme-body-dark)] shadow-2xl"
           style={dropdownStyle}
         >
           <div className="flex items-center justify-between border-b border-[var(--app-hairline)] px-4 py-3">
             <span className="text-sm font-black">알림</span>
             <button type="button" onClick={readAll} className="text-xs font-bold text-[var(--app-accent-text)] hover:underline">모두 읽음</button>
           </div>
-          <div className="max-h-80 overflow-auto">
+          <div className="notification-popover-list max-h-80 overflow-auto">
             {listQuery.isPending ? (
               <SkeletonGroup label="알림을 불러오는 중"><div className="space-y-3 px-4 py-4"><SkeletonLine /><SkeletonLine /><SkeletonLine /></div></SkeletonGroup>
             ) : items.length === 0 ? (
