@@ -58,7 +58,8 @@ function StudyBody({ id, studentId }: { id: string; studentId: string }) {
   const doneChapters = useMemo(() => new Set(progress.data?.chapters ?? []), [progress.data])
   useCineReveal(html)
   // A fresh { __html } object on every render makes React 19 assign innerHTML again, which would wipe what initStudyPage added (demos, circuits).
-  const markup = useMemo(() => (html ? { __html: html } : null), [html])
+  // The lessons' own crumb has no data-path, which the terminal theme prints as the prompt's directory.
+  const markup = useMemo(() => (html ? { __html: html.replace('class="cine-hud page-crumb"', `class="cine-hud page-crumb" data-path="/study/${id}"`) } : null), [html, id])
 
   useEffect(() => {
     let cancelled = false

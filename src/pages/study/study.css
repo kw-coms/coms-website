@@ -1085,6 +1085,8 @@
 /* Bordered boxes line up with code and tables; the text inside keeps the measure (p, ul, ol above; bare text through the right padding). */
 .study-page .study-main :is(.note, .tip, .warn) { padding-right: var(--box-pr); }
 .study-page .study-main :is(.hero, .hero > p):not(.page-crumb) { max-width: none; }
+/* The terminal theme sets the crumb's font-size to 0, so the 48em measure would be 0px wide. */
+.study-page .study-main p.page-crumb { max-width: none; }
 .study-page .study-main > section.part { color: var(--ink); }
 .study-page .study-main p { margin: 0.9em 0; }
 .study-page .study-main li { margin: 0.3em 0; }
