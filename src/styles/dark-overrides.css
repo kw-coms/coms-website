@@ -617,11 +617,14 @@
 	box-shadow: var(--legacy-surface-shadow, 0 24px 70px rgba(0, 0, 0, 0.55)) !important;
 }
 
-.theme-home .divide-black\/8 > :not([hidden]) ~ :not([hidden]),
-.apple-route .divide-black\/8 > :not([hidden]) ~ :not([hidden]),
-.theme-home .divide-black\/10 > :not([hidden]) ~ :not([hidden]),
-.apple-route .divide-black\/10 > :not([hidden]) ~ :not([hidden]) {
-	border-color: var(--app-hairline) !important;
+/* Every child: Tailwind 4 draws the divider under each child but the last, so the older "all but the first" selector
+   recoloured the wrong set and the line between the first two rows stayed black on a dark surface. */
+.theme-home .divide-black\/8 > *,
+.apple-route .divide-black\/8 > *,
+.theme-home .divide-black\/10 > *,
+.apple-route .divide-black\/10 > * {
+	/* the bottom side only: a child's own border (the reply indent line in a comment thread) keeps its colour */
+	border-bottom-color: var(--app-hairline) !important;
 }
 
 .theme-home input,
