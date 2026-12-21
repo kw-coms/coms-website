@@ -647,6 +647,8 @@
 .study-card-practice { position: relative; z-index: 1; align-self: flex-start; padding: 6px 0; color: var(--app-accent-text); font-size: 13px; font-weight: 700; text-underline-offset: 3px; }
 .study-practice-shell { width: min(100% - 48px, 1132px); /* the problem screens' column (1180px box, 24px gutter) */ margin: 0 auto; padding: 18px 0 48px; }
 .study-practice-shell > h1 { margin-block: 12px 20px; }
+/* The back link sits above the page heading; the terminal theme's prompt line has no top margin of its own. */
+.study-practice-shell > a:first-child { display: inline-block; margin-bottom: 12px; }
 .study-practice-status, .study-progress-controls { margin-block: 12px; color: var(--app-muted); }
 .study-progress-controls { width: min(100% - 48px, 1132px); margin-inline: auto; }
 
