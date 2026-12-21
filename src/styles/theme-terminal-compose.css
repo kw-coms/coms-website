@@ -311,7 +311,9 @@
 		content: '$ ls\A total 0';
 		white-space: pre;
 		text-align: left;
-		display: inline-block;
+		display: block;
+		width: fit-content;
+		margin: 0 auto 0.6rem;
 	}
 
 	& .not-found-page::before {
