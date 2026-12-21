@@ -65,6 +65,37 @@
 		backdrop-filter: none;
 	}
 
+	/* Member-made judge screens (authoring, battles, problem sets, tournaments, settings): the same frame, radius and
+	   button shape as the problem list, instead of the 9-22px rounding their own stylesheets carry. */
+	& :is(
+		.authoring-sidebar, .authoring-main, .authoring-case, .authoring-return, .authoring-spark,
+		.club-battles-entry > section, .club-battle-room, .club-battle-players > div,
+		.club-sets-list, .club-sets-editor, .club-vote:not(.pj-rail *), .club-report, .club-reviews-locked,
+		.club-tournament-empty, .club-tournament-round-config, .club-tournament-players
+	) {
+		border-radius: var(--appearance-card-radius);
+		border-color: transparent;
+		box-shadow: var(--appearance-card-frame);
+	}
+
+	& :is(
+		.authoring-tabs, .authoring-tabs button, .authoring-chip, .authoring-review-note, .authoring-code,
+		.authoring-alert, .authoring-message, .authoring-verification, .authoring-verification li,
+		.club-battle-alert, .club-tournament-participants span, .club-tournament-filters button,
+		.coding-settings-editor, .coding-settings-page select, .club-vote-form select, .judge-sub-scroll
+	) {
+		border-radius: var(--appearance-control-radius);
+	}
+
+	& :is(
+		.authoring-actions button, .authoring-outline, .authoring-return button, .authoring-sidebar-head button,
+		.club-battles button, .club-tournaments button, .club-sets-page button, .club-vote button,
+		.club-reviews button, .club-report button, .club-report-open, .coding-settings-template-actions button
+	) {
+		border-radius: var(--appearance-control-radius);
+		box-shadow: var(--appearance-control-shadow);
+	}
+
 	& :is(.shape-cut, .shape-cut-sm, .shape-cut-top) {
 		clip-path: none;
 		border-radius: var(--appearance-card-radius);
@@ -161,7 +192,7 @@
 	}
 
 	& :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color'], [type='hidden']), select,
-		textarea:not(.study-page textarea, .cm-editor textarea)) {
+		textarea:not(.study-page textarea, .cm-editor textarea), .authoring-fields textarea, .authoring-return textarea) {
 		background-color: var(--appearance-input-bg);
 	}
 

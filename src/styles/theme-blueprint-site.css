@@ -150,6 +150,13 @@
 		border-radius: 0;
 	}
 
+	/* Tier progress bars: a ruled slot, so the pale track still reads against the sheet. */
+	& .judge-progress-track {
+		box-sizing: border-box;
+		border: 1px solid var(--bp-line);
+		border-radius: 0;
+	}
+
 	& :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color'], [type='hidden']), select, textarea:not(.study-page textarea, .cm-editor textarea)) {
 		box-shadow: inset 0 0 0 1px var(--bp-rule);
 	}
@@ -452,6 +459,12 @@
 		box-shadow: none;
 		border-bottom-color: var(--app-accent);
 		outline-offset: 2px;
+	}
+
+	/* The offset mark is for the sign-in panel only: on other forms it reads as a second border around the main button. */
+	& .appearance-auth-panel:not(.judge-zone *) button[type='submit'] {
+		outline: 1px solid var(--bp-line);
+		outline-offset: 4px;
 	}
 
 	/* Home: the shared frame is painted inside boxes that have no side padding, so headings and cards touch the line. */

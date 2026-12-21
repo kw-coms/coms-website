@@ -115,8 +115,6 @@
   /* One line of chips that scrolls sideways, instead of a wall of them above the map. */
   .judge-zone .pm-fchips { flex-wrap: nowrap; overflow-x: auto; margin-inline: -4px; padding: 0 4px 4px; scrollbar-width: thin; }
   .judge-zone .pm-chip, .judge-zone .pm-fl, .judge-zone .pm-cnt { flex: none; white-space: nowrap; }
-  /* Room under the map for the floating 질문하기 button. */
-  .judge-zone .pm { margin-bottom: 96px; }
 }
 @media (prefers-reduced-motion: reduce) { .judge-zone .pm-block .pm-cell, .judge-zone .pm-chip, .judge-zone .pm-tip { transition: none !important; animation: none !important; } }
 :root[data-perf='lite'] .judge-zone .pm-cell { transition: none !important; animation: none !important; }
