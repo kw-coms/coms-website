@@ -1,5 +1,4 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { studyOutline } from '../studyOutline'
 import { courseQuestions } from './bank'
 import { ChoiceQuestionCard } from './ChoiceQuestionCard'
@@ -15,7 +14,13 @@ interface CoursePracticeProps {
 export function CoursePractice({ studyId, completedIds = [], onPass }: CoursePracticeProps) {
   const questions = courseQuestions[studyId] ?? []
   const chapters = studyOutline[studyId]?.filter((chapter) => questions.some((question) => question.chapter === chapter.id)) ?? []
-  const [chapterId, setChapterId] = useState(chapters[0]?.id ?? '')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const chapterId = searchParams.get('chapter') ?? ''
+  const setChapterId = (value: string) => setSearchParams((current) => {
+    const next = new URLSearchParams(current)
+    next.set('chapter', value)
+    return next
+  }, { replace: true })
   const answers = useChoiceAnswers(completedIds, onPass)
   const done = answers.done
   const selectedChapter = chapters.some((chapter) => chapter.id === chapterId) ? chapterId : chapters[0]?.id

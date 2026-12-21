@@ -4,7 +4,7 @@ import { CTF_CATEGORIES } from './ctfLabels'
 
 export type CtfStatus = '' | 'solved' | 'unsolved'
 /** `number` is the default, like the algorithm catalog; `recommended` is the easy-first order; `newest` is the highest number first. */
-export type CtfSort = 'recommended' | 'number' | 'newest' | 'solved' | 'fewest'
+export type CtfSort = 'recommended' | 'number' | 'newest' | 'title' | 'hard' | 'solved' | 'fewest'
 /** The tier families the catalog spans; CtfCatalog.MAX_TIER keeps every challenge at Platinum I or below. */
 export const CTF_TIER_FAMILIES = [['bronze', '브론즈'], ['silver', '실버'], ['gold', '골드'], ['platinum', '플래티넘']] as const
 export type CtfTierFamily = typeof CTF_TIER_FAMILIES[number][0]
@@ -32,7 +32,7 @@ export function parseCtfFilters(params: URLSearchParams, signedIn: boolean): Ctf
     favorites: signedIn && params.get('fav') === '1',
     unsolvedByAll: params.get('nobody') === '1',
     // An old `?sort=points` link falls back to the number order: points are no longer shown.
-    sort: sort === 'solved' || sort === 'recommended' || sort === 'newest' || sort === 'fewest' ? sort : 'number',
+    sort: sort === 'solved' || sort === 'recommended' || sort === 'newest' || sort === 'title' || sort === 'hard' || sort === 'fewest' ? sort : 'number',
   }
 }
 
@@ -53,6 +53,8 @@ export function filterCtf(items: readonly CtfSummary[], f: CtfFilters, solved: R
     if (sort === 'solved') return b.solvedCount - a.solvedCount || a.id.localeCompare(b.id)
     if (sort === 'fewest') return a.solvedCount - b.solvedCount || a.id.localeCompare(b.id)
     if (sort === 'newest') return (b.number ?? -Infinity) - (a.number ?? -Infinity) || a.id.localeCompare(b.id)
+    if (sort === 'title') return a.title.localeCompare(b.title, 'ko-KR') || a.id.localeCompare(b.id)
+    if (sort === 'hard') return ctfEffectiveTier(b).value - ctfEffectiveTier(a).value || a.id.localeCompare(b.id)
     if (sort === 'recommended') return ctfEffectiveTier(a).value - ctfEffectiveTier(b).value || a.id.localeCompare(b.id)
     return (a.number ?? Infinity) - (b.number ?? Infinity) || a.id.localeCompare(b.id)
   })

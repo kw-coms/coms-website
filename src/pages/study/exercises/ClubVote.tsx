@@ -27,6 +27,8 @@ export default function ClubVote({ adapter, maxTier = 31 }: { adapter: VoteAdapt
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
   const latest = useRef(adapter)
+  // 고른 값이 있으면 다시 불러와도 지우지 않는다: 풀이 기록이 늦게 와 투표를 한 번 더 읽을 때 방금 고른 등급이 사라졌다.
+  const touched = useRef(false)
   useEffect(() => { latest.current = adapter })
 
   useEffect(() => {
@@ -35,7 +37,7 @@ export default function ClubVote({ adapter, maxTier = 31 }: { adapter: VoteAdapt
       .then((result) => {
         if (controller.signal.aborted) return
         setVote(result)
-        setSelected(validOwn(result.ownVote, maxTier))
+        if (!touched.current) setSelected(validOwn(result.ownVote, maxTier))
       })
       .catch((cause) => {
         if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : '투표를 불러오지 못했어요.')
@@ -52,6 +54,7 @@ export default function ClubVote({ adapter, maxTier = 31 }: { adapter: VoteAdapt
     try {
       const result = await adapter.save(tier)
       setVote(result)
+      touched.current = false
       setSelected(validOwn(result.ownVote, maxTier))
       adapter.onSaved?.()
     } catch (cause) {
@@ -72,7 +75,7 @@ export default function ClubVote({ adapter, maxTier = 31 }: { adapter: VoteAdapt
     {vote && <>
       {vote.canVote ? <div className="club-vote-form">
         <label>체감 난이도
-          <select value={selected} onChange={(event) => setSelected(event.target.value)}>
+          <select value={selected} onChange={(event) => { touched.current = true; setSelected(event.target.value) }}>
             <option value="">등급 선택</option>
             {Array.from({ length: maxTier }, (_, index) => index + 1).map((value) => <option key={value} value={value}>{judgeTier({ level: 1, difficultyTier: value }).label}</option>)}
           </select>
@@ -87,7 +90,7 @@ export default function ClubVote({ adapter, maxTier = 31 }: { adapter: VoteAdapt
 /** The algorithm judge's vote: the runner's vote-get / vote-put actions. */
 export function JudgeVote({ number, solved }: { number: number; solved?: boolean }) {
   const queryClient = useQueryClient()
-  return <ClubVote adapter={{
+  return <ClubVote key={number} adapter={{
     key: `${number}:${solved}`,
     load: (signal) => requestJudgeClub<ClubVoteView>({ action: 'vote-get', problemNumber: number }, signal),
     save: (tier) => requestJudgeClub<ClubVoteView>({ action: 'vote-put', problemNumber: number, tier }),
