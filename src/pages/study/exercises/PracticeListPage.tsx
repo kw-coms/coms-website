@@ -55,15 +55,16 @@ function ExerciseCatalog({ id }: { id: string }) {
   const rawStatus = searchParams.get('status') ?? ''
   const status = STATUS_OPTIONS.some((o) => o.key === rawStatus) ? rawStatus : ''
   // Filters live in the address, so reload and Back from a problem keep them.
-  const setFilter = (key: 'chapter' | 'topic' | 'level' | 'status', value: string) => {
+  // 장은 예전처럼 기록에 남긴다(뒤로가기로 이전 장 목록에 돌아간다). 나머지 필터는 기록을 쌓지 않는다.
+  const setFilter = (key: 'chapter' | 'topic' | 'level' | 'status', value: string, replace = true) => {
     setSearchParams((current) => {
       const next = new URLSearchParams(current)
       if (value) next.set(key, value)
       else next.delete(key)
       return next
-    }, { replace: true })
+    }, { replace })
   }
-  const setChapter = (value: string) => setFilter('chapter', value)
+  const setChapter = (value: string) => setFilter('chapter', value, false)
   if (!study) return <NotFoundPage />
   const problems = exercisesFor(id)
   // The judge list shows the server's record for numbered problems: merge it so both lists tick the same rows.
