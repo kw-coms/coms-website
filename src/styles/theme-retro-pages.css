@@ -722,7 +722,7 @@
 		border-radius: 0 !important;
 	}
 
-	& :is(.unit-progress-bar, .tp-progress > *, [role='progressbar']) {
+	& :is(.unit-progress-bar, .tp-progress > *, [role='progressbar']:not(svg)) { /* the unit's round progress ring is an svg[role=progressbar]: no bar stripes behind it */
 		border-radius: 0 !important;
 		background-image: repeating-linear-gradient(90deg, var(--rs-select) 0 10px, transparent 10px 12px) !important;
 	}
