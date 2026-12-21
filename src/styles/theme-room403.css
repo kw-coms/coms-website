@@ -305,6 +305,19 @@
 	}
 
 	& :is(.study-hub-head, .ex-head, .study-groups-head, .judge-catalog) { --rm-wall: var(--rm-art-study); }
+
+	/* study hub title: no darker band, and tall enough for the bookshelf drawing so it stops at the head instead of reaching the menu bar */
+	& .coms-inner-page .study-hub-inner .study-hub-head {
+		min-height: 8.6rem;
+		padding-top: 1.5rem;
+		background-color: transparent;
+	}
+
+	/* the map sheet's tape strips reach 12px into it; the tab row and buttons inside start below them */
+	& .study-hub-inner .rm-section:not(.rm-section--list) {
+		margin-top: 1rem;
+		padding-top: 22px;
+	}
 	& :is(.pj-head, .about-story__hero) { --rm-wall: var(--rm-art-members); }
 	& .ex-page :is(.ex-head, .pj-head) { --rm-wall: var(--rm-art-study); }
 	& .apps-directory { --rm-wall: var(--rm-art-tools); }

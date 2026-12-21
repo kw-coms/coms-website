@@ -597,6 +597,12 @@
 		opacity: 0.7;
 	}
 
+	/* study hub title: the same plain prompt + title as every other study screen (no beige box with a bar hugging the text) */
+	& .study-hub-inner .study-hub-head {
+		border-inline-start: 0;
+		background: transparent;
+	}
+
 	& .app-card-title::after {
 		content: '/';
 		color: var(--app-accent-text);
