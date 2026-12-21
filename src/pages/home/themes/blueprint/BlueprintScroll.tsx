@@ -482,7 +482,7 @@ export default function BlueprintScroll({ member, settings, activity, recentActi
               if (!t || !at) return null
               const after = smap.edges.filter((e) => e.to === id).map((e) => trackById.get(e.from)?.title).filter(Boolean)
               return (
-                <li key={id} style={{ left: `${at.x}%`, top: `${at.y}%`, width: `${nodeW(t.title) / 10}%` }}>
+                <li key={id} style={{ left: `${at.x}%`, top: `${at.y}%`, '--bp-nw': `${nodeW(t.title) / 10}%` } as CSSProperties}>
                   <Link to={`/study/${t.id}`}>
                     <strong>{t.title}</strong>
                     <span className="bp-label">{t.chapters}단원</span>
