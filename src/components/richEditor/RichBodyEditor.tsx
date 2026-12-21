@@ -163,7 +163,7 @@ export default function RichBodyEditor({
 
   return (
     <div className="community-compose-editor overflow-hidden rounded border border-black/15 bg-[var(--app-surface)]">
-      <div className="community-editor-toolbar flex flex-wrap items-center gap-2 border-b border-[var(--app-hairline)] bg-black/[0.03] px-3 py-2">
+      <div className="community-editor-toolbar coms-scroll-x flex flex-wrap items-center gap-2 border-b border-[var(--app-hairline)] bg-black/[0.03] px-3 py-2">
         <span className="mr-1 text-xs font-black uppercase tracking-[0.2em] text-[var(--theme-body-muted)]">Editor</span>
         {features.format && (
         <div className="inline-flex overflow-hidden rounded border border-black/15 bg-[var(--app-surface)]">
