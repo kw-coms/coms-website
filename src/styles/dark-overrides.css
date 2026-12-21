@@ -623,7 +623,8 @@
 .apple-route .divide-black\/8 > *,
 .theme-home .divide-black\/10 > *,
 .apple-route .divide-black\/10 > * {
-	border-color: var(--app-hairline) !important;
+	/* the bottom side only: a child's own border (the reply indent line in a comment thread) keeps its colour */
+	border-bottom-color: var(--app-hairline) !important;
 }
 
 .theme-home input,
