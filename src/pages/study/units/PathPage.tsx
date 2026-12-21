@@ -56,6 +56,7 @@ function PathBody({ id }: { id: string }) {
                 <li><ListChecks size={16} aria-hidden="true" />{totals.quizzes}개의 퀴즈</li>
                 <li><BarChart3 size={16} aria-hidden="true" />{TIER_LABELS[path.meta.tier]}, {DIFFICULTY[path.meta.tier]}</li>
               </ul>
+              {ctf.failed && <p className="unit-note" role="alert">CTF 문제 정보를 불러오지 못해 문제 수가 빠져 있을 수 있어요. 새로고침해 주세요.</p>}
             </section>
           </header>
           <section className="path-units" aria-labelledby="path-units-title">

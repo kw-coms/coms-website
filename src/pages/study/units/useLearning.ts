@@ -32,7 +32,8 @@ export function useCtf() {
   const challenges = useQuery({ queryKey: ['ctf', 'challenges'], queryFn: listCtfChallenges })
   const progress = useQuery({ queryKey: ['ctf', 'progress', memberId], queryFn: getCtfProgress, enabled: Boolean(memberId) })
   const solved = useMemo(() => new Set(progress.data?.solvedIds ?? []), [progress.data])
-  return { all: challenges.data ?? null, solved }
+  // `failed` lets a screen say so instead of showing the missing CTF problems as zero.
+  return { all: challenges.data ?? null, solved, failed: challenges.isError || progress.isError }
 }
 
 /** Average rating and count of every rated unit, one request. */

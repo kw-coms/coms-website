@@ -87,6 +87,13 @@
 .pj-facts dd[data-solved] { color: var(--verdict-ok); }
 .pj .pj-quiet-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--app-muted); font-size: 14px; font-weight: 600; text-decoration: none; }
 .pj .pj-quiet-link:hover { color: var(--app-text); text-decoration: underline; text-underline-offset: 3px; }
+.pj .pj-step { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pj .pj-step a { display: grid; gap: 2px; min-width: 0; min-height: 44px; padding: 8px 0; color: var(--app-text); text-decoration: none; }
+.pj .pj-step a:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.pj .pj-step a:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; border-radius: var(--r-sm); }
+.pj .pj-step a:last-child { text-align: right; }
+.pj .pj-step small { color: var(--app-muted); font-size: 12px; font-weight: 600; }
+.pj .pj-step a span { overflow: hidden; font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .pj-lesson { margin: 0; }
 .pj .pj-lesson a { color: var(--app-text); font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .pj-rail-tools { display: grid; gap: 0; }

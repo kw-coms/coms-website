@@ -67,6 +67,7 @@
 .judge-catalog-filters :is(input, select):focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
 .judge-catalog-filters .judge-filter-reset { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--app-muted); font-weight: 600; white-space: nowrap; }
 .judge-catalog-filters .judge-fav-filter { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--app-text); font-size: 14px; white-space: nowrap; }
+.judge-catalog-filters .judge-fav-note { color: var(--app-muted); font-size: 12px; }
 .judge-catalog-filters .judge-fav-filter input { width: 20px; height: 20px; margin: 0; padding: 0; accent-color: var(--app-accent); }
 .judge-catalog-filters .judge-fav-filter:has(input:focus-visible) { outline: 2px solid var(--app-accent); outline-offset: 2px; border-radius: var(--r-md); }
 .judge-result-count { margin: 16px 0 8px; color: var(--app-muted); font-size: 14px; }
