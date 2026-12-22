@@ -469,7 +469,8 @@
 }
 
 .club-event-rsvp {
-	margin: 0 1rem;
+	/* top margin: the label sat right under the hero's bottom rule */
+	margin: 1rem 1rem 0;
 	display: grid;
 	gap: 0.5rem;
 }
