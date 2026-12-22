@@ -107,45 +107,45 @@ export default function AdminCommunityReports({ formatDateTime }: { formatDateTi
       )}
       {!loading && !error && reports.length > 0 && (
         <div className="coms-scroll-x touch-pan-x rounded-lg border border-[var(--app-hairline)]">
-          <table className="w-max min-w-full text-left text-sm">
+          <table className="w-full text-left text-sm">
             <thead className="bg-[var(--app-surface)] text-xs font-semibold text-[var(--theme-body-muted)]">
               <tr>
-                <th className="px-3 py-3">접수</th>
+                <th className="px-3 py-3">접수·신고자</th>
                 <th className="px-3 py-3">게시글</th>
-                <th className="px-3 py-3">신고자</th>
-                <th className="px-3 py-3">사유</th>
-                <th className="px-3 py-3">상세</th>
-                <th className="px-3 py-3">처리 메모</th>
+                <th className="px-3 py-3">사유·상세</th>
                 <th className="px-3 py-3">처리</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-black/10 bg-white/50">
               {reports.map((report) => (
-                <tr key={report.id}>
-                  <td className="whitespace-nowrap px-3 py-3 text-xs text-[var(--theme-body-muted)]">{formatDateTime(report.createdAt)}</td>
-                  <td className="max-w-[260px] px-3 py-3 text-xs">
+                <tr key={report.id} className="align-top">
+                  <td className="whitespace-nowrap px-3 py-3 text-xs text-[var(--theme-body-muted)]">
+                    {formatDateTime(report.createdAt)}
+                    <span className="mt-1 block font-mono">{report.reporterStudentId}</span>
+                  </td>
+                  <td className="max-w-[200px] px-3 py-3 text-xs">
                     <span className="block break-words font-semibold text-[#3b4890]">{report.postTitle || '삭제되었거나 찾을 수 없는 글'}</span>
                     <span className="mt-1 block font-mono text-[10px] text-[var(--theme-body-muted)]">#{report.postId}</span>
                   </td>
-                  <td className="whitespace-nowrap px-3 py-3 font-mono text-xs text-[var(--theme-body-muted)]">{report.reporterStudentId}</td>
-                  <td className="whitespace-nowrap px-3 py-3 text-xs font-semibold text-[var(--theme-body-dark)]">{COMMUNITY_REPORT_REASONS[report.reason] || report.reason}</td>
-                  <td className="max-w-[320px] whitespace-pre-wrap break-words px-3 py-3 text-xs text-[var(--theme-body-muted)]">{report.detail || '-'}</td>
+                  <td className="max-w-[240px] px-3 py-3 text-xs">
+                    <span className="block font-semibold text-[var(--theme-body-dark)]">{COMMUNITY_REPORT_REASONS[report.reason] || report.reason}</span>
+                    <span className="mt-1 block whitespace-pre-wrap break-words text-[var(--theme-body-muted)]">{report.detail || '-'}</span>
+                  </td>
                   <td className="px-3 py-3">
                     <input
                       value={notes[report.id] || ''}
                       onChange={(event) => setNotes((prev) => ({ ...prev, [report.id]: event.target.value }))}
                       placeholder="운영 메모"
+                      aria-label="처리 메모"
                       maxLength={500}
-                      className="w-56 rounded border border-black/15 bg-[var(--app-surface)] px-2 py-1.5 text-xs outline-none focus:border-black/40"
+                      className="w-full min-w-48 rounded border border-black/15 bg-[var(--app-surface)] px-2 py-1.5 text-xs outline-none focus:border-black/40"
                     />
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-3">
-                    <div className="flex gap-2">
+                    <div className="mt-2 flex gap-2">
                       <button
                         type="button"
                         onClick={() => resolveReport(report, 'ACCEPT')}
                         disabled={workingId !== null}
-                        className="shape-cut-sm border border-red-700 bg-red-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-red-700 disabled:opacity-50"
+                        className="shape-cut-sm whitespace-nowrap border border-red-700 bg-red-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-red-700 disabled:opacity-50"
                       >
                         {workingId === report.id ? '처리 중...' : '처리 완료'}
                       </button>
@@ -153,7 +153,7 @@ export default function AdminCommunityReports({ formatDateTime }: { formatDateTi
                         type="button"
                         onClick={() => resolveReport(report, 'REJECT')}
                         disabled={workingId !== null}
-                        className="shape-cut-sm border border-[var(--app-hairline)] bg-white/70 px-3 py-1.5 text-xs font-semibold text-[var(--theme-body-dark)] transition hover:bg-[var(--app-surface)] disabled:opacity-50"
+                        className="shape-cut-sm whitespace-nowrap border border-[var(--app-hairline)] bg-white/70 px-3 py-1.5 text-xs font-semibold text-[var(--theme-body-dark)] transition hover:bg-[var(--app-surface)] disabled:opacity-50"
                       >
                         기각
                       </button>
