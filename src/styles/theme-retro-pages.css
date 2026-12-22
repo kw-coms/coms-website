@@ -506,6 +506,13 @@
 		display: none;
 	}
 
+	/* 창틀이 휴대폰에서 글자 폭을 230px만 남겨 "COM's 지원하기"가 두 줄로 꺾였다. */
+	@media (max-width: 480px) {
+		& .apple-board-hero .apple-display:not(.privacy-title) {
+			font-size: clamp(1.75rem, 7.8vw, 3.1rem) !important;
+		}
+	}
+
 	& .not-found-page .apple-display {
 		display: flex;
 		align-items: center;
