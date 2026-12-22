@@ -15,11 +15,14 @@ function choicesFor(question: ChoiceQuestion) {
   return question.choices.map((choice, index) => ({ choice, index })).map((_, index, all) => all[(index + offset) % all.length])
 }
 
-function Choices({ question, selected, disabled, onSelect, label }: { question: ChoiceQuestion; selected: number | null; disabled?: boolean; onSelect: (index: number) => void; label: string }) {
+// reveal: 채점한 뒤 정답 번호. 정답 보기와 틀리게 고른 보기를 표시한다.
+function Choices({ question, selected, disabled, onSelect, label, reveal }: { question: ChoiceQuestion; selected: number | null; disabled?: boolean; onSelect: (index: number) => void; label: string; reveal?: number }) {
+  const result = (index: number) => reveal === undefined ? undefined : index === reveal ? 'correct' : index === selected ? 'wrong' : undefined
   return <div role="group" aria-label={label} className="study-practice-choices">
-    {choicesFor(question).map(({ choice, index }) => <label key={choice}>
+    {choicesFor(question).map(({ choice, index }) => <label key={choice} data-result={result(index)}>
       <input type="radio" name={question.id} checked={selected === index} value={index} disabled={disabled} onChange={() => onSelect(index)} />
       <span>{choice}</span>
+      {result(index) && <b className="study-practice-mark">{result(index) === 'correct' ? '정답' : '내가 고른 답'}</b>}
     </label>)}
   </div>
 }
@@ -68,7 +71,7 @@ function PracticeRun({ questions, record, onAgain, onWrong, focusStart }: { ques
   return <article className="study-practice-question">
     <p className="study-practice-step" role="status">{index + 1} / {questions.length} · {question.chapter}</p>
     <h2 ref={headingRef} tabIndex={-1}>{question.prompt}</h2>
-    <Choices question={question} selected={selected} disabled={checked} onSelect={setSelected} label={`${index + 1}번 답`} />
+    <Choices question={question} selected={selected} disabled={checked} onSelect={setSelected} label={`${index + 1}번 답`} reveal={checked ? question.answer : undefined} />
     {checked ? <>
       <p role="status" aria-live="polite" className={correct ? 'study-practice-correct' : 'study-practice-incorrect'}>
         <strong>{correct ? '정답이에요.' : '오답이에요.'}</strong> {question.explanation}

@@ -1031,9 +1031,9 @@
 		border-bottom: 2px solid var(--rs-edge);
 	}
 
-	/* The window frame leaves a phone 288px for the five problem tabs; at 16px padding the last one was cut off. */
+	/* The window frame leaves a phone 288px for the six problem tabs; at 11px padding "힌트·질문" was off-screen. */
 	@media (max-width: 480px) {
-		& .pj > .pj-tabs > div > * { padding-inline: 11px; }
+		& .pj > .pj-tabs > div > * { padding-inline: 5px; font-size: 0.8125rem; letter-spacing: -0.01em; }
 	}
 
 	/* a multi-day event is one solid bar; only the first segment (and the first cell of a week) carries the label */
