@@ -54,7 +54,7 @@ export function ArchiveDetailView({
           <ul className="mt-3 space-y-2">
             {attachments.map((attachment, index) => (
               <li key={attachment.id ?? index} className="flex flex-wrap items-center gap-3 rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface-soft)] p-3">
-                <div className="min-w-0 flex-1">
+                <div className="min-w-[10rem] flex-1">
                   <p className="break-all text-sm font-bold text-[var(--app-text)]">{attachment.originalName}</p>
                   <p className="mt-1 text-xs text-[var(--app-subtle)]">{formatSize(attachment.fileSize)}</p>
                 </div>

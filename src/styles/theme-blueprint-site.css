@@ -319,6 +319,14 @@
 		}
 	}
 
+	/* The frame's column-letter strip is opaque and 21px tall, 6px under the header. Study pages start right at the header, so
+	   their back link, favourite star and 오류 신고 button sat under the strip. Start them below it. */
+	@media (min-width: 900px) {
+		& .study-page {
+			padding-top: calc(var(--apple-nav-height, 44px) + 28px);
+		}
+	}
+
 	& .bp-pg-tbwrap {
 		display: flex;
 		justify-content: flex-end;

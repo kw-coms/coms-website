@@ -9,7 +9,7 @@ export function BoardHeader({ title = "COM's 게시판", children }: {
 }) {
   return (
     <div className="apple-board-hero px-4 py-7 sm:px-8 sm:py-10">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div className="min-w-0">
           <span className="coms-icon coms-board-icon" aria-hidden="true"><MessagesSquare size={22} strokeWidth={2} /></span>
           <PageHeading className="apple-display mt-3 break-words text-4xl sm:text-6xl">{title}</PageHeading>

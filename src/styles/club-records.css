@@ -122,6 +122,9 @@
 .cohort-section h2 small { font-size: 0.75rem; font-weight: 600; color: var(--app-muted); }
 .cohort-highlights { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
 .cohort-highlights a { display: grid; gap: 0.1rem; padding: 0.55rem 0.75rem; border: 1px solid var(--app-hairline); border-radius: var(--r-md, 8px); color: var(--app-text); text-decoration: none; }
+/* tiles in one row end at the same line; a long title stops at two lines instead of making one tile four lines tall */
+.cohort-highlights a { height: 100%; align-content: start; }
+.cohort-highlights strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
 .cohort-highlights a:hover { border-color: var(--app-hairline-strong); }
 .cohort-highlights span { font-size: 0.75rem; color: var(--app-muted); }
 

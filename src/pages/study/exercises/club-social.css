@@ -13,6 +13,8 @@
 .club-sets-list ul, .club-sets-problems { list-style: none; margin: 18px 0 0; padding: 0; }
 .club-sets-list li + li { border-top: 1px solid var(--club-line); }
 .club-sets-list li button { display: grid; width: 100%; gap: 3px; justify-content: stretch; justify-items: start; padding: 12px 4px; text-align: left; background: transparent; border: 0; border-radius: 8px; cursor: pointer; color: var(--app-text); }
+/* the button is a grid: its rows keep to the list width and a long set name breaks instead of widening the page */
+.club-sets-list li button > * { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .club-sets-list li button[aria-current] { color: var(--app-accent-text); }
 .club-sets-list li small { color: var(--app-muted); }
 .club-sets-editor { padding: clamp(20px, 3vw, 32px); }

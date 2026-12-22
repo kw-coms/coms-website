@@ -658,8 +658,9 @@
 	color: var(--app-accent-on, #fff);
 }
 
+/* Mixed with the text colour so it follows the mode: #d70015 was 2.9:1 on the dark card (a lone bin icon, hard to see). */
 .club-event-danger-button {
-	color: #d70015;
+	color: color-mix(in srgb, var(--app-danger) 72%, var(--app-text));
 }
 
 .club-event-toast {

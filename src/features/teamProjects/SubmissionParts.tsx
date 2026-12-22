@@ -23,7 +23,7 @@ export function SubmissionView({ submission }: { submission: Submission }) {
       {submission.links.map(link => <li key={link} className="break-all"><a href={link} target="_blank" rel="noreferrer noopener" className="text-[var(--app-accent-text)] underline">{link}</a></li>)}
     </ul>}
     {submission.files.length > 0 && <ul className="flex flex-wrap gap-2">
-      {submission.files.map(file => <li key={file.id}>
+      {submission.files.map(file => <li key={file.id} className="min-w-0 max-w-full">
         <a href={apiUrl(file.downloadUrl)} download className="tp-file"><Paperclip size={14} aria-hidden="true" /><span className="min-w-0 truncate">{file.originalName}</span><small>{formatBytes(file.fileSize)}</small></a>
       </li>)}
     </ul>}

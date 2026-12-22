@@ -24,6 +24,14 @@ body {
 	overflow-wrap: break-word;
 }
 
+/* A grid item's default min-width is auto, so one unbreakable string (a URL, a long English word, a title typed
+   without spaces) widened its whole track past the screen: on a phone the card, its buttons and its inputs went
+   off the right edge. With 0 the track keeps to the container and the text breaks inside it. :where keeps the
+   specificity at zero so any rule that sets a min-width still wins. */
+:where(#main-content) :where(.grid, .tp-milestone, .club-sets-grid) > :where(*) {
+	min-width: 0;
+}
+
 #root {
 	min-height: 100svh;
 	display: flex;
