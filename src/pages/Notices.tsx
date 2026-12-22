@@ -713,7 +713,7 @@ function NoticeBoard() {
                           <span className="ml-auto text-[11px] text-[var(--app-subtle)]">{formatDate(notice.createdAt)}</span>
                         </div>
                         <span className="notice-mobile-title-frame">
-                          <span className="line-clamp-2 text-[15px] font-bold leading-6 text-[var(--app-text)]">{notice.title}</span>
+                          <span className="line-clamp-2 min-w-0 [overflow-wrap:anywhere] text-[15px] font-bold leading-6 text-[var(--app-text)]">{notice.title}</span>
                         </span>
                         <span className="mt-auto truncate text-xs font-semibold text-[var(--app-subtle)]">{memberLabel(notice.author, notice.authorGeneration)}</span>
                       </button>

@@ -357,6 +357,7 @@
 	.notice-mobile-card {
 		display: grid;
 		min-height: 7rem;
+		grid-template-columns: minmax(0, 1fr);
 		grid-template-rows: auto minmax(3rem, auto) auto;
 		row-gap: 0.35rem;
 		padding: 0.875rem 1rem 0.8rem;
