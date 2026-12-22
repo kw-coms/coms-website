@@ -14,7 +14,8 @@ import {
   type DuesPeriod, type DuesStatus, type DuesWriteStatus,
 } from '../../services/duesApi'
 
-const input = 'min-h-11 rounded-lg border border-[var(--app-hairline)] bg-white/70 px-3 text-sm'
+// same pill shape and height as the ListSearch/ListSelect controls in the same screen
+const input = 'min-h-10 max-sm:min-h-11 rounded-full border border-[var(--app-hairline)] bg-white/70 px-4 text-sm'
 const button = 'min-h-11 rounded-lg border border-[var(--app-hairline)] px-3 text-sm font-semibold disabled:opacity-50'
 const message = (error: unknown) => (error instanceof Error ? error.message : '처리하지 못했습니다.')
 
