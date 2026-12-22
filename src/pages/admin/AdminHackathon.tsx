@@ -35,7 +35,7 @@ function EventEditor({ event, busy, error, save }: { event?: AdminHackathonEvent
       <label className="text-sm font-semibold">학기<select className={inputClass} value={draft.semester} onChange={e => setDraft({ ...draft, semester: Number(e.target.value) as 1 | 2 })}><option value="1">1학기</option><option value="2">2학기</option></select></label>
     </div>
     <fieldset className="grid gap-4 sm:grid-cols-2">
-      <legend className="text-sm font-semibold">개발 기간 (한국 시간 기준 · 지난 행사도 기록할 수 있어요)</legend>
+      <legend className="mb-1 border-b border-[var(--app-hairline)] pb-1 text-xs font-bold tracking-wide text-[var(--app-muted)]">개발 기간 · 한국 시간 기준 · 지난 행사도 기록할 수 있어요</legend>
       <label className="text-sm font-semibold">개발 시작 (한국 시간)<input type="datetime-local" className={inputClass} value={draft.startsAt ?? ''} onChange={e => setDraft({ ...draft, startsAt: e.target.value || null })} /></label>
       <label className="text-sm font-semibold">개발 종료 (한국 시간)<input type="datetime-local" className={inputClass} value={draft.endsAt ?? ''} onChange={e => setDraft({ ...draft, endsAt: e.target.value || null })} /></label>
       {periodError && <p role="alert" className="text-sm text-[var(--verdict-wrong)] sm:col-span-2">{periodError}</p>}
@@ -131,11 +131,11 @@ export default function AdminHackathon() {
     {detail.isError && <p role="alert">행사를 불러오지 못했습니다. <button type="button" className={actionClass} onClick={() => detail.refetch()}>다시 불러오기</button></p>}
     {event && <div key={event.id} className="space-y-6">
       <div className="flex flex-wrap items-center gap-3"><strong>{event.published ? '공개 중' : '초안'} · {event.open ? '평가 접수 중' : '평가 마감'}</strong>
+        <HackathonStatusBadge status={event.status} />
         <button type="button" disabled={pending || (event.published && (event.open || reviews.isPending || reviews.isError || Boolean(reviews.data?.length)))} className={actionClass} onClick={() => act(() => publishHackathonEvent(eventId, !event.published), event.published ? '공개를 중단했습니다.' : '해커톤 글을 공개했습니다.')}>{event.published ? '공개 중단' : '글 공개'}</button>
         <button type="button" disabled={pending || (!event.open && (!event.published || !event.projects.some(project => project.published !== false)))} className={actionClass} onClick={() => act(() => setEventOpen(eventId, !event.open), event.open ? '평가를 마감했습니다.' : '평가를 열었습니다.')}>{event.open ? '평가 마감하기' : '평가 다시 열기'}</button>
         <button type="button" aria-pressed={event.allowGuestReviews} disabled={pending} className={actionClass} onClick={() => act(() => setEventGuestReviews(eventId, !event.allowGuestReviews), event.allowGuestReviews ? '비회원 평가를 닫았습니다.' : '비회원 평가를 허용했습니다.')}>{event.allowGuestReviews ? '비회원 평가 허용 중 · 끄기' : '비회원 평가 허용'}</button>
         <button type="button" className={actionClass} onClick={() => refresh()}>집계 새로고침</button>
-        <HackathonStatusBadge status={event.status} />
         <button type="button" aria-pressed={event.resultsPublished} disabled={pending || Boolean(resultsBlocked)} aria-describedby={resultsBlocked ? 'hackathon-results-reason' : undefined} className={actionClass} onClick={() => act(() => setEventResultsPublished(eventId, !event.resultsPublished), event.resultsPublished ? '결과 공개를 중단했습니다.' : '결과를 공개했습니다.')}>{event.resultsPublished ? '결과 공개 중 · 비공개로 전환' : '결과 공개'}</button>
         {resultsBlocked && <p id="hackathon-results-reason" className="w-full text-sm text-[var(--app-muted)]">{resultsBlocked}</p>}
       </div>
