@@ -30,8 +30,7 @@
 	}
 
 	.community-editor-toolbar {
-		/* 오른쪽에 더 있는 도구는 가장자리 그림자(.coms-scroll-x)로 알린다. 덮개 색은 도구 줄 바탕(표면 + 검정 3%)에 맞춘다. */
-		--scroll-cover: color-mix(in srgb, var(--app-surface) 97%, black);
+		/* 오른쪽에 더 있는 도구는 가장자리 그림자(.coms-scroll-x)로 알린다. */
 		flex-wrap: nowrap !important;
 		overflow-x: auto;
 		touch-action: pan-x pinch-zoom;
