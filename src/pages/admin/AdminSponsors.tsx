@@ -204,7 +204,7 @@ export default function AdminSponsors() {
               <th scope="col" className="px-3 py-2">기간</th>
               <th scope="col" className="px-3 py-2">상태</th>
               <th scope="col" className="px-3 py-2">순서</th>
-              <th scope="col" className="px-3 py-2">관리</th>
+              <th scope="col" className="sticky right-0 bg-[var(--app-surface)] px-3 py-2 shadow-[-1px_0_0_var(--app-hairline)]">관리</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--app-hairline)]">
@@ -218,9 +218,11 @@ export default function AdminSponsors() {
                   )}
                 </td>
                 <td className="px-3 py-2 font-semibold">
-                  {row.name}
-                  {row.anonymous && <span className="ml-1.5 text-xs font-bold text-[var(--theme-body-muted)]">(익명)</span>}
-                  {row.amountNote && <p className="text-xs font-medium text-[var(--theme-body-muted)]">{row.amountNote}</p>}
+                  <span className="block max-w-36 truncate sm:max-w-56" title={row.name}>
+                    {row.name}
+                    {row.anonymous && <span className="ml-1.5 text-xs font-bold text-[var(--theme-body-muted)]">(익명)</span>}
+                  </span>
+                  {row.amountNote && <p className="max-w-36 truncate text-xs font-medium text-[var(--theme-body-muted)] sm:max-w-56" title={row.amountNote}>{row.amountNote}</p>}
                 </td>
                 <td className="px-3 py-2 text-xs font-semibold">{row.tierName || '-'}</td>
                 <td className="px-3 py-2 text-xs font-medium">{sponsorPeriodLabel(row.sinceDate, row.untilDate) || '-'}</td>
@@ -241,7 +243,7 @@ export default function AdminSponsors() {
                     </button>
                   </div>
                 </td>
-                <td className="px-3 py-2">
+                <td className="sticky right-0 bg-[var(--app-surface)] px-3 py-2 shadow-[-1px_0_0_var(--app-hairline)]">
                   <div className="flex items-center gap-1">
                     <button type="button" onClick={() => openForm(row)} className="rounded-full border border-[var(--app-hairline)] bg-white p-1.5" aria-label={`${row.name} 수정`}>
                       <Pencil size={13} />
