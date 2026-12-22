@@ -134,7 +134,7 @@ export default function Admin({ onBack }: { onBack: () => void }) {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="admin-console space-y-4">
       <div className="flex justify-center sm:justify-start">
         <button
           type="button"
