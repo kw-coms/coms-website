@@ -179,7 +179,7 @@ export default function AdminAppCatalogRow({ item, categories, linkState = null,
 
       {rowError && <p role="alert" className="mt-2 text-xs font-semibold text-[var(--verdict-wrong)]">{rowError}</p>}
 
-      <div className="mt-3" data-testid={`admin-app-preview-${item.id}`}>
+      <div className="mt-3 [&_.app-card-open]:px-2.5 [&_.app-card-open]:py-1" data-testid={`admin-app-preview-${item.id}`}>
         <AppProjectCard
           project={{ ...item, categoryName }}
           showStatusBadges
