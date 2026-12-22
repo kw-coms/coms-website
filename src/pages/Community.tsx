@@ -463,12 +463,16 @@ export default function Community({ onBack }: { onBack: () => void }) {
               </div>
               {/* Skeleton post rows — desktop table */}
               <div className="m-5 hidden overflow-x-auto rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)] lg:block sm:m-8">
-                <table className="w-full min-w-[720px] border-collapse text-sm">
+                <table className="apple-table w-full min-w-[720px] table-fixed border-collapse text-sm">
                   <thead className="border-b border-[var(--app-hairline)]">
                     <tr>
-                      {['번호', '말머리', '제목', '글쓴이', '작성일', '조회', '추천'].map((col) => (
-                        <th key={col} className="px-4 py-3 font-semibold text-[var(--app-muted)]">{col}</th>
-                      ))}
+                      <th className="w-20 px-4 py-3 font-semibold">번호</th>
+                      <th className="w-24 px-4 py-3 font-semibold">말머리</th>
+                      <th className="min-w-[14rem] px-4 py-3 text-left font-semibold">제목</th>
+                      <th className="w-36 px-4 py-3 font-semibold">글쓴이</th>
+                      <th className="w-28 px-4 py-3 font-semibold">작성일</th>
+                      <th className="w-20 px-4 py-3 font-semibold">조회</th>
+                      <th className="w-20 px-4 py-3 font-semibold">추천</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-black/10">

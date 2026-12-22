@@ -206,7 +206,8 @@
 
 	& :is(.apple-table, .coms-roster-table, .judge-table) tbody tr:hover,
 	& .judge-table-row:hover {
-		background: color-mix(in srgb, var(--app-accent) 7%, transparent);
+		--roster-row-tint: color-mix(in srgb, var(--app-accent) 7%, transparent);
+		background: var(--roster-row-tint);
 	}
 
 	& :is(pre, .prose pre) {

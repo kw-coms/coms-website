@@ -385,7 +385,7 @@ export default function AdminSiteSettings() {
         </div>
 
         {error && <p className="mt-3 text-sm font-semibold text-[var(--verdict-wrong)]">{error}</p>}
-        <button type="submit" disabled={saving} className="shape-cut-sm mt-4 bg-[var(--theme-text)] px-4 py-2 text-sm font-semibold text-[var(--theme-bg)] disabled:opacity-50">
+        <button type="submit" disabled={saving} className="apple-action-primary mt-4 min-h-11 px-5 text-sm disabled:opacity-50">
           {saving ? '게시 중...' : '게시하기'}
         </button>
       </form>

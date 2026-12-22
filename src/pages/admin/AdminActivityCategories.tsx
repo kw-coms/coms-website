@@ -90,7 +90,7 @@ export default function AdminActivityCategories({ categories, onChanged }: {
 
       <ul className="mt-3 flex flex-col gap-2">
         {categories.map((category) => (
-          <li key={category.id} className="flex flex-wrap items-center justify-between gap-2 rounded border border-[var(--app-hairline)] bg-white/60 px-3 py-2">
+          <li key={category.id} className="flex items-center justify-between gap-2 rounded border border-[var(--app-hairline)] bg-white/60 px-3 py-2">
             {editingId === category.id ? (
               <div className="flex flex-1 flex-wrap items-center gap-2">
                 <input
@@ -117,11 +117,11 @@ export default function AdminActivityCategories({ categories, onChanged }: {
               </div>
             ) : (
               <>
-                <div className="text-sm text-[var(--theme-body-dark)]">
+                <div className="min-w-0 text-sm text-[var(--theme-body-dark)]">
                   <span className="font-semibold">{category.name}</span>
                   <span className="ml-2 text-xs text-[var(--theme-body-muted)]">{category.key} · 사용 {category.activityCount ?? 0}건</span>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex shrink-0 items-center gap-3 whitespace-nowrap">
                   <button
                     type="button"
                     onClick={() => { setEditingId(category.id); setEditName(category.name) }}
