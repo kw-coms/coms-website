@@ -28,7 +28,9 @@ export default function AdminTabNav({ visibleTabs, activeId, onSelect }: {
     const box = menu.getBoundingClientRect()
     const at = tab.getBoundingClientRect()
     const fade = 72
-    if (at.bottom > box.bottom - fade) menu.scrollTop += at.bottom - (box.bottom - fade)
+    // 처음 열면 메뉴가 제목 아래에 있어 아랫부분이 화면 밖이다. 보이는 끝을 기준으로 맞춘다.
+    const bottom = Math.min(box.bottom, window.innerHeight)
+    if (at.bottom > bottom - fade) menu.scrollTop += at.bottom - (bottom - fade)
     else if (at.top < box.top) menu.scrollTop -= box.top - at.top + 8
   }, [activeId])
 

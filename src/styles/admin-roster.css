@@ -72,9 +72,9 @@
 
 /* 넓은 모니터에서 운영진 화면만 본문보다 넓게 쓴다.
    명단처럼 칸이 많은 표가 1152px 틀에 갇혀, 양옆이 비어 있는데도 가로로 밀어야 했다. */
-@media (min-width: 1700px) {
+@media (min-width: 1280px) {
 	.apple-page-shell-main:has(.admin-console),
 	.apple-page-shell-main > div:has(> .admin-console) {
-		max-width: min(112rem, calc(100vw - 15rem)) !important;
+		max-width: min(112rem, calc(100vw - 6rem)) !important;
 	}
 }
