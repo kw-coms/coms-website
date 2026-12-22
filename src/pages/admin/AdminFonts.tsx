@@ -115,8 +115,8 @@ export default function AdminFonts() {
       ) : (
         <div className="space-y-2">
           {fonts.map((font) => (
-            <div key={font.id} className="shape-cut-sm flex flex-wrap items-center justify-between gap-3 border border-[var(--app-hairline)] bg-black/5 px-4 py-3">
-              <div>
+            <div key={font.id} className="shape-cut-sm flex items-center justify-between gap-3 border border-[var(--app-hairline)] bg-black/5 px-4 py-3">
+              <div className="min-w-0">
                 <p className="font-semibold text-[var(--theme-body-dark)]">{font.name}</p>
                 <p className="text-xs text-[var(--theme-body-muted)]">{new Date(font.createdAt).toLocaleString('ko-KR')}</p>
                 <p
@@ -131,7 +131,7 @@ export default function AdminFonts() {
                 type="button"
                 onClick={() => toggle(font)}
                 aria-label={`${font.name} ${font.active ? '비활성화' : '활성화'}`}
-                className={`shape-cut-sm px-3 py-1.5 text-xs font-bold ${font.active ? 'bg-[var(--app-accent-soft)] text-[var(--app-accent-text)]' : 'bg-black/10 text-[var(--theme-body-muted)]'}`}
+                className={`shape-cut-sm shrink-0 whitespace-nowrap px-3 py-1.5 text-xs font-bold ${font.active ? 'bg-[var(--app-accent-soft)] text-[var(--app-accent-text)]' : 'bg-black/10 text-[var(--theme-body-muted)]'}`}
               >
                 {font.active ? '비활성화' : '활성화'}
               </button>

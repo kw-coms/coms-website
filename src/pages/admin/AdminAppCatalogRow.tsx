@@ -147,7 +147,7 @@ export default function AdminAppCatalogRow({ item, categories, linkState = null,
 
   return (
     <article className="shape-cut-sm border border-[var(--app-hairline)] bg-black/5 px-4 py-3">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="font-semibold text-[var(--theme-body-dark)]">{item.title}</p>
           <p className="text-xs text-[var(--theme-body-muted)]">
@@ -179,7 +179,7 @@ export default function AdminAppCatalogRow({ item, categories, linkState = null,
 
       {rowError && <p role="alert" className="mt-2 text-xs font-semibold text-[var(--verdict-wrong)]">{rowError}</p>}
 
-      <div className="mt-3" data-testid={`admin-app-preview-${item.id}`}>
+      <div className="mt-3 [&_.app-card-open]:px-2.5 [&_.app-card-open]:py-1 [&_.app-card-more]:h-auto! [&_.app-card-more]:flex-wrap [&_.app-card-files]:basis-auto" data-testid={`admin-app-preview-${item.id}`}>
         <AppProjectCard
           project={{ ...item, categoryName }}
           showStatusBadges

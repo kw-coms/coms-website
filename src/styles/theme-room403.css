@@ -206,7 +206,8 @@
 
 	& :is(.apple-table, .coms-roster-table, .judge-table) tbody tr:hover,
 	& .judge-table-row:hover {
-		background: color-mix(in srgb, var(--app-accent) 7%, transparent);
+		--roster-row-tint: color-mix(in srgb, var(--app-accent) 7%, transparent);
+		background: var(--roster-row-tint);
 	}
 
 	& :is(pre, .prose pre) {
@@ -339,7 +340,7 @@
 	}
 
 	/* practice list / problem headers: the subtitle clears the wooden skirting, the skirting is as wide as the cards under it,
-	   and the "0 / 70 해결" card no longer sits on top of the bookshelf drawing (the drawing moves left of it) */
+	   and the "0 / 70 해결" card no longer sits on top of the bookshelf drawing */
 	& .ex-page .ex-head {
 		padding-bottom: 22px;
 	}
@@ -349,16 +350,10 @@
 		padding-inline: 0;
 	}
 
-	@media (min-width: 1200px) {
-		& .ex-page .ex-head:has(.ex-progress)::after {
-			inset: auto 340px 14px auto;
-		}
-	}
-
-	@media (max-width: 1199px) {
-		& .ex-page .ex-head:has(.ex-progress)::after {
-			display: none;
-		}
+	/* 해결 수 카드가 있는 머리에는 책장 그림을 두지 않는다. 카드 왼쪽으로 옮기면 "Python 기초 실습 문제"처럼
+	   긴 제목 위에 겹쳤다(제목 오른쪽 끝 784px, 그림 왼쪽 끝 432px). */
+	& .ex-page .ex-head:has(.ex-progress)::after {
+		display: none;
 	}
 
 	/* the map sheet's tape strips reach 12px into it; the tab row and buttons inside start below them */

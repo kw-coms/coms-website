@@ -327,7 +327,7 @@ export default function CommunityListView({
         {visiblePosts.map(renderPostCard)}
       </div>
       <div className="m-5 hidden overflow-x-auto rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)] lg:block sm:m-8">
-        <table className="apple-table w-full min-w-[720px] border-collapse text-sm">
+        <table className="apple-table w-full min-w-[720px] table-fixed border-collapse text-sm">
           <thead className="border-b border-[var(--app-hairline)]">
             <tr>
               <th className="w-20 px-4 py-3 font-semibold">번호</th>

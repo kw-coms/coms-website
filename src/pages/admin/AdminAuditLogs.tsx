@@ -222,34 +222,29 @@ export default function AdminAuditLogs({ formatDateTime }: { formatDateTime: (va
       )}
       {!loading && !error && visibleLogs.length > 0 && (
         <div tabIndex={0} role="region" aria-label="감사 로그 표" className="coms-scroll-x touch-pan-x rounded-lg border border-[var(--app-hairline)]">
-          <table className="min-w-full text-left text-sm">
-            <thead className="bg-[var(--app-surface)] text-xs font-semibold text-[var(--theme-body-muted)]">
+          <table className="w-full text-left text-sm max-sm:block">
+            <thead className="bg-[var(--app-surface)] text-xs font-semibold text-[var(--theme-body-muted)] max-sm:sr-only">
               <tr>
-                <th className="px-3 py-3">시간</th>
-                <th className="px-3 py-3">사용자</th>
-                <th className="px-3 py-3">행위</th>
-                <th className="px-3 py-3">대상</th>
-                <th className="px-3 py-3">IP</th>
+                <th className="px-3 py-3">시간·IP</th>
+                <th className="px-3 py-3">사용자·행위</th>
                 <th className="px-3 py-3">상세</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-black/10 bg-white/50">
+            <tbody className="divide-y divide-black/10 bg-white/50 max-sm:block">
               {visibleLogs.map((log) => (
-                <tr key={log.id}>
-                  <td className="whitespace-nowrap px-3 py-3 text-xs text-[var(--theme-body-muted)]">{formatDateTime(log.createdAt)}</td>
-                  <td className="whitespace-nowrap px-3 py-3 text-xs">
+                <tr key={log.id} className="align-top max-sm:block max-sm:px-1 max-sm:py-2">
+                  <td className="px-3 py-3 text-xs text-[var(--theme-body-muted)] max-sm:block max-sm:pb-0">
+                    <span className="block whitespace-nowrap">{formatDateTime(log.createdAt)}</span>
+                    <span className="mt-1 block break-all font-mono">{log.ipAddress || '-'}</span>
+                  </td>
+                  <td className="px-3 py-3 text-xs max-sm:block max-sm:pb-0 max-sm:pt-1">
                     <span className="font-semibold text-[var(--theme-body-dark)]">{log.actorName || '-'}</span>
                     {log.actorStudentId && <span className="ml-1 font-mono text-[var(--theme-body-muted)]">({log.actorStudentId})</span>}
+                    <span className="mt-1 block font-semibold text-[#3b4890]">{AUDIT_ACTION_LABELS[log.action] || log.action}</span>
+                    <span className="block font-mono text-[10px] text-[var(--theme-body-muted)]">{log.action}</span>
+                    <span className="block text-[var(--theme-body-muted)]">{log.targetType}{log.targetId ? ` #${log.targetId}` : ''}</span>
                   </td>
-                  <td className="whitespace-nowrap px-3 py-3 text-xs">
-                    <span className="font-semibold text-[#3b4890]">{AUDIT_ACTION_LABELS[log.action] || log.action}</span>
-                    <span className="mt-1 block font-mono text-[10px] text-[var(--theme-body-muted)]">{log.action}</span>
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-3 text-xs text-[var(--theme-body-muted)]">
-                    {log.targetType}{log.targetId ? ` #${log.targetId}` : ''}
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-3 font-mono text-xs text-[var(--theme-body-muted)]">{log.ipAddress || '-'}</td>
-                  <td className="min-w-[8rem] max-w-[360px] whitespace-pre-wrap break-words px-3 py-3 text-xs text-[var(--theme-body-muted)]">{log.detail || '-'}</td>
+                  <td className="min-w-[8rem] max-w-[360px] whitespace-pre-wrap max-sm:block max-sm:max-w-none max-sm:pt-1 break-words px-3 py-3 text-xs text-[var(--theme-body-muted)]">{log.detail || '-'}</td>
                 </tr>
               ))}
             </tbody>

@@ -14,6 +14,7 @@
 
 .album-card {
 	display: block;
+	height: 100%; /* 제목이 두 줄인 카드와 같은 줄의 카드 높이를 맞춘다 */
 	overflow: hidden;
 	border: 1px solid var(--app-hairline);
 	border-radius: var(--r-lg, 1rem);

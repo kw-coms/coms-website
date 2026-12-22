@@ -205,7 +205,7 @@ export default function RichBodyEditor({
           글꼴
           <select
             defaultValue=""
-            className="bg-transparent text-xs outline-none"
+            className="border-0! bg-transparent! text-xs shadow-none! outline-none"
             onPointerDown={(e) => e.stopPropagation()}
             onMouseDown={(e) => e.stopPropagation()}
             onChange={(e) => {

@@ -136,6 +136,13 @@
 		padding-bottom: 3.5rem;
 	}
 
+	/* 휴대폰: 맨 위로 버튼이 화면 아래 76px을 차지해 "YouTube" 링크를 덮었다. */
+	@media (max-width: 640px) {
+		& .apple-footer-bottom {
+			padding-bottom: 5.75rem;
+		}
+	}
+
 	/* ---- One left edge: three widths, all anchored on the same x -------------------- */
 	/* PageShell routes. The shell itself carries the box; the inner wrapper and the page's own
 	   max-w-* wrapper give way, so the page's content starts exactly where the header logo does. */

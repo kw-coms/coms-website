@@ -13,6 +13,9 @@
 .study-practice-choices label { display: flex; align-items: start; gap: 12px; min-height: 48px; padding: 12px; border: 1px solid var(--app-hairline); border-radius: var(--appearance-card-radius, 12px); cursor: pointer; line-height: 1.5; }
 .study-practice-choices label:has(input:checked) { border-color: var(--app-accent); background: var(--app-accent-soft); }
 .study-practice-choices input { margin-top: 4px; accent-color: var(--app-accent); }
+div.study-practice-choices label[data-result='correct'] { border-color: var(--appearance-success-text, #1f9d55); background: color-mix(in srgb, var(--appearance-success-text, #1f9d55) 14%, var(--app-surface)); }
+div.study-practice-choices label[data-result='wrong'] { border-color: var(--app-danger); background: color-mix(in srgb, var(--app-danger) 12%, var(--app-surface)); }
+.study-practice-mark { margin-left: auto; flex: none; font-size: 0.75rem; font-weight: 800; white-space: nowrap; }
 .study-practice-question button, .study-practice-finish button { min-height: 44px; margin-top: 18px; padding: 8px 20px; border: 0; border-radius: var(--appearance-control-radius, 11px); background: var(--app-accent); color: var(--app-accent-on); font: inherit; font-weight: 800; cursor: pointer; }
 .study-practice-question button:disabled { opacity: .55; cursor: not-allowed; }
 .study-practice-question :is(button, input):focus-visible, .study-practice-finish button:focus-visible, .study-practice-select select:focus-visible { outline: 3px solid var(--app-accent); outline-offset: 3px; }

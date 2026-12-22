@@ -179,12 +179,12 @@ export default function AdminDeletedCommunityPosts() {
               <tr>
                 <th className="px-3 py-3">삭제</th>
                 <th className="px-3 py-3">게시글</th>
+                <th className="px-3 py-3">보기</th>
+                <th className="px-3 py-3">상태</th>
                 <th className="px-3 py-3">작성자</th>
                 <th className="px-3 py-3">삭제자</th>
                 <th className="px-3 py-3">사유</th>
                 <th className="px-3 py-3">원문</th>
-                <th className="px-3 py-3">보기</th>
-                <th className="px-3 py-3">상태</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-black/10 bg-white/50">
@@ -194,12 +194,6 @@ export default function AdminDeletedCommunityPosts() {
                   <td className="max-w-[260px] px-3 py-3 text-xs">
                     <span className="block break-words font-semibold text-[#3b4890]">{post.title || '-'}</span>
                     <span className="mt-1 block font-mono text-[10px] text-[var(--theme-body-muted)]">#{post.originalPostId}</span>
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-3 text-xs text-[var(--theme-body-muted)]">{deletedPostIdentity(post.authorName, post.authorStudentId)}</td>
-                  <td className="whitespace-nowrap px-3 py-3 text-xs text-[var(--theme-body-muted)]">{deletedPostIdentity(post.deletedByName, post.deletedByStudentId)}</td>
-                  <td className="max-w-[220px] whitespace-pre-wrap break-words px-3 py-3 text-xs font-semibold text-[var(--theme-body-dark)]">{post.deletionReason || '-'}</td>
-                  <td className="max-w-[520px] px-3 py-3 text-xs text-[var(--theme-body-muted)]">
-                    <DeletedPostEvidence post={post} />
                   </td>
                   <td className="whitespace-nowrap px-3 py-3 text-xs">
                     <button
@@ -230,6 +224,12 @@ export default function AdminDeletedCommunityPosts() {
                         {restoringId === post.id ? '복원 중...' : '되돌리기'}
                       </button>
                     )}
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-3 text-xs text-[var(--theme-body-muted)]">{deletedPostIdentity(post.authorName, post.authorStudentId)}</td>
+                  <td className="whitespace-nowrap px-3 py-3 text-xs text-[var(--theme-body-muted)]">{deletedPostIdentity(post.deletedByName, post.deletedByStudentId)}</td>
+                  <td className="max-w-[220px] whitespace-pre-wrap break-words px-3 py-3 text-xs font-semibold text-[var(--theme-body-dark)]">{post.deletionReason || '-'}</td>
+                  <td className="max-w-[520px] px-3 py-3 text-xs text-[var(--theme-body-muted)]">
+                    <DeletedPostEvidence post={post} />
                   </td>
                 </tr>
               ))}

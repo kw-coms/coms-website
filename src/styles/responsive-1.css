@@ -357,6 +357,7 @@
 	.notice-mobile-card {
 		display: grid;
 		min-height: 7rem;
+		grid-template-columns: minmax(0, 1fr);
 		grid-template-rows: auto minmax(3rem, auto) auto;
 		row-gap: 0.35rem;
 		padding: 0.875rem 1rem 0.8rem;
@@ -625,6 +626,8 @@ body {
 }
 
 .community-editor-toolbar {
+	/* 덮개 색은 도구 줄 바탕(표면 + 검정 3%)에 맞춘다. 좁은 화면에서만 가로로 밀리지만, 넓은 화면에서도 덮개가 줄 끝에 띠로 보이면 안 된다. */
+	--scroll-cover: color-mix(in srgb, var(--app-surface) 97%, black);
 	scrollbar-width: thin;
 }
 

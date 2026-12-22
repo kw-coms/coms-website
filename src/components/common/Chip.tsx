@@ -5,7 +5,7 @@ const CHIP_VARIANTS = {
   category: 'border-[var(--app-accent-border,rgba(0,113,227,0.35))] bg-[var(--app-accent-soft)] text-[var(--app-accent-text)]',
   pinned: 'border-amber-500/40 bg-amber-500/10 text-amber-600',
   concept: 'border-amber-500/50 bg-amber-500/20 text-amber-700',
-  admin: 'border-rose-500/40 bg-rose-500/10 text-rose-600',
+  admin: 'border-rose-500/40 bg-rose-500/10 text-[var(--appearance-error-text,var(--verdict-wrong))]',
   neutral: 'border-[var(--app-hairline)] bg-black/[0.04] text-[var(--app-muted)]',
 } as const
 

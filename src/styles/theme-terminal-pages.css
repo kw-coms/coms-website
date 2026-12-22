@@ -93,7 +93,8 @@
 	/* Printout feel: every other row of a table is a green bar. */
 	& :is(.apple-table, .coms-roster-table) tbody tr:nth-child(even),
 	& .judge-table-row:nth-child(even) {
-		background: color-mix(in srgb, var(--app-accent) 5%, transparent);
+		--roster-row-tint: color-mix(in srgb, var(--app-accent) 5%, transparent);
+		background: var(--roster-row-tint);
 	}
 
 	/* Selecting a line: the row under the pointer lights up like a selected line in a list. */
@@ -102,6 +103,7 @@
 	& .cohort-card:hover,
 	& .study-card:hover,
 	& .act-card:hover {
+		--roster-row-tint: var(--term-hover);
 		background: var(--term-hover);
 		box-shadow: inset 3px 0 var(--app-accent), inset 0 -1px var(--term-rule);
 	}
