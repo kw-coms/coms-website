@@ -581,7 +581,7 @@ function NoticeBoard() {
                       <span className="min-w-0">
                         <span className="flex items-center gap-1.5 text-xs font-black text-[var(--app-accent-text)]">{meta.featuredLabel}{notice.pinned && <Chip variant="pinned">고정</Chip>}</span>
                         <span className="mt-1 line-clamp-2 [overflow-wrap:anywhere] text-sm font-black leading-5 text-[var(--app-text)] sm:text-[15px]">{notice.title}</span>
-                        <span className="mt-1 block truncate text-xs font-semibold text-[var(--app-subtle)]">{formatDate(notice.createdAt)} · {memberLabel(notice.author, notice.authorGeneration)}</span>
+                        <span className="mt-1 flex flex-wrap gap-x-2 text-xs font-semibold text-[var(--app-subtle)]"><span className="whitespace-nowrap">{formatDate(notice.createdAt)}</span><span className="min-w-0 truncate">{memberLabel(notice.author, notice.authorGeneration)}</span></span>
                       </span>
                     </button>
                   )
