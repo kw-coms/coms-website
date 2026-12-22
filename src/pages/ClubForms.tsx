@@ -102,12 +102,12 @@ function FormsList({ studentId }: { studentId: string }) {
     {query.isPending && <p role="status" className="mt-5">양식을 불러오는 중…</p>}
     {query.isError && <ErrorState className="mt-5" title="양식을 불러오지 못했습니다." onRetry={() => void query.refetch()} retryLabel="다시 불러오기" />}
     {visible?.length === 0 && <p className="ui-empty mt-6">이 범위에 접수 중인 양식이나 제출한 응답이 없습니다.</p>}
-    <ul className="mt-6 grid list-none gap-3 p-0 sm:grid-cols-2">{visible?.map(form => <li key={form.id} className={card}>
+    <ul className="mt-6 grid list-none gap-3 p-0 sm:grid-cols-2">{visible?.map(form => <li key={form.id} className={card + ' flex flex-col'}>
       <p className="text-xs font-semibold text-[var(--app-accent-text)]">{FORM_CATEGORIES[form.category]} · {form.open ? '접수 중' : '접수 마감'}{form.submitted ? ' · 응답 제출함' : ''}</p>
       <h2 className="mt-2 break-words text-lg font-bold">{form.title}</h2>
       <p className="mt-2 line-clamp-2 break-words text-sm text-[var(--app-muted)]">{form.description}</p>
-      <p className="mt-2 text-sm">{deadlineText(form.closesAt)}</p>
-      <Link to={'/forms/' + form.id} aria-label={form.title + (form.submitted ? ' 응답 보기' : ' 참여하기')} className={action + ' mt-4'}>{form.submitted ? '응답 보기' : '참여하기'}</Link>
+      <p className="mt-2 mb-4 text-sm">{deadlineText(form.closesAt)}</p>
+      <Link to={'/forms/' + form.id} aria-label={form.title + (form.submitted ? ' 응답 보기' : ' 참여하기')} className={action + ' mt-auto self-start'}>{form.submitted ? '응답 보기' : '참여하기'}</Link>
     </li>)}</ul>
   </>
 }

@@ -33,14 +33,14 @@ export default function EquipmentTab({ manager, fullMember }: { manager: boolean
             <li key={item.id} className="bk-card">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="font-bold">{item.name}</p>
+                  <p className="font-bold [overflow-wrap:anywhere]">{item.name}</p>
                   {item.description && <p className="text-sm text-[var(--app-muted)]">{item.description}</p>}
                 </div>
                 <span className="bk-chip">{item.available ? `오늘 ${item.freeNow}/${item.quantity}개` : '대여 중지'}</span>
               </div>
               {item.available && !fullMember && <p className="mt-3 text-sm text-[var(--app-muted)]">정회원만 빌릴 수 있습니다.</p>}
               {item.available && fullMember && asking !== item.id && (
-                <button type="button" className="apple-action-secondary mt-3 min-h-11 px-4 text-sm" onClick={() => setAsking(item.id)}>{item.name} 빌리기</button>
+                <button type="button" className="apple-action-secondary mt-3 min-h-11 px-4 text-sm" aria-label={`${item.name} 빌리기`} onClick={() => setAsking(item.id)}>빌리기</button>
               )}
               {asking === item.id && <LoanForm item={item} onDone={() => { setAsking(null); refresh() }} onClose={() => setAsking(null)} fail={fail} />}
               {manager && <ItemEditor key={`${item.id}:${item.name}:${item.quantity}:${item.available}`} item={item} onChanged={refresh} fail={fail} />}
