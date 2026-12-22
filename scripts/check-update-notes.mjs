@@ -10,6 +10,7 @@
 // "업데이트 소식: 해당 없음" followed by a reason turns the check off for that pull request.
 import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 
 const NOTES_FILE = 'src/updateNotes.ts'
 const OPT_OUT = /^\s*업데이트 소식\s*:\s*해당 없음\s*[-—–:(]\s*\S.*$/m
@@ -27,7 +28,9 @@ export function verdict(changedFiles, prBody) {
   const facing = changedFiles.filter(isMemberFacing)
   if (facing.length === 0) return { ok: true, why: 'no member-facing file changed' }
   if (changedFiles.includes(NOTES_FILE)) return { ok: true, why: `${NOTES_FILE} changed` }
-  if (OPT_OUT.test(prBody || '')) return { ok: true, why: 'the description says no note is needed, with a reason' }
+  // The pull request template shows the phrase inside an HTML comment as an example; a comment is not a statement.
+  const visible = (prBody || '').replace(/<!--[\s\S]*?-->/g, '')
+  if (OPT_OUT.test(visible)) return { ok: true, why: 'the description says no note is needed, with a reason' }
   return { ok: false, facing }
 }
 
@@ -40,6 +43,9 @@ function selfTest() {
   // The opt-out needs a reason: the bare phrase does not pass.
   assert.equal(verdict(['src/styles/a.css'], '업데이트 소식: 해당 없음').ok, false)
   assert.equal(verdict(['src/styles/a.css'], '<!-- 업데이트 소식: 해당 없음 — 이유 -->').ok, false)
+  assert.equal(verdict(['src/styles/a.css'], '<!-- 예시\n업데이트 소식: 해당 없음 — 이유\n-->').ok, false)
+  // The untouched pull request template must not count as an opt-out.
+  assert.equal(verdict(['src/styles/a.css'], readFileSync(new URL('../.github/pull_request_template.md', import.meta.url), 'utf8')).ok, false)
   console.log('check-update-notes self-test passed')
 }
 
