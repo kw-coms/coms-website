@@ -129,7 +129,7 @@ export default function AdminBan({ formatDateTime }: { formatDateTime: (value: s
                   <td className="px-3 py-3 text-xs text-[var(--theme-body-muted)]">{formatDateTime(b.bannedAt)}</td>
                   <td className="px-3 py-3 text-xs text-[var(--theme-body-muted)]">{formatDateTime(b.expiresAt)}</td>
                   <td className="px-3 py-3">
-                    <button type="button" onClick={() => handleUnban(b.studentId)} className="text-xs font-semibold text-[var(--app-accent-text)] hover:underline">
+                    <button type="button" onClick={() => handleUnban(b.studentId)} className="whitespace-nowrap text-xs font-semibold text-[var(--app-accent-text)] hover:underline">
                       차단 해제
                     </button>
                   </td>
