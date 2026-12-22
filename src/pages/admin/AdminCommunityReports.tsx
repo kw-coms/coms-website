@@ -145,7 +145,7 @@ export default function AdminCommunityReports({ formatDateTime }: { formatDateTi
                         type="button"
                         onClick={() => resolveReport(report, 'ACCEPT')}
                         disabled={workingId !== null}
-                        className="shape-cut-sm bg-red-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-red-700 disabled:opacity-50"
+                        className="shape-cut-sm border border-red-700 bg-red-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-red-700 disabled:opacity-50"
                       >
                         {workingId === report.id ? '처리 중...' : '처리 완료'}
                       </button>

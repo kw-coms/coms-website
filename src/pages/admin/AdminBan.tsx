@@ -91,7 +91,7 @@ export default function AdminBan({ formatDateTime }: { formatDateTime: (value: s
             <option key={item.value} value={item.value}>{item.label}</option>
           ))}
         </select>
-        <button type="submit" className="shape-cut-sm bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700">
+        <button type="submit" className="shape-cut-sm border border-red-700 bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700">
           임시 차단
         </button>
         {error && <span className="text-xs text-[var(--verdict-wrong)]">{error}</span>}
