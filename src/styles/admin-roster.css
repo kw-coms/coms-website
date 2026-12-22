@@ -64,7 +64,9 @@
     position: sticky;
     right: 0;
     z-index: 1;
-    background: var(--app-surface);
+    /* opaque, with the stripe/hover tint a theme sets as --roster-row-tint on the row laid over the surface */
+    background-color: var(--app-surface);
+    background-image: linear-gradient(var(--roster-row-tint, transparent), var(--roster-row-tint, transparent));
     /* left edge of the pinned column, and the row line the opaque cell would otherwise cover */
     box-shadow: -1px 0 0 var(--app-hairline), inset 0 -1px 0 var(--app-hairline);
   }
