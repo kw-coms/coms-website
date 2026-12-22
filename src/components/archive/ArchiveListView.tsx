@@ -186,11 +186,11 @@ export function ArchiveListView({
                       <span className="rounded-full border border-[var(--app-hairline)] px-2.5 py-1 text-[11px] font-bold text-[var(--app-subtle)]">{ARCHIVE_VISIBILITY_LABELS[(file.visibility || 'MEMBERS') as ArchiveVisibility]}</span>
                       <span className="ml-auto shrink-0 text-[11px] font-bold text-[var(--app-subtle)]">{formatSize(archiveFileSize(file))}</span>
                     </span>
-                    <span className="mt-3 block line-clamp-2 text-[15px] font-bold leading-6 text-[var(--app-text)]" title={file.title || file.originalName}>
+                    <span className="mt-3 line-clamp-2 [overflow-wrap:anywhere] text-[15px] font-bold leading-6 text-[var(--app-text)]" title={file.title || file.originalName}>
                       {file.title || file.originalName}
                     </span>
                     {richBodyToPlainText(file.description) && (
-                      <span className="mt-1 block line-clamp-2 text-xs leading-5 text-[var(--app-muted)]">
+                      <span className="mt-1 line-clamp-2 [overflow-wrap:anywhere] text-xs leading-5 text-[var(--app-muted)]">
                         {richBodyToPlainText(file.description)}
                       </span>
                     )}

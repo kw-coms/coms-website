@@ -204,7 +204,7 @@ function GatheringCards({ gatherings, label }: { gatherings: Gathering[]; label:
               )}
             </span>
             <span className="coms-card-title block">{gathering.title}</span>
-            {gathering.description && <span className="coms-card-body line-clamp-2 block">{gathering.description}</span>}
+            {gathering.description && <span className="coms-card-body line-clamp-2 [overflow-wrap:anywhere]">{gathering.description}</span>}
             <span className="mt-4 block">
               <Places gathering={gathering} />
             </span>

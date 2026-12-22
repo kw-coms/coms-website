@@ -112,7 +112,7 @@ function AlbumList() {
                         : <Images size={28} aria-hidden="true" />}
                     </span>
                     <span className="album-card-body">
-                      <span className="album-card-title">{album.title}</span>
+                      <span className="album-card-title" title={album.title}>{album.title}</span>
                       <span className="album-card-meta">사진 {album.photoCount}장 <Visibility album={album} /></span>
                     </span>
                   </Link>
@@ -295,7 +295,7 @@ function AlbumView({ id }: { id: string }) {
               </button>
             </div>
           )}
-          <p className="text-xs leading-5 text-[var(--app-muted)]">
+          <p className="mt-3 text-xs leading-5 text-[var(--app-muted)]">
             내 모습이 찍힌 사진을 지우고 싶다면 {groupAlbum ? '모임장' : '운영진'}에게 알려 주세요. 올린 사람은 자기 사진을 직접 지울 수 있어요.
           </p>
         </div>

@@ -45,6 +45,9 @@
 .hackathon-card--now { border-inline-start: 4px solid var(--app-accent); }
 .hackathon-results th, .hackathon-results td { padding: 10px 12px; border-bottom: 1px solid var(--app-hairline); text-align: left; }
 
+/* column heads stay on one line (졸업생 평균 broke in two); a long work title wraps inside its own column instead of stretching the table */
+.hackathon-results thead th { white-space: nowrap; }
+.hackathon-results .hackathon-sticky-team { max-width: 22rem; overflow-wrap: anywhere; }
 .hackathon-results .hackathon-sticky-rank, .hackathon-results .hackathon-sticky-team {
   position: sticky; z-index: 1; background: var(--app-surface-soft);
 }

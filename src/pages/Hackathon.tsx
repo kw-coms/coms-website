@@ -148,7 +148,7 @@ export default function Hackathon() {
       </section>}
       {!event.open && <p role="status" className="ui-empty mt-6 font-semibold">{event.status === 'DONE' ? '평가가 마감되었습니다. 작품 자료는 계속 보실 수 있습니다.' : event.status === 'UPCOMING' ? '아직 시작 전인 행사입니다. 평가는 개발이 끝난 뒤에 열립니다.' : '팀들이 작품을 만들고 있습니다. 평가는 개발이 끝난 뒤에 열립니다.'}</p>}
       {event.projects.length === 0 && <p className="ui-empty mt-6">{event.status === 'DONE' ? '등록된 작품이 없습니다.' : '참가 작품은 추후 공개됩니다.'}</p>}
-      <nav aria-label="작품 바로가기" className="my-6 flex flex-wrap gap-3">{event.projects.map(project => <a key={project.projectId} href={`#${project.projectId}`} className="inline-flex min-h-11 items-center rounded-full border border-[var(--app-hairline)] px-4 text-sm font-semibold">{project.title}</a>)}</nav>
+      <nav aria-label="작품 바로가기" className="my-6 flex flex-wrap gap-3">{event.projects.map(project => <a key={project.projectId} href={`#${project.projectId}`} className="inline-flex min-h-11 max-w-full items-center rounded-full border border-[var(--app-hairline)] px-4 text-sm font-semibold"><span className="truncate">{project.title}</span></a>)}</nav>
       <div className="space-y-6">{event.projects.map(project => <ProjectEvaluation key={`${eventId}:${project.projectId}`} eventId={eventId} project={project} identity={identity} own={ownProjects.has(project.projectId)} teamsState={!user || memberTeams.isSuccess ? 'ready' : memberTeams.isError ? 'failed' : 'loading'} open={event.open && Boolean(user || event.allowGuestReviews)} />)}</div>
       <p className="mt-8 text-sm leading-7 text-[var(--app-muted)]">{event.open ? '작품을 살펴봐 주셔서 감사합니다.' : '이 페이지는 행사 기록으로 보관됩니다.'}</p>
     </>}
