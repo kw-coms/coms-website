@@ -82,6 +82,40 @@ jobs:
   # smoke suite. They are independent, so they run side by side; the job named
   # "Frontend tests, build & smoke" at the end is the one the branch rules require, and it passes
   # only when every part did.
+  # A change members can see needs a line in the update notes (src/updateNotes.ts), or a reason in the
+  # pull request description. The description is read live, so editing it and re-running this job is enough.
+  update-notes:
+    name: Update notes
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+
+      - name: Check the checker
+        run: node scripts/check-update-notes.mjs --self-test
+
+      - name: Member-facing change has an update note
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          PR_BODY="$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json body --jq .body)"
+          export PR_BODY
+          node scripts/check-update-notes.mjs "origin/$BASE_REF"
+
   frontend-unit:
     name: Frontend unit tests & build
     runs-on: ubuntu-24.04

@@ -9,6 +9,53 @@ export const UPDATE_NOTE_SEEN_KEY = 'kwcoms-update-note-seen:v1'
 // Keep IDs stable and use an increasing two-digit suffix for notes on the same day.
 export const UPDATE_NOTES: readonly UpdateDay[] = [
   {
+    date: '2026-12-22',
+    notes: [
+      { id: '03', category: 'fix', text: '휴대폰에서 출석, 신청·수요조사, 모임 신청, 일정 조율, 팀 프로젝트 화면이 옆으로 밀려 버튼이 화면 밖에 있던 문제를 고쳤어요.' },
+      { id: '02', category: 'fix', text: '아주 넓은 모니터에서 레트로·청사진 테마 화면이 틀 밖으로 나가거나 버튼이 가려지던 문제를 고쳤어요.' },
+      { id: '01', category: 'improvement', text: '자료실과 커뮤니티 목록에서 분류와 작성자가 두 줄로 꺾이지 않게 하고, 좁은 화면에서는 카드로 보여 줘요. 403호 테마의 휴대폰 화면도 다듬었어요.' },
+    ],
+  },
+  {
+    date: '2026-12-21',
+    notes: [
+      { id: '04', category: 'feature', text: 'CTF 웹 실습 문제 7개를 추가했어요. 다른 기기에서 시작한 실습도 이어서 열 수 있어요.' },
+      { id: '03', category: 'improvement', text: '알고리즘과 CTF 목록에서 문제를 즐겨찾기하고, 목록의 필터를 유지한 채 이전·다음 문제로 넘어갈 수 있어요. 정렬 기준도 늘었어요.' },
+      { id: '02', category: 'improvement', text: '채점 결과가 테스트 케이스마다 차례로 나타나요.' },
+      { id: '01', category: 'improvement', text: '디스코드 연동으로 인증된 회원의 기수와 부서 역할을 맞춰 줘요.' },
+    ],
+  },
+  {
+    date: '2026-12-19',
+    notes: [
+      { id: '03', category: 'feature', text: 'CTF에 암호 실습 문제 3개를 추가했어요.' },
+      { id: '02', category: 'improvement', text: 'CTF 문제 40개에 직접 분석할 자료 파일을 넣었어요.' },
+      { id: '01', category: 'fix', text: '강의 확인 문제에서 보기의 위치나 길이로 정답이 드러나던 문제를 고쳤어요.' },
+    ],
+  },
+  {
+    date: '2026-12-17',
+    notes: [
+      { id: '02', category: 'improvement', text: 'CTF 실습 환경을 문제마다 정해진 주소에서 새 화면으로 열어요.' },
+      { id: '01', category: 'improvement', text: 'CTF 문제에서 설명과 내용이 겹치는 첨부 파일을 정리했어요.' },
+    ],
+  },
+  {
+    date: '2026-12-16',
+    notes: [
+      { id: '01', category: 'feature', text: 'CTF 문제실에 실습 환경이 생겼어요. 문제마다 내 전용 실습 서버를 켜서 직접 공격해 볼 수 있어요.' },
+    ],
+  },
+  {
+    date: '2026-12-15',
+    notes: [
+      { id: '04', category: 'feature', text: '정보처리기사, 정보보안기사, SQLD 필기를 4지선다 문제로 연습할 수 있어요. 모든 주제에 문제가 4개 이상 있어요.' },
+      { id: '03', category: 'feature', text: '알고리즘, C++, 리버싱, 암호 수학, 앱, 웹 심화, 리눅스 기초 강의의 장 끝에서 관련 연습 문제를 풀 수 있어요.' },
+      { id: '02', category: 'improvement', text: '외부 일정에 새 공고가 더 빨리 올라와요.' },
+      { id: '01', category: 'fix', text: '키보드로 이동할 때 떠 있는 버튼에서 포커스가 사라지던 문제를 고쳤어요.' },
+    ],
+  },
+  {
     date: '2026-12-12',
     notes: [
       { id: '08', category: 'feature', text: 'Java 심화, 웹 심화, SQL 심화, 알고리즘 심화, C++ 심화, C 심화 강의를 새로 볼 수 있어요.' },
