@@ -147,7 +147,7 @@ export default function AdminAppCatalogRow({ item, categories, linkState = null,
 
   return (
     <article className="shape-cut-sm border border-[var(--app-hairline)] bg-black/5 px-4 py-3">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="font-semibold text-[var(--theme-body-dark)]">{item.title}</p>
           <p className="text-xs text-[var(--theme-body-muted)]">
