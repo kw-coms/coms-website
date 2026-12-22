@@ -24,13 +24,29 @@ export function isMemberFacing(path) {
   return true
 }
 
+// The text of a description with its HTML comments left out. The pull request template shows the opt-out
+// phrase inside a comment as an example, and a comment is not a statement. Walks the text instead of
+// replacing a pattern, so overlapping or unclosed markers cannot leave part of a comment behind: an
+// unclosed comment hides everything after it.
+export function outsideComments(text) {
+  let out = ''
+  let at = 0
+  while (at < text.length) {
+    const open = text.indexOf('<!--', at)
+    if (open === -1) return out + text.slice(at)
+    out += text.slice(at, open) + '\n'
+    const close = text.indexOf('-->', open + 4)
+    if (close === -1) return out
+    at = close + 3
+  }
+  return out
+}
+
 export function verdict(changedFiles, prBody) {
   const facing = changedFiles.filter(isMemberFacing)
   if (facing.length === 0) return { ok: true, why: 'no member-facing file changed' }
   if (changedFiles.includes(NOTES_FILE)) return { ok: true, why: `${NOTES_FILE} changed` }
-  // The pull request template shows the phrase inside an HTML comment as an example; a comment is not a statement.
-  const visible = (prBody || '').replace(/<!--[\s\S]*?-->/g, '')
-  if (OPT_OUT.test(visible)) return { ok: true, why: 'the description says no note is needed, with a reason' }
+  if (OPT_OUT.test(outsideComments(prBody || ''))) return { ok: true, why: 'the description says no note is needed, with a reason' }
   return { ok: false, facing }
 }
 
@@ -44,6 +60,12 @@ function selfTest() {
   assert.equal(verdict(['src/styles/a.css'], '업데이트 소식: 해당 없음').ok, false)
   assert.equal(verdict(['src/styles/a.css'], '<!-- 업데이트 소식: 해당 없음 — 이유 -->').ok, false)
   assert.equal(verdict(['src/styles/a.css'], '<!-- 예시\n업데이트 소식: 해당 없음 — 이유\n-->').ok, false)
+  assert.equal(outsideComments('a<!--b-->c'), 'a\nc')
+  assert.equal(outsideComments('a<!--b'), 'a\n')
+  assert.equal(verdict(['src/styles/a.css'], '<!-- <!-- -->\n업데이트 소식: 해당 없음 — 이유').ok, true)
+  assert.equal(verdict(['src/styles/a.css'], '<!--\n업데이트 소식: 해당 없음 — 이유').ok, false)
+  // The pieces around a removed comment are not joined back into a new opening marker.
+  assert.equal(outsideComments('<!-<!---->-x'), '<!-\n-x')
   // The untouched pull request template must not count as an opt-out.
   assert.equal(verdict(['src/styles/a.css'], readFileSync(new URL('../.github/pull_request_template.md', import.meta.url), 'utf8')).ok, false)
   console.log('check-update-notes self-test passed')
