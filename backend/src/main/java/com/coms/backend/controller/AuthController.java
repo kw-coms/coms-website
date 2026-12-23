@@ -190,6 +190,11 @@ public class AuthController {
                 .httpOnly(true).secure(cookieSecure).sameSite(cookieSameSite)
                 .maxAge(Duration.ZERO).path("/api/auth/refresh").build().toString());
         response.addHeader(HttpHeaders.SET_COOKIE, expiredSessionHintCookie().toString());
+        // The rolling paper signed this member in through the site (docs/rolling-paper.md): on a shared computer its
+        // session must not outlive this one.
+        response.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from("snowdrop_session", "")
+                .httpOnly(true).secure(cookieSecure).sameSite("Strict")
+                .maxAge(Duration.ZERO).path("/snowdrop").build().toString());
         return ResponseEntity.noContent().build();
     }
 

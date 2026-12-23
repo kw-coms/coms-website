@@ -809,7 +809,9 @@ jobs:
           [ "$(sso https://evil.example)" = 403 ]
           [ "$(sso "$site")" = 200 ]
           jq -e '.user.viaSso == true' "$RUNNER_TEMP/sso.json" > /dev/null
-          grep -qi '^set-cookie: snowdrop_session=.*Path=/snowdrop.*Secure.*HttpOnly' "$RUNNER_TEMP/sso.headers"
+          grep -qi '^set-cookie: snowdrop_session=.*Path=/snowdrop.*Secure.*HttpOnly.*SameSite=Strict' "$RUNNER_TEMP/sso.headers"
+          own="$(sed -n 's/^[Ss]et-[Cc]ookie: \(snowdrop_session=[^;]*\).*/\1/p' "$RUNNER_TEMP/sso.headers")"
+          [ "$(curl -s -o /dev/null -w '%{http_code}' -H "Cookie: $cookies; $own" "$site/snowdrop/api/auth/me")" = 200 ]
           [ "$(sso "$site")" = 401 ]
           # Without the site's own cookie being passed on, a site session alone is nobody there.
           [ "$(curl -s -o /dev/null -w '%{http_code}' -H "Cookie: $cookies" "$site/snowdrop/api/auth/me")" = 401 ]

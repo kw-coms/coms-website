@@ -3,8 +3,8 @@
 # by checksum: a release asset that changes afterwards fails the build. How to update it: docs/rolling-paper.md.
 FROM eclipse-temurin:21-jre-alpine
 
-ADD --checksum=sha256:56880380ebb80ca2fb075dd6ca6ce1ad09c8c31244447d93ab72108ff6c361b6 --chmod=644 \
-    https://github.com/kw-coms/snowdrop/releases/download/coms-v2/server-all.jar /app/server.jar
+ADD --checksum=sha256:d23b512431ddf4a64551d3180e2d1e4e2f9e9988990561d17d68076aa63792da --chmod=644 \
+    https://github.com/kw-coms/snowdrop/releases/download/coms-v3/server-all.jar /app/server.jar
 
 # The three volumes of docker-compose.yml. Docker gives an empty volume the owner of the directory it is mounted on.
 # Group 101 is the backend's app user (backend/Dockerfile): the app writes its login secret 0640, for that group to read.

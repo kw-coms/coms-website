@@ -100,15 +100,15 @@ while :; do
   # every hour. Letters are private: owner-only, like the archives above.
   if [ -s /snowdrop-backup/snowdrop.db ]; then
     partial="$backup_dir/.snowdrop-$stamp.db.partial"
-    if cp /snowdrop-backup/snowdrop.db "$partial" && chmod 600 "$partial"; then
-      mv "$partial" "$backup_dir/snowdrop-$stamp.db"
+    if cp /snowdrop-backup/snowdrop.db "$partial" && chmod 600 "$partial" && mv "$partial" "$backup_dir/snowdrop-$stamp.db"; then
       chown "$owner" "$backup_dir/snowdrop-$stamp.db" 2>/dev/null || true
       echo "db-backup: wrote snowdrop-$stamp.db"
+      # Only next to a new copy: these letters are nowhere else, so failing runs must not age the last good one away.
+      find "$backup_dir" -maxdepth 1 -type f -name 'snowdrop-*.db' -mtime +"$keep_days" -delete
     else
       rm -f "$partial"
       echo "db-backup: rolling paper copy FAILED at $stamp" >&2
     fi
-    find "$backup_dir" -maxdepth 1 -type f -name 'snowdrop-*.db' -mtime +"$keep_days" -delete
   fi
 
   sleep "$interval"
