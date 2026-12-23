@@ -250,6 +250,37 @@
 			border-top: 0;
 		}
 	}
+
+	/* Phones: one column of closed rows; the closed row is the title bar and the links open under it. */
+	@media (max-width: 640px) {
+		& .apple-footer-surface .apple-footer-directory > div:nth-child(2) {
+			border-top: 1px solid var(--bp-rule);
+		}
+
+		& .apple-footer-surface .apple-footer-directory > div:has(> .apple-footer-group) {
+			padding: 0;
+		}
+
+		& .apple-footer-surface .apple-footer-summary {
+			padding-inline: 1rem;
+			background: var(--app-surface-soft);
+		}
+
+		& .apple-footer-surface .apple-footer-summary h3 {
+			margin: 0;
+			padding: 0;
+			border-bottom: 0;
+			background: none;
+		}
+
+		& .apple-footer-surface .apple-footer-group[open] > .apple-footer-summary {
+			border-bottom: 1px solid var(--bp-rule);
+		}
+
+		& .apple-footer-surface .apple-footer-group > ul {
+			padding: 0.5rem 1rem 0.75rem;
+		}
+	}
 }
 
 /* ---- Page sheets: frame with grid references, title block, ruled header strip ---- */

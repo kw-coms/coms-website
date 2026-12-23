@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { Check, ChevronUp, Compass, Moon, Sun, X } from 'lucide-react'
+import { Check, ChevronDown, ChevronUp, Compass, Moon, Sun, X } from 'lucide-react'
 import { accentSwatches, navGroups } from '../data/homeContent'
 import { APPEARANCE_THEMES, normalizeHex, scrollToTopInstant, type AppearanceTheme, type IntroStyle, type AccentStrength } from '../utils/themeColors'
 import { isFullPageLink } from '../utils/fullPageLink'
@@ -34,6 +34,14 @@ const subscribeSheet = (notify: () => void) => {
   return () => mq.removeEventListener('change', notify)
 }
 const isSheet = () => window.matchMedia(SHEET_QUERY).matches
+// Phones fold each sitemap group into a row; wider screens keep every group open, as plain markup.
+const FOLD_QUERY = '(max-width: 640px)'
+const subscribeFold = (notify: () => void) => {
+  const mq = window.matchMedia(FOLD_QUERY)
+  mq.addEventListener('change', notify)
+  return () => mq.removeEventListener('change', notify)
+}
+const isFolded = () => window.matchMedia(FOLD_QUERY).matches
 const REDUCED_QUERY = '(prefers-reduced-motion: reduce)'
 const subscribeReduced = (notify: () => void) => {
   const mq = window.matchMedia(REDUCED_QUERY)
@@ -96,6 +104,7 @@ export default function AppearanceControl({
   const dialogRef = useRef<HTMLDivElement>(null)
   const focusPerfRef = useRef(false)
   const sheet = useSyncExternalStore(subscribeSheet, isSheet, () => false)
+  const folded = useSyncExternalStore(subscribeFold, isFolded, () => false)
   const reducedMotion = useSyncExternalStore(subscribeReduced, isReduced, () => false)
   const cannotPreview = introStyle === 'off' || perf.mode === 'lite' || reducedMotion
   const { pathname } = useLocation()
@@ -575,9 +584,8 @@ export default function AppearanceControl({
         </div>
 
         <nav aria-label="사이트맵" className="apple-footer-directory grid grid-cols-2 gap-x-4 gap-y-8 border-b border-[var(--app-hairline)] py-8 text-sm sm:grid-cols-4 sm:gap-x-10">
-          {navGroups.map((group) => (
-            <div key={group.id}>
-              <h3 className="font-semibold text-[var(--app-text)]">{group.label}</h3>
+          {navGroups.map((group) => {
+            const list = (
               <ul className="mt-1">
                 {group.items.map((item) => (
                   <li key={item.id}>
@@ -602,8 +610,26 @@ export default function AppearanceControl({
                   </li>
                 ))}
               </ul>
-            </div>
-          ))}
+            )
+            return (
+              <div key={group.id}>
+                {folded ? (
+                  <details className="apple-footer-group">
+                    <summary className="apple-footer-summary">
+                      <h3 className="font-semibold text-[var(--app-text)]">{group.label}</h3>
+                      <ChevronDown size={18} aria-hidden="true" className="apple-footer-chevron" />
+                    </summary>
+                    {list}
+                  </details>
+                ) : (
+                  <>
+                    <h3 className="font-semibold text-[var(--app-text)]">{group.label}</h3>
+                    {list}
+                  </>
+                )}
+              </div>
+            )
+          })}
         </nav>
 
         <p className="coms-footer-wordmark" aria-hidden="true">COM's</p>
