@@ -173,6 +173,8 @@ test('on a phone the floating buttons stay away from the text until the chapter 
     await page.keyboard.press('Tab')
     await expect(button).toBeFocused()
     await expect.poll(() => look(button)).toEqual({ opacity: '1', pointer: 'auto' })
+    // The round trip went through the footer, where the chapter end can be on screen: back to the middle of the text.
+    await page.evaluate(() => window.scrollTo(0, 900))
     await button.blur()
     await expect.poll(() => look(button)).toEqual({ opacity: '0', pointer: 'none' })
   }
