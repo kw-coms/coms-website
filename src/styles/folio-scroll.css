@@ -2761,3 +2761,133 @@
 .fs-card__meta small {
 	flex: 1 0 100%;
 }
+
+/* --- phone (<= 640px): the study map is a shelf of panes, one chain of nodes per field; a club section with nothing is not drawn --- */
+@media (max-width: 640px) {
+	.fs-hold {
+		min-height: 14rem;
+	}
+
+	.fs-shelf {
+		--shelf-gap: 0.75rem;
+		--shelf-pad: 0px;
+		--shelf-pad-y: 4px;
+	}
+
+	.fs-pane {
+		height: 100%;
+		box-sizing: border-box;
+		padding: 0.9rem 1rem 0.3rem;
+		border: 1px solid var(--app-hairline);
+		border-radius: 14px;
+		background: color-mix(in srgb, var(--app-accent) 3%, var(--app-bg));
+	}
+
+	.fs-pane__head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0.5rem;
+		margin: 0 0 0.4rem;
+	}
+
+	.fs-pane__head strong {
+		font-size: 1.25rem;
+		font-weight: 800;
+		letter-spacing: -0.03em;
+	}
+
+	.fs-pane ul {
+		position: relative;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	/* the line the nodes hang on */
+	.fs-pane ul::before {
+		content: '';
+		position: absolute;
+		left: 14px;
+		top: 22px;
+		bottom: 22px;
+		width: 1px;
+		background: color-mix(in srgb, var(--app-accent) 45%, transparent);
+	}
+
+	.fs-pane li a {
+		position: relative;
+		display: grid;
+		grid-template-columns: 28px minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 0 0.5rem;
+		min-height: 44px;
+		color: var(--app-text);
+		text-decoration: none;
+	}
+
+	.fs-pane__node {
+		display: grid;
+		place-items: center;
+		width: 28px;
+	}
+
+	.fs-pane li strong {
+		font-size: 0.9375rem;
+		font-weight: 700;
+		word-break: keep-all;
+	}
+
+	.fs-pane .fs-more {
+		margin: 0.2rem 0 0;
+	}
+
+	.fs-dots {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		margin-top: 0.4rem;
+	}
+
+	.fs-dots > span {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+	}
+
+	.fs-dots i {
+		width: 7px;
+		height: 7px;
+		border-radius: 50%;
+		border: 1px solid var(--app-accent);
+	}
+
+	.fs-dots i[data-on] {
+		background: var(--app-accent);
+		box-shadow: 0 0 10px var(--app-accent);
+	}
+
+	.fs-dots b {
+		margin-left: 0.4rem;
+		font-family: var(--appearance-font-mono, ui-monospace, monospace);
+		font-size: 0.75rem;
+		font-weight: 500;
+		color: var(--app-accent-text);
+	}
+
+	.fs-dots button {
+		width: 44px;
+		height: 44px;
+		border: 1px solid var(--app-hairline);
+		border-radius: 50%;
+		background: transparent;
+		color: var(--app-accent-text);
+		font-size: 1.25rem;
+		cursor: pointer;
+	}
+
+	.fs-dots button:disabled {
+		opacity: 0.35;
+		cursor: default;
+	}
+}
