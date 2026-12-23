@@ -204,7 +204,8 @@ for (const width of [1440, 390]) for (const theme of ['light', 'dark']) for (con
       await sitemap.scrollIntoViewIfNeeded()
       await expect(sitemap).toBeVisible()
       const columns = await sitemap.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length)
-      expect(columns).toBe(width === 390 ? 2 : 4)
+      // A phone folds the four groups into one column of closed rows (see phone-home.spec.js).
+      expect(columns).toBe(width === 390 ? 1 : 4)
       await page.locator('.coms-footer-wordmark').scrollIntoViewIfNeeded()
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1)
       const cards = page.locator('.coms-card, .apple-product-panel.app-card, .study-card')

@@ -1231,10 +1231,6 @@
 }
 
 /* ---- Phones: one screen to a scene, long lists in a row that scrolls sideways -------------------------------- */
-.scene-shelf__hint {
-	display: none;
-}
-
 @media (max-width: 640px) {
 	.scenes .scene:not(.scene-opening, .scene-about) {
 		padding-block: 3rem;
@@ -1345,7 +1341,8 @@
 	}
 
 	.scene-shelf > * {
-		flex: 0 0 82%;
+		/* 82% of the visible row (the percentage alone is of the row without its side padding). */
+		flex: 0 0 calc((100% + 2 * var(--cine-pad)) * 0.82);
 		min-width: 0;
 		scroll-snap-align: start;
 		border: 1px solid var(--app-hairline);

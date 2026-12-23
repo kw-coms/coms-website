@@ -5,7 +5,7 @@ type Props = { as?: ElementType; className: string; label: string; children: Rea
 
 /**
  * On a phone a scene's list is one row of cards that scrolls sideways and snaps, the next card peeking in at the right edge.
- * Wider screens get the list it always was; only the class and the attributes below differ. The position hint is hidden there.
+ * Wider screens get the list it always was (the class is the only difference) and no position hint.
  */
 export default function Shelf({ as: Tag = 'div', className, label, children }: Props) {
   const phone = usePhone()
@@ -60,12 +60,14 @@ export default function Shelf({ as: Tag = 'div', className, label, children }: P
       >
         {children}
       </Tag>
-      <p className="scene-shelf__hint" aria-hidden="true">
-        <span className="cine-hud">{at + 1} / {count}</span>
-        <span className="scene-shelf__dots">
-          {Array.from({ length: count }, (_, i) => <i key={i} data-on={i === at ? '' : undefined} />)}
-        </span>
-      </p>
+      {phone && (
+        <p className="scene-shelf__hint" aria-hidden="true">
+          <span className="cine-hud">{at + 1} / {count}</span>
+          <span className="scene-shelf__dots">
+            {Array.from({ length: count }, (_, i) => <i key={i} data-on={i === at ? '' : undefined} />)}
+          </span>
+        </p>
+      )}
     </>
   )
 }
