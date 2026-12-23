@@ -6,18 +6,28 @@
 // itself: someone may be writing a letter there.
 let replacesOlderSite = false
 
-// The build being replaced is still in the precache. If its code knows /snowdrop/, its worker did too.
+// An empty cache that says: the worker in charge knows /snowdrop/. Written from this version on.
+const KNOWN = 'coms-rolling-paper-known'
+
+// Before that mark there is only the replaced build itself, still in the precache: does the code its page loads mention
+// /snowdrop/? Without an answer the tabs are left alone.
 async function olderSiteKnowsRollingPaper() {
+  if (await caches.has(KNOWN)) return true
   for (const name of await caches.keys()) {
     if (!name.includes('-precache-')) continue
     const cache = await caches.open(name)
-    for (const request of await cache.keys()) {
-      if (!new URL(request.url).pathname.endsWith('.js')) continue
-      const response = await cache.match(request)
-      if (response && (await response.text()).includes('/snowdrop/')) return true
-    }
+    const entries = await cache.keys()
+    const pathOf = (request) => new URL(request.url).pathname
+    // Entries keep the order they were written in, so the first page is the replaced build's, also when an earlier
+    // attempt to install this one was cut off halfway.
+    const page = entries.find((request) => pathOf(request) === '/index.html')
+    if (!page) continue
+    const html = await (await cache.match(page)).text()
+    const scripts = entries.filter((request) => pathOf(request).endsWith('.js') && html.includes(pathOf(request)))
+    const code = await Promise.all(scripts.map(async (request) => (await cache.match(request)).text()))
+    if (code.length > 0) return code.some((text) => text.includes('/snowdrop/'))
   }
-  return false
+  return true
 }
 
 self.addEventListener('install', (event) => {
@@ -26,8 +36,9 @@ self.addEventListener('install', (event) => {
 })
 
 self.addEventListener('activate', (event) => {
-  if (!replacesOlderSite) return
   event.waitUntil((async () => {
+    await caches.open(KNOWN)
+    if (!replacesOlderSite) return
     await self.clients.claim()
     for (const client of await self.clients.matchAll({ type: 'window' })) {
       // Not awaited: the new page is requested through this worker, which answers only once it is active.
