@@ -9,7 +9,8 @@ const themes = ['standard', 'room403', 'folio', 'terminal', 'retro', 'blueprint'
 const overlays = [
   { name: '질문하기', open: (page) => page.getByRole('button', { name: '질문하기' }).click(), dialog: (page) => page.getByRole('dialog', { name: "COM's 질문하기" }) },
   { name: '빠른 이동', open: (page) => page.getByRole('button', { name: '빠른 이동 열기' }).click(), dialog: (page) => page.getByRole('dialog', { name: '빠른 이동' }) },
-  // The popover opens next to its button, and themes place that footer button differently: compare it against the button.
+  // On desktops the popover opens next to its button, and themes place that footer button differently: compare it against
+  // the button. On phones it is a sheet at the bottom of the screen, wherever the button happens to be.
   { name: '화면 설정', anchor: (page) => page.getByRole('button', { name: '화면 설정', exact: true }), open: async (page) => { const button = page.getByRole('button', { name: '화면 설정', exact: true }); await button.scrollIntoViewIfNeeded(); await button.click() }, dialog: (page) => page.getByRole('dialog', { name: '화면 설정' }) },
   { name: '메뉴', mobileOnly: true, open: (page) => page.getByRole('button', { name: '메뉴 열기' }).click(), dialog: (page) => page.getByRole('dialog', { name: '메뉴' }) },
 ]
@@ -54,7 +55,7 @@ for (const [label, viewport] of [['desktop', { width: 1440, height: 900 }], ['mo
         const dialog = overlay.dialog(page)
         await expect(dialog).toBeVisible()
         const measured = await box(dialog)
-        const anchor = overlay.anchor ? await overlay.anchor(page).boundingBox() : { x: 0, y: 0 }
+        const anchor = overlay.anchor && label === 'desktop' ? await overlay.anchor(page).boundingBox() : { x: 0, y: 0 }
         const shift = { left: Math.round(anchor.x), right: Math.round(anchor.x), bottom: Math.round(anchor.y) }
         const where = `${overlay.name} in ${theme} (${label})`
         expect(measured.left, `${where} left edge`).toBeGreaterThanOrEqual(0)
