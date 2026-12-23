@@ -405,6 +405,16 @@
 	}
 }
 
+/* Phones lay out the cards below the screen when they come near, not all at once with the page. */
+@media (max-width: 767px) {
+	.act-grid > *,
+	.act-spine > * {
+		content-visibility: auto;
+		contain-intrinsic-size: auto 420px;
+		overflow-clip-margin: 8px;
+	}
+}
+
 /* Summer clubs: three photos, no card chrome */
 .act-clubs {
 	display: grid;
