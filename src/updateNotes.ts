@@ -11,6 +11,7 @@ export const UPDATE_NOTES: readonly UpdateDay[] = [
   {
     date: '2026-12-24',
     notes: [
+      { id: '03', category: 'improvement', text: '롤링 페이퍼를 처음 열 때 받는 양을 절반 아래로 줄여서 휴대폰에서도 훨씬 빨리 열려요.' },
       { id: '02', category: 'improvement', text: '롤링 페이퍼에서 지운 편지는 앞부분과 지운 시각이 관리자의 삭제 기록에 남아요. 지우기 전에 화면에서도 알려 드려요.' },
       { id: '01', category: 'fix', text: '전에 홈페이지에 와 본 브라우저에서 롤링 페이퍼 링크를 바로 누르면 "페이지를 찾을 수 없어요"가 나오던 문제를 고쳤어요. 이제 잠시 뒤 저절로 열려요.' },
     ],
