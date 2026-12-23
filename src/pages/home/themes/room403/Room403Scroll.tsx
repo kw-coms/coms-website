@@ -11,7 +11,7 @@ import JudgeStill from '../../kit/JudgeStill'
 import { CASE_SIZES } from '../../../study/exercises/liveJudge/judgeCases'
 import { useHomeData, useRecruit, shortDate } from '../../kit/useHomeData'
 import { usePhone } from '../../../../hooks/usePhone'
-import { useNear, useReveal, useWide } from '../../kit/useScroll'
+import { useNear, useReveal, useStageRoom, useWide } from '../../kit/useScroll'
 import Shelf from '../../kit/Shelf'
 import { studyPanes } from '../../kit/studyPanes'
 import RoomNowCard from '../../RoomNowCard'
@@ -118,7 +118,7 @@ export default function Room403Scroll({ member, settings, activity, recentActivi
   const monRef = useRef<HTMLDivElement | null>(null)
   const view = useRef(newView())
   const { motion } = useReveal(root, calm)
-  const stage = motion && wide
+  const stage = useStageRoom() && motion
   // The monitor is a different element on the stage than in the column, so the margin differs and the observer re-attaches.
   const nearJudgeCol = useNear(monRef, stage ? '1600px' : '700px')
   const [judgeOn, setJudgeOn] = useState(false)

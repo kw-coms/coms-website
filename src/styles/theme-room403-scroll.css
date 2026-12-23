@@ -686,6 +686,7 @@
 
 	& .rm-card__body {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr); /* a long address must not widen the text past the card */
 		gap: 0.35rem;
 		padding: 0.95rem 1.1rem;
 	}
@@ -1199,7 +1200,8 @@
 	& .rm-scroll[data-stage='on'] .rm-tracks .rm-label { font-size: 0.6875rem; }
 	& .rm-scroll[data-stage='on'] .rm-gl .rm-label { font-size: 0.75rem; }
 	/* On the wall chart the four figures shrink to one small line of annotation. */
-	& .rm-scroll[data-stage='on'] .rm-figures { display: flex; flex-wrap: wrap; gap: 0.2rem 1.4rem; margin-top: 0.7rem; padding: 0.5rem 0 0; border-top: 1px solid var(--app-hairline); }
+	/* set from the right: the plan of the room rests over the left end of this row */
+	& .rm-scroll[data-stage='on'] .rm-figures { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.2rem 1.4rem; margin-top: 0.7rem; padding: 0.5rem 0 0; border-top: 1px solid var(--app-hairline); }
 	& .rm-scroll[data-stage='on'] .rm-figures li { border: 0; }
 	& .rm-scroll[data-stage='on'] .rm-figures a { display: inline-flex; align-items: baseline; gap: 0.4rem; padding: 0; min-height: 32px; }
 	& .rm-scroll[data-stage='on'] .rm-figures__n { font-size: 1rem; }
@@ -1809,20 +1811,32 @@
 		& .rm-scroll:not([data-stage='on']) .rm-judge__panel { height: auto; }
 	}
 
+	/* The study chart becomes the list it is made of: groups, then their tracks in order. Its rows are 6.7% of its height apart, so
+	   under 1000px the unit count of one course ran into the name of the next. */
+	@media (max-width: 999px) {
+		& .rm-const { aspect-ratio: auto; margin-bottom: 0.5rem; }
+		& .rm-const > svg { display: none; }
+		& .rm-tracks { position: static; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); gap: 0 1rem; }
+		& .rm-tracks > li { position: static; transform: none; left: auto !important; top: auto !important; }
+		& .rm-tracks > .rm-gl { grid-column: 1 / -1; padding: 1rem 0 0.2rem; border-bottom: 1px solid var(--app-hairline); }
+		& .rm-tracks a { grid-template-columns: auto 1fr; text-align: left; justify-items: start; }
+		& .rm-tracks strong { font-size: 0.9375rem; white-space: normal; word-break: keep-all; }
+	}
+
+	/* A tablet reads the room as a column: the cards of a station share a row instead of one line of text across the page. */
+	@media (min-width: 700px) {
+		& .rm-scroll:not([data-stage='on']) .rm-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+		& .rm-scroll:not([data-stage='on']) .rm-card__meta { flex-wrap: wrap; gap: 0 1rem; }
+		& .rm-scroll:not([data-stage='on']) .rm-pins { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+		& .rm-scroll:not([data-stage='on']) .rm-pins > ul { grid-column: 1 / -1; }
+	}
+
 	@media (max-width: 699px) {
 		& .rm-judge[data-compact] .rm-judge__code { height: 11.5rem; border-right: 0; }
 		& .rm-judge[data-compact] .rm-judge__panel { height: auto; border-top: 1px solid var(--app-hairline); }
 		& .rm-judge[data-compact] .rm-cases, & .rm-judge[data-compact] .rm-judge__head { display: none; }
 		& .rm-judge[data-compact] .rm-judge__verdict { min-height: 0; margin: 0; }
 
-		/* The study chart becomes the list it is made of: groups, then their tracks in order. */
-		& .rm-const { aspect-ratio: auto; margin-bottom: 0.5rem; }
-		& .rm-const > svg { display: none; }
-		& .rm-tracks { position: static; display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
-		& .rm-tracks > li { position: static; transform: none; left: auto !important; top: auto !important; }
-		& .rm-tracks > .rm-gl { grid-column: 1 / -1; padding: 1rem 0 0.2rem; border-bottom: 1px solid var(--app-hairline); }
-		& .rm-tracks a { grid-template-columns: auto 1fr; text-align: left; justify-items: start; }
-		& .rm-tracks strong { font-size: 0.9375rem; }
 		& .rm-figures { grid-template-columns: 1fr 1fr; }
 	}
 

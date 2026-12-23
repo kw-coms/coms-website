@@ -2313,6 +2313,20 @@
 		& .tm-judge__panel {
 			height: auto;
 		}
+
+		/* Tablet: all six steps fit beside the ask button; the percentage stays, its little meter goes. */
+		& .tm-status__pos i {
+			display: none;
+		}
+
+		& .tm-status__host,
+		& .tm-status__pos {
+			padding-inline: 0.6rem;
+		}
+
+		& .tm-status a {
+			padding-inline: 0.55rem;
+		}
 	}
 
 	@media (max-width: 859px) {

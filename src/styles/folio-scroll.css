@@ -2160,19 +2160,8 @@
 	display: none;
 }
 
-@media (max-width: 699px) {
-	.fs-opening {
-		min-height: 0;
-	}
-
-	.fs-opening__rest {
-		margin-top: 1.5rem;
-	}
-
-	.fs-figures {
-		padding-block: 2.5rem;
-	}
-
+/* Under 1000px the map has no room for its names: it becomes the list it is made of, groups and then their tracks in order. */
+@media (max-width: 999px) {
 	.fs-const {
 		height: auto;
 	}
@@ -2184,7 +2173,7 @@
 	.fs-tracks {
 		position: static;
 		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 10.5rem), 1fr));
 		gap: 0 1rem;
 	}
 
@@ -2198,7 +2187,7 @@
 		flex-direction: row;
 	}
 
-	/* two columns on a phone: a long course name wraps inside its column instead of running off the screen */
+	/* a long course name wraps inside its column instead of running off the screen */
 	.fs-tracks a {
 		white-space: normal;
 		min-width: 0;
@@ -2211,6 +2200,31 @@
 
 	.fs-tracks .fs-label {
 		display: none;
+	}
+}
+
+/* Tablet: four numbers are one row and four facts are two rows of two, never three and one left over. */
+@media (min-width: 700px) and (max-width: 999px) {
+	.fs-figures {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+
+	.fs-readout {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (max-width: 699px) {
+	.fs-opening {
+		min-height: 0;
+	}
+
+	.fs-opening__rest {
+		margin-top: 1.5rem;
+	}
+
+	.fs-figures {
+		padding-block: 2.5rem;
 	}
 
 	.fs-board a,

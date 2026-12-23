@@ -340,12 +340,21 @@
 		left: calc(var(--rs-fl) + (100% - var(--rs-fl) - var(--rs-fr)) * var(--x));
 		top: calc(var(--rs-ft) + (100% - var(--rs-ft) - var(--rs-fb)) * var(--y));
 		width: calc((100% - var(--rs-fl) - var(--rs-fr)) * var(--w));
-		max-height: calc(100% - var(--rs-ft) - var(--rs-fb));
+		/* From its own top down to the taskbar, never behind it: a longer window scrolls inside. */
+		max-height: calc((100% - var(--rs-ft) - var(--rs-fb)) * (1 - var(--y)));
 		display: flex;
 		flex-direction: column;
 		transform: translate(var(--dx, 0px), var(--dy, 0px));
 		transform-origin: 50% 100%;
 		transition: opacity 120ms steps(3, end), transform 240ms steps(6, end);
+	}
+
+	/* On a laptop screen the last window starts at the top, so its apply button is on the desk without scrolling inside the window. */
+	@media (max-height: 860px) {
+		& .rs-scroll[data-mode='desk'] #rs-join {
+			top: calc(var(--rs-ft) + 1rem);
+			max-height: calc(100% - var(--rs-ft) - var(--rs-fb) - 1rem);
+		}
 	}
 
 	& .rs-scroll[data-mode='desk'] .rs-win__body {
@@ -760,7 +769,8 @@
 
 	& .rs-figures {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+		/* narrow enough for four in a row in the window on a laptop, still two on a phone */
+		grid-template-columns: repeat(auto-fit, minmax(8.25rem, 1fr));
 		gap: 10px;
 		margin: 14px 0 0;
 		padding: 0;
@@ -1466,6 +1476,26 @@
 		margin: 0;
 		padding: 0;
 		list-style: none;
+	}
+
+	/* In the page (no desktop) the contents run in as many columns as fit: 43 courses in one column were two screens of list. */
+	@media (min-width: 700px) {
+		& .rs-scroll[data-mode='flow'] .rs-help__tree > ul {
+			columns: 15rem;
+			column-gap: 1.5rem;
+		}
+
+		& .rs-scroll[data-mode='flow'] .rs-group {
+			break-inside: auto;
+		}
+
+		& .rs-scroll[data-mode='flow'] .rs-group > p {
+			break-after: avoid;
+		}
+
+		& .rs-scroll[data-mode='flow'] .rs-group li {
+			break-inside: avoid;
+		}
 	}
 
 	& .rs-scroll[data-mode='desk'] .rs-help__tree {

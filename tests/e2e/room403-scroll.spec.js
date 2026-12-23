@@ -147,8 +147,13 @@ test('a thing in the room leads to its station, and keyboard focus brings the vi
 
 test('the stage is pinned for the whole route and lets go at the end; no sideways overflow', async ({ page }) => {
   await setup(page)
-  await page.setViewportSize({ width: 1100, height: 800 })
+  // 1200 is the narrowest screen with the camera stage; just below it the stations stack.
+  await page.setViewportSize({ width: 1199, height: 800 })
   await page.goto('/')
+  await expect(page.locator('.rm-scroll h1')).toBeVisible()
+  await expect(page.locator('.rm-stage')).toHaveCount(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
+  await page.setViewportSize({ width: 1200, height: 800 })
   await expect(page.locator('.rm-scroll')).toHaveAttribute('data-stage', 'on')
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
   await page.evaluate(() => scrollTo(0, document.querySelector('.rm-track').getBoundingClientRect().top + scrollY + innerHeight * 4))

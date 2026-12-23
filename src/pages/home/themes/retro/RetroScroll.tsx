@@ -12,7 +12,7 @@ import { JUDGE_EVENT } from '../../kit/JudgePanel'
 import { CASE_SIZES } from '../../../study/exercises/liveJudge/judgeCases'
 import { useHomeData, useRecruit, shortDate } from '../../kit/useHomeData'
 import { usePhone } from '../../../../hooks/usePhone'
-import { useNear, useWide } from '../../kit/useScroll'
+import { useNear, useStageRoom, useWide } from '../../kit/useScroll'
 import Shelf from '../../kit/Shelf'
 import { studyPanes } from '../../kit/studyPanes'
 import RoomNowCard from '../../RoomNowCard'
@@ -132,7 +132,7 @@ export default function RetroScroll({ member, settings, activity, recentActivity
   const calm = useCalm()
   const wide = useWide()
   const phone = usePhone()
-  const desk = wide && !calm
+  const desk = useStageRoom() && !calm
   const root = useRef<HTMLElement | null>(null)
   const track = useRef<HTMLDivElement | null>(null)
   const tryRef = useRef<HTMLDivElement | null>(null)

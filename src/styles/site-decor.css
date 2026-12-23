@@ -256,6 +256,27 @@
 	gap: 0 1rem;
 }
 
+/* The ask and to-top buttons rest over the bottom right corner at the end of a page. Until the page is wide enough to keep the legal
+   line clear of them, it starts at the left under the copyright: the privacy link was covered from 640 to 1280px. */
+@media (min-width: 640px) and (max-width: 1399px) {
+	.apple-footer-surface .apple-footer-bottom {
+		flex-direction: column;
+		align-items: flex-start;
+	}
+}
+
+/* The members' group is twice as long as the others: two columns of its own keep the footer shorter. */
+@media (min-width: 1024px) {
+	.apple-footer-directory ul:has(> li:nth-child(11)) {
+		columns: 2;
+		column-gap: 1.5rem;
+	}
+
+	.apple-footer-directory li {
+		break-inside: avoid;
+	}
+}
+
 @media (max-width: 639px) {
 	.coms-footer-links {
 		display: grid;

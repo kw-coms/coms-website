@@ -576,7 +576,7 @@ export default function AppearanceControl({
           </div>
         </div>
 
-        <nav aria-label="사이트맵" className="apple-footer-directory grid grid-cols-2 gap-x-4 gap-y-8 border-b border-[var(--app-hairline)] py-8 text-sm sm:grid-cols-4 sm:gap-x-10">
+        <nav aria-label="사이트맵" className="apple-footer-directory grid grid-cols-2 gap-x-4 gap-y-8 border-b border-[var(--app-hairline)] py-8 text-sm sm:grid-cols-4 sm:gap-x-10 lg:grid-cols-[1fr_1fr_1.8fr_1fr]">
           {navGroups.map((group) => {
             const list = (
               <ul className="mt-1">

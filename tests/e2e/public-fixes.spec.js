@@ -76,7 +76,7 @@ test.describe('/activities for guests (items 2, 3)', () => {
     await expect(page.getByTestId('act-photo-notice')).toHaveCount(0)
   })
 
-  test('one login notice, quiet slots that are not focusable, no photo request', async ({ page }) => {
+  test('one login notice, no empty photo slots, no photo request', async ({ page }) => {
     const photoRequests = trackRequests(page, /\/member-media\//)
     await mockOptionalApis(page)
     await mockTimeline(page)
@@ -86,13 +86,8 @@ test.describe('/activities for guests (items 2, 3)', () => {
     await expect(page.getByText('로그인하면 활동 사진을 볼 수 있어요')).toHaveCount(1)
     await expect(page.locator('#timeline a[href="/login"]')).toHaveCount(1)
     await expect(notice.getByRole('link', { name: '로그인' })).toHaveAttribute('href', '/login')
-    const slots = page.locator('#timeline .act-photo-locked')
-    expect(await slots.count()).toBeGreaterThanOrEqual(12)
-    // Slots keep their size and carry nothing focusable.
-    const box = await slots.first().boundingBox()
-    expect(box.height).toBeGreaterThan(80)
-    await expect(page.locator('#timeline .act-photo-locked a, #timeline .act-photo-locked button')).toHaveCount(0)
-    await expect(slots.first()).toHaveAttribute('aria-hidden', 'true')
+    await expect(page.locator('#act-fall').getByRole('heading', { name: '개강총회' })).toBeVisible()
+    await expect(page.locator('#timeline :is(.act-photo, .act-photo-locked)')).toHaveCount(0)
     expect(photoRequests).toEqual([])
   })
 

@@ -352,8 +352,8 @@ test.describe('narrow desktop', () => {
   })
 })
 
-test.describe('768px', () => {
-  test.use({ viewport: { width: 768, height: 900 }, reducedMotion: 'reduce' })
+for (const [width, height] of [[768, 600], [1024, 768]]) test.describe(`${width}px`, () => {
+  test.use({ viewport: { width, height }, reducedMotion: 'reduce' })
 
   test('"전체" fits the whole map in the container, no node is cut off', async ({ page }) => {
     await page.goto('/study')

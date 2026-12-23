@@ -12,7 +12,7 @@ async function signInAsMember(page) {
 }
 
 test.describe('/activities timeline, guest', () => {
-  test('shows locked placeholders and requests no photo', async ({ page }) => {
+  test('shows one sign-in line instead of empty photo frames and requests no photo', async ({ page }) => {
     const photoRequests = []
     page.on('request', (request) => { if (request.url().includes('/member-media/')) photoRequests.push(request.url()) })
     await mockOptionalApis(page)
@@ -22,9 +22,7 @@ test.describe('/activities timeline, guest', () => {
     await expect(timeline.getByText('로그인하면 활동 사진을 볼 수 있어요').first()).toBeVisible()
     await expect(page.locator('img[src*="member-media"]')).toHaveCount(0)
     await expect(page.locator('[srcset*="member-media"]')).toHaveCount(0)
-    await expect(timeline.locator('.act-photo')).toHaveCount(PHOTO_COUNT)
-    // No photo is a button, so nothing opens the lightbox.
-    await expect(timeline.locator('button.act-photo')).toHaveCount(0)
+    await expect(timeline.locator('.act-photo, .act-photo-locked')).toHaveCount(0)
     await expect(page.getByRole('dialog', { name: '활동 사진 크게 보기' })).toBeHidden()
     expect(photoRequests).toEqual([])
   })
@@ -134,7 +132,7 @@ test.describe('/activities timeline', () => {
 test.describe('/about numbers and photos', () => {
   const ABOUT_PHOTO_COUNT = 4
 
-  test('guest sees the numbers and locked photos, and requests no photo', async ({ page }) => {
+  test('guest sees the numbers and one sign-in line instead of empty frames, and requests no photo', async ({ page }) => {
     const photoRequests = []
     page.on('request', (request) => { if (request.url().includes('/member-media/')) photoRequests.push(request.url()) })
     await mockOptionalApis(page)
@@ -143,9 +141,8 @@ test.describe('/about numbers and photos', () => {
     await expect(numbers.getByText('1969년')).toBeVisible()
     await expect(numbers.locator('dd')).toHaveCount(4)
     const photos = page.getByRole('region', { name: '2026년 활동 사진' })
-    await expect(photos.locator('.about-story__photo')).toHaveCount(ABOUT_PHOTO_COUNT)
+    await expect(photos.locator('.about-story__photo')).toHaveCount(0)
     await expect(photos.locator('img')).toHaveCount(0)
-    await expect(photos.locator('figcaption')).toHaveCount(ABOUT_PHOTO_COUNT)
     await expect(page.getByTestId('about-photo-notice').getByRole('link', { name: '로그인' })).toBeVisible()
     expect(photoRequests).toEqual([])
   })

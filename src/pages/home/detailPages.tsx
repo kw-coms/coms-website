@@ -67,6 +67,8 @@ function AboutPhotos() {
   const { user, loading } = useAuth()
   const location = useLocation()
   const photos = timelinePhotos.filter((photo) => ABOUT_PHOTO_IDS.includes(photo.id))
+  // A guest never gets the pictures, so no empty frames either; while a session is restored the frames hold the place.
+  const slots = Boolean(user) || loading
   return (
     <section className="about-story__section" aria-labelledby="about-photos">
       <div className="about-story__inner">
@@ -80,7 +82,7 @@ function AboutPhotos() {
             부원 얼굴이 나온 사진이라 로그인한 부원에게만 보여요. <Link to="/login" state={{ from: location }}>로그인</Link>
           </p>
         )}
-        <ul role="list" className="about-story__photo-grid">
+        {slots && <ul role="list" className="about-story__photo-grid">
           {photos.map((photo) => {
             const { src, srcSet } = photoSrc(photo)
             return (
@@ -94,7 +96,7 @@ function AboutPhotos() {
               </li>
             )
           })}
-        </ul>
+        </ul>}
       </div>
     </section>
   )

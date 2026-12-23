@@ -12,7 +12,7 @@ export function useMedia(query: string) {
   }, [query])
   return matches
 }
-/** Phones get a vertical tree instead of the pan/zoom map. */
-export const PHONE_QUERY = '(max-width: 760px)'
+/** Phones and upright tablets get a vertical tree instead of the pan/zoom map: the whole map only fits their width with names of 5 to 6px. */
+export const PHONE_QUERY = '(max-width: 760px), (max-width: 900px) and (orientation: portrait)'
 /** Up to this width the course panel is a modal bottom sheet instead of a side panel on top of the map. */
 export const SHEET_QUERY = '(max-width: 1024px)'

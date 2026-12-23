@@ -6,19 +6,27 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 're
 //   section --sp   entrance progress 0..1 (0 = below the fold, 1 = settled)
 // Under reduced motion or lite, `motion` stays false, no property is written and the page is already in its finished state.
 
-/** True while the viewport is at least 700px wide (the width at which the wide variants apply). */
-const WIDE = '(min-width: 700px)'
-export function useWide() {
-  const [wide, setWide] = useState(() => typeof window.matchMedia === 'function' && window.matchMedia(WIDE).matches)
+function useMedia(query: string) {
+  const [match, setMatch] = useState(() => typeof window.matchMedia === 'function' && window.matchMedia(query).matches)
   useEffect(() => {
     if (typeof window.matchMedia !== 'function') return
-    const mq = window.matchMedia(WIDE)
-    const on = () => setWide(mq.matches)
+    const mq = window.matchMedia(query)
+    const on = () => setMatch(mq.matches)
     mq.addEventListener('change', on)
     return () => mq.removeEventListener('change', on)
-  }, [])
-  return wide
+  }, [query])
+  return match
 }
+
+/** True while the viewport is at least 700px wide (the width at which the wide variants apply). */
+export const useWide = () => useMedia('(min-width: 700px)')
+
+/**
+ * True while a pinned scene (retro's desktop of windows, the 403 room's camera) has the room it is drawn for. Its pieces are
+ * fractions of the viewport: on a tablet, upright or on its side, they shrank until titles broke one letter per line and signs ran
+ * off the edge. Narrower screens get the same content as a column.
+ */
+export const useStageRoom = () => useMedia('(min-width: 1200px)')
 
 /** True once the element has come within `margin` of the viewport; stays true. Use it to load heavy pieces (the judge) just before they are needed. */
 export function useNear(ref: RefObject<Element | null>, margin: string) {
