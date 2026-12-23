@@ -788,6 +788,38 @@ jobs:
           sleep 62
           E2E_STACK_ADMIN_PASSWORD="$(cat "$RUNNER_TEMP/admin-password")" npx playwright test --project=stack
 
+      # The rolling paper (docs/rolling-paper.md) is a separate app: the backend signs a ticket with the key the app made,
+      # and the app takes it, once, through the frontend's nginx.
+      - name: Rolling paper login through the backend and the frontend container
+        run: |
+          set -euo pipefail
+          site=http://127.0.0.1:3000
+          api=http://127.0.0.1:8080
+          cookies="$(cat "$RUNNER_TEMP/member-cookies")"
+          for attempt in $(seq 1 45); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' coms-snowdrop)" = healthy ] && break
+            if [ "$attempt" -eq 45 ]; then echo "::error::coms-snowdrop never became healthy."; docker logs --tail=50 coms-snowdrop || true; exit 1; fi
+            sleep 2
+          done
+          curl -fsS "$site/snowdrop/" | grep -q composeApp.js
+          curl -fsS "$site/snowdrop/api/status" | jq -e '.ssoEnabled == true' > /dev/null
+          [ "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Origin: https://coms.kw.ac.kr' "$api/api/snowdrop/ticket")" = 401 ]
+          curl -fsS -X POST -H 'Origin: https://coms.kw.ac.kr' -H "Cookie: $cookies" "$api/api/snowdrop/ticket" > "$RUNNER_TEMP/ticket.json"
+          sso() { curl -s -o "$RUNNER_TEMP/sso.json" -D "$RUNNER_TEMP/sso.headers" -w '%{http_code}' -X POST -H "Origin: $1" -H 'Content-Type: application/json' --data @"$RUNNER_TEMP/ticket.json" "$site/snowdrop/api/auth/sso"; }
+          [ "$(sso https://evil.example)" = 403 ]
+          [ "$(sso "$site")" = 200 ]
+          jq -e '.user.viaSso == true' "$RUNNER_TEMP/sso.json" > /dev/null
+          grep -qi '^set-cookie: snowdrop_session=.*Path=/snowdrop.*Secure.*HttpOnly.*SameSite=Strict' "$RUNNER_TEMP/sso.headers"
+          own="$(sed -n 's/^[Ss]et-[Cc]ookie: \(snowdrop_session=[^;]*\).*/\1/p' "$RUNNER_TEMP/sso.headers")"
+          [ "$(curl -s -o /dev/null -w '%{http_code}' -H "Cookie: $cookies; $own" "$site/snowdrop/api/auth/me")" = 200 ]
+          [ "$(sso "$site")" = 401 ]
+          # Without the site's own cookie being passed on, a site session alone is nobody there.
+          [ "$(curl -s -o /dev/null -w '%{http_code}' -H "Cookie: $cookies" "$site/snowdrop/api/auth/me")" = 401 ]
+          # The site does not depend on it.
+          docker stop coms-snowdrop > /dev/null
+          [ "$(curl -s -o /dev/null -w '%{http_code}' "$site/snowdrop/")" = 503 ]
+          curl -fsS -o /dev/null "$site/"
+
       # The runner is optional for the site: down means 502 for the playground and nothing else.
       - name: The site survives a stopped study runner
         run: |
@@ -847,6 +879,7 @@ jobs:
           docker logs --tail=100 coms-frontend || true
           docker logs --tail=100 coms-lab-compiler || true
           docker logs --tail=100 coms-study-runner || true
+          docker logs --tail=100 coms-snowdrop || true
 
   backend-e2e:
     name: Real-backend auth e2e

@@ -19,11 +19,11 @@ test.describe('lock icons', () => {
     await nav(page).getByRole('button', { name: '멤버', exact: true }).click()
     const panel = page.locator('#nav-panel')
     const column = (name) => panel.getByRole('region', { name })
-    for (const label of ['커뮤니티', '활동 기록', '월별 일정', '회지·인기투표', '신청·수요조사', '팀 프로젝트']) {
+    for (const label of ['커뮤니티', '활동 기록', '월별 일정', '회지·인기투표', '롤링 페이퍼', '신청·수요조사', '팀 프로젝트']) {
       await expect(column('멤버').getByRole('button', { name: new RegExp(`^${label}`) }).locator(LOCK), label).toHaveCount(1)
     }
-    await expect(column('멤버').getByRole('button')).toHaveCount(10)
-    await expect(column('멤버').locator(LOCK)).toHaveCount(6)
+    await expect(column('멤버').getByRole('button')).toHaveCount(11)
+    await expect(column('멤버').locator(LOCK)).toHaveCount(7)
     await expect(column('멤버').getByRole('button', { name: /^공지/ }).locator(LOCK)).toHaveCount(0)
     await expect(column('멤버').getByRole('button', { name: '자료실' }).locator(LOCK)).toHaveCount(0)
     await expect(column('멤버').getByRole('button', { name: '해커톤' }).locator(LOCK)).toHaveCount(0)
@@ -54,7 +54,7 @@ test.describe('lock icons', () => {
       await expect(menu.getByRole('button', { name: new RegExp(`^${label}`) }).locator(LOCK), label).toHaveCount(1)
     }
     await expect(menu.getByRole('button', { name: /^후원/ }).locator(LOCK)).toHaveCount(0)
-    await expect(section('멤버').locator(LOCK)).toHaveCount(6)
+    await expect(section('멤버').locator(LOCK)).toHaveCount(7)
     await expect(section('멤버').getByRole('button', { name: /^공지/ }).locator(LOCK)).toHaveCount(0)
     await expect(section('멤버').getByRole('button', { name: '자료실' }).locator(LOCK)).toHaveCount(0)
     await expect(section('멤버').getByRole('button', { name: '해커톤' }).locator(LOCK)).toHaveCount(0)

@@ -26,3 +26,9 @@ for (const candidate of ['/lab', '/lab/x', '/lab/?a=1', '//lab/', '/lab/../admin
   assert.equal(companionReturnTo(`?returnTo=${encodeURIComponent(candidate)}`, ''), null, candidate)
 }
 assert.equal(companionReturnTo('?returnTo=%2Flab%2F', '#x'), null)
+
+// Rolling paper: the same rule.
+assert.equal(companionReturnTo('?returnTo=%2Fsnowdrop%2F', ''), '/snowdrop/')
+for (const candidate of ['/snowdrop', '/snowdrop/x', '/snowdrop/?a=1', '//snowdrop/', '/snowdrop/../admin', 'https://evil.example/snowdrop/']) {
+  assert.equal(companionReturnTo(`?returnTo=${encodeURIComponent(candidate)}`, ''), null, candidate)
+}

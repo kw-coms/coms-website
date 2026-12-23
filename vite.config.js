@@ -107,6 +107,8 @@ export const pwaOptions = {
       /^\/study\/api\//,
       // Circuit Lab (lab/): its own app, built into the same image under /lab/ (Dockerfile.frontend).
       /^\/lab(\/|\?|$)/,
+      // Rolling paper (nginx.frontend.conf /snowdrop/): a separate app in its own container.
+      /^\/snowdrop(\/|\?|$)/,
       // CTF live labs (nginx.frontend.conf /ctf-lab/): deliberately vulnerable pages served by their own
       // container with a sandbox CSP. The SW must never answer them with the SPA shell or cache them.
       /^\/ctf-lab(\/|\?|$)/,

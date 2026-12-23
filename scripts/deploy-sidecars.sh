@@ -1,12 +1,13 @@
 # Optional sidecar services of the deploy (.github/workflows/deploy.yml): the Circuit Lab compiler
-# (coms-lab-compiler) and the study code runner (coms-study-runner). Sourced, not executed.
+# (coms-lab-compiler), the study code runner (coms-study-runner) and the rolling paper (coms-snowdrop).
+# Sourced, not executed.
 #
 # A sidecar must never be able to fail, block or roll back the main site: every step here tolerates
 # failure and only prints a warning. The site's own build/up/health check/rollback stay in the
 # workflow, and the workflow starts the site's services by name, so a sidecar is only ever started by
 # sidecars_start, after the site is healthy. Needs: COMPOSE (docker compose command), NEW_TAG, and
 # optionally
-#   SIDECARS               services handled here (default: coms-lab-compiler coms-study-runner)
+#   SIDECARS               services handled here (default: coms-lab-compiler coms-study-runner coms-snowdrop)
 #   SIDECAR_COMPOSE_ARGS   compose arguments (default: --env-file .env -f docker-compose.yml)
 #   SIDECAR_MIN_AVAILABLE_MB   skip all sidecars below this much available RAM (default 1200)
 #   SIDECAR_AVAILABLE_MB       override the measured available RAM (tests)
@@ -16,7 +17,7 @@
 # image is the one running; only an activated release is promoted to `latest`).
 # Global: SIDECARS_ENABLED (1 = memory allows).
 
-SIDECARS="${SIDECARS:-coms-lab-compiler coms-study-runner}"
+SIDECARS="${SIDECARS:-coms-lab-compiler coms-study-runner coms-snowdrop}"
 SIDECARS_ENABLED=0
 
 # bash 3.2 has no associative arrays: state lives in variables named after the service.
@@ -27,7 +28,7 @@ sc_set() { printf -v "$(sc_name "$1" "$2")" '%s' "$3"; }
 sc_compose() { $COMPOSE ${SIDECAR_COMPOSE_ARGS:---env-file .env -f docker-compose.yml} "$@"; }
 sc_warn() { echo "::warning::$1: $2" >&2; }
 
-# Server headroom for the deploy log (no secrets), then decide whether the sidecars (768 MB limit each,
+# Server headroom for the deploy log (no secrets), then decide whether the sidecars (up to 768 MB each,
 # plus their image builds) may be touched at all.
 sidecars_diagnostics() {
   echo "--- server headroom ---"

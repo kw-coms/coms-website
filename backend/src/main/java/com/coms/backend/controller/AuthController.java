@@ -183,13 +183,7 @@ public class AuthController {
             }
         });
 
-        response.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from("token", "")
-                .httpOnly(true).secure(cookieSecure).sameSite(cookieSameSite)
-                .maxAge(Duration.ZERO).path("/").build().toString());
-        response.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from("refreshToken", "")
-                .httpOnly(true).secure(cookieSecure).sameSite(cookieSameSite)
-                .maxAge(Duration.ZERO).path("/api/auth/refresh").build().toString());
-        response.addHeader(HttpHeaders.SET_COOKIE, expiredSessionHintCookie().toString());
+        clearSessionCookies(response);
         return ResponseEntity.noContent().build();
     }
 
@@ -217,13 +211,7 @@ public class AuthController {
         authService.verifyCurrentPassword(authentication.getName(), request.currentPassword());
         adminService.deleteByStudentId(authentication.getName());
         // Best-effort: clear the auth cookies so the freshly deleted account can't continue using its tokens.
-        response.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from("token", "")
-                .httpOnly(true).secure(cookieSecure).sameSite(cookieSameSite)
-                .maxAge(Duration.ZERO).path("/").build().toString());
-        response.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from("refreshToken", "")
-                .httpOnly(true).secure(cookieSecure).sameSite(cookieSameSite)
-                .maxAge(Duration.ZERO).path("/api/auth/refresh").build().toString());
-        response.addHeader(HttpHeaders.SET_COOKIE, expiredSessionHintCookie().toString());
+        clearSessionCookies(response);
         return ResponseEntity.noContent().build();
     }
 
@@ -291,6 +279,22 @@ public class AuthController {
                 .secure(cookieSecure).sameSite(cookieSameSite).path("/");
         if (rememberMe) cookie.maxAge(REMEMBERED_REFRESH_COOKIE_AGE);
         return cookie.build();
+    }
+
+    /** Everything that keeps this browser signed in, after a logout or a withdrawal. */
+    private void clearSessionCookies(HttpServletResponse response) {
+        response.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from("token", "")
+                .httpOnly(true).secure(cookieSecure).sameSite(cookieSameSite)
+                .maxAge(Duration.ZERO).path("/").build().toString());
+        response.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from("refreshToken", "")
+                .httpOnly(true).secure(cookieSecure).sameSite(cookieSameSite)
+                .maxAge(Duration.ZERO).path("/api/auth/refresh").build().toString());
+        response.addHeader(HttpHeaders.SET_COOKIE, expiredSessionHintCookie().toString());
+        // The rolling paper signed this member in through the site (docs/rolling-paper.md): on a shared computer its
+        // session must not outlive this one.
+        response.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from("snowdrop_session", "")
+                .httpOnly(true).secure(cookieSecure).sameSite("Strict")
+                .maxAge(Duration.ZERO).path("/snowdrop").build().toString());
     }
 
     private ResponseCookie expiredSessionHintCookie() {

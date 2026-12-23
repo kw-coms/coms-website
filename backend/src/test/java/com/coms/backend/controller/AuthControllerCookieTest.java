@@ -151,4 +151,15 @@ class AuthControllerCookieTest {
         assertThat(response.getHeaders(HttpHeaders.SET_COOKIE))
                 .anySatisfy(cookie -> assertThat(cookie).contains("comsSession=", "Max-Age=0", "Path=/"));
     }
+
+    @Test
+    void logoutEndsTheRollingPaperSessionOfThisBrowser() {
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        controller.logout(new MockHttpServletRequest(), response);
+
+        // The same name and path the app sets it with; any other path would leave the cookie in place.
+        assertThat(response.getHeaders(HttpHeaders.SET_COOKIE))
+                .anySatisfy(cookie -> assertThat(cookie).contains("snowdrop_session=;", "Path=/snowdrop;", "Max-Age=0", "HttpOnly"));
+    }
 }

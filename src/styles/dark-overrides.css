@@ -6,7 +6,8 @@
 
 :root[data-theme-mode='dark'] .theme-home img[alt*="KW COM"],
 :root[data-theme-mode='dark'] .apple-route img[alt*="KW COM"],
-:root[data-theme-mode='dark'] .apple-global-nav img[alt*="KW COM"] {
+:root[data-theme-mode='dark'] .apple-global-nav img[alt*="KW COM"],
+:root[data-theme-mode='dark'] .nav-m-brand img {
 	filter: invert(1) brightness(1.08) drop-shadow(0 10px 24px rgba(0, 0, 0, 0.22));
 }
 

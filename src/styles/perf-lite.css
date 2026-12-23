@@ -109,7 +109,8 @@
 :root[data-perf='lite'][data-theme-mode='dark'] .coms-cinema-intrologo,
 :root[data-perf='lite'][data-theme-mode='dark'] .theme-home img[alt*="KW COM"],
 :root[data-perf='lite'][data-theme-mode='dark'] .apple-route img[alt*="KW COM"],
-:root[data-perf='lite'][data-theme-mode='dark'] .apple-global-nav img[alt*="KW COM"] {
+:root[data-perf='lite'][data-theme-mode='dark'] .apple-global-nav img[alt*="KW COM"],
+:root[data-perf='lite'][data-theme-mode='dark'] .nav-m-brand img {
 	/* The logo is black artwork: the dark theme still has to invert it. */
 	filter: invert(1) brightness(1.08);
 }

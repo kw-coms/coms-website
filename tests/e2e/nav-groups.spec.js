@@ -43,20 +43,20 @@ test('member and tool destinations keep their order under task headings across m
   await group(page, '멤버').click()
   const desktop = panel(page).locator('[data-nav-col="members"]')
   await expect(desktop.locator('.nav-subsection-title')).toHaveText(['소식·자료', '동아리 활동'])
-  await expect(desktop.getByRole('button')).toHaveCount(10)
+  await expect(desktop.getByRole('button')).toHaveCount(11)
   const desktopTools = panel(page).locator('[data-nav-col="tools"]')
   await expect(desktopTools.locator('.nav-subsection-title')).toHaveText(['모임 준비', '활동 운영', '부원 작품'])
   await expect(desktopTools.getByRole('button')).toHaveCount(5)
 
   const footer = page.getByRole('navigation', { name: '사이트맵' })
   await expect(footer.locator('.nav-footer-subsection')).toHaveText(['소식·자료', '동아리 활동', '모임 준비', '활동 운영', '부원 작품'])
-  await expect(footer.getByRole('link')).toHaveCount(30)
+  await expect(footer.getByRole('link')).toHaveCount(31)
 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.getByRole('button', { name: '메뉴 열기' }).click()
   const mobile = page.locator('#mobile-menu [data-tour-group="members"]')
   await expect(mobile.locator('.nav-m-subsection-title')).toHaveText(['소식·자료', '동아리 활동'])
-  await expect(mobile.getByRole('button')).toHaveCount(10)
+  await expect(mobile.getByRole('button')).toHaveCount(11)
   const mobileTools = page.locator('#mobile-menu [data-tour-group="tools"]')
   await expect(mobileTools.locator('.nav-m-subsection-title')).toHaveText(['모임 준비', '활동 운영', '부원 작품'])
   await expect(mobileTools.getByRole('button')).toHaveCount(5)
@@ -271,6 +271,13 @@ test.describe('phone menu', () => {
   test.beforeEach(async ({ page }) => {
     await skipIntro(page)
     await mockOptionalApis(page)
+  })
+
+  test('the logo in the open menu is light on dark, like the one in the bar', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('kwcoms-theme-mode:v2', 'dark'))
+    await page.goto('/about')
+    await page.getByRole('button', { name: '메뉴 열기' }).click()
+    await expect(page.locator('.nav-m-brand img')).toHaveCSS('filter', /^invert\(1\)/)
   })
 
   test('is a full-screen overlay: groups open, page locked, focus trapped, Escape closes', async ({ page }) => {
