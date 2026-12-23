@@ -45,7 +45,12 @@ export function TitleBlockView({ tb, project, approved }: { tb: TitleBlock; proj
   )
 }
 
-export default function Sheet({ id, tb, project, heading, className = '', attrs, gridRef, notes = false, children }: {
+/** The title block of a sheet that is not the last one on a phone: the same facts on one line (the set's full block is on the last sheet). */
+export function TitleBlockLine({ tb, project }: { tb: TitleBlock; project: string }) {
+  return <p className="bp-tbline" aria-label={`${tb.no} 표제란`}><b>{tb.no}</b> <span>{project} · {tb.title}</span> <span>{tb.date}</span></p>
+}
+
+export default function Sheet({ id, tb, project, heading, className = '', attrs, gridRef, notes = false, compact = false, approved, children }: {
   id: string
   tb: TitleBlock
   project: string
@@ -54,6 +59,8 @@ export default function Sheet({ id, tb, project, heading, className = '', attrs,
   attrs: { 'data-fs-section': string; className: string }
   gridRef?: string
   notes?: boolean
+  compact?: boolean
+  approved?: ReactNode
   children: ReactNode
 }) {
   return (
@@ -69,7 +76,7 @@ export default function Sheet({ id, tb, project, heading, className = '', attrs,
             <KeyPlan active={id} notes={notes} />
           </div>
           {children}
-          <TitleBlockView tb={tb} project={project} />
+          {compact ? <TitleBlockLine tb={tb} project={project} /> : <TitleBlockView tb={tb} project={project} approved={approved} />}
         </div>
       </div>
     </section>

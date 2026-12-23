@@ -8,9 +8,11 @@ import { projectImageHref } from '../../../../utils/appProjectUrls'
 import { FOUNDED_YEAR, STATUS_LABEL, studyMap, type StatusKey } from '../../kit/summaries'
 import { Count } from '../../kit/Count'
 import { useHomeData, useRecruit, shortDate } from '../../kit/useHomeData'
-import { useReveal, useScrollLoop, useWide } from '../../kit/useScroll'
+import { usePhone, useReveal, useScrollLoop, useWide } from '../../kit/useScroll'
+import Shelf from '../../kit/Shelf'
+import { studyPanes } from '../../kit/studyPanes'
 import RoomNowCard from '../../RoomNowCard'
-import Sheet, { Refs, TitleBlockView, type TitleBlock } from './Sheet'
+import Sheet, { Refs, TitleBlockLine, TitleBlockView, type TitleBlock } from './Sheet'
 import Wordmark from './Wordmark'
 import Assembly from './Assembly'
 import KeyPlan from './KeyPlan'
@@ -67,6 +69,7 @@ export default function BlueprintScroll({ member, settings, activity, recentActi
   const { recruit, periodIsDefault, cohortState } = useRecruit(settings)
   const calm = useCalm()
   const wide = useWide()
+  const phone = usePhone()
   const root = useRef<HTMLElement | null>(null)
   const [active, setActive] = useState<string>('bp-cover')
   const { motion, seen, setSeen } = useReveal(root, calm)
@@ -80,8 +83,15 @@ export default function BlueprintScroll({ member, settings, activity, recentActi
   const sheetEl = useRef<HTMLDivElement | null>(null)
   const viewport = useRef<HTMLDivElement | null>(null)
   const camNow = useRef({ s: 1, tx: 0, ty: 0, W: NOMINAL.W, H: NOMINAL.H })
-  const { ctf, projects, rollGo, latestNotice, covers, summary, allProjects, mix, ctfList, tracks, problemCount, blocks } = useHomeData()
+  const { ctf, projects, timeline, rollGo, latestNotice, covers, summary, allProjects, mix, ctfList, tracks, problemCount, blocks } = useHomeData()
   const notes = hasNotes(blocks)
+  // On a phone a sheet with nothing to show is not drawn and is not in the sheet index (once its data has arrived). While it loads it
+  // holds its space, so nothing above the reader moves when the answer comes.
+  const hideClub = phone && summary.rows.length === 0 && !timeline.isPending
+  const hideApps = phone && allProjects.length === 0 && !projects.isPending
+  const holdClub = phone && summary.rows.length === 0 && timeline.isPending
+  const holdApps = phone && allProjects.length === 0 && projects.isPending
+  const sheetShown = (id: string) => !((id === 'bp-club' && hideClub) || (id === 'bp-apps' && hideApps))
   const REGIONS = useMemo(() => regionsFor(notes), [notes])
   const SHEETS = REGIONS
   const liveRows = summary.rows.filter((row) => row.status === 'live')
@@ -127,6 +137,7 @@ export default function BlueprintScroll({ member, settings, activity, recentActi
   }
 
     const apps = allProjects.slice(0, cam ? 5 : 8)
+  const panes = studyPanes(tracks)
 
   const smap = studyMap()
   const trackById = new Map(tracks.map((t) => [t.id, t]))
@@ -141,7 +152,7 @@ export default function BlueprintScroll({ member, settings, activity, recentActi
   // Flow mode (phone, tablet, reduced motion, lite): each drawing's own progress (--dp) and the grid parallax, read first and written after.
   useScrollLoop(cam ? NO_ROOT : root, {
     motion,
-    deps: [wide, cam],
+    deps: [wide, cam, hideClub, hideApps],
     onActive: setActive,
     setSeen,
     read: ({ el, vh }) => {
@@ -300,7 +311,7 @@ export default function BlueprintScroll({ member, settings, activity, recentActi
             {nowItem.meta && <small>{nowItem.meta}</small>}
             <ArrowRight size={18} aria-hidden="true" />
           </Link>
-        ) : <p className="bp-empty">진행 중인 활동이 올라오면 이곳에 나타납니다.</p>}
+        ) : phone ? null : <p className="bp-empty">진행 중인 활동이 올라오면 이곳에 나타납니다.</p>}
       </article>
       <article className="bp-detail bp-detail--b" data-draw="">
         <span className="bp-bubble" aria-hidden="true">B</span>
@@ -312,7 +323,7 @@ export default function BlueprintScroll({ member, settings, activity, recentActi
             {featured.description && <small>{featured.description}</small>}
             <ArrowRight size={18} aria-hidden="true" />
           </Link>
-        ) : <p className="bp-empty">부원 작품이 올라오면 이곳에 나타납니다.</p>}
+        ) : phone ? null : <p className="bp-empty">부원 작품이 올라오면 이곳에 나타납니다.</p>}
       </article>
       <article className="bp-detail bp-detail--c" data-draw="">
         <span className="bp-bubble" aria-hidden="true">C</span>
@@ -346,7 +357,7 @@ export default function BlueprintScroll({ member, settings, activity, recentActi
 
   const bodyClub = (
     <>
-    {rows.length === 0 ? (
+    {holdClub ? <div className="bp-hold" aria-hidden="true" /> : rows.length === 0 ? (
       <p className="bp-empty">공개된 활동 기록이 올라오면 이곳에 나타납니다.</p>
     ) : (
       <>
@@ -386,7 +397,7 @@ export default function BlueprintScroll({ member, settings, activity, recentActi
 
   const bodyApps = (
     <>
-    {apps.length === 0 ? (
+    {holdApps ? <div className="bp-hold" aria-hidden="true" /> : apps.length === 0 ? (
       <p className="bp-empty">부원 앱이 올라오면 이곳에 나타납니다.</p>
     ) : (
       <>
@@ -432,7 +443,35 @@ export default function BlueprintScroll({ member, settings, activity, recentActi
     </>
   )
 
-  const bodyLearn = (
+  const bodyLearn = phone ? (
+    <Shelf className="bp-shelf" label="분야별 스터디 트랙" calm={calm} panes={panes.map((p, k) => ({
+      key: p.id,
+      label: p.title,
+      node: (
+        <div className="bp-pane">
+          <p className="bp-pane__head"><span className="bp-label">S-{k + 1}</span><strong>{p.title}</strong><span className="bp-label">{p.total}</span></p>
+          <ul aria-label={`${p.title} 트랙`}>
+            {p.shown.map((t) => (
+              <li key={t.id}>
+                <Link to={`/study/${t.id}`}>
+                  <strong>{t.title}</strong>
+                  <span className="bp-label">{t.chapters}단원</span>
+                  {t.after.length > 0 && <span className="bp-sr">, 먼저 {t.after.join(', ')}</span>}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p className="bp-more"><Link to="/study">{p.title} {p.total}개 모두 보기<ArrowRight size={15} aria-hidden="true" /></Link></p>
+        </div>
+      ),
+    }))} hint={({ index, count, labels, go }) => (
+      <div className="bp-pager">
+        <button type="button" onClick={() => go(index - 1)} disabled={index === 0} aria-label="이전 시트">◂</button>
+        <span aria-hidden="true">시트 {index + 1}/{count} · {labels[index]}</span>
+        <button type="button" onClick={() => go(index + 1)} disabled={index === count - 1} aria-label="다음 시트">▸</button>
+      </div>
+    )} />
+  ) : (
     <>
     <p className="bp-lede bp-lede--s">선은 스터디가 실제로 권하는 순서입니다. 화살표 앞의 트랙을 먼저 보면 뒤의 트랙이 쉬워집니다. 점선은 다른 묶음으로 넘어가는 선입니다.</p>
     <div className="bp-wire" data-draw="">
@@ -578,16 +617,16 @@ export default function BlueprintScroll({ member, settings, activity, recentActi
             <div className="bp-sheet__in">
               <p className="bp-label bp-cover__label"><span className="bp-no">A-00</span>{settings.homeHeroTitle}{rev ? ` / ${rev}` : ''}<span className="bp-ref" aria-hidden="true">{refOf(NOMINAL.rects[0], NOMINAL)}</span><KeyPlan active="bp-cover" notes={notes} /></p>
               {coverBody}
-              <TitleBlockView tb={tb('A-00', '표지')} project="COM’s" approved={blocks.sponsors ? <Approved blocks={blocks} /> : undefined} />
+              {phone ? <TitleBlockLine tb={tb('A-00', '표지')} project="COM’s" /> : <TitleBlockView tb={tb('A-00', '표지')} project="COM’s" approved={blocks.sponsors ? <Approved blocks={blocks} /> : undefined} />}
             </div>
           </div>
         </section>
 
         <nav className="bp-index" aria-label="도면 목록">
           <div className="bp-wrap">
-            <span className="bp-index__title" aria-hidden="true">도면 목록 {SHEETS.length}매</span>
+            <span className="bp-index__title" aria-hidden="true">도면 목록 {SHEETS.filter((s) => sheetShown(s.id)).length}매</span>
             <ol>
-              {SHEETS.map((s) => (
+              {SHEETS.filter((s) => sheetShown(s.id)).map((s) => (
                 <li key={s.id}>
                   <a href={`#${s.id}`} onClick={goTo(s.id)} aria-current={active === s.id ? 'location' : undefined}><span className="bp-index__n">{s.no}</span>{s.label}</a>
                 </li>
@@ -599,8 +638,8 @@ export default function BlueprintScroll({ member, settings, activity, recentActi
 
         {member && <div className="bp-wrap"><RoomNowCard /></div>}
 
-        {REGIONS.slice(1).map((r, k) => (
-          <Sheet key={r.id} notes={notes} id={r.id} attrs={attrs(r.id)} gridRef={refOf(NOMINAL.rects[k + 1], NOMINAL)} project="COM’s" tb={tb(r.no, sheetTitles[r.id], r.id === 'bp-club' && byDate ? '1칸 = 1개월' : 'NTS')} heading={<h2 id={`${r.id}-h`} tabIndex={-1}>{titles[r.id]}</h2>}>
+        {REGIONS.slice(1).map((r, k) => ({ r, k })).filter(({ r }) => sheetShown(r.id)).map(({ r, k }, n, list) => (
+          <Sheet key={r.id} notes={notes} id={r.id} attrs={attrs(r.id)} gridRef={refOf(NOMINAL.rects[k + 1], NOMINAL)} project="COM’s" compact={phone && n < list.length - 1} approved={phone && blocks.sponsors ? <Approved blocks={blocks} /> : undefined} tb={phone && n === list.length - 1 ? tb(`A-00 – ${r.no}`, '동아리 도면 세트') : tb(r.no, sheetTitles[r.id], r.id === 'bp-club' && byDate ? '1칸 = 1개월' : 'NTS')} heading={<h2 id={`${r.id}-h`} tabIndex={-1}>{titles[r.id]}</h2>}>
             {bodies[r.id]}
           </Sheet>
         ))}
