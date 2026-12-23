@@ -6,6 +6,7 @@ import { APPEARANCE_THEMES, normalizeHex, scrollToTopInstant, type AppearanceThe
 import { isFullPageLink } from '../utils/fullPageLink'
 import { useAuth } from '../contexts/useAuth'
 import MemberLock from './MemberLock'
+import { usePhone } from '../hooks/usePhone'
 import { useAskObstacle } from './ask/askObstacles'
 import { startSiteTour } from './tour/tourState'
 import { setPerfPreference, usePerfState, type PerfPreference } from '../utils/perfMode'
@@ -34,14 +35,6 @@ const subscribeSheet = (notify: () => void) => {
   return () => mq.removeEventListener('change', notify)
 }
 const isSheet = () => window.matchMedia(SHEET_QUERY).matches
-// Phones fold each sitemap group into a row; wider screens keep every group open, as plain markup.
-const FOLD_QUERY = '(max-width: 640px)'
-const subscribeFold = (notify: () => void) => {
-  const mq = window.matchMedia(FOLD_QUERY)
-  mq.addEventListener('change', notify)
-  return () => mq.removeEventListener('change', notify)
-}
-const isFolded = () => window.matchMedia(FOLD_QUERY).matches
 const REDUCED_QUERY = '(prefers-reduced-motion: reduce)'
 const subscribeReduced = (notify: () => void) => {
   const mq = window.matchMedia(REDUCED_QUERY)
@@ -104,7 +97,7 @@ export default function AppearanceControl({
   const dialogRef = useRef<HTMLDivElement>(null)
   const focusPerfRef = useRef(false)
   const sheet = useSyncExternalStore(subscribeSheet, isSheet, () => false)
-  const folded = useSyncExternalStore(subscribeFold, isFolded, () => false)
+  const folded = usePhone()
   const reducedMotion = useSyncExternalStore(subscribeReduced, isReduced, () => false)
   const cannotPreview = introStyle === 'off' || perf.mode === 'lite' || reducedMotion
   const { pathname } = useLocation()
