@@ -1854,3 +1854,138 @@
 		transform: translateY(-50%) rotate(-30deg) scale(1.5);
 	}
 }
+
+/* --- phone (<= 640px): one full title block for the whole set (on the last sheet), the others one line; study sheets side by side --- */
+:root[data-appearance-theme='blueprint'] {
+	@media (max-width: 640px) {
+		& .bp-hold {
+			min-height: 14rem;
+			border: var(--bp-mid) dashed var(--bp-fine);
+		}
+
+		& .bp-tbline {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0 0.6rem;
+			margin: 1rem 0 0;
+			padding: 0.3rem 0.5rem;
+			border: var(--bp-mid) solid var(--bp-ink);
+			font-family: var(--bp-font-label);
+			font-size: 0.75rem;
+			color: var(--bp-ink-2);
+		}
+
+		& .bp-tbline b {
+			color: var(--bp-ink);
+		}
+
+		& .bp-tb {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			max-width: none;
+			margin-top: 1rem;
+		}
+
+		& .bp-tb > div + div {
+			border-left: 0;
+		}
+
+		& .bp-tb > div:nth-child(even) {
+			border-left: var(--bp-mid) solid var(--bp-ink);
+		}
+
+		& .bp-tb > div:nth-child(n + 2) {
+			border-top: var(--bp-mid) solid var(--bp-ink);
+		}
+
+		& .bp-shelf {
+			--shelf-gap: 0.6rem;
+			--shelf-pad: 2px;
+		}
+
+		& .bp-pane {
+			height: 100%;
+			box-sizing: border-box;
+			padding: 0.6rem 0.7rem 0.2rem;
+			border: var(--bp-heavy) solid var(--bp-ink);
+			background: var(--bp-paper);
+		}
+
+		& .bp-pane__head {
+			display: flex;
+			align-items: baseline;
+			justify-content: space-between;
+			gap: 0.5rem;
+			margin: 0 0 0.5rem;
+			padding-bottom: 0.4rem;
+			border-bottom: var(--bp-mid) solid var(--bp-ink);
+		}
+
+		& .bp-pane__head strong {
+			flex: 1;
+			font-size: 1.0625rem;
+		}
+
+		& .bp-pane ul {
+			display: grid;
+			gap: 0.4rem;
+			margin: 0;
+			padding: 0;
+			list-style: none;
+		}
+
+		& .bp-pane li a {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 0.5rem;
+			min-height: 44px;
+			padding: 0 0.6rem;
+			border: var(--bp-mid) solid var(--bp-ink);
+			color: inherit;
+			text-decoration: none;
+		}
+
+		& .bp-pane li a strong {
+			min-width: 0;
+			font-size: 0.9375rem;
+			word-break: keep-all;
+		}
+
+		& .bp-pane li a:active {
+			background: var(--bp-acc);
+			border-color: var(--bp-acc);
+			color: var(--bp-acc-on);
+		}
+
+		& .bp-pane .bp-more {
+			margin: 0.3rem 0 0;
+		}
+
+		& .bp-pager {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 0.5rem;
+			margin-top: 0.6rem;
+			font-family: var(--bp-font-label);
+			font-size: 0.8125rem;
+			font-weight: 600;
+			color: var(--bp-ink);
+		}
+
+		& .bp-pager button {
+			width: 44px;
+			height: 44px;
+			border: var(--bp-heavy) solid var(--bp-ink);
+			background: var(--bp-paper);
+			color: var(--bp-ink);
+			font: inherit;
+			cursor: pointer;
+		}
+
+		& .bp-pager button:disabled {
+			opacity: 0.35;
+			cursor: default;
+		}
+	}
+}

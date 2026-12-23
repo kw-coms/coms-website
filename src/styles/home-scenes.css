@@ -1229,3 +1229,256 @@
   padding-left: 3.25rem;
   text-indent: -3.25rem;
 }
+
+/* ---- Phones: one screen to a scene, long lists in a row that scrolls sideways -------------------------------- */
+@media (max-width: 640px) {
+	.scenes .scene:not(.scene-opening, .scene-about) {
+		padding-block: 3rem;
+	}
+
+	.scenes .scene-slate {
+		margin-bottom: 0.75rem;
+	}
+
+	.scenes .scene-lede {
+		margin-top: 1rem;
+	}
+
+	.scenes .scene-actions {
+		margin-top: 1.25rem;
+	}
+
+	/* Three figures in one row. Where a list below already says the same, the figures go. */
+	.scenes .scene-stats {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 0.75rem;
+		margin-top: 1.5rem;
+	}
+
+	.scenes .scene-stats > div {
+		display: block;
+		padding-top: 0.5rem;
+	}
+
+	.scenes .scene-stats dt {
+		font-size: 1.25rem;
+	}
+
+	.scenes .scene-stats dd {
+		margin-top: 0.25rem;
+		font-size: 0.75rem;
+		line-height: 1.4;
+	}
+
+	.scene-activities .scene-stats,
+	.scene-projects__side .scene-stats,
+	.scene-recruit .scene-stats {
+		display: none;
+	}
+
+	.scenes .scene.scene-about {
+		padding-bottom: 3rem;
+	}
+
+	/* The pictures keep their motion and lose their empty height. */
+	.scenes .coms-visual .coms-visual-body {
+		min-height: 0;
+		gap: 1rem;
+		padding-block: 1rem 1.1rem;
+	}
+
+	.scenes .coms-os-core {
+		height: 8.5rem;
+	}
+
+	.scene-shelf .coms-stack {
+		height: 17rem;
+		margin-bottom: -3.4rem;
+		transform: scale(0.8);
+		transform-origin: top center;
+	}
+
+	/* About: the highlights and the keyword line repeat the figures and the picture. */
+	.scene-about__pin {
+		padding-top: 3rem;
+	}
+
+	.scene-about__after {
+		gap: 1.5rem;
+		margin-top: 1.25rem;
+	}
+
+	.scene-about__facts {
+		gap: 0;
+	}
+
+	.scene-highlights,
+	.scene-pills {
+		display: none;
+	}
+
+	/* The row: cards a little under the width, so the next one shows at the edge. */
+	.scene-shelf {
+		display: flex;
+		gap: 0.75rem;
+		margin: 1.5rem calc(var(--cine-pad) * -1) 0;
+		padding: 0.25rem var(--cine-pad) 0.5rem;
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+		scroll-snap-type: x mandatory;
+		scroll-padding-inline: var(--cine-pad);
+		scrollbar-width: none;
+		-webkit-overflow-scrolling: touch;
+	}
+
+	.scene-shelf::-webkit-scrollbar {
+		display: none;
+	}
+
+	.scene-shelf:focus-visible {
+		outline: 2px solid var(--app-accent);
+		outline-offset: -2px;
+	}
+
+	.scene-shelf > * {
+		/* 82% of the visible row (the percentage alone is of the row without its side padding). */
+		flex: 0 0 calc((100% + 2 * var(--cine-pad)) * 0.82);
+		min-width: 0;
+		scroll-snap-align: start;
+		border: 1px solid var(--app-hairline);
+		border-radius: 1rem;
+		padding: 1rem;
+		background: color-mix(in srgb, var(--app-surface) 72%, transparent);
+	}
+
+	/* The row appears as one piece; the cards in it are not waiting for their own turn at the edge of the screen. */
+	.cine-ready .scene-shelf [data-cine] {
+		opacity: 1;
+		transform: none;
+	}
+
+	.cine-ready .scene-shelf .cine-wipe > * {
+		clip-path: inset(0);
+	}
+
+	.scene-shelf [data-rule]::before {
+		display: none;
+	}
+
+	.scene-shelf__hint {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+		margin: 0.25rem 0 0;
+		color: var(--app-muted);
+	}
+
+	.scene-shelf__dots {
+		display: flex;
+		align-items: center;
+		gap: 0.375rem;
+	}
+
+	.scene-shelf__dots i {
+		width: 0.375rem;
+		height: 0.375rem;
+		border-radius: 999px;
+		background: var(--app-hairline-strong);
+	}
+
+	.scene-shelf__dots i[data-on] {
+		width: 1.125rem;
+		background: var(--app-accent);
+	}
+
+	.scene-frames {
+		margin-top: 1.5rem;
+	}
+
+	.scene-frame {
+		padding-top: 1rem;
+	}
+
+	.scene-frame__media {
+		margin: 0.75rem 0 1rem;
+	}
+
+	.scene-frames .scene-frame--link .scene-frame__link::after {
+		inset: -1rem;
+	}
+
+	.scene-frame__go {
+		margin-top: 0.75rem;
+	}
+
+	.scene-projects__grid {
+		gap: 1.5rem;
+		margin-top: 0;
+	}
+
+	.scene-index,
+	.scene-index > li {
+		border: 1px solid var(--app-hairline);
+	}
+
+	.scene-index {
+		border-radius: 0;
+		border: 0;
+	}
+
+	.scene-index > li {
+		padding: 1rem;
+	}
+
+	.scene-hub {
+		margin-top: 1.5rem;
+	}
+
+	/* Tools: one row of chips that scrolls too. */
+	.scene-chips {
+		flex-wrap: nowrap;
+		margin: 1.25rem calc(var(--cine-pad) * -1) 0;
+		padding: 0 var(--cine-pad) 0.25rem;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	.scene-chips::-webkit-scrollbar {
+		display: none;
+	}
+
+	.scene-chips > li {
+		flex: none;
+	}
+
+	.scene-chip {
+		white-space: nowrap;
+	}
+
+	.scene.scene-recruit {
+		min-height: 0;
+	}
+
+	.scene-recruit__drift {
+		margin-bottom: 1.5rem;
+	}
+
+	.scene-recruit__body {
+		gap: 1.5rem;
+	}
+
+	.scenes .coms-flow {
+		gap: 0.7rem;
+	}
+
+	.scenes .coms-flow li {
+		padding-block: 0.7rem;
+	}
+}
+
+@media (max-width: 640px) and (prefers-reduced-motion: no-preference) {
+	.scene-shelf__dots i {
+		transition: width 200ms var(--cine-ease), background-color 200ms var(--cine-ease);
+	}
+}

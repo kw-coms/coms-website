@@ -2260,3 +2260,113 @@
 	from { clip-path: inset(0 0 100% 0); }
 	to { clip-path: inset(0 0 0 0); }
 }
+
+/* --- phone (<= 640px): the study window is an explorer with one folder per field, side by side; empty windows are not drawn --- */
+:root[data-appearance-theme='retro'] {
+	@media (max-width: 640px) {
+		& .rs-hold {
+			min-height: 14rem;
+			background: var(--rs-field);
+			box-shadow: var(--rs-sunk);
+		}
+
+		& .rs-shelf {
+			--shelf-gap: 0.5rem;
+			--shelf-pad: 2px;
+			--shelf-pad-y: 2px;
+		}
+
+		& .rs-pane {
+			height: 100%;
+			background: var(--rs-field);
+			box-shadow: var(--rs-sunk);
+			padding: 2px;
+		}
+
+		& .rs-pane__bar {
+			display: flex;
+			align-items: center;
+			gap: 0.5rem;
+			margin: 0;
+			min-height: 40px;
+			padding: 0 0.6rem;
+			background: var(--rs-title, var(--rs-accent));
+			color: var(--rs-title-ink, #fff);
+			font-size: 0.875rem;
+			font-weight: 700;
+		}
+
+		& .rs-pane__bar span {
+			flex: 1;
+			min-width: 0;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+
+		& .rs-pane svg {
+			flex: none;
+			width: 20px;
+			height: 20px;
+		}
+
+		& .rs-pane ul {
+			margin: 0;
+			padding: 0.25rem 0;
+			list-style: none;
+		}
+
+		& .rs-pane li a {
+			display: flex;
+			align-items: center;
+			gap: 0.5rem;
+			min-height: 44px;
+			padding: 0 0.6rem;
+			color: var(--rs-ink);
+			text-decoration: none;
+		}
+
+		& .rs-pane li a strong {
+			flex: 1;
+			min-width: 0;
+			font-size: 0.9375rem;
+			word-break: keep-all;
+		}
+
+		& .rs-pane li a small {
+			color: var(--rs-ink-soft);
+			font-size: 0.8125rem;
+		}
+
+		& .rs-pane li a:active {
+			background: var(--rs-accent);
+			color: #fff;
+		}
+
+		& .rs-pane .rs-more {
+			margin: 0;
+			padding: 0 0.6rem 0.25rem;
+			text-align: left;
+			border-top: 1px dotted var(--rs-ink-soft);
+		}
+
+		& .rs-win__body > .rs-more {
+			margin-top: 0.4rem;
+		}
+
+		& .rs-pager {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 0.5rem;
+			margin-top: 0.6rem;
+			font-size: 0.875rem;
+			font-weight: 700;
+		}
+
+		& .rs-pager .rs-btn {
+			width: 44px;
+			padding: 0;
+		}
+	}
+}

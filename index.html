@@ -8,10 +8,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#101114" />
     <meta name="description" content="KW COM's는 광운대학교 중앙 컴퓨터 학술동아리입니다. 함께 공부하고 실제 프로젝트로 연결합니다." />
-    <!-- Webfonts are injected at runtime (fontPreferences.ts); warm the connections early. -->
+    <!-- Rare syllables and the other fonts a member can choose are added at runtime (fontPreferences.ts). Pretendard itself is
+         not preloaded: on a slow phone it would delay the first paint by about 0.1 s. -->
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="KW COM's" />
     <meta property="og:title" content="KW COM's — 광운대학교 컴퓨터 학술동아리" />

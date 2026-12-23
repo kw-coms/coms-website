@@ -4,6 +4,7 @@ import { projectDetails, sectionStories, visualDetails } from '../../../data/hom
 import { ProjectLabVisual } from '../HomeVisuals'
 import { CineTitle, SceneActionRow, SceneStats, Slate, type SceneActions } from './parts'
 import { cssVars } from './cssVars'
+import Shelf from './Shelf'
 
 export default function Projects({ index, actions, backdrop }: { index: number; actions: SceneActions; backdrop: ReactNode }) {
   const story = sectionStories.projects
@@ -57,7 +58,7 @@ export default function Projects({ index, actions, backdrop }: { index: number; 
         <div className="scene-projects__grid" ref={grid} data-active="0">
           <div className="scene-projects__list" data-scene="index">
             <span className="scene-projects__line" aria-hidden="true"><i /></span>
-            <ol className="scene-index" aria-label="프로젝트 목록">
+            <Shelf as="ol" className="scene-index" label="프로젝트 목록">
               {projectDetails.map((item, i) => (
                 <li key={item.title} className="grid grid-cols-[1.75rem_minmax(0,1fr)] items-baseline gap-3 py-5 sm:grid-cols-[2.25rem_minmax(0,1fr)] sm:gap-4 sm:py-6" data-cine="slide" style={cssVars({ '--i': i })}>
                   <span className="cine-hud" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
@@ -70,7 +71,7 @@ export default function Projects({ index, actions, backdrop }: { index: number; 
                   </div>
                 </li>
               ))}
-            </ol>
+            </Shelf>
           </div>
           <aside className="scene-projects__side">
             <div className="scene-projects__numerals" aria-hidden="true">

@@ -4,6 +4,8 @@ import { activityDetails, sectionStories, showcaseItems, visualDetails } from '.
 import { BuildMini, FlowMini, JoinMini, LearningStackVisual } from '../HomeVisuals'
 import { CineTitle, SceneActionRow, SceneStats, Slate, type SceneActions } from './parts'
 import { cssVars } from './cssVars'
+import Shelf from './Shelf'
+import { usePhone } from '../../../hooks/usePhone'
 
 const SHOWCASE_ART = [FlowMini, BuildMini, JoinMini]
 
@@ -12,6 +14,16 @@ const code = (n: number) => `A-${String(n).padStart(2, '0')}`
 // Scene 3. The routine as rows of frames: three pictures to a row, then the details two to a row.
 export default function Activities({ index, actions, onOpen, backdrop }: { index: number; actions: SceneActions; onOpen: (id: string) => void; backdrop: ReactNode }) {
   const story = sectionStories.activities
+  const phone = usePhone()
+  // The first frame sits beside the words it illustrates; on a phone it is the first card of the row.
+  const lead = (
+    <article className="scene-frame scene-frame--lead" data-scene="frame" data-tilt data-rule>
+      <p className="cine-hud scene-frame__code" data-cine>{code(1)} · {visualDetails.activities.title}</p>
+      <div className="scene-frame__media cine-wipe">
+        <LearningStackVisual {...visualDetails.activities} />
+      </div>
+    </article>
+  )
 
   return (
     <section id="activities" data-scene="activities" className="scene scene-activities">
@@ -24,17 +36,12 @@ export default function Activities({ index, actions, onOpen, backdrop }: { index
             <p className="scene-lede" data-cine style={cssVars({ '--i': 2 })}>{story.body}</p>
             <SceneActionRow actions={actions} />
           </div>
-          {/* The first frame sits beside the words it illustrates. */}
-          <article className="scene-frame scene-frame--lead" data-scene="frame" data-tilt data-rule>
-            <p className="cine-hud scene-frame__code" data-cine>{code(1)} · {visualDetails.activities.title}</p>
-            <div className="scene-frame__media cine-wipe">
-              <LearningStackVisual {...visualDetails.activities} />
-            </div>
-          </article>
+          {!phone && lead}
         </div>
         <SceneStats id="activities" />
 
-        <div className="scene-frames">
+        <Shelf className="scene-frames" label="활동 소개">
+          {phone && lead}
           {showcaseItems.map((item, i) => {
             const Art = SHOWCASE_ART[i % SHOWCASE_ART.length]
             return (
@@ -59,7 +66,7 @@ export default function Activities({ index, actions, onOpen, backdrop }: { index
               <p className="scene-frame__body" data-cine>{item.description}</p>
             </article>
           ))}
-        </div>
+        </Shelf>
       </div>
     </section>
   )

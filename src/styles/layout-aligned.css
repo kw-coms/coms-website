@@ -141,6 +141,11 @@
 		& .apple-footer-bottom {
 			padding-bottom: 5.75rem;
 		}
+
+		/* The rows are closed 48px summaries: they need no extra air above and below. */
+		& .apple-footer-directory {
+			padding-block: 0;
+		}
 	}
 
 	/* ---- One left edge: three widths, all anchored on the same x -------------------- */

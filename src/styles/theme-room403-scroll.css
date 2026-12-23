@@ -1852,3 +1852,133 @@
 @keyframes rm-blink { 50% { opacity: 0; } }
 @keyframes rm-sway { from { transform: rotate(-0.7deg); } to { transform: rotate(0.7deg); } }
 @keyframes rm-on { 0% { opacity: 0.1; } 18% { opacity: 0.55; } 26% { opacity: 0.12; } 40% { opacity: 0.9; } 100% { opacity: 1; } }
+
+/* --- phone (<= 640px): the study stations stand on a shelf, one binder per field, side by side; stations with nothing are not in the room --- */
+:root[data-appearance-theme='room403'] {
+	@media (max-width: 640px) {
+		& .rm-hold {
+			min-height: 14rem;
+			border: 1px dashed var(--rm-sheet-edge);
+		}
+
+		& .rm-shelf {
+			--shelf-gap: 0.7rem;
+			--shelf-pad: 2px;
+			--shelf-pad-y: 4px;
+		}
+
+		/* the board the binders stand on */
+		& .rm-shelf--books .rm-shelf__track,
+		& .rm-shelf--books .ks-shelf__track {
+			padding-bottom: 14px;
+			background: linear-gradient(to top, color-mix(in srgb, var(--rm-lamp) 40%, var(--rm-obj)) 0 8px, transparent 8px);
+			background-repeat: no-repeat;
+		}
+
+		& .rm-pane {
+			height: 100%;
+			box-sizing: border-box;
+			padding: 0.7rem 0.8rem 0.2rem;
+			border: 1px solid var(--rm-sheet-edge);
+			border-left: 6px solid var(--rm-acc);
+			border-radius: 3px 8px 8px 3px;
+			background: var(--rm-sheet);
+		}
+
+		& .rm-pane__head {
+			display: flex;
+			align-items: baseline;
+			justify-content: space-between;
+			gap: 0.5rem;
+			margin: 0 0 0.3rem;
+		}
+
+		& .rm-pane__head strong {
+			font-size: 1.125rem;
+		}
+
+		& .rm-pane ul {
+			margin: 0;
+			padding: 0;
+			list-style: none;
+		}
+
+		& .rm-pane li a {
+			display: grid;
+			grid-template-columns: auto 1fr auto;
+			align-items: center;
+			gap: 0 0.6rem;
+			min-height: 44px;
+			border-top: 1px solid var(--app-hairline);
+			color: var(--app-text);
+			text-decoration: none;
+		}
+
+		& .rm-pane li a .rm-label {
+			grid-column: 3;
+			font-size: 0.6875rem;
+		}
+
+		& .rm-pane li a .rm-star {
+			grid-row: auto;
+		}
+
+		& .rm-pane li strong {
+			font-size: 0.9375rem;
+			word-break: keep-all;
+		}
+
+		& .rm-pane .rm-more {
+			margin: 0.2rem 0 0;
+		}
+
+		& .rm-dots {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			margin-top: 0.3rem;
+		}
+
+		& .rm-dots > span {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.4rem;
+		}
+
+		& .rm-dots i {
+			width: 8px;
+			height: 8px;
+			border-radius: 50%;
+			border: 1px solid var(--rm-acc);
+		}
+
+		& .rm-dots i[data-on] {
+			background: var(--rm-acc);
+			box-shadow: 0 0 8px var(--rm-acc);
+		}
+
+		& .rm-dots b {
+			margin-left: 0.3rem;
+			font-family: var(--appearance-font-mono);
+			font-size: 0.75rem;
+			font-weight: 500;
+			color: var(--rm-acc-text);
+		}
+
+		& .rm-dots button {
+			width: 44px;
+			height: 44px;
+			border: 1px solid var(--rm-sheet-edge);
+			border-radius: 50%;
+			background: transparent;
+			color: var(--rm-acc-text);
+			font-size: 1.25rem;
+			cursor: pointer;
+		}
+
+		& .rm-dots button:disabled {
+			opacity: 0.35;
+			cursor: default;
+		}
+	}
+}

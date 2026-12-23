@@ -11,7 +11,10 @@ import { Count, Settle } from '../../kit/Count'
 import JudgeStill from '../../kit/JudgeStill'
 import { CASE_SIZES } from '../../../study/exercises/liveJudge/judgeCases'
 import { useHomeData, useRecruit, shortDate } from '../../kit/useHomeData'
+import { usePhone } from '../../../../hooks/usePhone'
 import { useNear, useReveal, useScrollLoop, useWide } from '../../kit/useScroll'
+import Shelf from '../../kit/Shelf'
+import { studyPanes } from '../../kit/studyPanes'
 import RoomNowCard from '../../RoomNowCard'
 import FolioField from './FolioField'
 
@@ -40,14 +43,25 @@ export default function FolioScroll({ member, settings, activity, recentActivity
   const { recruit, periodIsDefault, cohortState } = useRecruit(settings)
   const calm = useCalm()
   const wide = useWide()
+  const phone = usePhone()
   const root = useRef<HTMLElement | null>(null)
   const tryRef = useRef<HTMLDivElement | null>(null)
   const nearJudge = useNear(tryRef, '700px 0px')
   const [active, setActive] = useState<string>(FOLIO_SCROLL_SECTIONS[0].id)
   const { motion, seen, setSeen } = useReveal(root, calm)
-  const { ctf, projects, rollGo, latestNotice, blocks, summary, allProjects, mix, ctfList, tracks, problemCount } = useHomeData()
+  const { ctf, projects, timeline, rollGo, latestNotice, blocks, summary, allProjects, mix, ctfList, tracks, problemCount } = useHomeData()
   const mixMax = Math.max(1, ...mix.map((m) => m.count))
   const projectRows = allProjects.slice(0, wide ? 4 : 2)
+  // On a phone the club section with nothing to show is not drawn, nor in the index (once its data has arrived). While it loads it holds
+  // its space, so nothing above the reader moves when the answer comes. The numbers of the other sections close the gap.
+  const clubEmpty = summary.total + allProjects.length === 0
+  const hideClub = phone && clubEmpty && !timeline.isPending && !projects.isPending
+  const holdClub = phone && clubEmpty && (timeline.isPending || projects.isPending)
+  const sections = FOLIO_SCROLL_SECTIONS.filter((x) => !(x.id === 'fs-club' && hideClub))
+  const no = (id: string) => sections.findIndex((x) => x.id === id) + 1
+  const panes = studyPanes(tracks)
+  const clubRows = summary.rows.slice(0, 6)
+  const clubChunks = phone ? [clubRows.slice(0, 3), clubRows.slice(3, 6)].filter((c) => c.length) : [clubRows]
   const liveRows = summary.rows.filter((row) => row.status === 'live')
   const nextText = activity ? `${activity.title} · ${activity.live ? '진행 중' : activity.days === 0 ? '오늘' : `D-${activity.days}`}` : ''
 
@@ -100,7 +114,7 @@ export default function FolioScroll({ member, settings, activity, recentActivity
   useEffect(() => { wideRef.current = wide })
   useScrollLoop(root, {
     motion,
-    deps: [wide],
+    deps: [wide, hideClub],
     onActive: setActive,
     setSeen,
     read: ({ el, vh }) => {
@@ -133,6 +147,13 @@ export default function FolioScroll({ member, settings, activity, recentActivity
     card.style.setProperty('--my', `${Math.round(event.clientY - box.top)}px`)
   }
 
+  const dots = ({ index, count, go }: { index: number; count: number; go: (to: number) => void }) => (
+    <div className="fs-dots">
+      <button type="button" onClick={() => go(index - 1)} disabled={index === 0} aria-label="이전 칸">‹</button>
+      <span aria-hidden="true">{Array.from({ length: count }, (_, k) => <i key={k} data-on={k === index ? '' : undefined} />)}<b>{String(index + 1).padStart(2, '0')} / {String(count).padStart(2, '0')}</b></span>
+      <button type="button" onClick={() => go(index + 1)} disabled={index === count - 1} aria-label="다음 칸">›</button>
+    </div>
+  )
   const goTo = (id: string) => (event: React.MouseEvent) => {
     event.preventDefault()
     const target = document.getElementById(id)
@@ -172,7 +193,7 @@ export default function FolioScroll({ member, settings, activity, recentActivity
       <nav className="fs-index" aria-label="이 페이지의 구성">
         <div className="fs-scroll__inner">
           <ol>
-            {FOLIO_SCROLL_SECTIONS.map((section, i) => (
+            {sections.map((section, i) => (
               <li key={section.id}>
                 <a href={`#${section.id}`} onClick={goTo(section.id)} aria-current={active === section.id ? 'location' : undefined}>
                   <span className="fs-index__n">{String(i + 1).padStart(2, '0')}</span>{section.label}
@@ -189,7 +210,7 @@ export default function FolioScroll({ member, settings, activity, recentActivity
 
         <section {...attrs('fs-now')} aria-labelledby="fs-now-h">
           <Rule />
-          <div className="fs-head"><p className="fs-label" aria-hidden="true"><Count to={1} run={motion && inView('fs-now')} pad={2} /></p><h2 id="fs-now-h" tabIndex={-1}>지금</h2></div>
+          <div className="fs-head"><p className="fs-label" aria-hidden="true"><Count to={no('fs-now')} run={motion && inView('fs-now')} pad={2} /></p><h2 id="fs-now-h" tabIndex={-1}>지금</h2></div>
           <div className="fs-feature">
             {nowItem && (
               <Link className="fs-feature__item" to={nowItem.to}>
@@ -251,10 +272,11 @@ export default function FolioScroll({ member, settings, activity, recentActivity
           </div>
         )}
 
+        {!hideClub && (
         <section {...attrs('fs-club')} aria-labelledby="fs-club-h">
           <Rule />
-          <div className="fs-head"><p className="fs-label" aria-hidden="true"><Count to={2} run={motion && inView('fs-club')} pad={2} /></p><h2 id="fs-club-h" tabIndex={-1}>활동과 작품</h2></div>
-          {summary.total + allProjects.length === 0 ? (
+          <div className="fs-head"><p className="fs-label" aria-hidden="true"><Count to={no('fs-club')} run={motion && inView('fs-club')} pad={2} /></p><h2 id="fs-club-h" tabIndex={-1}>활동과 작품</h2></div>
+          {holdClub ? <div className="fs-hold" aria-hidden="true" /> : clubEmpty ? (
             <p className="fs-empty">공개된 활동 기록과 프로젝트가 올라오면 이곳에 나타납니다.</p>
           ) : (
             <>
@@ -272,8 +294,10 @@ export default function FolioScroll({ member, settings, activity, recentActivity
               {summary.total > 0 && (
                 <div className="fs-club__list">
                   <p className="fs-label">{summary.term ? `${summary.term} · ` : ''}활동 {summary.total}개</p>
+                  {clubChunks.length > 1 ? (
+                    <Shelf className="fs-shelf" label="이번 학기 활동" calm={calm} hint={dots} panes={clubChunks.map((rows, k) => ({ key: String(k), label: `${k + 1}`, node: (
                   <ol className="fs-rows" aria-label="이번 학기 활동">
-                    {summary.rows.slice(0, 6).map((row, i) => (
+                    {rows.map((row, i) => (
                       <li key={row.id} data-s={row.status} style={{ '--i': i } as React.CSSProperties}>
                         <span className="fs-status">{STATUS_LABEL[row.status]}</span>
                         <strong>{row.title}</strong>
@@ -281,6 +305,18 @@ export default function FolioScroll({ member, settings, activity, recentActivity
                       </li>
                     ))}
                   </ol>
+                    ) }))} />
+                  ) : (
+                  <ol className="fs-rows" aria-label="이번 학기 활동">
+                    {clubChunks[0].map((row, i) => (
+                      <li key={row.id} data-s={row.status} style={{ '--i': i } as React.CSSProperties}>
+                        <span className="fs-status">{STATUS_LABEL[row.status]}</span>
+                        <strong>{row.title}</strong>
+                        <small>{[row.kind, row.when].filter(Boolean).join(' · ')}</small>
+                      </li>
+                    ))}
+                  </ol>
+                  )}
                   <p className="fs-more"><Link to="/activities">활동 전체 보기<ArrowRight size={15} aria-hidden="true" /></Link></p>
                 </div>
               )}
@@ -313,6 +349,7 @@ export default function FolioScroll({ member, settings, activity, recentActivity
             </>
           )}
         </section>
+        )}
 
         {(blocks.cohorts || blocks.records || blocks.hackathon) && (
           <div className="fs-band fs-record">
@@ -329,7 +366,7 @@ export default function FolioScroll({ member, settings, activity, recentActivity
         <section {...attrs('fs-try')} aria-labelledby="fs-try-h">
           <Rule />
           <div className="fs-head">
-            <p className="fs-label" aria-hidden="true"><Count to={3} run={motion && inView('fs-try')} pad={2} /></p>
+            <p className="fs-label" aria-hidden="true"><Count to={no('fs-try')} run={motion && inView('fs-try')} pad={2} /></p>
             <h2 id="fs-try-h" tabIndex={-1}>직접 풀어 보기</h2>
           </div>
           <p className="fs-try__lede">코드를 고치고 제출하면 {CASE_SIZES.length}개 테스트 케이스(최대 N={Math.max(...CASE_SIZES).toLocaleString('ko-KR')}, 케이스당 1,000 ms)가 이 브라우저 안에서 채점됩니다. 서버를 거치지 않고, 격리된 실행기가 케이스마다 새로 돌아갑니다. <Link className="fs-link" to="/study/algorithms">알고리즘 문제 전체 보기<ArrowRight size={15} aria-hidden="true" /></Link></p>
@@ -344,7 +381,31 @@ export default function FolioScroll({ member, settings, activity, recentActivity
 
         <section {...attrs('fs-learn')} aria-labelledby="fs-learn-h">
           <Rule />
-          <div className="fs-head"><p className="fs-label" aria-hidden="true"><Count to={4} run={motion && inView('fs-learn')} pad={2} /></p><h2 id="fs-learn-h" tabIndex={-1}>배울 것</h2></div>
+          <div className="fs-head"><p className="fs-label" aria-hidden="true"><Count to={no('fs-learn')} run={motion && inView('fs-learn')} pad={2} /></p><h2 id="fs-learn-h" tabIndex={-1}>배울 것</h2></div>
+          {phone ? (
+            <Shelf className="fs-shelf fs-shelf--nodes" label="분야별 스터디 트랙" calm={calm} hint={dots} panes={panes.map((p) => ({
+              key: p.id,
+              label: p.title,
+              node: (
+                <div className="fs-pane">
+                  <p className="fs-pane__head"><strong>{p.title}</strong><span className="fs-label">{p.total}</span></p>
+                  <ul aria-label={`${p.title} 트랙`}>
+                    {p.shown.map((t, i) => (
+                      <li key={t.id}>
+                        <Link to={`/study/${t.id}`}>
+                          <span className="fs-pane__node"><i className="fs-star" style={{ '--d': 6 + Math.min(8, t.chapters), '--i': i } as React.CSSProperties} aria-hidden="true" /></span>
+                          <strong>{t.title}</strong>
+                          <span className="fs-label">{t.chapters}단원</span>
+                          {t.after.length > 0 && <span className="fs-sr">, 먼저 {t.after.join(', ')}</span>}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="fs-more"><Link to="/study">{p.title} {p.total}개 모두 보기<ArrowRight size={15} aria-hidden="true" /></Link></p>
+                </div>
+              ),
+            }))} />
+          ) : (
           <div className="fs-const">
             <svg viewBox={`0 0 ${MAP_ASPECT[0]} ${MAP_ASPECT[1]}`} aria-hidden="true" focusable="false">
               <defs>
@@ -391,11 +452,12 @@ export default function FolioScroll({ member, settings, activity, recentActivity
               ))}
             </ul>
           </div>
+          )}
         </section>
 
         <section {...attrs('fs-join')} aria-labelledby="fs-join-h">
           <Rule />
-          <div className="fs-head"><p className="fs-label" aria-hidden="true"><Count to={5} run={motion && inView('fs-join')} pad={2} /></p><h2 id="fs-join-h" tabIndex={-1}>함께하려면</h2></div>
+          <div className="fs-head"><p className="fs-label" aria-hidden="true"><Count to={no('fs-join')} run={motion && inView('fs-join')} pad={2} /></p><h2 id="fs-join-h" tabIndex={-1}>함께하려면</h2></div>
           <div className="fs-join">
             <p className="fs-join__state">{cohortState}</p>
             <div>

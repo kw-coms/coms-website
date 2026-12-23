@@ -55,6 +55,21 @@
  *   'Pretendard Variable', 'Pretendard Fallback Latin', 'Pretendard Fallback Apple', 'Pretendard Fallback Noto',
  *   'Pretendard Fallback Malgun', 'Pretendard Fallback WenQuanYi', then the previous system stack.
  */
+/*
+ * Pretendard itself, as one file of the 2,350 everyday Hangul syllables plus Latin (scripts/subset-pretendard.py). The CDN's version
+ * cuts the font into about 90 pieces by syllable, so one Korean word came out of three or four fonts: 15-18 requests a page and
+ * about a second of text layout on a slow phone. Those pieces stay for the syllables this file does not have
+ * (fontPreferences.ts puts their stylesheet in front of this one, so this face is asked first). `font-weight` has to be written
+ * exactly as in that stylesheet: browsers combine faces of one family only when the weight range is the same.
+ */
+@font-face {
+	font-family: 'Pretendard Variable';
+	src: url('../assets/fonts/pretendard-ks.woff2') format('woff2');
+	font-weight: 45 920;
+	font-style: normal;
+	font-display: swap;
+}
+
 /* Latin letters, digits and symbols, then (own factor) spaces and the punctuation that fills Korean sentences */
 @font-face {
 	font-family: 'Pretendard Fallback Latin';

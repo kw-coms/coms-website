@@ -1,0 +1,18 @@
+/* Phone shelf (kit/Shelf.tsx): structure only. Colour, type and the hint belong to each theme's own stylesheet. */
+.ks-shelf { min-width: 0; }
+.ks-shelf__track {
+	display: flex;
+	gap: var(--shelf-gap, 10px);
+	overflow-x: auto;
+	overflow-y: hidden;
+	scroll-snap-type: x mandatory;
+	scroll-padding-inline: var(--shelf-pad, 2px);
+	overscroll-behavior-x: contain;
+	scrollbar-width: none;
+	padding: var(--shelf-pad-y, 2px) var(--shelf-pad, 2px);
+	position: relative;
+	-webkit-overflow-scrolling: touch;
+}
+.ks-shelf__track::-webkit-scrollbar { display: none; }
+.ks-shelf__pane { flex: 0 0 var(--shelf-w, 84%); min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; }
+.ks-shelf__pane:focus-within { z-index: 1; }
