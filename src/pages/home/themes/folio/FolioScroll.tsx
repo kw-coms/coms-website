@@ -390,10 +390,10 @@ export default function FolioScroll({ member, settings, activity, recentActivity
                 <div className="fs-pane">
                   <p className="fs-pane__head"><strong>{p.title}</strong><span className="fs-label">{p.total}</span></p>
                   <ul aria-label={`${p.title} 트랙`}>
-                    {p.shown.map((t) => (
+                    {p.shown.map((t, i) => (
                       <li key={t.id}>
                         <Link to={`/study/${t.id}`}>
-                          <span className="fs-pane__node"><i className="fs-star" style={{ '--d': 10 + Math.min(14, t.chapters) } as React.CSSProperties} aria-hidden="true" /></span>
+                          <span className="fs-pane__node"><i className="fs-star" style={{ '--d': 6 + Math.min(8, t.chapters), '--i': i } as React.CSSProperties} aria-hidden="true" /></span>
                           <strong>{t.title}</strong>
                           <span className="fs-label">{t.chapters}단원</span>
                           {t.after.length > 0 && <span className="fs-sr">, 먼저 {t.after.join(', ')}</span>}
