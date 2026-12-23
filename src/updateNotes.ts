@@ -11,6 +11,7 @@ export const UPDATE_NOTES: readonly UpdateDay[] = [
   {
     date: '2026-12-23',
     notes: [
+      { id: '02', category: 'improvement', text: '롤링 페이퍼의 익명 편지는 부적절한 편지를 관리할 수 있도록 관리자에게 쓴 사람이 보여요. 다른 부원에게는 이름이 보이지 않아요.' },
       { id: '01', category: 'feature', text: '서영민 부원이 만든 롤링 페이퍼를 열었어요. 메뉴의 멤버에서 들어가 부원들에게 편지를 써 보세요. 편지는 12월 25일 오전 9시에, 답장은 1월 1일에 공개돼요.' },
     ],
   },
