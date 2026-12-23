@@ -85,7 +85,7 @@ export const pwaOptions = {
     // Layer push + notificationclick handlers onto the generated SW without
     // rewriting to injectManifest — the script is served verbatim from /public
     // and only adds event listeners, leaving the precache/offline logic intact.
-    importScripts: ['/push-listener.js'],
+    importScripts: ['/push-listener.js', '/rolling-paper-recovery.js'],
     cleanupOutdatedCaches: true,
     skipWaiting: true,
     clientsClaim: true,
