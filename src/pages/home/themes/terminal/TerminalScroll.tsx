@@ -11,7 +11,9 @@ import { Count } from '../../kit/Count'
 import JudgeStill from '../../kit/JudgeStill'
 import { CASE_SIZES } from '../../../study/exercises/liveJudge/judgeCases'
 import { useHomeData, useRecruit, shortDate } from '../../kit/useHomeData'
-import { useWide } from '../../kit/useScroll'
+import { usePhone, useWide } from '../../kit/useScroll'
+import Shelf from '../../kit/Shelf'
+import { studyPanes } from '../../kit/studyPanes'
 import { useAskObstacle } from '../../../../components/ask/askObstacles'
 import RoomNowCard from '../../RoomNowCard'
 import TerminalField from './TerminalField'
@@ -137,6 +139,7 @@ export default function TerminalScroll({ member, settings, activity, recentActiv
   const { recruit, periodIsDefault, cohortState } = useRecruit(settings)
   const calm = useCalm()
   const wide = useWide()
+  const phone = usePhone()
   useAskObstacle() // the status bar is a fixed bottom bar: the 질문하기 / 맨위로 buttons stack above it
   const tall = useMedia('(min-width: 1180px) and (min-height: 600px)')
   const pinned = !calm && tall
@@ -158,12 +161,20 @@ export default function TerminalScroll({ member, settings, activity, recentActiv
   // While a jump's smooth scroll is still travelling, the scroll measurement must not report the screens it passes through:
   // each report changes the step, which clears the prompt's replies (a Tab typed right after a jump lost its answer).
   const jumping = useRef<{ to: number; timer: number } | null>(null)
-  const { blocks, ctf, projects, rollGo, latestNotice, summary, allProjects, mix, ctfList, tracks, problemCount } = useHomeData()
+  const { blocks, ctf, projects, timeline, rollGo, latestNotice, summary, allProjects, mix, ctfList, tracks, problemCount } = useHomeData()
   const { albums, records, cohorts, hackathon, sponsors, notices } = blocks
   const user = member ? 'member' : 'guest'
   const liveRows = summary.rows.filter((row) => row.status === 'live')
   const smap = studyMap()
   const trackById = new Map(tracks.map((t) => [t.id, t]))
+  const panes = studyPanes(tracks)
+  // On a phone a part with nothing to show is not drawn at all (and not in the status line): once its data has arrived and is empty.
+  // While it loads, the space is held so nothing above the reader moves when the answer comes.
+  const clubEmpty = summary.total + allProjects.length === 0
+  const clubLoading = timeline.isPending || projects.isPending
+  const hideClub = phone && clubEmpty && !clubLoading
+  const holdClub = phone && clubEmpty && clubLoading
+  const shown = STEPS.map((_, i) => !(i === CLUB && hideClub))
   const year = new Date().getFullYear()
   const nextText = activity ? `${activity.title} · ${activity.live ? '진행 중' : activity.days === 0 ? '오늘' : `D-${activity.days}`}` : ''
 
@@ -334,10 +345,10 @@ export default function TerminalScroll({ member, settings, activity, recentActiv
     ...(notices ? [{ name: 'notices/', step: CLUB, note: '최근 공지', cmds: ['tail notices', 'tail -n 2 notices', 'tail notices/', 'tail -n 2 notices/'], help: '최근 공지' }] : []),
     ...(sponsors ? [{ name: 'thanks', step: JOIN, note: '후원', cmds: ['cat thanks'], help: '도움 주신 곳' }] : []),
   ]
-  const files = [...FILES, ...extraFiles].sort((a, b) => a.step - b.step)
-  const help: [string, string][] = [...HELP.slice(0, -1), ...extraFiles.map((f) => [f.cmds[0], f.help] as [string, string]), HELP[HELP.length - 1]]
-  const commands = help.map(([c]) => c)
+  const files = [...FILES, ...extraFiles].filter((f) => shown[f.step]).sort((a, b) => a.step - b.step)
   const openMap: Record<string, number> = { ...OPEN, ...Object.fromEntries(extraFiles.flatMap((f) => f.cmds.map((c) => [c, f.step]))) }
+  const help: [string, string][] = [...HELP.slice(0, -1), ...extraFiles.map((f) => [f.cmds[0], f.help] as [string, string]), HELP[HELP.length - 1]].filter(([c]) => openMap[c] === undefined || shown[openMap[c]])
+  const commands = help.map(([c]) => c)
 
   // --- the prompt ---
   const say = (cmd: string, body: ReactNode) => {
@@ -364,6 +375,7 @@ export default function TerminalScroll({ member, settings, activity, recentActiv
     cursor.current = history.current.length
     const key = line.replace(/ -[a-zA-Z]+\b/g, '')
     if (key === 'clear') { setEntries([]); setAnnounce('화면을 지웠습니다.'); return }
+    if (Object.hasOwn(openMap, key) && !shown[openMap[key]]) { say(line, <p className="tm-sh__err">아직 올라온 항목이 없어요.</p>); return }
     if (Object.hasOwn(openMap, key)) {
       const to = openMap[key]
       setEntries([])
@@ -406,6 +418,92 @@ export default function TerminalScroll({ member, settings, activity, recentActiv
       setEntries([])
     }
   }
+
+  const actRows = summary.rows.slice(0, phone ? 5 : 7)
+  const hasApps = appRows.length > 0 || Boolean(featuredWork)
+  const colAct = (
+    <div className="tm-col">
+      <p className="tm-total">activities/ — total {summary.total}{summary.term ? ` · ${summary.term}` : ''}</p>
+      {summary.total > 0 ? (
+        <ol className="tm-ls" aria-label="이번 학기 활동">
+          {actRows.map((row, i) => (
+            <li key={row.id} data-s={row.status} style={{ '--i': i } as CSSProperties}>
+              <Link to="/activities">
+                <span className="tm-st">{STATUS_LABEL[row.status]}</span>
+                <span className="tm-kind">{row.kind}</span>
+                <span className="tm-when">{row.when}</span>
+                <strong>{row.title}/</strong>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      ) : <p className="tm-empty">이번 학기 공개 활동이 아직 없습니다.</p>}
+      <p className="tm-more"><Link to="/activities">활동 전체 보기<ArrowRight size={15} aria-hidden="true" /></Link></p>
+      {albums && (
+        <>
+          <p className="tm-total">photos/ — total {albums.photoTotal}</p>
+          <ul className="tm-photos" aria-label="활동 사진">
+            {albums.photos.slice(0, 3).map((photo, i) => (
+              <li key={photo.photoId} style={{ '--i': i } as CSSProperties}>
+                <Link to={photo.to}>
+                  <img src={photoUrl(photo.photoId, 'thumb')} alt="" loading="lazy" decoding="async" width={480} height={360} />
+                  <span>{photo.title}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p className="tm-more"><Link to="/albums">사진 전체 보기<ArrowRight size={15} aria-hidden="true" /></Link></p>
+        </>
+      )}
+    </div>
+  )
+  const colApp = (
+    <div className="tm-col">
+      <p className="tm-total">apps/ — total {allProjects.length}{mix.length ? ` · ${mix.slice(0, 3).map((m) => `${m.name} ${m.count}`).join(' · ')}` : ''}</p>
+      {hasApps ? (
+        <>
+          <ul className="tm-ls tm-ls--apps" aria-label="부원 앱">
+            {appRows.map((row, i) => {
+              const href = safeProjectLinkUrl(row.linkUrl)
+              const image = projectImageHref(row.images?.[0]?.url)
+              return (
+                <li key={row.id} style={{ '--i': i } as CSSProperties}>
+                  {image ? <img src={image} alt="" loading="lazy" decoding="async" width={160} height={100} /> : <span className="tm-kind">{row.eyebrow || row.categoryName || row.category || 'app'}</span>}
+                  <div className="tm-app">
+                    <Link className="tm-app__title" to={`/apps/${row.id}`}>{row.title}/</Link>
+                    <span className="tm-by">{row.madeBy}</span>
+                    {row.description && <small>{row.description}</small>}
+                    {href && <a className="tm-app__url" href={href} target="_blank" rel="noreferrer noopener">{projectAddressLabel(row.linkUrl, row.displayUrl)}</a>}
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+          <p className="tm-more"><Link to="/apps">{appMore > 0 ? `… ${appMore}개 더 보기` : '부원 앱 전체 보기'}<ArrowRight size={15} aria-hidden="true" /></Link></p>
+        </>
+      ) : <p className="tm-empty">부원 앱이 올라오면 이곳에 나타납니다.</p>}
+      {notices && (
+        <>
+          <p className="tm-total">$ tail -n {notices.length} notices/</p>
+          <ul className="tm-tail" aria-label="최근 공지">
+            {notices.map((n) => <li key={n.id}><Link to={n.to}><span>{shortDate(n.date) || n.date}</span><strong>{n.title}</strong></Link></li>)}
+          </ul>
+        </>
+      )}
+    </div>
+  )
+  // On a phone only the columns that have something are panes of one shelf.
+  const clubPanes = [
+    ...(summary.total > 0 || albums ? [{ key: 'act', label: 'activities/', node: colAct }] : []),
+    ...(hasApps || notices ? [{ key: 'app', label: 'apps/', node: colApp }] : []),
+  ]
+  const shelfHint = ({ index, count, labels, go }: { index: number; count: number; labels: string[]; go: (to: number) => void }) => (
+    <div className="tm-hint">
+      <button type="button" onClick={() => go(index - 1)} disabled={index === 0} aria-label="이전 칸">◂</button>
+      <span aria-hidden="true">[{index + 1}/{count}] {labels[index]}</span>
+      <button type="button" onClick={() => go(index + 1)} disabled={index === count - 1} aria-label="다음 칸">▸</button>
+    </div>
+  )
 
   const rel = (i: number) => (i < step ? 'past' : i === step ? 'now' : 'next')
   const stepProps = (i: number) => ({
@@ -506,82 +604,23 @@ export default function TerminalScroll({ member, settings, activity, recentActiv
                     </div>
                   </section>
 
+                  {!hideClub && (
                   <section {...stepProps(CLUB)} aria-labelledby="tm-club-h">
                     {head(CLUB, '활동과 작품')}
-                    {summary.total + allProjects.length === 0 ? (
+                    {holdClub ? <div className="tm-hold" aria-hidden="true" /> : clubEmpty ? (
                       <p className="tm-empty">공개된 활동 기록과 프로젝트가 올라오면 이곳에 나타납니다.</p>
+                    ) : phone ? (
+                      clubPanes.length > 1 ? (
+                        <Shelf className="tm-shelf" label="활동과 작품" calm={calm} panes={clubPanes} hint={(h) => shelfHint(h)} />
+                      ) : clubPanes[0]?.node
                     ) : (
                       <div className="tm-club">
-                        <div className="tm-col">
-                          <p className="tm-total">activities/ — total {summary.total}{summary.term ? ` · ${summary.term}` : ''}</p>
-                          {summary.total > 0 ? (
-                            <ol className="tm-ls" aria-label="이번 학기 활동">
-                              {summary.rows.slice(0, 7).map((row, i) => (
-                                <li key={row.id} data-s={row.status} style={{ '--i': i } as CSSProperties}>
-                                  <Link to="/activities">
-                                    <span className="tm-st">{STATUS_LABEL[row.status]}</span>
-                                    <span className="tm-kind">{row.kind}</span>
-                                    <span className="tm-when">{row.when}</span>
-                                    <strong>{row.title}/</strong>
-                                  </Link>
-                                </li>
-                              ))}
-                            </ol>
-                          ) : <p className="tm-empty">이번 학기 공개 활동이 아직 없습니다.</p>}
-                          <p className="tm-more"><Link to="/activities">활동 전체 보기<ArrowRight size={15} aria-hidden="true" /></Link></p>
-                          {albums && (
-                            <>
-                              <p className="tm-total">photos/ — total {albums.photoTotal}</p>
-                              <ul className="tm-photos" aria-label="활동 사진">
-                                {albums.photos.slice(0, 3).map((photo, i) => (
-                                  <li key={photo.photoId} style={{ '--i': i } as CSSProperties}>
-                                    <Link to={photo.to}>
-                                      <img src={photoUrl(photo.photoId, 'thumb')} alt="" loading="lazy" decoding="async" width={480} height={360} />
-                                      <span>{photo.title}</span>
-                                    </Link>
-                                  </li>
-                                ))}
-                              </ul>
-                              <p className="tm-more"><Link to="/albums">사진 전체 보기<ArrowRight size={15} aria-hidden="true" /></Link></p>
-                            </>
-                          )}
-                        </div>
-                        <div className="tm-col">
-                          <p className="tm-total">apps/ — total {allProjects.length}{mix.length ? ` · ${mix.slice(0, 3).map((m) => `${m.name} ${m.count}`).join(' · ')}` : ''}</p>
-                          {appRows.length > 0 || featuredWork ? (
-                            <>
-                              <ul className="tm-ls tm-ls--apps" aria-label="부원 앱">
-                                {appRows.map((row, i) => {
-                                  const href = safeProjectLinkUrl(row.linkUrl)
-                                  const image = projectImageHref(row.images?.[0]?.url)
-                                  return (
-                                    <li key={row.id} style={{ '--i': i } as CSSProperties}>
-                                      {image ? <img src={image} alt="" loading="lazy" decoding="async" width={160} height={100} /> : <span className="tm-kind">{row.eyebrow || row.categoryName || row.category || 'app'}</span>}
-                                      <div className="tm-app">
-                                        <Link className="tm-app__title" to={`/apps/${row.id}`}>{row.title}/</Link>
-                                        <span className="tm-by">{row.madeBy}</span>
-                                        {row.description && <small>{row.description}</small>}
-                                        {href && <a className="tm-app__url" href={href} target="_blank" rel="noreferrer noopener">{projectAddressLabel(row.linkUrl, row.displayUrl)}</a>}
-                                      </div>
-                                    </li>
-                                  )
-                                })}
-                              </ul>
-                              <p className="tm-more"><Link to="/apps">{appMore > 0 ? `… ${appMore}개 더 보기` : '부원 앱 전체 보기'}<ArrowRight size={15} aria-hidden="true" /></Link></p>
-                            </>
-                          ) : <p className="tm-empty">부원 앱이 올라오면 이곳에 나타납니다.</p>}
-                          {notices && (
-                            <>
-                              <p className="tm-total">$ tail -n {notices.length} notices/</p>
-                              <ul className="tm-tail" aria-label="최근 공지">
-                                {notices.map((n) => <li key={n.id}><Link to={n.to}><span>{shortDate(n.date) || n.date}</span><strong>{n.title}</strong></Link></li>)}
-                              </ul>
-                            </>
-                          )}
-                        </div>
+                        {colAct}
+                        {colApp}
                       </div>
                     )}
                   </section>
+                  )}
 
                   <section {...stepProps(TRY)} aria-labelledby="tm-try-h">
                     {head(TRY, '직접 풀어 보기')}
@@ -597,6 +636,30 @@ export default function TerminalScroll({ member, settings, activity, recentActiv
 
                   <section {...stepProps(LEARN)} aria-labelledby="tm-learn-h">
                     {head(LEARN, '배울 것')}
+                    {phone ? (
+                      <Shelf className="tm-shelf" label="분야별 스터디 트랙" calm={calm} hint={(h) => shelfHint(h)} panes={panes.map((p) => ({
+                        key: p.id,
+                        label: `${p.title}/`,
+                        node: (
+                          <div className="tm-grp">
+                            <p className="tm-grp__name">{p.title}/</p>
+                            <ul aria-label={`${p.title} 트랙`}>
+                              {p.shown.map((t, k) => (
+                                <li key={t.id}>
+                                  <span className="tm-br" aria-hidden="true">{k === p.shown.length - 1 ? '└──' : '├──'}</span>
+                                  <Link to={`/study/${t.id}`}>
+                                    <strong>{t.title}</strong>
+                                    <span className="tm-n">{t.chapters}단원</span>
+                                    {t.after.length > 0 && <small>← 먼저 {t.after.join(', ')}</small>}
+                                  </Link>
+                                </li>
+                              ))}
+                            </ul>
+                            <p className="tm-more"><Link to="/study">{p.title} {p.total}개 모두 보기<ArrowRight size={15} aria-hidden="true" /></Link></p>
+                          </div>
+                        ),
+                      }))} />
+                    ) : (
                     <div className="tm-tree3">
                       {smap.groups.map((g) => (
                         <div className="tm-grp" key={g.id}>
@@ -621,7 +684,9 @@ export default function TerminalScroll({ member, settings, activity, recentActiv
                           </ul>
                         </div>
                       ))}
+                    
                     </div>
+                    )}
                   </section>
 
                   <section {...stepProps(JOIN)} aria-labelledby="tm-join-h">
@@ -716,10 +781,10 @@ export default function TerminalScroll({ member, settings, activity, recentActiv
             <nav className="tm-status" aria-label="이 페이지의 구성">
               <span className="tm-status__host" aria-hidden="true">[coms]</span>
               <ol>
-                {STEPS.map((s, i) => (
+                {STEPS.flatMap((s, i) => (shown[i] ? [[s, i] as const] : [])).map(([s, i], n) => (
                   <li key={s.id}>
                     <a href={`#${s.id}`} onClick={onNav(i)} aria-current={step === i ? 'location' : undefined}>
-                      <span aria-hidden="true">{i}:</span>{s.label}
+                      <span aria-hidden="true">{n}:</span>{s.label}
                     </a>
                   </li>
                 ))}

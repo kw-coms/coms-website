@@ -20,6 +20,20 @@ export function useWide() {
   return wide
 }
 
+/** True while the viewport is at most 640px wide (a phone): the one-screen-per-section variants apply. */
+const PHONE = '(max-width: 640px)'
+export function usePhone() {
+  const [phone, setPhone] = useState(() => typeof window.matchMedia === 'function' && window.matchMedia(PHONE).matches)
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return
+    const mq = window.matchMedia(PHONE)
+    const on = () => setPhone(mq.matches)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [])
+  return phone
+}
+
 /** True once the element has come within `margin` of the viewport; stays true. Use it to load heavy pieces (the judge) just before they are needed. */
 export function useNear(ref: RefObject<Element | null>, margin: string) {
   const [near, setNear] = useState(() => typeof IntersectionObserver === 'undefined')
