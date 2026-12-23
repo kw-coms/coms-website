@@ -1,11 +1,9 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import vm from 'node:vm'
 import { pwaOptions } from '../vite.config.js'
 
-const SOURCE = readFileSync(new URL('../public/rolling-paper-recovery.js', import.meta.url), 'utf8')
 const SITE = 'https://coms.kw.ac.kr'
+let workers = 0
 
 // Installs and activates the worker over a build whose page loads `oldScript`; returns the tabs it opened again.
 async function takeOver({ oldScript, hadWorker = true, marked = false, emptied = false, halfInstalled = false }) {
@@ -39,7 +37,9 @@ async function takeOver({ oldScript, hadWorker = true, marked = false, emptied =
     registration: { active: hadWorker ? {} : null },
     clients: { claim: async () => {}, matchAll: async () => tabs },
   }
-  vm.runInNewContext(SOURCE, { self, caches, URL })
+  // A new query is a new module, so every worker starts with its own state.
+  Object.assign(globalThis, { self, caches })
+  await import(`../public/rolling-paper-recovery.js?worker=${workers++}`)
   for (const type of ['install', 'activate']) {
     let pending
     listeners[type]({ waitUntil: (promise) => { pending = promise } })
