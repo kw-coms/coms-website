@@ -11,7 +11,9 @@ import JudgeStill from '../../kit/JudgeStill'
 import { JUDGE_EVENT } from '../../kit/JudgePanel'
 import { CASE_SIZES } from '../../../study/exercises/liveJudge/judgeCases'
 import { useHomeData, useRecruit, shortDate } from '../../kit/useHomeData'
-import { useNear, useWide } from '../../kit/useScroll'
+import { useNear, usePhone, useWide } from '../../kit/useScroll'
+import Shelf from '../../kit/Shelf'
+import { studyPanes } from '../../kit/studyPanes'
 import RoomNowCard from '../../RoomNowCard'
 import { Px, Wordmark } from './pixel'
 import { ART } from './pixelData'
@@ -128,6 +130,7 @@ export default function RetroScroll({ member, settings, activity, recentActivity
   const { recruit, periodIsDefault, cohortState } = useRecruit(settings)
   const calm = useCalm()
   const wide = useWide()
+  const phone = usePhone()
   const desk = wide && !calm
   const root = useRef<HTMLElement | null>(null)
   const track = useRef<HTMLDivElement | null>(null)
@@ -141,10 +144,16 @@ export default function RetroScroll({ member, settings, activity, recentActivity
   const [full, setFull] = useState<Id | null>(null)
   const top = useRef(60)
   const focusRef = useRef<Id>('rs-welcome')
-  const { blocks, ctf, projects, rollGo, latestNotice, covers, summary, allProjects, ctfList, tracks, problemCount } = useHomeData()
+  const { blocks, ctf, projects, timeline, rollGo, latestNotice, covers, summary, allProjects, ctfList, tracks, problemCount } = useHomeData()
   const [pick, setPick] = useState<number | null>(null)
   const [topicId, setTopicId] = useState<string | null>(null)
   const appRows = allProjects.slice(0, desk ? 9 : wide ? 12 : 6)
+  // On a phone a window with nothing to show is not drawn, and not on the desktop icons or the taskbar either (once its data has arrived).
+  // While it loads, the window holds its space so nothing above the reader moves.
+  const hideClub = phone && summary.total === 0 && !timeline.isPending
+  const hideApps = phone && allProjects.length === 0 && !projects.isPending
+  const hidden = new Set<Id>([...(hideClub ? ['rs-club' as const] : []), ...(hideApps ? ['rs-apps' as const] : [])])
+  const panes = studyPanes(tracks)
   const picked = appRows.find((a) => a.id === pick) ?? appRows[0]
   const liveRows = summary.rows.filter((row) => row.status === 'live')
   const year = new Date().getFullYear()
@@ -180,7 +189,7 @@ export default function RetroScroll({ member, settings, activity, recentActivity
   // Optional data windows exist only when the block has data: no icon, window, task or space otherwise.
   const { cohorts, records, hackathon, albums, notices: noticeRows, sponsors } = blocks
   const hasHistory = Boolean(cohorts || records || hackathon)
-  const icons = [...ICONS, ...(hasHistory ? ['rs-hist' as const] : []), ...(albums ? ['rs-photos' as const] : []), ...(noticeRows ? ['rs-msg' as const] : [])].map(win)
+  const icons = [...ICONS, ...(hasHistory ? ['rs-hist' as const] : []), ...(albums ? ['rs-photos' as const] : []), ...(noticeRows ? ['rs-msg' as const] : [])].filter((id) => !hidden.has(id)).map(win)
   const historyTo = cohorts?.to ?? records?.to ?? hackathon?.to ?? '/about'
 
   const shown = (id: Id) => !desk || (ws[id].open && !ws[id].min)
@@ -389,9 +398,10 @@ export default function RetroScroll({ member, settings, activity, recentActivity
           </ul>
         </Win>
 
+        {!hideClub && (
         <Win id="rs-club" title="활동" more="/activities" moreLabel="활동 전체 보기" {...w('rs-club')}
           status={<><Cell>{summary.total}개 개체</Cell><Cell>진행 중 {summary.live}</Cell><Cell>예정 {summary.planned}</Cell><Cell>마침 {summary.done}</Cell></>}>
-          {summary.total === 0 ? (
+          {summary.total === 0 && phone && timeline.isPending ? <div className="rs-hold" aria-hidden="true" /> : summary.total === 0 ? (
             <p className="rs-empty">공개된 활동 기록이 올라오면 이곳에 나타납니다.</p>
           ) : (
             <div className="rs-explorer">
@@ -404,7 +414,7 @@ export default function RetroScroll({ member, settings, activity, recentActivity
               <div className="rs-files">
                 <p className="rs-files__head" aria-hidden="true"><span>이름</span><span>종류</span><span>상태</span><span>날짜</span></p>
                 <ol aria-label="이번 학기 활동">
-                  {summary.rows.slice(0, 8).map((row, i) => (
+                  {summary.rows.slice(0, phone ? 5 : 8).map((row, i) => (
                     <li key={row.id} data-s={row.status} style={{ '--i': i } as CSSProperties}>
                       <Link to="/activities">
                         <Px art={ART[row.status === 'done' ? 'doc' : 'folder']} />
@@ -432,10 +442,12 @@ export default function RetroScroll({ member, settings, activity, recentActivity
             </ul>
           )}
         </Win>
+        )}
 
+        {!hideApps && (
         <Win id="rs-apps" title="부원 앱" more="/apps" moreLabel="부원 앱 전체 보기" {...w('rs-apps')}
           status={<><Cell>{allProjects.length}개 프로그램</Cell>{picked && <Cell>{picked.title}</Cell>}</>}>
-          {appRows.length === 0 ? (
+          {appRows.length === 0 && phone && projects.isPending ? <div className="rs-hold" aria-hidden="true" /> : appRows.length === 0 ? (
             <p className="rs-empty">공개된 부원 앱이 올라오면 이곳에 아이콘으로 나타납니다.</p>
           ) : (
             <div className="rs-apps">
@@ -468,6 +480,7 @@ export default function RetroScroll({ member, settings, activity, recentActivity
           )}
           {allProjects.length > appRows.length && <p className="rs-more"><Link to="/apps">부원 앱 {allProjects.length}개 전체 보기<ArrowRight size={15} aria-hidden="true" /></Link></p>}
         </Win>
+        )}
 
         <Win id="rs-try" title="직접 풀어 보기" more="/study/algorithms" moreLabel="알고리즘 문제 전체 보기" className="rs-judgewin" {...w('rs-try')}
           status={<><Cell>테스트 케이스 {CASE_SIZES.length}개</Cell><Cell>최대 N={Math.max(...CASE_SIZES).toLocaleString('ko-KR')}</Cell><Cell>케이스당 1,000 ms</Cell></>}>
@@ -483,6 +496,39 @@ export default function RetroScroll({ member, settings, activity, recentActivity
 
         <Win id="rs-learn" title="배울 것" more="/study" moreLabel="스터디 전체 보기" {...w('rs-learn')}
           status={<><Cell>트랙 {tracks.length}개</Cell><Cell>단원 {tracks.reduce((n, t) => n + t.chapters, 0)}개</Cell><Cell>권장 순서 {smap.edges.length}</Cell></>}>
+          {phone ? (
+            <>
+              <Shelf className="rs-shelf" label="분야별 스터디 트랙" calm={calm} panes={panes.map((p) => ({
+                key: p.id,
+                label: p.title,
+                node: (
+                  <div className="rs-pane">
+                    <p className="rs-pane__bar"><Px art={ART.folder} /><span>C:\STUDY\{p.title}</span><b>{p.total}</b></p>
+                    <ul aria-label={`${p.title} 트랙`}>
+                      {p.shown.map((t) => (
+                        <li key={t.id}>
+                          <Link to={`/study/${t.id}`}>
+                            <Px art={ART.doc} />
+                            <strong>{t.title}</strong>
+                            <small>{t.chapters}단원</small>
+                            {t.after.length > 0 && <span className="rs-sr">, 먼저 {t.after.join(', ')}</span>}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="rs-more"><Link to="/study">{p.title} {p.total}개 모두 보기<ArrowRight size={15} aria-hidden="true" /></Link></p>
+                  </div>
+                ),
+              }))} hint={({ index, count, labels, go }) => (
+                <div className="rs-pager">
+                  <button type="button" className="rs-btn" onClick={() => go(index - 1)} disabled={index === 0} aria-label="이전 폴더">◀</button>
+                  <span aria-hidden="true">{index + 1} / {count} · {labels[index]}</span>
+                  <button type="button" className="rs-btn" onClick={() => go(index + 1)} disabled={index === count - 1} aria-label="다음 폴더">▶</button>
+                </div>
+              )} />
+              <p className="rs-more"><Link to="/study/algorithms">알고리즘 문제 {problemCount.toLocaleString('ko-KR')}개 풀어 보기<ArrowRight size={15} aria-hidden="true" /></Link></p>
+            </>
+          ) : (
           <div className="rs-help">
             <div className="rs-help__tree">
               <p className="rs-help__k">목차</p>
@@ -540,6 +586,7 @@ export default function RetroScroll({ member, settings, activity, recentActivity
               <p className="rs-more"><Link to="/study/algorithms">알고리즘 문제 {problemCount.toLocaleString('ko-KR')}개 풀어 보기<ArrowRight size={15} aria-hidden="true" /></Link></p>
             </article>
           </div>
+          )}
         </Win>
 
         {hasHistory && (
