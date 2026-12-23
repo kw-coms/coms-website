@@ -769,7 +769,8 @@
 
 	& .rs-figures {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+		/* narrow enough for four in a row in the window on a laptop, still two on a phone */
+		grid-template-columns: repeat(auto-fit, minmax(8.25rem, 1fr));
 		gap: 10px;
 		margin: 14px 0 0;
 		padding: 0;

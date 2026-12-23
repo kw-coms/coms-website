@@ -2751,6 +2751,9 @@ const expectSiteFontPending = async (page) => {
 // metric-matched fallback at first paint (site font held), the site font after it has arrived, or the fallback for good when
 // the font request fails. First paint is measured while the font is pending, never after waiting for document.fonts.
 const HEADER_MIN_GAP = 12
+test.describe('header while the site font is held', () => {
+// From the second visit on the service worker would hand over the font at once, past the hold in holdSiteFont.
+test.use({ serviceWorkers: 'block' })
 for (const siteFont of ['arriving', 'blocked']) {
   for (const [theme, who] of [['light', 'member'], ['dark', 'member'], ['light', 'guest']]) {
     // The guest variant swaps the account cluster for the 로그인 button.
@@ -2765,7 +2768,7 @@ for (const siteFont of ['arriving', 'blocked']) {
       else await holdSiteFont(page)
       for (const width of [1024, 1152, 1280]) {
         await page.setViewportSize({ width, height: 800 })
-        await page.goto('/')
+        await page.goto('/', { waitUntil: 'domcontentloaded' }) // `load` waits for the held font file
         const brand = page.locator('header').getByRole('button', { name: '홈으로 이동' })
         const firstItem = page.locator('header nav').first().getByRole('button').first()
         await expect(firstItem).toBeVisible()
@@ -2796,7 +2799,7 @@ for (const siteFont of ['arriving', 'blocked']) {
     else await holdSiteFont(page)
     for (const width of [1280, 1366]) {
       await page.setViewportSize({ width, height: 800 })
-      await page.goto('/')
+      await page.goto('/', { waitUntil: 'domcontentloaded' }) // `load` waits for the held font file
       const firstItem = page.locator('header nav').first().getByRole('button').first()
       await expect(firstItem).toBeVisible()
       await expect(page.locator('header').getByText('가나다라마바사아자차카타파하거너더러머버').first()).toBeAttached()
@@ -2817,6 +2820,7 @@ for (const siteFont of ['arriving', 'blocked']) {
     }
   })
 }
+})
 
 // The font stays held until the page's own async content is ready. Release it only after recording
 // the baseline, so the measured window includes the actual fallback-to-Pretendard swap.
