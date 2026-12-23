@@ -3,6 +3,9 @@
 # by checksum: a release asset that changes afterwards fails the build. How to update it: docs/rolling-paper.md.
 FROM eclipse-temurin:21-jre-alpine
 
+# Before ADD on purpose: newer BuildKit (the server's 0.34) gives a directory that ADD creates the --chmod of the file,
+# and nobody but root can enter a 644 directory.
+WORKDIR /app
 ADD --checksum=sha256:d23b512431ddf4a64551d3180e2d1e4e2f9e9988990561d17d68076aa63792da --chmod=644 \
     https://github.com/kw-coms/snowdrop/releases/download/coms-v3/server-all.jar /app/server.jar
 
@@ -12,6 +15,7 @@ RUN addgroup -S -g 101 site && adduser -S -D -H -u 10020 -G site snowdrop && \
     mkdir -p /data /sso /backup && chown snowdrop:site /data /sso /backup && chmod 700 /data /backup && chmod 750 /sso
 
 USER snowdrop
-WORKDIR /app
+# Fails the build, not the start, when the app's user cannot read the jar.
+RUN test -r /app/server.jar
 EXPOSE 8080
 ENTRYPOINT ["java", "-Xmx256m", "-XX:+ExitOnOutOfMemoryError", "-jar", "/app/server.jar"]
