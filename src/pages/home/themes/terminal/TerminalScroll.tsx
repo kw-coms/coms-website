@@ -205,7 +205,7 @@ export default function TerminalScroll({ member, settings, activity, recentActiv
   const featuredImage = projectImageHref(featuredWork?.images?.[0]?.url)
   const recruitMeta = settings.recruitCohort ? `${settings.recruitCohort}${periodIsDefault ? '' : ` · ${settings.recruitmentPeriod}`}` : periodIsDefault ? '' : settings.recruitmentPeriod
   const FEATURED_APPS = 3
-  const appRows = allProjects.filter((p) => p.id !== featuredWork?.id).slice(0, FEATURED_APPS)
+  const appRows = allProjects.filter((p) => p.id !== featuredWork?.id).slice(0, phone ? 2 : FEATURED_APPS) // on a phone the two panes sit side by side: as tall as the activities
   const appMore = Math.max(0, allProjects.length - appRows.length)
 
   const figures: { key: string; value: number | null; label: string; hint: string; to: string }[] = [

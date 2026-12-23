@@ -137,7 +137,7 @@ export default function BlueprintScroll({ member, settings, activity, recentActi
     while (cursor < t1) { months.push({ at: ((cursor - t0) / (t1 - t0)) * 100, label: `${new Date(cursor).getUTCMonth() + 1}월` }); const c = new Date(cursor); cursor = Date.UTC(c.getUTCFullYear(), c.getUTCMonth() + 1, 1) }
   }
 
-    const apps = allProjects.slice(0, cam ? 5 : 8)
+  const apps = allProjects.slice(0, phone ? 3 : cam ? 5 : 8)
   const panes = studyPanes(tracks)
 
   const smap = studyMap()
