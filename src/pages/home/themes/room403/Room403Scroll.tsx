@@ -10,7 +10,10 @@ import { Count, Settle } from '../../kit/Count'
 import JudgeStill from '../../kit/JudgeStill'
 import { CASE_SIZES } from '../../../study/exercises/liveJudge/judgeCases'
 import { useHomeData, useRecruit, shortDate } from '../../kit/useHomeData'
+import { usePhone } from '../../../../hooks/usePhone'
 import { useNear, useReveal, useWide } from '../../kit/useScroll'
+import Shelf from '../../kit/Shelf'
+import { studyPanes } from '../../kit/studyPanes'
 import RoomNowCard from '../../RoomNowCard'
 import { RoomPlan, RoomWorld, StationArt } from './RoomArt'
 import { PLACE, ROUTE_AT, SCREENS } from './roomGeometry'
@@ -54,8 +57,18 @@ export default function Room403Scroll({ member, settings, activity, recentActivi
   const { recruit, periodIsDefault, cohortState } = useRecruit(settings)
   const calm = useCalm()
   const wide = useWide()
-  const { blocks, ctf, projects, rollGo, latestNotice, covers, summary, allProjects, mix, ctfList, tracks, problemCount } = useHomeData()
+  const phone = usePhone()
+  const { blocks, ctf, projects, timeline, rollGo, latestNotice, covers, summary, allProjects, mix, ctfList, tracks, problemCount } = useHomeData()
   const projectRows = allProjects.slice(0, wide ? 3 : 2)
+  // On a phone a station with nothing to show is not in the room (once its data has arrived); the numbers of the others close the gap.
+  // While it loads, the station holds its space so nothing above the reader moves when the answer comes.
+  const hideTerm = phone && summary.total === 0 && !timeline.isPending
+  const hideWorks = phone && allProjects.length === 0 && !projects.isPending
+  const holdTerm = phone && summary.total === 0 && timeline.isPending
+  const holdWorks = phone && allProjects.length === 0 && projects.isPending
+  const gone = [hideTerm ? 2 : -1, hideWorks ? 3 : -1]
+  const shownNo = (i: number) => i - gone.filter((g) => g >= 0 && g < i).length
+  const panes = studyPanes(tracks)
   const liveRows = summary.rows.filter((row) => row.status === 'live')
   const nextText = activity ? `${activity.title} · ${activity.live ? '진행 중' : activity.days === 0 ? '오늘' : `D-${activity.days}`}` : ''
 
@@ -258,10 +271,19 @@ export default function Room403Scroll({ member, settings, activity, recentActivi
   const art = (i: number) => (!stage ? <div className={`rm-banner${i === 0 && wide ? ' rm-banner--door' : ''}`} aria-hidden="true"><StationArt index={i} tight={i === 0 && wide} /></div> : null)
   const run = motion
   const termRows = summary.rows.slice(0, stage ? 5 : 6)
+  const termChunks = phone ? [termRows.slice(0, 3), termRows.slice(3, 6)].filter((c) => c.length) : [termRows]
   const cardAt = (i: number): React.CSSProperties => stage
     ? { left: SCREENS[i].x + 12 - PLACE.works.x, top: SCREENS[i].y + 34 - PLACE.works.y, width: SCREENS[i].w - 24, height: SCREENS[i].h - 46 }
     : ({ '--i': i } as React.CSSProperties)
-  const num = (n: number) => <p className="rm-label" aria-hidden="true"><Count to={n} run={run} pad={2} prefix="rm" /></p>
+  const num = (n: number) => <p className="rm-label" aria-hidden="true"><Count to={shownNo(n)} run={run} pad={2} prefix="rm" /></p>
+
+  const shelfDots = ({ index, count, go }: { index: number; count: number; go: (to: number) => void }) => (
+    <div className="rm-dots">
+      <button type="button" onClick={() => go(index - 1)} disabled={index === 0} aria-label="이전 칸">‹</button>
+      <span aria-hidden="true">{Array.from({ length: count }, (_, k) => <i key={k} data-on={k === index ? '' : undefined} />)}<b>{String(index + 1).padStart(2, '0')}/{String(count).padStart(2, '0')}</b></span>
+      <button type="button" onClick={() => go(index + 1)} disabled={index === count - 1} aria-label="다음 칸">›</button>
+    </div>
+  )
 
   const doorEl = (
     <header id="rm-door" data-st={0} className="rm-st rm-st--door" style={at(PLACE.door)}>
@@ -322,14 +344,16 @@ export default function Room403Scroll({ member, settings, activity, recentActivi
     <section id="rm-term" data-st={2} className="rm-st rm-st--term rm-st--paper" style={at(PLACE.term)} aria-labelledby="rm-term-h">
       {art(2)}
       <div className="rm-head">{num(2)}<h2 id="rm-term-h" tabIndex={-1}>이번 학기</h2></div>
-      {summary.total === 0 ? (
+      {holdTerm ? <div className="rm-hold" aria-hidden="true" /> : summary.total === 0 ? (
         <p className="rm-empty">공개된 활동 기록이 올라오면 이곳에 나타납니다.</p>
       ) : (
         <div className={`rm-term__grid${covers.length > 0 ? ' rm-term__grid--photos' : ''}`}>
           <div>
             <p className="rm-label rm-term__label">{summary.term ? `${summary.term} · ` : ''}활동 {summary.total}개</p>
+            {termChunks.length > 1 ? (
+              <Shelf className="rm-shelf" label="이번 학기 활동" calm={calm} panes={termChunks.map((rows, k) => ({ key: String(k), label: `${k + 1}`, node: (
             <ol className="rm-rows" aria-label="이번 학기 활동">
-              {termRows.map((row, i) => (
+              {rows.map((row, i) => (
                 <li key={row.id} data-s={row.status} style={{ '--i': i } as React.CSSProperties}>
                   <Link to="/activities">
                     <span className="rm-status">{STATUS_LABEL[row.status]}</span>
@@ -339,6 +363,20 @@ export default function Room403Scroll({ member, settings, activity, recentActivi
                 </li>
               ))}
             </ol>
+              ) }))} hint={shelfDots} />
+            ) : (
+            <ol className="rm-rows" aria-label="이번 학기 활동">
+              {termChunks[0].map((row, i) => (
+                <li key={row.id} data-s={row.status} style={{ '--i': i } as React.CSSProperties}>
+                  <Link to="/activities">
+                    <span className="rm-status">{STATUS_LABEL[row.status]}</span>
+                    <strong>{row.title}</strong>
+                    <small>{[row.kind, row.when].filter(Boolean).join(' · ')}</small>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+            )}
             <p className="rm-more"><Link to="/activities">활동 전체 보기<ArrowRight size={15} aria-hidden="true" /></Link></p>
           </div>
           {covers.length > 0 && (
@@ -365,7 +403,7 @@ export default function Room403Scroll({ member, settings, activity, recentActivi
         {mix.length > 0 && <p className="rm-mix">{mix.slice(0, 4).map((m) => <span key={m.key}>{m.name} <b>{m.count}</b></span>)}</p>}
         {allProjects.length > 0 && <p className="rm-more"><Link to="/apps">{`부원 앱 ${allProjects.length}개 전체 보기`}<ArrowRight size={15} aria-hidden="true" /></Link></p>}
       </div>
-      {projectRows.length === 0 ? (
+      {holdWorks ? <div className="rm-hold" aria-hidden="true" /> : projectRows.length === 0 ? (
         <p className="rm-empty">공개된 부원 프로젝트가 올라오면 이곳에 나타납니다.</p>
       ) : (
         <ul className="rm-cards">
@@ -419,6 +457,30 @@ export default function Room403Scroll({ member, settings, activity, recentActivi
     <section id="rm-learn" data-st={5} className="rm-st rm-st--learn rm-st--paper" style={at(PLACE.learn)} aria-labelledby="rm-learn-h">
       {art(5)}
       <div className="rm-head">{num(5)}<h2 id="rm-learn-h" tabIndex={-1}>배울 것</h2></div>
+      {phone ? (
+        <Shelf className="rm-shelf rm-shelf--books" label="분야별 스터디 트랙" calm={calm} hint={shelfDots} panes={panes.map((p) => ({
+          key: p.id,
+          label: p.title,
+          node: (
+            <div className="rm-pane">
+              <p className="rm-pane__head"><strong>{p.title}</strong><span className="rm-label">{p.total}</span></p>
+              <ul aria-label={`${p.title} 트랙`}>
+                {p.shown.map((t) => (
+                  <li key={t.id}>
+                    <Link to={`/study/${t.id}`}>
+                      <i className="rm-star" aria-hidden="true" />
+                      <strong>{t.title}</strong>
+                      <span className="rm-label">{t.chapters}단원</span>
+                      {t.after.length > 0 && <span className="rm-sr">, 먼저 {t.after.join(', ')}</span>}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <p className="rm-more"><Link to="/study">{p.title} {p.total}개 모두 보기<ArrowRight size={15} aria-hidden="true" /></Link></p>
+            </div>
+          ),
+        }))} />
+      ) : (
       <div className="rm-const">
         <svg viewBox={`0 0 ${MAP_ASPECT[0]} ${MAP_ASPECT[1]}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
           <defs><marker id="rm-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1.5 10 5 0 8.5z" /></marker></defs>
@@ -461,6 +523,7 @@ export default function Room403Scroll({ member, settings, activity, recentActivi
           ))}
         </ul>
       </div>
+      )}
       <ul className="rm-figures" aria-label="COM’s에서 할 수 있는 것">
         {figures.map((f) => (
           <li key={f.key} data-pending={f.value === null ? '' : undefined} aria-hidden={f.value === null ? true : undefined}>
@@ -540,7 +603,7 @@ export default function Room403Scroll({ member, settings, activity, recentActivi
     </div>
   )
 
-  const stations = <>{doorEl}{plaqueEl}{stringEl}{nowEl}{posterEl}{notesEl}{termEl}{worksEl}{tryEl}{learnEl}{shelfEl}{thanksEl}{joinEl}</>
+  const stations = <>{doorEl}{plaqueEl}{stringEl}{nowEl}{posterEl}{notesEl}{hideTerm ? null : termEl}{hideWorks ? null : worksEl}{tryEl}{learnEl}{shelfEl}{thanksEl}{joinEl}</>
 
   return (
     <main className="rm-scroll theme-home" ref={root} data-motion={motion ? 'on' : undefined} data-stage={stage ? 'on' : undefined} data-station={STATIONS[active].id} onPointerMove={onPointerMove}>
@@ -569,7 +632,7 @@ export default function Room403Scroll({ member, settings, activity, recentActivi
       ) : (
         <div className="rm-inner">
           {doorEl}{plaqueEl}{stringEl}
-          {nowEl}{posterEl}{notesEl}{termEl}{worksEl}{tryEl}{learnEl}{shelfEl}{thanksEl}{joinEl}
+          {nowEl}{posterEl}{notesEl}{hideTerm ? null : termEl}{hideWorks ? null : worksEl}{tryEl}{learnEl}{shelfEl}{thanksEl}{joinEl}
           <p className="rm-wordmark" aria-hidden="true">COM’s</p>
         </div>
       )}

@@ -2629,3 +2629,88 @@
 	24% { opacity: 0.55; }
 	36%, 100% { opacity: 1; }
 }
+
+/* --- phone (<= 640px): each part fits about one screen; long lists are a shelf of panes, parts without data are not drawn --- */
+:root[data-appearance-theme='terminal'] {
+	@media (max-width: 640px) {
+		& .tm-hold {
+			min-height: 16rem;
+		}
+
+		& .tm-shelf {
+			--shelf-gap: 0.6rem;
+			--shelf-pad: 1rem;
+			--shelf-pad-y: 0.25rem;
+			margin-inline: -1rem;
+		}
+
+		& .tm-shelf .ks-shelf__pane > * {
+			height: 100%;
+			margin: 0;
+			padding: 0.85rem 0.9rem 0.4rem;
+			border: 1px solid var(--tm-line);
+			background: color-mix(in srgb, var(--app-accent) 4%, var(--tm-panel));
+			box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--app-accent) 6%, transparent);
+		}
+
+		& .tm-shelf .ks-shelf__pane[data-on] > * {
+			border-color: var(--tm-edge);
+		}
+
+		& .tm-shelf .tm-grp a {
+			min-height: 44px;
+			padding-block: 0.25rem;
+			align-items: center;
+		}
+
+		& .tm-shelf .tm-grp .tm-br {
+			padding-top: 0;
+			align-self: center;
+		}
+
+		& .tm-shelf .tm-grp__name {
+			margin-bottom: 0.2rem;
+		}
+
+		& .tm-shelf .tm-more {
+			margin: 0.15rem 0 0;
+		}
+
+		& .tm-shelf .tm-ls--apps > li {
+			padding-inline: 0;
+		}
+
+		& .tm-hint {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 0.5rem;
+			margin-top: 0.4rem;
+			color: var(--app-accent-text);
+			font-size: 0.9375rem;
+			font-weight: 700;
+			text-shadow: var(--tm-glow);
+		}
+
+		& .tm-hint button {
+			display: inline-grid;
+			place-items: center;
+			width: 44px;
+			height: 44px;
+			border: 1px solid var(--tm-line);
+			background: transparent;
+			color: inherit;
+			font: inherit;
+			cursor: pointer;
+		}
+
+		& .tm-hint button:disabled {
+			opacity: 0.35;
+			cursor: default;
+		}
+
+		& .tm-hint button:not(:disabled):active {
+			background: var(--tm-hover);
+		}
+	}
+}

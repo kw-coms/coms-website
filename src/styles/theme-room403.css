@@ -40,7 +40,8 @@
 	}
 
 	& .compact-home__hero--solo .compact-home__learning {
-		grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+		/* Never one to a row: a phone keeps the two columns of the other themes. */
+		grid-template-columns: repeat(auto-fit, minmax(min(13rem, 50% - 4px), 1fr));
 	}
 
 	/* The framed list keeps its title inside the frame instead of on the edge. */
