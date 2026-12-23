@@ -9,6 +9,13 @@ export const UPDATE_NOTE_SEEN_KEY = 'kwcoms-update-note-seen:v1'
 // Keep IDs stable and use an increasing two-digit suffix for notes on the same day.
 export const UPDATE_NOTES: readonly UpdateDay[] = [
   {
+    date: '2026-12-24',
+    notes: [
+      { id: '02', category: 'improvement', text: '롤링 페이퍼에서 지운 편지는 앞부분과 지운 시각이 관리자의 삭제 기록에 남아요. 지우기 전에 화면에서도 알려 드려요.' },
+      { id: '01', category: 'fix', text: '전에 홈페이지에 와 본 브라우저에서 롤링 페이퍼 링크를 바로 누르면 "페이지를 찾을 수 없어요"가 나오던 문제를 고쳤어요. 이제 잠시 뒤 저절로 열려요.' },
+    ],
+  },
+  {
     date: '2026-12-23',
     notes: [
       { id: '02', category: 'improvement', text: '롤링 페이퍼의 익명 편지는 부적절한 편지를 관리할 수 있도록 관리자에게 쓴 사람이 보여요. 다른 부원에게는 이름이 보이지 않아요.' },
