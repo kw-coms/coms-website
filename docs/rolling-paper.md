@@ -15,7 +15,7 @@
 ## 구조
 
 - `coms-snowdrop` 컨테이너(`snowdrop/Dockerfile`, `docker-compose.yml`)가 앱 전체입니다. 편지는 사이트 DB가 아니라 자기 SQLite 파일(`snowdrop-data` 볼륨)에 있습니다.
-- `nginx.frontend.conf`의 `/snowdrop/`이 연결합니다. 사이트의 로그인 쿠키는 앱으로 넘기지 않습니다.
+- `nginx.frontend.conf`의 `/snowdrop/`이 연결합니다. 사이트의 로그인 쿠키는 앱 서버로 넘기지 않습니다. 다만 화면은 사이트와 같은 주소에서 돌기 때문에, 앱의 스크립트는 방문자의 권한으로 사이트 API를 부를 수 있습니다. 그래서 앱 파일을 체크섬으로 고정하고, 새 버전은 리뷰를 거친 PR로만 올립니다.
 - 앱이 꺼져 있어도 사이트는 영향을 받지 않습니다. 배포에서는 회로 Lab 컴파일러와 같은 사이드카로 다룹니다(`scripts/deploy-sidecars.sh`).
 
 ## 로그인
@@ -38,13 +38,14 @@
 앱이 한 시간마다 온전한 사본을 만들고, `db-backup`이 하루에 한 번 `coms-backups/snowdrop-<시각>.db`로 옮깁니다([백업과 되돌리기](operations/backup-and-rollback.md)). 되돌리려면:
 
 ```bash
-docker compose stop coms-snowdrop
-docker run --rm --user 10020:101 -v coms-website_snowdrop-data:/data -v "$PWD/../coms-backups:/b:ro" alpine \
-  sh -c 'rm -f /data/snowdrop.db-wal /data/snowdrop.db-shm && cat > /data/snowdrop.db' < ../coms-backups/snowdrop-<시각>.db
-docker compose start coms-snowdrop
+docker compose --env-file .env stop coms-snowdrop
+docker run --rm -i --user 10020:101 -v coms-website_snowdrop-data:/data alpine \
+  sh -c 'cat > /data/restore.db && [ -s /data/restore.db ] && rm -f /data/snowdrop.db-wal /data/snowdrop.db-shm && mv /data/restore.db /data/snowdrop.db && ls -l /data' \
+  < ../coms-backups/snowdrop-<시각>.db
+docker compose --env-file .env start coms-snowdrop
 ```
 
-볼륨 이름 앞부분은 배포 폴더 이름입니다(`docker volume ls`로 확인).
+받은 파일이 비어 있으면 지금 DB를 건드리지 않고 멈춥니다. 마지막에 나오는 `snowdrop.db`의 크기가 백업 파일과 같은지 확인하세요. 볼륨 이름 앞부분은 배포 폴더 이름입니다(`docker volume ls`로 확인).
 
 ## 새 버전 올리기
 
