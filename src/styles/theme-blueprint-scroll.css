@@ -1684,6 +1684,31 @@
 		}
 	}
 
+	/* Tablet: four numbers are one row, every sheet of the list shows (the bar scrolled, with the last ones cut off), and a date is one word. */
+	@media (min-width: 700px) and (max-width: 999px) {
+		& .bp-figures {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+
+		& .bp-index__title {
+			display: none;
+		}
+
+		& .bp-index ol {
+			flex: 1;
+			justify-content: space-between;
+		}
+
+		& .bp-index a {
+			gap: 0.35rem;
+			padding: 0 0.45rem;
+		}
+
+		& .bp-tb {
+			grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.7fr) minmax(max-content, 1.1fr) minmax(0, 0.6fr) minmax(0, 1.5fr);
+		}
+	}
+
 	@media (max-width: 699px) {
 		& .bp-scroll {
 			--bp-band: 0px;

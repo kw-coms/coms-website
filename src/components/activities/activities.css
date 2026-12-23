@@ -311,7 +311,7 @@
 	outline-offset: -3px;
 }
 
-/* Guest placeholder: same box as a photo (ratio and row rules come from .act-photo), nothing to zoom */
+/* Held while a session is being restored: same box as the photo that is coming (ratio and row rules come from .act-photo), nothing to zoom */
 .act-photo-locked {
 	cursor: default;
 }
@@ -606,8 +606,61 @@
 	font-variant-numeric: tabular-nums;
 }
 
+/* Without photos the cards are short: they share out the width of their row, and the list of smaller activities takes a row of its
+   own instead of stretching its neighbours to its height. */
+.act-grid[data-has-photo='false'] {
+	display: flex;
+	flex-wrap: wrap;
+}
+
+.act-grid[data-has-photo='false'] > li {
+	flex: 1 1 18.5rem;
+}
+
+.act-grid[data-has-photo='false'] > .act-card-list {
+	flex-basis: 100%;
+}
+
+.act-grid[data-has-photo='false'] .act-mini {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+	gap: 0 2rem;
+}
+
+/* Without photos the programme stands beside the story instead of under it, and the summer clubs get a frame of their own. */
+@media (min-width: 768px) {
+	.act-founding[data-has-photo='false'] .act-founding-body {
+		display: grid;
+		grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+		grid-template-rows: auto auto auto 1fr;
+		column-gap: clamp(1.5rem, 4vw, 3.5rem);
+	}
+
+	.act-founding[data-has-photo='false'] .act-founding-body > * {
+		grid-column: 1;
+	}
+
+	.act-founding[data-has-photo='false'] .act-founding-body > .act-subhead {
+		grid-area: 1 / 2;
+		margin-top: 0;
+	}
+
+	.act-founding[data-has-photo='false'] .act-founding-body > .act-program {
+		grid-area: 2 / 2 / -1 / 2;
+		align-content: start;
+	}
+}
+
+.act-clubs[data-has-photo='false'] > li {
+	padding: 1.1rem 1.25rem 1.25rem;
+}
+
+.act-clubs[data-has-photo='false'] .act-club-name {
+	margin-top: 0;
+}
+
 @media (min-width: 1024px) {
-	.act-founding {
+	.act-founding[data-has-photo='true'] {
 		grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
 	}
 

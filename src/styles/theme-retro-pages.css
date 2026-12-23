@@ -446,6 +446,14 @@
 		margin-inline: auto !important;
 	}
 
+	/* a tablet on its side: the window gives its side margins to the study map, so the whole map fits */
+	@media (max-width: 1100px) {
+		& .study-hub-inner:has(.rm-stage) {
+			width: 100%;
+			padding-inline: 0.6rem !important;
+		}
+	}
+
 	& :is(.site-page-inner, .study-hub-inner, .study-groups-inner, .judge-zone :is(.ex-container, .club-battles-inner, .club-tournaments-inner, .club-sets-inner, .authoring-inner, .coding-settings-inner), .apple-page-shell-main .page-transition) :is(.rm-section, .rm, .rm-stage) {
 		width: 100% !important;
 		max-width: 100% !important;

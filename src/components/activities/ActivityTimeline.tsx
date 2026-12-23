@@ -45,13 +45,21 @@ function StatusBadge({ status }: { status: TimelineStatus }) {
   )
 }
 
-function PhotoButton({ photo, onOpen, sizes, className = '' }: { photo: TimelinePhoto; onOpen: OpenPhoto; sizes: string; className?: string }) {
+/**
+ * The photos show members' faces and nginx only serves them to a signed-in session, so a guest gets no photo and no slot for one:
+ * thirteen empty boxes made half of the page. The one login notice sits above the timeline. While a session is being restored the
+ * slots are held, so nothing moves when the member's photos arrive.
+ */
+function usePhotoSlots() {
   const { user, loading } = useAuth()
-  // The photos show members' faces and nginx only serves them to a signed-in session. A guest gets no
-  // <img> at all, so no photo URL is requested (nothing 401s); the slot is a quiet placeholder that keeps its
-  // ratio. The one login notice sits above the timeline.
+  return Boolean(user) || loading
+}
+
+function PhotoButton({ photo, onOpen, sizes, className = '' }: { photo: TimelinePhoto; onOpen: OpenPhoto; sizes: string; className?: string }) {
+  const { user } = useAuth()
+  // No <img> before the session is known, so no photo URL is requested that would be refused.
   if (!user) {
-    return <div className={`act-photo act-photo-locked ${className}`} aria-hidden="true" aria-busy={loading || undefined} />
+    return <div className={`act-photo act-photo-locked ${className}`} aria-hidden="true" aria-busy="true" />
   }
   const { src, srcSet } = photoSrc(photo)
   return (
@@ -101,15 +109,16 @@ function EventBody({ event, status, children }: { event: TimelineEvent; status: 
 
 /** 1학기: the sources give no day, so these are a plain grid and not a dated spine. Events without a photo share one card. */
 function SpringGrid({ events, onOpen }: { events: TimelineEvent[]; onOpen: OpenPhoto }) {
+  const slots = usePhotoSlots()
   const withPhoto = events.filter((e) => e.photoId)
   const textOnly = events.filter((e) => !e.photoId)
   return (
-    <ul className="act-grid">
+    <ul className="act-grid" data-has-photo={slots ? 'true' : 'false'}>
       {withPhoto.map((event) => {
         const photo = photoById.get(event.photoId ?? '')
         return (
-          <li key={event.id} className="act-card" data-has-photo="true">
-            {photo && <PhotoButton photo={photo} onOpen={onOpen} sizes="(min-width: 1024px) 380px, (min-width: 640px) 45vw, 92vw" />}
+          <li key={event.id} className="act-card" data-has-photo={slots ? 'true' : 'false'}>
+            {slots && photo && <PhotoButton photo={photo} onOpen={onOpen} sizes="(min-width: 1024px) 380px, (min-width: 640px) 45vw, 92vw" />}
             <EventBody event={event} status={event.status} />
           </li>
         )
@@ -135,13 +144,14 @@ function SpringGrid({ events, onOpen }: { events: TimelineEvent[]; onOpen: OpenP
 }
 
 function SummerClubs({ onOpen }: { onOpen: OpenPhoto }) {
+  const slots = usePhotoSlots()
   return (
-    <ul className="act-clubs">
+    <ul className="act-clubs" data-has-photo={slots ? 'true' : 'false'}>
       {summerClubs.map((club) => {
         const photo = photoById.get(club.photoId)
         return (
-          <li key={club.id}>
-            {photo && <PhotoButton photo={photo} onOpen={onOpen} sizes="(min-width: 1024px) 380px, (min-width: 640px) 30vw, 92vw" />}
+          <li key={club.id} className={slots ? undefined : 'act-card'}>
+            {slots && photo && <PhotoButton photo={photo} onOpen={onOpen} sizes="(min-width: 1024px) 380px, (min-width: 640px) 30vw, 92vw" />}
             <p className="act-club-name">{club.name}</p>
             <p className="act-club-what">{club.what}</p>
           </li>
@@ -152,16 +162,19 @@ function SummerClubs({ onOpen }: { onOpen: OpenPhoto }) {
 }
 
 function Founding({ event, onOpen }: { event: TimelineEvent; onOpen: OpenPhoto }) {
+  const slots = usePhotoSlots()
   const lead = event.photoId ? photoById.get(event.photoId) : undefined
   const extras = foundingExtraPhotoIds.map((id) => photoById.get(id)).filter((p): p is TimelinePhoto => Boolean(p))
   return (
-    <article className="act-founding">
-      <div className="act-founding-media">
-        {lead && <PhotoButton photo={lead} onOpen={onOpen} className="act-photo-lead" sizes="(min-width: 1024px) 640px, 92vw" />}
-        <div className="act-founding-extras">
-          {extras.map((p) => <PhotoButton key={p.id} photo={p} onOpen={onOpen} sizes="(min-width: 1024px) 310px, 46vw" />)}
+    <article className="act-founding" data-has-photo={slots ? 'true' : 'false'}>
+      {slots && (
+        <div className="act-founding-media">
+          {lead && <PhotoButton photo={lead} onOpen={onOpen} className="act-photo-lead" sizes="(min-width: 1024px) 640px, 92vw" />}
+          <div className="act-founding-extras">
+            {extras.map((p) => <PhotoButton key={p.id} photo={p} onOpen={onOpen} sizes="(min-width: 1024px) 310px, 46vw" />)}
+          </div>
         </div>
-      </div>
+      )}
       <div className="act-founding-body">
         <div className="act-meta">
           <StatusBadge status="done" />
@@ -213,11 +226,12 @@ function Hackathon({ event, status, now }: { event: TimelineEvent; status: Timel
 }
 
 function FallSpine({ events, now, onOpen }: { events: TimelineEvent[]; now: number; onOpen: OpenPhoto }) {
+  const slots = usePhotoSlots()
   return (
     <ol className="act-spine">
       {events.map((event) => {
         const status = event.fromDb ? event.status : resolveStatus(event, now)
-        const photo = event.photoId ? photoById.get(event.photoId) : undefined
+        const photo = slots && event.photoId ? photoById.get(event.photoId) : undefined
         return (
           <li key={event.id} id={event.fromDb ? `act-${event.id}` : undefined} className="act-row" data-status={status}>
             {/* a short range ("11.08 – 11.15") stays on one line; a full-date range is wider than the date column and may wrap */}
