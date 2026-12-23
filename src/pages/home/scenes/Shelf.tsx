@@ -1,11 +1,11 @@
-import { Children, useEffect, useRef, useState, type ElementType, type ReactNode } from 'react'
+import { Children, useEffect, useRef, useState, type ElementType, type FocusEvent, type ReactNode } from 'react'
 import { usePhone } from '../../../hooks/usePhone'
 
 type Props = { as?: ElementType; className: string; label: string; children: ReactNode }
 
 /**
  * On a phone a scene's list is one row of cards that scrolls sideways and snaps, the next card peeking in at the right edge.
- * Wider screens get the list it always was (the class is the only difference) and no position hint.
+ * Wider screens get the list it always was.
  */
 export default function Shelf({ as: Tag = 'div', className, label, children }: Props) {
   const phone = usePhone()
@@ -47,27 +47,36 @@ export default function Shelf({ as: Tag = 'div', className, label, children }: P
     }
   }, [phone, count])
 
-  const list = Tag !== 'div'
+  // A browser leaves a partly visible focused link where it is: bring its whole card in, so the keyboard never sits on a cut-off one.
+  const onFocus = (event: FocusEvent<HTMLElement>) => {
+    const el = ref.current
+    const card = el && Array.from(el.children).find((child) => child.contains(event.target))
+    if (!el || !card) return
+    const box = el.getBoundingClientRect()
+    const at = card.getBoundingClientRect()
+    if (at.left < box.left - 1 || at.right > box.right + 1) card.scrollIntoView({ behavior: 'auto', inline: 'start', block: 'nearest' })
+  }
+
+  if (!phone) return <Tag className={className} aria-label={Tag === 'div' ? undefined : label}>{children}</Tag>
   return (
     <>
       <Tag
         ref={ref}
         className={`${className} scene-shelf`}
-        aria-label={list || phone ? label : undefined}
-        role={!list && phone ? 'group' : undefined}
-        tabIndex={phone ? 0 : undefined}
-        data-cine={phone ? '' : undefined}
+        aria-label={label}
+        role={Tag === 'div' ? 'group' : undefined}
+        tabIndex={0}
+        data-cine=""
+        onFocus={onFocus}
       >
         {children}
       </Tag>
-      {phone && (
-        <p className="scene-shelf__hint" aria-hidden="true">
-          <span className="cine-hud">{at + 1} / {count}</span>
-          <span className="scene-shelf__dots">
-            {Array.from({ length: count }, (_, i) => <i key={i} data-on={i === at ? '' : undefined} />)}
-          </span>
-        </p>
-      )}
+      <p className="scene-shelf__hint" aria-hidden="true">
+        <span className="cine-hud">{at + 1} / {count}</span>
+        <span className="scene-shelf__dots">
+          {Array.from({ length: count }, (_, i) => <i key={i} data-on={i === at ? '' : undefined} />)}
+        </span>
+      </p>
     </>
   )
 }

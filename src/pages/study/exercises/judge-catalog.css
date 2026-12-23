@@ -76,8 +76,6 @@
 .judge-table { --judge-cols: 40px 64px minmax(0, 1fr) 136px 88px; list-style: none; padding: 0; margin: 0; border: 1px solid var(--app-hairline); border-radius: var(--r-md); overflow: hidden; background: var(--app-surface); }
 .judge-table[data-rate] { --judge-cols: 40px 64px minmax(0, 1fr) 136px 88px 72px; }
 .judge-table > li + li { border-top: 1px solid var(--app-hairline); }
-/* Phones lay out the rows below the screen when they come near, not all at once with the page. */
-@media (max-width: 767px) { .judge-table > li { content-visibility: auto; contain-intrinsic-size: auto 84px; } }
 .judge-table-head, .judge-table-row { display: grid; grid-template-columns: var(--judge-cols); align-items: center; gap: 12px; }
 .judge-table-head { min-height: 40px; padding: 0 16px; background: var(--app-surface-soft); color: var(--app-muted); font-size: 13px; font-weight: 600; }
 .judge-table-head span:is(:nth-child(5), :nth-child(6)), .judge-table-solvers, .judge-table-rate { text-align: right; }

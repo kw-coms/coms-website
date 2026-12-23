@@ -91,4 +91,17 @@ for (const [name, faces] of Object.entries(expected)) {
   })
 }
 
+// Pretendard is one bundled file; the CDN's pieces only add the syllables it lacks. That takes the CDN's exact weight range
+// (faces of one family are combined only then) and the CDN's stylesheet in front of the site's (the last face is asked first).
+const bundled = faceCss.split('@font-face').filter((face) => face.includes("font-family: 'Pretendard Variable';"))
+assert.equal(bundled.length, 1)
+assert.match(bundled[0], /src: url\('\.\.\/assets\/fonts\/pretendard-ks\.woff2'\) format\('woff2'\);/)
+assert.match(bundled[0], /font-weight: 45 920;/)
+assert.doesNotMatch(bundled[0], /unicode-range/)
+const head = []
+globalThis.document = { getElementById: () => null, createElement: () => ({}), head: { prepend: (link) => head.unshift(link), append: () => assert.fail('must go first'), appendChild: () => assert.fail('must go first') } }
+injectBuiltinFontStylesheet(BUILT_IN_FONTS[0].id)
+assert.match(head[0].href, /pretendardvariable-dynamic-subset/)
+delete globalThis.document
+
 console.log('fontPreferences tests passed')

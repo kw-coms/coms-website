@@ -31,8 +31,6 @@
 .judge-zone .pm-cnt { margin-left: auto; color: var(--app-muted); font-size: 13px; }
 
 .judge-zone .pm-block { container-type: inline-size; }
-/* Phones: laid out when it comes near the screen. Not on .pm itself, which holds the fixed tooltip. */
-@media (max-width: 767px) { .judge-zone .pm-block { content-visibility: auto; contain-intrinsic-size: auto 480px; overflow-clip-margin: 8px; } }
 .judge-zone .pm-grid { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 /* A band is its cells plus a small label in front of the first one, all in the one flow of the grid. */
 .judge-zone .pm-band { display: contents; }

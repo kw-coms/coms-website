@@ -11,6 +11,7 @@ export const UPDATE_NOTES: readonly UpdateDay[] = [
   {
     date: '2026-12-24',
     notes: [
+      { id: '05', category: 'improvement', text: '사이트 글꼴을 한 파일로 묶어서, 휴대폰에서 화면이 뜬 뒤 잠깐 멈칫하던 시간이 줄었어요.' },
       { id: '04', category: 'improvement', text: '휴대폰에서 홈이 훨씬 짧아졌어요. 긴 목록은 옆으로 넘겨 보고, 맨 아래 메뉴는 누르면 펼쳐져요. 기본 테마의 스크롤형 홈은 길이가 절반이 됐어요.' },
       { id: '03', category: 'improvement', text: '롤링 페이퍼를 처음 열 때 받는 양을 절반 아래로 줄여서 휴대폰에서도 훨씬 빨리 열려요.' },
       { id: '02', category: 'improvement', text: '롤링 페이퍼에서 지운 편지는 앞부분과 지운 시각이 관리자의 삭제 기록에 남아요. 지우기 전에 화면에서도 알려 드려요.' },

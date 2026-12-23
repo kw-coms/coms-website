@@ -102,5 +102,6 @@ export function injectBuiltinFontStylesheet(fontId) {
   link.rel = 'stylesheet'
   link.href = font.stylesheet
   link.crossOrigin = 'anonymous'
-  document.head.appendChild(link)
+  // In front of the site's own styles: for a syllable both have, the last @font-face wins, and that has to be the bundled Pretendard.
+  document.head.prepend(link)
 }
