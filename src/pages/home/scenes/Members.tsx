@@ -6,6 +6,7 @@ import WeeklyHomeCard from '../../../features/weekly/WeeklyHomeCard'
 import ClubCalendarSection from '../../../features/clubCalendar/ClubCalendarSection'
 import { CineTitle, Slate } from './parts'
 import { cssVars } from './cssVars'
+import Shelf from './Shelf'
 
 const HUB_ICONS = [Megaphone, MessagesSquare, FolderOpen]
 const MEMBER_PATHS = new Set(navGroups.flatMap(group => group.items).filter(item => item.auth).map(item => item.path))
@@ -22,6 +23,26 @@ type Props = {
 // moves up under the opening as "오늘의 COM's" and leads with function: the latest notice, the
 // hub, the tools and the calendar.
 export default function Members({ index, member, noticeTitle, onGo, backdrop }: Props) {
+  const hubCards = activityHubItems.map((item, i) => {
+    const Icon = HUB_ICONS[i % HUB_ICONS.length]
+    return (
+      <li key={item.title} data-cine={member ? undefined : ''} style={member ? undefined : cssVars({ '--i': i })}>
+        <article className="scene-hubcard" data-rule>
+          {member ? <span className="scene-members__icon"><Icon size={19} aria-hidden="true" /></span> : <Icon size={20} aria-hidden="true" />}
+          <h3 className="scene-hubcard__title">
+            <button type="button" className="scene-hubcard__link" onClick={() => onGo(item.route)}>
+              {item.title} {MEMBER_PATHS.has(item.route) && <MemberLock />}
+            </button>
+          </h3>
+          <p className="scene-hubcard__body">{item.body}</p>
+          <span className="scene-hubcard__go" aria-hidden="true">
+            <span>{item.cta}</span> <ArrowRight size={15} />
+          </span>
+        </article>
+      </li>
+    )
+  })
+
   return (
     <section id="members" data-scene="members" className={`scene scene-members ${member ? 'scene-members--today' : ''}`} aria-labelledby={member ? 'home-today-title' : undefined}>
       {backdrop}
@@ -51,27 +72,7 @@ export default function Members({ index, member, noticeTitle, onGo, backdrop }: 
           </button>
         )}
 
-        <ul className="scene-hub">
-          {activityHubItems.map((item, i) => {
-            const Icon = HUB_ICONS[i % HUB_ICONS.length]
-            return (
-              <li key={item.title} data-cine={member ? undefined : ''} style={member ? undefined : cssVars({ '--i': i })}>
-                <article className="scene-hubcard" data-rule>
-                  {member ? <span className="scene-members__icon"><Icon size={19} aria-hidden="true" /></span> : <Icon size={20} aria-hidden="true" />}
-                  <h3 className="scene-hubcard__title">
-                    <button type="button" className="scene-hubcard__link" onClick={() => onGo(item.route)}>
-                      {item.title} {MEMBER_PATHS.has(item.route) && <MemberLock />}
-                    </button>
-                  </h3>
-                  <p className="scene-hubcard__body">{item.body}</p>
-                  <span className="scene-hubcard__go" aria-hidden="true">
-                    <span>{item.cta}</span> <ArrowRight size={15} />
-                  </span>
-                </article>
-              </li>
-            )
-          })}
-        </ul>
+        {member ? <ul className="scene-hub">{hubCards}</ul> : <Shelf as="ul" className="scene-hub" label="멤버 혜택">{hubCards}</Shelf>}
 
         {member && <h3 id="home-activity-tools" className="scene-members__tools-title">활동 도구 바로가기</h3>}
         <ul className="scene-chips" aria-labelledby={member ? 'home-activity-tools' : undefined} aria-label={member ? undefined : '활동 도구 바로가기'}>

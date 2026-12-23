@@ -304,6 +304,30 @@
   .compact-home__directory { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
 }
 
+/* Phones: the directory's rows are tiles, two to a row, like the learning links above. */
+@media (max-width: 640px) {
+  .compact-home__group > ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .compact-home__group > ul > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .compact-home__row {
+    height: 100%;
+    min-height: 104px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    border: 1px solid var(--app-hairline);
+    border-radius: 12px;
+    padding: 12px;
+    background: var(--app-surface-soft);
+  }
+  .compact-home__row:hover, .compact-home__row:active { border-color: var(--app-accent-border); }
+  .compact-home__row-text small { font-size: 12px; overflow-wrap: anywhere; }
+  .compact-home__group-title { margin-bottom: 10px; }
+}
+
 @media (max-width: 560px) {
   .compact-home__inner { width: min(100% - 32px, 1180px); padding-top: calc(var(--apple-nav-height, 44px) + 16px); }
   .compact-home__hero { border-radius: 18px; gap: 20px; }
