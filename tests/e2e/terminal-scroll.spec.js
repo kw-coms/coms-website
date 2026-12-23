@@ -206,8 +206,10 @@ test('no sideways overflow at 390: one column log, collapsible tree, short judge
   await expect(page.locator('#tm-learn')).toBeInViewport()
   await expect(page.locator('.tm-judge__open').getByRole('link', { name: '문제 열기' })).toBeAttached()
   await expect(page.locator('.tm-cases')).toHaveCount(0)
-  const wide = await page.evaluate(() => [...document.querySelectorAll('.tm-scroll *')].filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.right > innerWidth + 1 && !el.closest('.tm-status') && !el.closest('.tm-field') && !el.closest('.tm-judge__code') }).map((el) => el.className).slice(0, 5))
+  const wide = await page.evaluate(() => [...document.querySelectorAll('.tm-scroll *')].filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.right > innerWidth + 1 && !el.closest('.tm-status') && !el.closest('.tm-field') && !el.closest('.tm-judge__code') && !el.closest('.ks-shelf__track') }).map((el) => el.className).slice(0, 5))
   expect(wide).toEqual([])
+  // the phone shelves scroll sideways inside their own box; the page itself must not
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
 })
 
 test('reduced motion gives the finished plain log: no pinning, nothing hidden, no animation', async ({ page }) => {
