@@ -34,6 +34,18 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
     @org.springframework.data.jpa.repository.Query("select distinct m.generation from Member m where m.generation is not null")
     java.util.List<String> distinctGenerations();
 
+    interface NameTag {
+        String getProfileId();
+        String getStudentId();
+        String getGeneration();
+        String getName();
+        Member.Role getRole();
+    }
+
+    /** Everyone, in joining order, without loading password hashes and contact details. */
+    @Query("select m.profileId as profileId, m.studentId as studentId, m.generation as generation, m.name as name, m.role as role from Member m order by m.id")
+    List<NameTag> findAllNameTags();
+
     Optional<Member> findByStudentId(String studentId);
 
     // Serializes concurrent verification-code confirms so attempt counters can't be

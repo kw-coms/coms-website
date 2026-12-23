@@ -9,6 +9,12 @@ export const UPDATE_NOTE_SEEN_KEY = 'kwcoms-update-note-seen:v1'
 // Keep IDs stable and use an increasing two-digit suffix for notes on the same day.
 export const UPDATE_NOTES: readonly UpdateDay[] = [
   {
+    date: '2026-12-23',
+    notes: [
+      { id: '01', category: 'feature', text: '서영민 부원이 만든 롤링 페이퍼를 열었어요. 메뉴의 멤버에서 들어가 부원들에게 편지를 써 보세요. 편지는 12월 25일 오전 9시에, 답장은 1월 1일에 공개돼요.' },
+    ],
+  },
+  {
     date: '2026-12-22',
     notes: [
       { id: '06', category: 'fix', text: '휴대폰에서 문제 화면의 "힌트·질문" 탭이 잘리던 것, 공지 카드가 긴 제목에 화면 밖으로 나가던 것, 장비 대여 버튼이 카드 밖으로 넘치던 것을 고쳤어요.' },

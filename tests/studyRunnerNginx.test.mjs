@@ -94,7 +94,7 @@ assert.match(compose.slice(compose.indexOf('  db-backup:'), compose.indexOf('  c
 assert.match(volumes, /type: tmpfs/)
 
 // Deploy: handled by the same warn-only sidecar steps as the Circuit Lab compiler.
-assert.match(readFileSync(new URL('../scripts/deploy-sidecars.sh', import.meta.url), 'utf8'), /SIDECARS="\$\{SIDECARS:-coms-lab-compiler coms-study-runner\}"/)
+assert.match(readFileSync(new URL('../scripts/deploy-sidecars.sh', import.meta.url), 'utf8'), /SIDECARS="\$\{SIDECARS:-coms-lab-compiler coms-study-runner coms-snowdrop\}"/)
 assert.doesNotMatch(deploy, /up -d --remove-orphans[^\n]*coms-study-runner/, 'the site start never names the runner')
 
 console.log('study runner nginx / compose / deploy contract passed')

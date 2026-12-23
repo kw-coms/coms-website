@@ -3,7 +3,7 @@
 # Lab compiler and the study code runner) across several releases against a throwaway compose project with
 # stand-in images, so the snapshot / restore / prune / failure paths can be checked without a server.
 # Needs Docker and the nginx:1.28-alpine image (any small image works). It uses the container names the
-# real deploy uses (coms-lab-compiler, coms-study-runner), so it refuses to run if one exists.
+# real deploy uses (coms-lab-compiler, coms-study-runner), so it refuses to run if a container or an image of that name exists.
 #
 # The order of the steps is not restated here: it is read from .github/workflows/deploy.yml, checked
 # against what the deploy must do (snapshot before build, rollback in the failure branch, start only
@@ -18,6 +18,11 @@ runner=coms-study-runner
 for name in $lab $runner; do
   if docker inspect "$name" >/dev/null 2>&1; then
     echo "A container named $name exists; refusing to touch it." >&2
+    exit 2
+  fi
+  # The cleanup below removes every tag of these images, so one that is already here would be lost.
+  if [ -n "$(docker image ls -q "$name")" ]; then
+    echo "An image named $name exists; refusing to touch it." >&2
     exit 2
   fi
 done
@@ -95,7 +100,7 @@ check "the sidecars are started only after the site's health check" \
 check "the site's own images are built before any sidecar is touched" \
   "$([ "$(line 'build coms-backend coms-frontend')" -lt "$(line '^\s+sidecars_build$')" ] && echo yes)" yes
 check "the site's services are started by name, never the sidecars" \
-  "$(grep -E 'up -d --remove-orphans' "$deploy_yml" | grep -c -E 'coms-lab-compiler|coms-study-runner')" 0
+  "$(grep -E 'up -d --remove-orphans' "$deploy_yml" | grep -c -E 'coms-lab-compiler|coms-study-runner|coms-snowdrop')" 0
 rollback_at=0; for i in "${!order[@]}"; do [ "${order[$i]}" = sidecars_rollback ] && rollback_at=$i; done
 pre=("${order[@]:0:rollback_at}")              # before the health check
 success=("${order[@]:rollback_at+1}")           # health check passed

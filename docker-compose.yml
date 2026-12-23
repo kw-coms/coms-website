@@ -46,6 +46,8 @@ services:
       # The judge runner's state is JSON files, not database rows: member-written problems,
       # tournaments, battles and solve history exist nowhere else.
       - study-runner-state:/runner-state:ro
+      # The rolling paper's letters: a consistent copy its own server writes every hour (coms-snowdrop).
+      - snowdrop-backup:/snowdrop-backup:ro
     depends_on:
       db:
         condition: service_healthy
@@ -159,6 +161,9 @@ services:
       # labs answer 503, nothing else changes. The secret is read at startup. Neither path is a mount point on the host.
       - /run/coms-labd:/run/coms-labd:ro
       - /etc/coms-labd:/etc/coms-labd:ro
+      # The key for the rolling paper's login tickets. coms-snowdrop makes it on its first start; it is read on every
+      # request, so the order of the two containers does not matter. No file: /api/snowdrop/ticket answers 503.
+      - snowdrop-sso:/run/snowdrop-sso:ro
     depends_on:
       db:
         condition: service_healthy
@@ -273,6 +278,46 @@ services:
       # nginx sends X-Runner-Client (the member id the backend vouched for) and the runner requires it.
       TRUST_PROXY: "1"
 
+  # The rolling paper under /snowdrop/ (docs/rolling-paper.md): its own app with its own SQLite file. It never sees the
+  # site's database or its session cookie; the site only signs its members in (SnowdropTicketService). The site does not
+  # depend on it: if it is down, /snowdrop/ says so and nothing else changes.
+  coms-snowdrop:
+    image: coms-snowdrop:${COMS_IMAGE_TAG:-latest}
+    build:
+      context: ./snowdrop
+    container_name: coms-snowdrop
+    init: true
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      SNOWDROP_HOST: 0.0.0.0
+      SNOWDROP_DB_PATH: /data/snowdrop.db
+      SNOWDROP_BACKUP_PATH: /backup/snowdrop.db
+      SNOWDROP_SSO_SECRET_FILE: /sso/secret
+      SNOWDROP_COOKIE_PATH: /snowdrop
+      SNOWDROP_SECURE_COOKIE: "true"
+      TZ: Asia/Seoul
+    volumes:
+      - snowdrop-data:/data
+      - snowdrop-backup:/backup
+      - snowdrop-sso:/sso
+    read_only: true
+    tmpfs:
+      # Not noexec: the SQLite driver unpacks its native library here and loads it.
+      - /tmp:rw,exec,nosuid,nodev,size=64m,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: 1.0
+    pids_limit: 256
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/api/status || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
   coms-frontend:
     image: coms-frontend:${COMS_IMAGE_TAG:-latest}
     build:
@@ -358,3 +403,6 @@ volumes:
   study-runner-state:
     # Plain disk-backed volume: a tmpfs-driver volume is emptied on every container stop/start.
     name: ${RUNNER_STATE_VOLUME:-coms-study-runner-state}
+  snowdrop-data:
+  snowdrop-backup:
+  snowdrop-sso:

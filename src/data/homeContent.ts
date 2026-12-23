@@ -15,6 +15,7 @@ import {
   FolderOpen,
   Grid3x3,
   Images,
+  Mail,
   HeartHandshake,
   Megaphone,
   MessagesSquare,
@@ -482,8 +483,8 @@ const fromActivityItem = (id: string): NavItem => {
 
 /**
  * The whole sitemap, in four groups: the one source for the header bar and its panel, the mobile
- * menu and the quick jump. Sponsors is open to guests; Lab is a separate app at /lab/, not a router
- * page (see isFullPageLink).
+ * menu and the quick jump. Sponsors is open to guests; Lab (/lab/) and the rolling paper (/snowdrop/) are
+ * separate apps, not router pages (see isFullPageLink).
  */
 export const navGroups: NavGroup[] = [
   {
@@ -527,6 +528,7 @@ export const navGroups: NavGroup[] = [
       fromActivityItem('monthly-calendar'),
       fromActivityItem('activity-events'),
       { id: 'club-groups', label: '소모임', sub: 'Groups', path: '/groups', icon: Users, keywords: '소모임 관심사 모임 대화방 공지' },
+      { id: 'rolling-paper', label: '롤링 페이퍼', sub: 'Rolling Paper', path: '/snowdrop/', icon: Mail, auth: true, keywords: '편지 답장 크리스마스 연말 눈꽃편지 snowdrop' },
       { id: 'club-forms', label: '신청·수요조사', sub: 'Forms', path: '/forms', icon: ClipboardCheck, auth: true, keywords: '접수 설문 참가 신청' },
       { id: 'team-projects', label: '팀 프로젝트', sub: 'Team Projects', path: '/team-projects', icon: Users, auth: true, keywords: '팀프 팀 프로젝트 주제 선정 개발 계획서 중간 점검 최종 발표 제출' },
       { id: 'hackathon', label: '해커톤', sub: 'Hackathon', path: '/hackathon', icon: ClipboardCheck, keywords: '졸업생 투표 해커톤 평가 피드백 아카이브 기록 결과' },

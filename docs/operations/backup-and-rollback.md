@@ -10,6 +10,7 @@
 | 배포 직전 백업 | 배포할 때마다, 새 버전이 DB 마이그레이션을 돌리기 전 | `predeploy-YYYYMMDDTHHMMSS-<커밋>.dump` | 최근 10개 |
 | 업로드 파일 | 매일 백업과 함께. 단, 디스크 여유가 업로드 용량의 3배 이상일 때만 | `uploads-YYYYMMDDTHHMMSS.tar.gz` | 최근 2개 |
 | 채점기 기록 | 매일 백업과 함께 | `runner-state-YYYYMMDDTHHMMSS.tar.gz` | 14일 (`BACKUP_KEEP_DAYS`) |
+| 롤링 페이퍼 편지 | 매일 백업과 함께 ([복원](../rolling-paper.md#백업과-복원)) | `snowdrop-YYYYMMDDTHHMMSS.db` | 14일 (`BACKUP_KEEP_DAYS`) |
 
 - 위치는 기본적으로 저장소 폴더 **옆의** `coms-backups/`입니다. 예를 들어 배포 경로가 `~/apps/coms-website`라면 `~/apps/coms-backups/`입니다.
 - 위치를 바꾸려면 서버의 `.env`에 `COMS_BACKUP_DIR`을 설정합니다.

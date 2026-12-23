@@ -96,5 +96,20 @@ while :; do
     find "$backup_dir" -maxdepth 1 -type f -name 'runner-state-*.tar.gz' -mtime +"$keep_days" -delete
   fi
 
+  # The rolling paper (coms-snowdrop) keeps its letters in its own SQLite file and writes a consistent copy of it here
+  # every hour. Letters are private: owner-only, like the archives above.
+  if [ -s /snowdrop-backup/snowdrop.db ]; then
+    partial="$backup_dir/.snowdrop-$stamp.db.partial"
+    if cp /snowdrop-backup/snowdrop.db "$partial" && chmod 600 "$partial"; then
+      mv "$partial" "$backup_dir/snowdrop-$stamp.db"
+      chown "$owner" "$backup_dir/snowdrop-$stamp.db" 2>/dev/null || true
+      echo "db-backup: wrote snowdrop-$stamp.db"
+    else
+      rm -f "$partial"
+      echo "db-backup: rolling paper copy FAILED at $stamp" >&2
+    fi
+    find "$backup_dir" -maxdepth 1 -type f -name 'snowdrop-*.db' -mtime +"$keep_days" -delete
+  fi
+
   sleep "$interval"
 done

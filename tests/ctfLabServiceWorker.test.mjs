@@ -15,3 +15,9 @@ test('CTF lab navigations bypass the service worker app shell; CTF hub routes ke
     assert.ok(!denylist.some((pattern) => pattern.test(path)), `${path} stays an SPA route`)
   }
 })
+
+test('the rolling paper (docs/rolling-paper.md) bypasses the app shell too', () => {
+  const denylist = pwaOptions.workbox.navigateFallbackDenylist
+  for (const path of ['/snowdrop', '/snowdrop/', '/snowdrop/?from=menu']) assert.ok(denylist.some((pattern) => pattern.test(path)), path)
+  assert.ok(!denylist.some((pattern) => pattern.test('/snowdrops')))
+})

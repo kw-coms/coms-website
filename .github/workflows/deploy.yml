@@ -398,7 +398,7 @@ jobs:
               ROLLBACK_READY=1
             fi
 
-            # The Circuit Lab compiler and the study code runner are optional for the site: its steps (scripts/deploy-sidecars.sh)
+            # The sidecars (lab compiler, study runner, rolling paper) are optional for the site: their steps (scripts/deploy-sidecars.sh)
             # only ever warn, they never fail the deploy or trigger the site's rollback.
             . ./scripts/deploy-sidecars.sh
             sidecars_diagnostics
