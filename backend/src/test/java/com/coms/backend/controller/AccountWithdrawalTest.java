@@ -46,7 +46,7 @@ class AccountWithdrawalTest {
         mockMvc.perform(withdraw(session).content("{\"currentPassword\":\"" + PASSWORD + "\"}"))
                 .andExpect(status().isNoContent())
                 .andExpect(header().stringValues("Set-Cookie", org.hamcrest.Matchers.hasItems(
-                        containsString("token=;"), containsString("refreshToken=;"))));
+                        containsString("token=;"), containsString("refreshToken=;"), containsString("snowdrop_session=;"))));
         assertThat(memberRepository.findByStudentId("2026123401")).isEmpty();
     }
 
