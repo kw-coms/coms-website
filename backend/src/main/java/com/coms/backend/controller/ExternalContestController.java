@@ -46,7 +46,7 @@ public class ExternalContestController {
     /** 학교 학사일정(공개 정보). from, to 는 양끝 포함이고 최대 400일이다. */
     @GetMapping("/api/calendar/school")
     public ResponseEntity<List<ExternalContestService.SchoolEvent>> school(@RequestParam LocalDate from, @RequestParam LocalDate to) {
-        if (to.isBefore(from) || ChronoUnit.DAYS.between(from, to) >= 400) {
+        if (from.getYear() < 2000 || to.getYear() > 2100 || to.isBefore(from) || ChronoUnit.DAYS.between(from, to) >= 400) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "기간은 1일에서 400일까지입니다.");
         }
         return ResponseEntity.ok().cacheControl(CacheControl.maxAge(Duration.ofMinutes(5)).cachePublic()).body(contests.school(from, to));

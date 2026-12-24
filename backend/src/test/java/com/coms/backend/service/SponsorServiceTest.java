@@ -154,14 +154,14 @@ class SponsorServiceTest {
 
         assertThat(sponsorService.publicList(true)).singleElement().satisfies(group -> {
             assertThat(group.id()).isNull();
-            assertThat(group.name()).isNull();
+            assertThat(group.name()).isEmpty();
             assertThat(group.color()).isNull();
             assertThat(group.description()).isNull();
             assertThat(group.sponsors()).extracting("name").containsExactly("같은 날 첫째", "같은 날 둘째", "늦게", "날짜 없음");
             assertThat(group.sponsors()).extracting("tierId").containsOnlyNulls();
         });
         assertThat(sponsorService.publicList(false)).singleElement().satisfies(group -> {
-            assertThat(group.name()).isNull();
+            assertThat(group.name()).isEmpty();
             assertThat(group.sponsors()).extracting("tierId").containsOnlyNulls();
         });
         assertThat(sponsorService.page().tierCount()).isZero();

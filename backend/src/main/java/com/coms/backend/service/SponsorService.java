@@ -124,7 +124,7 @@ public class SponsorService {
                 .sorted(order)
                 .map(sponsor -> toPublic(sponsor, member))
                 .toList();
-        return sponsors.isEmpty() ? List.of() : List.of(new SponsorTierResponse(null, null, null, null, 0, sponsors));
+        return sponsors.isEmpty() ? List.of() : List.of(new SponsorTierResponse(null, "", null, null, 0, sponsors));
     }
 
     @Transactional(readOnly = true)

@@ -63,6 +63,7 @@ public class ExternalContestService {
     static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
     /** 한 해 항목이 이보다 적으면 화면 형식이 바뀐 것으로 본다. */
     static final int MIN_SCHOOL_ITEMS = 10;
+    static final int MAX_SCHOOL_MONTHS = 6;
     private static final List<String> SCHOOL_SKIP = List.of("교수회의", "수업일수", "졸업종합시험", "학위 수여식", "학위수여식");
     /** "03.02(화)", "12.22(화) ~ 01.14(목)" */
     private static final Pattern PERIOD = Pattern.compile(
@@ -195,12 +196,12 @@ public class ExternalContestService {
         refreshSchool();
     }
 
-    /** 올해와 내년을 따로 받는다. 실패하거나 이상한 응답이면 그 해에 저장된 것은 건드리지 않는다. */
+    /** 작년, 올해, 내년을 따로 받는다(1월의 계절수업은 작년 학사일정에만 있다). 실패하거나 이상한 응답이면 그 해에 저장된 것은 건드리지 않는다. */
     public Map<Integer, Integer> refreshSchool() {
         Instant now = Instant.now(clock);
         int thisYear = now.atZone(SEOUL).getYear();
         Map<Integer, Integer> counts = new HashMap<>();
-        for (int year : new int[]{thisYear, thisYear + 1}) {
+        for (int year : new int[]{thisYear - 1, thisYear, thisYear + 1}) {
             counts.put(year, -1);
             try {
                 URI uri = URI.create("https://www.kw.ac.kr/KWBoard/list5_detail.jsp?sy=" + year + "&sm=1");
@@ -260,6 +261,8 @@ public class ExternalContestService {
             LocalDate last = m.group(3) == null ? start
                     : LocalDate.of(year, Integer.parseInt(m.group(3)), Integer.parseInt(m.group(4)));
             if (last.isBefore(start)) last = last.plusYears(1);
+            // 시작과 끝이 뒤바뀐 오타를 1년짜리 일정으로 읽지 않는다.
+            if (last.isAfter(start.plusMonths(MAX_SCHOOL_MONTHS))) throw new IOException("school calendar has an unreadable period");
             // id 는 내용에서 만든다: 같은 날짜의 다른 일정, 다른 달의 같은 제목이 겹치지 않는다.
             String id = year + "-" + CalendarFeedService.hash(start + "|" + last + "|" + title).substring(0, 32);
             out.add(new Parsed(id, title, start.atStartOfDay(SEOUL).toInstant(), last.plusDays(1).atStartOfDay(SEOUL).toInstant(), SCHOOL_PAGE));

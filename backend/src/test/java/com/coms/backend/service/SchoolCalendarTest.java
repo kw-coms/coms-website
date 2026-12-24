@@ -100,7 +100,7 @@ class SchoolCalendarTest {
                 + "<li><strong>03.02(월)</strong><p>개강</p></li>".repeat(9) + "</ul></div></div>";
         for (String bad : List.of("<html><body>점검 중</body></html>", "", fewer,
                 good.substring(0, good.length() / 2), good.replace("2026 CALENDAR", "2025 CALENDAR"),
-                good.replace("03.03(화)", "미정"), good.replace("03.03(화)", "02.30(화)"))) {
+                good.replace("05.20(수)", "05.20(수) ~ 05.19(화)"), good.replace("03.03(화)", "미정"), good.replace("03.03(화)", "02.30(화)"))) {
             assertThatThrownBy(() -> ExternalContestService.parseSchool(bad, 2026)).isInstanceOfAny(IOException.class, java.time.DateTimeException.class);
         }
     }
@@ -149,7 +149,7 @@ class SchoolCalendarTest {
     }
 
     @Test
-    void feedsCarrySchoolEventsAsAllDayUnlessTurnedOff() {
+    void feedsCarrySchoolEventsAsAllDayOnlyWhenAsked() {
         service(UnaryOperator.identity()).refreshSchool();
         String feed = feeds.publicFeed(false, true).replace("\r\n ", "");
         assertThat(feed).contains("SUMMARY:동계 계절수업", "DTSTART;VALUE=DATE:20261222", "DTEND;VALUE=DATE:20270115", "UID:school-2026-");
@@ -166,7 +166,7 @@ class SchoolCalendarTest {
                 .andExpect(jsonPath("$[0].endDate").value("2026-02-27"));
         mvc.perform(get("/api/calendar/school?from=2026-01-01&to=2027-02-04")).andExpect(status().isOk());
         for (String bad : List.of("", "?from=2026-01-01", "?to=2026-01-01", "?from=2026-01-02&to=2026-01-01",
-                "?from=2026-01-01&to=2027-02-05", "?from=x&to=y")) {
+                "?from=2026-01-01&to=2027-02-05", "?from=x&to=y", "?from=%2B300000-01-01&to=%2B300000-01-01")) {
             mvc.perform(get("/api/calendar/school" + bad)).andExpect(status().isBadRequest());
         }
         mvc.perform(get("/api/contests/external?limit=20&category=SCHOOL")).andExpect(jsonPath("$").isEmpty());
