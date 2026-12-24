@@ -1,15 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { useAskObstacle } from '../../../../components/ask/askObstacles'
 import { useCalm } from '../../../../hooks/useCalm'
 import { isFullPageLink } from '../../../../utils/fullPageLink'
 import RoomNowCard from '../../RoomNowCard'
 import { useOneScreen, type HomeEntry, type OneScreenProps } from '../oneScreen'
 import { Wordmark } from './Wordmark'
 
-// The one-screen home of the terminal theme: the whole screen is one terminal, split in two like tmux. The left pane is a shell
-// session (commands and what they printed, then a prompt that works), the right pane is `tree`: every page as a plain link.
-// Nobody has to type; the prompt opens the same pages by name.
+// The one-screen home of the terminal theme: one terminal window with one short session. The club's name, what is new, `ls` with every
+// page as a plain link, and a prompt that works. Nobody has to type; the prompt opens the same pages by name. What a page is about is
+// said in one place only: pointing at a link writes its command and note on the prompt line.
 
 type Folder = { id: string; title: string; entries: HomeEntry[] }
 
@@ -32,21 +31,11 @@ function match<T>(items: T[], names: (item: T) => string[], typed: string) {
 const findEntry = (entries: HomeEntry[], typed: string) => match(entries, (entry) => [entry.label, entry.id], typed)
 const findFolder = (folders: Folder[], typed: string) => match(folders, (folder) => [folder.title], typed)
 
-const clock = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })
-function Clock() {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 15_000)
-    return () => window.clearInterval(timer)
-  }, [])
-  return <span>{clock.format(now)}</span>
-}
+const Ps = ({ user, path = '' }: { user: string; path?: string }) => <span className="tmh-ps">{user}@coms:~{path && `/${path}`}$</span>
 
-const Ps = ({ user, path = '' }: { user: string; path?: string }) => <><span className="tm-ps">{user}@coms</span>:<b className="tmh-dir">~{path && `/${path}`}</b>$</>
-
-function EntryLink({ entry, hit }: { entry: HomeEntry; hit?: boolean }) {
+function EntryLink({ entry, hit, onPeek }: { entry: HomeEntry; hit?: boolean; onPeek?: (entry: HomeEntry | null) => void }) {
   return (
-    <Link to={entry.to} reloadDocument={isFullPageLink(entry.to)} data-hit={hit || undefined}>
+    <Link to={entry.to} reloadDocument={isFullPageLink(entry.to)} data-hit={hit || undefined} onPointerEnter={() => onPeek?.(entry)} onPointerLeave={() => onPeek?.(null)} onFocus={() => onPeek?.(entry)} onBlur={() => onPeek?.(null)}>
       <strong>{entry.label}</strong>
       {entry.note && <small>{entry.note}</small>}
     </Link>
@@ -57,10 +46,10 @@ export default function TerminalHome(props: OneScreenProps) {
   const { member, settings } = props
   const calm = useCalm()
   const navigate = useNavigate()
-  useAskObstacle() // the status line is a bar at the bottom of the screen
   const { lead, recruit, groups, today, tools } = useOneScreen(props)
   const [value, setValue] = useState('')
   const [path, setPath] = useState('')
+  const [peek, setPeek] = useState<HomeEntry | null>(null)
   const [log, setLog] = useState<{ id: number; path: string; cmd: string; body: ReactNode }[]>([])
   const history = useRef<string[]>([])
   const at = useRef(0)
@@ -68,17 +57,11 @@ export default function TerminalHome(props: OneScreenProps) {
   const user = member ? 'member' : 'guest'
   const title = settings.homeHeroTitle
 
-  // The next or latest activity is news: the session prints it, the tree lists the pages.
-  const event = groups.flatMap((group) => group.entries).filter((entry) => entry.id === 'event')
-  const news = [...(member ? today : []), ...event]
-  const folders: Folder[] = [
-    ...groups.map((group) => ({ ...group, entries: group.entries.filter((entry) => entry.id !== 'event') })),
-    ...(member ? [{ id: 'members', title: '부원', entries: tools }] : []),
-  ]
+  const folders: Folder[] = [...groups, ...(member ? [{ id: 'members', title: '부원', entries: tools }] : [])]
   const pages = folders.flatMap((folder) => folder.entries)
   const apply: HomeEntry = { id: 'apply', label: recruit.canApply ? '지원하기' : '모집 알림 받기', to: '/recruit' }
   const recruitNotice: HomeEntry = { id: 'recruit-notice', label: '모집 공지', to: '/recruit-notice' }
-  const openable = [...pages, apply, recruitNotice, ...news]
+  const openable = [...pages, apply, recruitNotice, ...(member ? today : [])]
   const cohort = `${settings.recruitCohort} ${recruit.label}`.trim()
 
   // What Enter would open, shown in the tree while typing. A command word on its own opens nothing.
@@ -99,7 +82,6 @@ export default function TerminalHome(props: OneScreenProps) {
     if (name === 'cat') {
       if (arg === 'motd') return <p>{settings.homeHeroCopy}</p>
       if (arg === '모집') return recruitText
-      if (arg === '소식') return news.length === 0 ? <p>새 소식이 없습니다.</p> : <ul className="tmh-news">{news.map((entry) => <li key={entry.id}><EntryLink entry={entry} /></li>)}</ul>
       return missing
     }
     if (name === 'cd' && ['', '~', '/', '..'].includes(arg)) { setPath(''); return null }
@@ -107,7 +89,7 @@ export default function TerminalHome(props: OneScreenProps) {
       const folder = findFolder(folders, arg || path)
       if (name === 'cd' && folder) { setPath(folder.title); return list(folder) }
       if (folder) return list(folder)
-      return arg ? missing : folders.map((item) => <div key={item.id}><p className="tmh-dir">{item.title}/</p>{list(item)}</div>)
+      return arg ? missing : folders.map((item) => <div key={item.id}><p>{item.title}/</p>{list(item)}</div>)
     }
     const entry = findEntry(openable, name === 'open' ? arg : text)
     if (!entry) return name === 'open' ? missing : <p>zsh: command not found: {text}<br />help 를 입력하면 쓸 수 있는 명령이 나옵니다.</p>
@@ -139,7 +121,7 @@ export default function TerminalHome(props: OneScreenProps) {
       const [, head = '', tail] = /^(\s*(?:open|cd|ls|tree|cat)\s+)?(.*)$/.exec(value) ?? []
       const names = !head ? [...COMMANDS, ...openable.map((entry) => entry.label)]
         : head.trim() === 'open' ? openable.map((entry) => entry.label)
-          : head.trim() === 'cat' ? ['motd', '모집', '소식'] : folders.map((folder) => folder.title)
+          : head.trim() === 'cat' ? ['motd', '모집'] : folders.map((folder) => folder.title)
       const full = match(names, (name) => [name], tail)
       if (full && full !== tail) { key.preventDefault(); setValue(head + full) }
     }
@@ -153,34 +135,43 @@ export default function TerminalHome(props: OneScreenProps) {
 
   return (
     <main className="tm-scroll tm-home theme-home" data-lead={lead} data-member={member || undefined} data-motion={calm ? undefined : 'on'}>
-      <div className="tmh-panes" onClick={onScreen}>
-        <div className="tmh-session">
-          <section id="opening">
-            <p className="tmh-cmd" aria-hidden="true"><Ps user={user} /> cat motd</p>
+      <div className="tmh-win" data-used={log.length > 0 || undefined} onClick={onScreen}>
+        <p className="tmh-bar" aria-hidden="true">{user}@coms</p>
+        <div className="tmh-body">
+          <header id="opening">
             <h1>{/^COM['’]s$/i.test(title.trim()) ? <><Wordmark /><span className="tm-sr">{title}</span></> : title}</h1>
-            <p className="tmh-copy">{settings.homeHeroCopy}</p>
-          </section>
-          {!member && (
-            <section id="recruit" aria-labelledby="tmh-recruit">
-              <p className="tmh-cmd" aria-hidden="true"><Ps user={user} /> cat 모집</p>
+            <p>{settings.homeHeroCopy}</p>
+          </header>
+
+          {member ? (
+            <section className="tmh-news" aria-label="오늘">
+              <ul>{today.map((entry) => <li key={entry.id}><EntryLink entry={entry} hit={entry.id === hit?.id} /></li>)}</ul>
+              <RoomNowCard />
+            </section>
+          ) : (
+            <section id="recruit" className="tmh-recruit" aria-labelledby="tmh-recruit">
               <h2 id="tmh-recruit">{cohort}</h2>
+              <Link className="tmh-go" to={apply.to}>{apply.label}</Link>
+              <Link to={recruitNotice.to}>{recruitNotice.label}</Link>
               <p>{settings.recruitmentPeriod}</p>
-              <p className="tmh-actions">
-                <Link className="tm-cta tm-cta--go" to={apply.to}>{apply.label}</Link>
-                <Link className="tm-cta" to={recruitNotice.to}>{recruitNotice.label}</Link>
-              </p>
             </section>
           )}
-          {news.length > 0 && (
-            <section aria-label="소식">
-              <p className="tmh-cmd" aria-hidden="true"><Ps user={user} /> cat 소식</p>
-              <ul className="tmh-news">{news.map((entry) => <li key={entry.id} data-id={entry.id}><EntryLink entry={entry} hit={entry === hit} /></li>)}</ul>
-              {member && <RoomNowCard />}
-            </section>
-          )}
-          <div className="tmh-shell">
+
+          <nav aria-label="전체 페이지">
+            <p aria-hidden="true"><Ps user={user} /> ls</p>
+            <div className="tmh-dirs">
+              {folders.map((folder) => (
+                <section key={folder.id} id={folder.id} aria-labelledby={`${folder.id}-h`}>
+                  <h2 id={`${folder.id}-h`}>{folder.title}<span aria-hidden="true">/</span></h2>
+                  <ul>{folder.entries.map((entry) => <li key={entry.id} data-id={entry.id}><EntryLink entry={entry} hit={entry.id === hit?.id} onPeek={setPeek} /></li>)}</ul>
+                </section>
+              ))}
+            </div>
+          </nav>
+
+          <div>
             <div className="tmh-log" role="log" aria-label="명령 결과">
-              {log.map((entry) => <div key={entry.id}><p className="tmh-cmd"><Ps user={user} path={entry.path} /> {entry.cmd}</p>{entry.body}</div>)}
+              {log.map((entry) => <div key={entry.id}><p><Ps user={user} path={entry.path} /> {entry.cmd}</p>{entry.body}</div>)}
             </div>
             <form className="tmh-prompt" onSubmit={onSubmit}>
               <label htmlFor="tmh-input"><Ps user={user} path={path} /></label>
@@ -190,7 +181,7 @@ export default function TerminalHome(props: OneScreenProps) {
                 value={value}
                 onChange={(change) => setValue(change.target.value)}
                 onKeyDown={onKey}
-                placeholder="help"
+                placeholder={peek ? `open ${peek.label}${peek.note ? `  # ${peek.note}` : ''}` : 'help'}
                 aria-label="명령 입력"
                 aria-describedby="tmh-hint"
                 autoComplete="off"
@@ -199,26 +190,10 @@ export default function TerminalHome(props: OneScreenProps) {
                 spellCheck={false}
                 enterKeyHint="go"
               />
+              <span id="tmh-hint" className="tm-sr">페이지 이름을 입력하고 Enter를 누르면 열립니다. help 를 입력하면 명령 목록이 나옵니다.</span>
             </form>
           </div>
         </div>
-
-        <nav className="tmh-tree" aria-label="전체 페이지">
-          <p className="tmh-cmd" aria-hidden="true"><Ps user={user} /> tree</p>
-          {folders.map((folder) => (
-            <section key={folder.id} id={folder.id} aria-labelledby={`${folder.id}-h`}>
-              <h2 id={`${folder.id}-h`} className="tmh-dir">{folder.title}<span aria-hidden="true">/</span></h2>
-              <ul>{folder.entries.map((entry) => <li key={entry.id} data-id={entry.id}><EntryLink entry={entry} hit={entry.id === hit?.id} /></li>)}</ul>
-            </section>
-          ))}
-        </nav>
-      </div>
-
-      <div className="tm-status tmh-status">
-        <span className="tm-status__host" aria-hidden="true">[coms]</span>
-        <span aria-hidden="true">0:zsh*</span>
-        <span id="tmh-hint">페이지 이름을 치고 Enter, Tab 완성, ↑ 이전 명령</span>
-        <Clock />
       </div>
     </main>
   )

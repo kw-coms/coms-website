@@ -1,137 +1,145 @@
-/* The one-screen home of the terminal theme (TerminalHome): one terminal over the whole screen, split like tmux into a shell session
-   and `tree`, with the status line below. Dark is the phosphor display of .tm-scroll (theme-terminal-scroll.css); light is a terminal
-   window with a light profile, without the printout paper of the scroll home. */
+/* The one-screen home of the terminal theme (TerminalHome): one terminal window with one short session. The window is dark in both
+   modes: in light mode it stands on a light page, the way a terminal does on a light desktop. Two text colours and one green; the
+   only thing that glows is the name. */
 
 :root[data-appearance-theme='terminal'] {
-	& .tm-home {
-		--tmh-dir: #86c9ff;
-		--tmh-row: 30px;
+	& .tm-scroll.tm-home {
+		--tmh-page: #050a07;
 		overflow-y: visible;
-		display: flex;
-		flex-direction: column;
+		display: grid;
+		justify-items: center;
+		box-sizing: border-box;
 		min-height: 100svh;
+		padding: calc(var(--tm-nav) + 32px) 24px 32px;
+		background: var(--tmh-page) !important;
 		line-height: 1.6;
 	}
 
-	&:not([data-theme-mode='dark']) .tm-scroll.tm-home {
-		--tm-bg: #f5f7f4;
-		--tm-dim: #52625a;
-		--tm-edge: rgba(23, 101, 62, 0.55);
-		--tmh-dir: #0b57a4;
-		background-image: none !important;
+	&:not([data-theme-mode='dark']) .tm-scroll.tm-home { --tmh-page: #e9ede4; }
+
+	/* no scanlines and no vignette here: they lie over every word */
+	& .tm-scroll.tm-home::before,
+	& .tm-scroll.tm-home::after { content: none; }
+
+	/* ------------------------------------------------------------------ the window */
+	& .tmh-win {
+		--app-accent: #42e88e;
+		--app-accent-text: #42e88e;
+		--app-accent-on: #04120a;
+		--tm-ink: #d6f3e2;
+		--tm-dim: #8db7a0;
+		--tm-bg: #0a120e;
+		--tmh-row: 34px;
+		color-scheme: dark;
+		display: flex;
+		flex-direction: column;
+		box-sizing: border-box;
+		width: min(100%, 980px);
+		border: 1px solid rgba(66, 232, 142, 0.28);
+		border-radius: 10px;
+		overflow: hidden;
+		background: var(--tm-bg);
+		color: var(--tm-ink);
 	}
 
-	& .tmh-dir { color: var(--tmh-dir); font-weight: 700; }
+	&:not([data-theme-mode='dark']) .tmh-win { border-color: #0a120e; box-shadow: 0 18px 40px -12px rgba(10, 18, 14, 0.45); }
+
+	/* once the prompt has printed something the window keeps its height and scrolls inside */
+	& .tmh-win[data-used] { height: calc(100svh - var(--tm-nav) - 64px); }
 
 	& .tm-home :is(h1, h2, p, ul, dl, dd) { margin: 0; padding: 0; }
 	& .tm-home ul { list-style: none; }
-	& .tm-home :is(h2, a, strong, small, label, input) { font-family: inherit; }
-	& .tm-home :is(p, small, strong) { word-break: keep-all; overflow-wrap: anywhere; }
+	& .tmh-win :is(h2, a, p, strong, small, label, input) { font-family: inherit; }
+	& .tmh-win :is(p, small, strong, h2) { word-break: keep-all; overflow-wrap: anywhere; }
 
-	/* ------------------------------------------------------------------ two panes */
-	& .tmh-panes {
+	& .tmh-bar {
+		flex: none;
+		border-bottom: 1px solid rgba(66, 232, 142, 0.16);
+		background: #101b15;
+		color: var(--tm-dim);
+		font-size: 0.8125rem;
+		line-height: 34px;
+		text-align: center;
+	}
+
+	& .tmh-body {
 		flex: 1;
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) minmax(500px, 38%);
-		padding-top: var(--tm-nav);
-	}
-
-	/* the left pane is as high as the row and scrolls inside: what the prompt prints never makes the page longer */
-	& .tmh-session {
-		display: grid;
-		align-content: start;
-		gap: 26px;
-		box-sizing: border-box;
-		height: 0;
-		min-height: 100%;
+		min-height: 0;
 		overflow-y: auto;
-		padding: 22px 32px 8px;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		align-content: start;
+		gap: 30px;
+		padding: 34px 40px 20px;
 	}
 
-	& .tmh-tree {
-		padding: 22px 24px 16px;
-		border-left: 1px solid var(--tm-edge);
+	& .tmh-ps { color: var(--app-accent-text); }
+
+	/* ------------------------------------------------------------------ the name and what is new */
+	& .tmh-win h1 { color: var(--app-accent-text); font-size: clamp(2.5rem, 6vw, 4rem); font-weight: 800; line-height: 1.1; }
+	& .tm-home .tmh-win .tm-mark { display: block; width: min(100%, 440px); margin: 0 0 18px -5px; fill: var(--app-accent); filter: drop-shadow(0 0 9px rgba(66, 232, 142, 0.45)); }
+	& .tmh-win header p { white-space: pre-line; }
+
+	& .tmh-win h2 { color: var(--tm-dim); font-size: 1rem; font-weight: 400; line-height: var(--tmh-row); }
+
+	& .tmh-recruit { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; }
+	& .tmh-win .tmh-recruit h2 { color: var(--tm-ink); font-weight: 700; }
+	& .tmh-recruit p { flex-basis: 100%; color: var(--tm-dim); font-size: 0.875rem; }
+
+	& .tmh-recruit a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		color: var(--tm-ink);
+		text-decoration: underline;
+		text-underline-offset: 0.3em;
 	}
 
-	& .tmh-cmd { margin-bottom: 6px; }
+	& .tmh-recruit a.tmh-go { padding: 0 20px; background: var(--app-accent); color: var(--app-accent-on); font-weight: 700; text-decoration: none; }
 
-	/* ------------------------------------------------------------------ the session */
-	& .tm-home h1 {
-		color: var(--app-accent-text);
-		font-size: clamp(2.5rem, 6vw, 4.5rem);
-		font-weight: 800;
-		line-height: 1.1;
-	}
-
-	& .tm-home h1 .tm-mark { width: min(100%, 640px); margin: 12px 0 16px -6px; }
-	& .tmh-copy { font-size: 1.25rem; white-space: pre-line; }
-	& .tmh-session h2 { color: var(--app-accent-text); font-size: 1.25rem; font-weight: 700; line-height: 1.5; }
-
-	& .tm-home .tmh-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
-
-	& .tm-home .tmh-news { margin-left: -8px; }
-	& .tmh-news a { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 2ch; }
-
-	/* ------------------------------------------------------------------ links: a line of output, reverse video when chosen */
-	& .tmh-panes :is(li, .tmh-news) a {
+	/* ------------------------------------------------------------------ links: names; the chosen one is in reverse video */
+	& .tmh-win li a {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0 2ch;
 		box-sizing: border-box;
+		width: fit-content;
 		min-height: var(--tmh-row);
-		padding: 2px 8px;
+		margin-left: -8px;
+		padding: 0 8px;
 		color: var(--tm-ink);
 		text-decoration: none;
 	}
 
-	& .tmh-panes li strong { font-size: 1rem; font-weight: 700; }
-	& .tmh-panes li small { color: var(--tm-dim); font-size: 0.875rem; }
+	& .tmh-win li strong { font-size: 1rem; font-weight: 400; }
+	& .tmh-win li small { color: var(--tm-dim); font-size: 0.875rem; }
 
-	& .tmh-panes li a:is(:hover, :focus-visible, [data-hit]) {
+	& .tmh-win li a:is(:hover, :focus-visible, [data-hit]) {
 		background: var(--app-accent);
 		color: var(--app-accent-on);
 
 		& small { color: inherit; }
 	}
 
-	/* ------------------------------------------------------------------ tree: the lines are borders, so they join from row to row */
-	& .tmh-tree section { position: relative; padding-left: 26px; }
+	& .tmh-win a:focus-visible { outline: 2px solid var(--tm-ink); outline-offset: 2px; }
 
-	& .tmh-tree section::before,
-	& .tmh-tree li::before {
-		content: '';
-		position: absolute;
-		left: 6px;
-		top: 0;
-		width: 14px;
-		height: calc(var(--tmh-row) / 2);
-		border: solid var(--tm-dim);
-		border-width: 0 0 1px 1px;
-		opacity: 0.7;
-	}
+	& .tmh-dirs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 24px; margin-top: 8px; }
+	& .tmh-dirs #members { grid-column: 1 / -1; }
+	& .tmh-dirs #members ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 24px; }
 
-	& .tmh-tree section:not(:last-child)::after,
-	& .tmh-tree li:not(:last-child)::after {
-		content: '';
-		position: absolute;
-		left: 6px;
-		top: 0;
-		bottom: 0;
-		border-left: 1px solid var(--tm-dim);
-		opacity: 0.7;
-	}
-
-	& .tmh-tree h2 { font-size: 1rem; line-height: var(--tmh-row); }
-	& .tmh-tree li { position: relative; padding-left: 26px; }
-	& .tmh-tree li a { display: grid; grid-template-columns: 14ch minmax(0, 1fr); align-items: center; gap: 0 1ch; }
+	/* the note is on the prompt line; only news (what happened when) keeps it beside the name */
+	& .tmh-dirs li:not([data-id='event']) small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 	/* ------------------------------------------------------------------ the prompt and what it printed */
 	& .tmh-log > div { padding-bottom: 14px; }
-	& .tmh-log .tmh-ls { display: flex; flex-wrap: wrap; gap: 0 1.5ch; margin-left: -8px; }
-	& .tmh-log .tmh-ls a { display: flex; align-items: center; }
+	& .tmh-log ul { display: flex; flex-wrap: wrap; gap: 0 1.5ch; }
 	& .tmh-help > div { display: flex; gap: 2ch; }
-	& .tmh-help dt { flex: 0 0 16ch; color: var(--app-accent-text); font-weight: 700; }
+	& .tmh-help dt { flex: 0 0 16ch; }
 	& .tmh-help dd { color: var(--tm-dim); }
 
-	& .tmh-prompt { position: relative; flex: none; display: flex; align-items: center; gap: 1ch; }
-	& .tm-home .tmh-prompt label { flex: none; font-size: 1rem; }
+	& .tmh-prompt { display: flex; align-items: center; gap: 1ch; }
+	& .tm-home .tmh-prompt label { flex: none; display: flex; align-items: center; font-size: 1rem; }
 	& .tm-home .tmh-prompt label::after { content: none; }
 
 	/* the site draws every input as a box; this one is the last line of the session */
@@ -140,68 +148,64 @@
 		flex: 1;
 		min-width: 0;
 		min-height: 44px;
-		scroll-margin-block: 80px calc(var(--tm-bar) + 8px);
+		scroll-margin-block: 80px 8px;
 		padding: 0;
 		border: 0 !important;
 		border-radius: 0;
 		outline: 0;
 		background: transparent !important;
 		box-shadow: none !important;
-		color: var(--tm-ink);
+		color: var(--tm-ink) !important; /* the light theme sets dark ink on every input */
 		font-size: 1rem;
 		caret-color: var(--app-accent-text);
 	}
 
-	& .tmh-prompt input::placeholder { color: var(--tm-dim); opacity: 1; }
+	& .tm-home .tmh-prompt #tmh-input::placeholder { color: var(--tm-dim); opacity: 1; }
 
-	/* focus is shown on the whole line, the way the active pane is marked */
-	& .tmh-prompt:focus-within { box-shadow: -3px 0 0 var(--tm-bg), -6px 0 0 var(--app-accent-text); }
-
-	/* the block cursor waits at the empty prompt; once there is text the caret takes over */
+	/* the block cursor waits at the empty prompt: hollow until the prompt has the focus, as in a real terminal */
 	& .tmh-prompt:has(input:placeholder-shown)::after {
 		content: '';
 		order: 1;
+		flex: none;
+		box-sizing: border-box;
 		width: 1ch;
 		height: 1.35em;
-		background: var(--app-accent-text);
+		border: 1px solid var(--app-accent-text);
 	}
 
+	& .tmh-prompt:has(input:focus)::after { background: var(--app-accent-text); }
 	& .tm-home .tmh-prompt #tmh-input:placeholder-shown { caret-color: transparent; }
-	& .tm-home[data-motion='on'] .tmh-prompt::after { animation: tm-blink 1.1s steps(1, end) infinite; }
+	& .tm-home[data-motion='on'] .tmh-prompt:has(input:focus)::after { animation: tm-blink 1.1s steps(1, end) infinite; }
 
-	/* ------------------------------------------------------------------ the status line */
-	& .tm-home .tmh-status { align-items: center; gap: 2ch; padding-right: 16px; }
-	& .tm-home.tm-scroll .tmh-status .tm-status__host { align-self: stretch; background: var(--tm-bg); color: var(--app-accent-text); }
-	& .tmh-status span:last-child { margin-left: auto; font-variant-numeric: tabular-nums; }
+	/* a member has one more folder: a smaller name keeps it on one screen */
+	& .tm-home[data-member] .tmh-body { gap: 22px; padding-block: 26px 12px; }
+	& .tm-home[data-member] .tmh-win .tm-mark { width: min(100%, 320px); margin-bottom: 12px; }
 
-	/* a short laptop screen: a smaller name and closer lines */
-	@media (min-width: 1100px) and (max-height: 830px) {
-		& .tm-home { --tmh-row: 25px; line-height: 1.5; }
-		& .tmh-tree li a { padding-block: 0; }
-		& .tm-home h1 .tm-mark { width: 380px; margin: 6px 0 10px; }
-		& .tmh-session { gap: 16px; padding-top: 14px; }
-		& .tmh-tree { padding-block: 14px 8px; }
+	@media (min-width: 700px) and (max-height: 830px) {
+		& .tm-scroll.tm-home { padding-block: calc(var(--tm-nav) + 16px) 16px; }
+		& .tmh-win { --tmh-row: 30px; }
+		& .tmh-win[data-used] { height: calc(100svh - var(--tm-nav) - 32px); }
+		& .tmh-body { gap: 22px; padding-block: 24px 12px; }
+		& .tm-home .tmh-win .tm-mark { width: 340px; margin-bottom: 12px; }
+		& .tm-home[data-member] .tmh-body { gap: 12px; padding-block: 16px 6px; }
+		& .tm-home[data-member] .tmh-win .tm-mark { width: 240px; margin-bottom: 8px; }
 	}
 
-	/* ------------------------------------------------------------------ one pane */
-	@media (max-width: 1099px) {
-		& .tm-home { --tmh-row: 44px; }
-		& .tmh-panes { display: block; }
-		& .tmh-session { height: auto; min-height: 0; padding-inline: 24px; }
-		& .tmh-tree { border-left: 0; border-top: 1px solid var(--tm-edge); }
+	/* A finger needs 44px, and scrolls the page rather than a box inside it. */
+	@media (max-width: 1023px), (pointer: coarse) {
+		& .tmh-win { --tmh-row: 44px; }
+		& .tmh-win[data-used] { height: auto; }
 	}
 
-	/* A phone lists each folder the way `ls` does: two names a row, no tree lines. The notes stay for screen readers. */
 	@media (max-width: 699px) {
-		& .tmh-session, & .tmh-tree { padding-inline: 16px; }
-		& .tmh-copy { font-size: 1.0625rem; }
-		& .tmh-tree section { padding: 0 0 8px; }
-		& .tmh-tree :is(section, li)::before, & .tmh-tree :is(section, li)::after { content: none !important; }
-		& .tmh-tree ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-inline: -8px; }
-		& .tmh-tree li { padding: 0; }
-		& .tmh-tree li a { display: flex; }
-		& .tmh-tree li small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-		& .tm-home .tmh-status { display: none; }
-		& .tmh-tree { padding-bottom: 84px; }
+		& .tm-scroll.tm-home { padding: calc(var(--tm-nav) + 12px) 12px 84px; }
+		& .tmh-body,
+		& .tm-home[data-member] .tmh-body { gap: 22px; padding: 22px 18px 10px; }
+		& .tmh-recruit h2 { flex-basis: 100%; }
+		& .tm-home .tmh-prompt #tmh-input { scroll-margin-bottom: 84px; } /* above the round buttons */
+		& .tmh-dirs { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+		& .tmh-dirs ul,
+		& .tmh-dirs #members ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 8px; }
+		& .tmh-dirs [data-id='event'] { grid-column: 1 / -1; }
 	}
 }
