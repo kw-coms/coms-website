@@ -49,7 +49,7 @@ await act(async () => root.render(h(MemoryRouter, { initialEntries: ['/study/gro
   h(QueryClientProvider, { client }, h(AuthContext.Provider,
     { value: { user: { studentId: 'member', role: 'USER' }, permissions: [], permissionsSettled: true } },
     h(Routes, null, h(Route, { path: '/study/groups/:groupId', element: h(StudyGroupPage) })))))))
-const roundsTab = () => [...host.querySelectorAll('[role="tab"]')].find(tab => tab.textContent === '회차/출석')
+const roundsTab = () => [...host.querySelectorAll('[role="tab"]')].find(tab => tab.textContent === '회차')
 await waitFor(() => Boolean(roundsTab()))
 await act(async () => roundsTab().click())
 await waitFor(() => host.textContent.includes('이번 출석'))

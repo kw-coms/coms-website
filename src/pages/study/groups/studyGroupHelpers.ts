@@ -33,7 +33,7 @@ export function mergeMessages(previous: GroupMessage[], incoming: GroupMessage[]
 
 /** Leaving (or being refused) drops what the group's private screens had cached, so none of it can be drawn again. */
 export function clearPrivateGroupQueries(client: QueryClient, groupId: number) {
-  const priv = ['events', 'polls', 'chat', 'notices', 'sessions', 'session', 'materials', 'members', 'albums']
+  const priv = ['events', 'polls', 'chat', 'notices', 'sessions', 'session', 'materials', 'members', 'albums', 'homework']
   client.removeQueries({ predicate: query => query.queryKey[0] === 'study' && query.queryKey[1] === groupId && (query.queryKey.length === 3 || priv.includes(String(query.queryKey[3]))) })
   // Album pages opened from this group's 사진첩 tab are cached under ['albums', id].
   client.removeQueries({ predicate: query => query.queryKey[0] === 'albums' && (query.state.data as { pages?: { album?: { groupId?: number | null } }[] } | undefined)?.pages?.[0]?.album?.groupId === groupId })

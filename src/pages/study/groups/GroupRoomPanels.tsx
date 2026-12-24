@@ -89,7 +89,7 @@ export function NoticesPanel({ group, focusId }: { group: GroupView; focusId?: n
   return <div className="study-group-stack">
     {group.manager && <NoticeForm busy={save.isPending} error={editing === null ? error : ''} onSubmit={value => save.mutate({ value })} />}
     {query.isPending && <p role="status">공지를 불러오는 중…</p>}
-    {query.isError && <ErrorState title="공지를 불러오지 못했습니다." onRetry={() => void query.refetch()} />}
+    {query.isError && <ErrorState title="공지를 불러오지 못했습니다." retryLabel="다시 불러오기" onRetry={() => void query.refetch()} />}
     {gone && <p role="status" className="study-group-panel">삭제된 공지예요.</p>}
     {query.isSuccess && items.length === 0 && <section className="study-group-panel">아직 공지가 없습니다.</section>}
     {items.map(notice => editing === notice.id
@@ -193,7 +193,7 @@ export function ChatPanel({ group, onRead }: { group: GroupView; onRead: () => v
       {hasMore && <button type="button" className="apple-action-secondary" disabled={older.isPending} onClick={() => older.mutate()}>이전 메시지 보기</button>}
       {query.isPending && <p role="status">대화를 불러오는 중…</p>}
       {lost && <p role="alert">더 이상 이 대화방을 볼 수 없습니다.</p>}
-      {query.isError && !lost && items.length === 0 && <ErrorState title="대화를 불러오지 못했습니다." onRetry={() => void query.refetch()} />}
+      {query.isError && !lost && items.length === 0 && <ErrorState title="대화를 불러오지 못했습니다." retryLabel="다시 불러오기" onRetry={() => void query.refetch()} />}
       {query.isSuccess && !lost && items.length === 0 && <p>아직 대화가 없습니다. 첫 메시지를 보내 보세요.</p>}
       {items.map(message => <div key={message.id} className={`group-chat-message${message.authorProfileId === user?.profileId ? ' is-mine' : ''}`}>
         <div className="group-chat-meta">{!message.deleted && <strong><MemberLink profileId={message.authorProfileId} name={message.authorName ?? ''} generation={message.authorGeneration} /></strong>}<span>{when(message.createdAt)}</span>
