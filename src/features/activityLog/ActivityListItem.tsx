@@ -3,10 +3,12 @@ import { memberLabel } from '../../utils/memberProfile'
 import { categoryLabel, formatActivityDate } from '../../shared/homeUi'
 import { RichTextContent } from '../../shared/RichText'
 import { activityImagesFor } from './activityLogUtils'
+import { photoUrl } from '../../services/albumApi'
 
-function ActivityListItem({ item, onOpen }) {
+function ActivityListItem({ item, album, onOpen }) {
   const itemImages = activityImagesFor(item)
-  const previewImage = itemImages[0]?.url || ''
+  const previewImage = album?.coverPhotoId ? photoUrl(album.coverPhotoId, 'thumb') : itemImages[0]?.url || ''
+  const photoCount = itemImages.length + (album?.photoCount ?? 0)
   return (
     <article className="activity-log-card activity-community-row">
       <button type="button" className="activity-community-row-main" onClick={() => onOpen(item)} aria-label={`${item.title} 내용 보기`}>
@@ -14,7 +16,7 @@ function ActivityListItem({ item, onOpen }) {
         <div className="activity-community-row-content">
           <div className="activity-community-row-meta">
             <span>{categoryLabel(item.category, item.categoryName)}</span>
-            {itemImages.length > 0 && <span>사진 {itemImages.length}장</span>}
+            {photoCount > 0 && <span>사진 {photoCount}장</span>}
             {(item.fileInfos?.length ?? 0) > 0 && <span>첨부 {item.fileInfos.length}개</span>}
           </div>
           <h3>{item.title}</h3>

@@ -199,11 +199,6 @@
 		flex: 1;
 	}
 
-	.activity-detail-editor {
-		grid-template-columns: 1fr;
-		padding: 1rem;
-	}
-
 	.activity-empty-state {
 		align-items: flex-start;
 		padding: 1rem;

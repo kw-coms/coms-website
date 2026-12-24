@@ -370,6 +370,26 @@
 	pointer-events: none;
 }
 
+.act-photo-album {
+	cursor: pointer;
+}
+
+.act-photo-count {
+	position: absolute;
+	right: 0.6rem;
+	bottom: 0.6rem;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--app-bg) 82%, transparent);
+	padding: 0.3rem 0.65rem;
+	color: var(--app-text);
+	font-size: 0.8rem;
+	font-weight: 700;
+	pointer-events: none;
+}
+
 /* 1학기 grid */
 .act-grid {
 	display: grid;

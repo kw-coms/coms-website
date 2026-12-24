@@ -151,22 +151,27 @@ fetchResponse = (url, init) => {
     throw new Error('activity list unavailable')
   }
   let submitted = 0
-  const props = {
+  const done = []
+  const page = await mount(h(ActivityComposer, {
     categories: [category],
-    activityForm: { category: 'WEB', title: '활동 글', eventDate: '2026-11-24', description: '' },
-    setActivityForm() {},
-    activityImages: [], setActivityImages() {},
-    activityFiles: [new window.File(['file'], 'notes.txt')], setActivityFiles() {},
     prependActivity() { submitted += 1 },
-    submitError: '', setSubmitError() {},
-    setActivityNotice() {}, setActivityMode() {},
-  }
-  const page = await mount(h(ActivityComposer, props), { user: { id: 7 } }, client)
-  await act(async () => { page.host.querySelector('form[aria-label="활동 글쓰기"]').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })) })
+    mergeActivity() { throw new Error('a new post must not be saved as an edit') },
+    onDone(message) { done.push(message) },
+    onCancel() {},
+  }), { user: { id: 7 } }, client)
+  await act(async () => {
+    setInput(page.host.querySelector('input[maxlength="120"]'), '활동 글')
+    setInput(page.host.querySelector('input[type="date"]'), '2026-11-24')
+    const attach = page.host.querySelector('input[aria-label="파일 첨부"]')
+    Object.defineProperty(attach, 'files', { value: [new window.File(['file'], 'notes.txt')] })
+    attach.dispatchEvent(new window.Event('change', { bubbles: true }))
+  })
+  await act(async () => { page.host.querySelector('form[aria-label="활동 올리기"]').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })) })
   await flush()
   assert.equal(submitted, 1)
   assert.equal(invalidationOptions?.throwOnError, true)
   assert.match(toastText(), /activity list unavailable/)
+  assert.deepEqual(done, ['활동을 올렸어요.'], 'a failed refresh must not read as a failed post')
   await page.unmount()
 }
 

@@ -121,6 +121,52 @@ test.describe('real backend auth', () => {
     }
   })
 
+  test('one upload puts an activity on the public timeline and its photos in a members-only album', async ({ page, playwright }) => {
+    const login = await page.request.post('/api/auth/login', {
+      headers: { Origin: ORIGIN },
+      data: { identifier: ADMIN.identifier, password: ADMIN.password, rememberMe: false },
+    })
+    expect(login.status()).toBe(200)
+    const title = `한 번에 올리기 ${Date.now()}`
+    const photo = readFileSync(new URL('../../public/og-image.jpg', import.meta.url))
+    const guest = await playwright.request.newContext({ baseURL: ORIGIN })
+    let activityId
+    let albumId
+    try {
+      await page.goto('/activity-log?write=1')
+      const form = page.getByRole('form', { name: '활동 올리기' })
+      await form.getByLabel('제목').fill(title)
+      await form.getByLabel('날짜', { exact: true }).fill('2026-11-20')
+      await form.getByRole('textbox', { name: '내용' }).fill('모두가 볼 수 있는 첫 문단')
+      await form.getByLabel('사진', { exact: true }).setInputFiles(['first.jpg', 'second.jpg'].map((name) => ({ name, mimeType: 'image/jpeg', buffer: photo })))
+      const creating = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/club-activities' && response.request().method() === 'POST')
+      await form.getByRole('button', { name: '올리기' }).click()
+      const created = await creating
+      expect(created.ok(), await created.text()).toBe(true)
+      activityId = (await created.json()).id
+      await expect(page).toHaveURL(/\/activity-log$/)
+
+      const albums = await (await page.request.get(`/api/albums?activityId=${activityId}`)).json()
+      expect(albums).toHaveLength(1)
+      albumId = albums[0].id
+      expect(albums[0]).toMatchObject({ activityId, publicAlbum: false, photoCount: 2 })
+      await expect(page.locator('.activity-community-row').filter({ hasText: title })).toContainText('사진 2장')
+
+      // A visitor reads the activity, and neither the album list nor the photo gives anything away.
+      const seen = (await (await guest.get('/api/club-activities/timeline')).json()).find((item) => item.id === activityId)
+      expect(seen).toMatchObject({ title, resolvedStatus: 'DONE', timelineTerm: '2026 2학기', eventDate: '2026-11-20' })
+      const guestAlbums = await guest.get('/api/albums')
+      expect(guestAlbums.ok() ? (await guestAlbums.json()).filter((album) => album.id === albumId) : []).toEqual([])
+      const cover = `/api/albums/photos/${albums[0].coverPhotoId}/thumb`
+      expect((await page.request.get(cover)).status()).toBe(200)
+      expect((await guest.get(cover)).status()).toBeGreaterThanOrEqual(400)
+    } finally {
+      if (albumId) expect((await page.request.delete(`/api/albums/${albumId}`, { headers: { Origin: ORIGIN } })).ok()).toBe(true)
+      if (activityId) expect((await page.request.delete(`/api/club-activities/${activityId}`, { headers: { Origin: ORIGIN } })).ok()).toBe(true)
+      await guest.dispose()
+    }
+  })
+
   test('dev admin logs in through the UI and reaches a gated page', async ({ page }) => {
     await page.goto('/login')
 

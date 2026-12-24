@@ -1,3 +1,4 @@
+import './setupDom.mjs'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { mergeActivityTimeline } from '../src/data/activityTimelineMerge.ts'
@@ -51,4 +52,17 @@ test('shows rich activity descriptions as plain text', () => {
   const merged = mergeActivityTimeline([item(1, { description: '<p><strong>공지</strong> 안내</p>' })], 0)
   const fall = merged.sections.find((section) => section.term === '2026 2학기')
   assert.equal(fall.events.at(-1).summary, '공지 안내')
+})
+
+test('keeps the paragraphs of a rich description apart: the first is the summary, the rest are facts', () => {
+  const merged = mergeActivityTimeline([item(1, {
+    description: '<p>한 학기를 <b>마무리</b>했어요.</p><p><br></p><p>해커톤 결과 발표</p><ul><li>회비 결산</li><li>내년 계획</li></ul>줄 하나<br>줄 둘',
+  })], 0)
+  const event = merged.sections.find((section) => section.term === '2026 2학기').events.at(-1)
+  assert.equal(event.summary, '한 학기를 마무리했어요.')
+  assert.deepEqual(event.facts, ['해커톤 결과 발표', '회비 결산', '내년 계획', '줄 하나', '줄 둘'])
+  assert.equal(event.activityId, 1)
+  const across = mergeActivityTimeline([item(1, { description: '<p><b>앞줄<br>뒷줄</b> A &amp; B</p>' })], 0)
+    .sections.find((section) => section.term === '2026 2학기').events.at(-1)
+  assert.deepEqual([across.summary, ...across.facts], ['앞줄', '뒷줄 A & B'])
 })

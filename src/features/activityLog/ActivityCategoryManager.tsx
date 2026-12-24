@@ -9,7 +9,7 @@ import {
 } from '../../services/clubActivityApi'
 import { CLUB_ACTIVITIES_QUERY_KEY, CLUB_ACTIVITY_CATEGORIES_QUERY_KEY } from '../../shared/homeUi'
 
-function ActivityCategoryManager({ categories, activityFormCategory, onCategoryCreated, onCategoryFormReset, onClose }) {
+function ActivityCategoryManager({ categories, onClose }) {
   const queryClient = useQueryClient()
   const [newCategoryName, setNewCategoryName] = useState('')
   const [editingCategoryId, setEditingCategoryId] = useState(null)
@@ -30,9 +30,8 @@ function ActivityCategoryManager({ categories, activityFormCategory, onCategoryC
     setCategoryError('')
     setCategoryNotice('')
     try {
-      const created = await createClubActivityCategory({ name: newCategoryName.trim() })
+      await createClubActivityCategory({ name: newCategoryName.trim() })
       setNewCategoryName('')
-      onCategoryCreated(created?.key)
       await refreshActivityCategories()
       setCategoryNotice('분류를 추가했습니다.')
     } catch (err) {
@@ -75,9 +74,6 @@ function ActivityCategoryManager({ categories, activityFormCategory, onCategoryC
     setCategoryNotice('')
     try {
       await deleteClubActivityCategory(category.id)
-      if (activityFormCategory === category.key) {
-        onCategoryFormReset()
-      }
       await refreshActivityCategories()
       setCategoryNotice('분류를 삭제했습니다.')
     } catch (err) {

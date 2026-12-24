@@ -1,6 +1,6 @@
 # 롤링 페이퍼 (`/snowdrop/`)
 
-서영민 부원이 만든 [snowdrop](https://github.com/ym2413-opll/snowdrop)을 허락을 받아 우리 서버에서 돌립니다. 화면과 디자인은 원본이고, 동아리 사이트 계정으로 로그인하게 하고 조금 다듬은 것이 우리 포크 [kw-coms/snowdrop](https://github.com/kw-coms/snowdrop)의 `coms` 브랜치입니다.
+서영민 부원이 만든 snowdrop을 허락을 받아 우리 서버에서 돌립니다. 화면과 디자인은 원본이고, 동아리 사이트 계정으로 로그인하게 하고 조금 다듬었습니다. 고친 소스(아래에서 "포크")는 공개하지 않고 회장이 보관합니다. 실행 파일만 이 저장소의 `snowdrop-coms-v*` 릴리스에 올립니다.
 
 ## 일정 (한국 시간)
 
@@ -52,5 +52,5 @@ docker compose --env-file .env start coms-snowdrop
 ## 새 버전 올리기
 
 1. 포크의 `coms` 브랜치에서 고치고 `gradle :server:test :server:shadowJar`(JDK 21)로 `server/build/libs/server-all.jar`를 만듭니다.
-2. 포크에 새 태그로 릴리스를 만들어 그 파일을 올립니다. 이미 올린 파일은 바꾸지 않습니다.
-3. `snowdrop/Dockerfile`의 태그와 `sha256`을 고쳐 PR을 냅니다.
+2. 이 저장소에 `snowdrop-coms-v<번호>` 태그로 릴리스를 만들어 그 파일을 올립니다. "Latest"로 표시하지 않습니다. 이미 올린 파일은 바꾸지 않습니다.
+3. `snowdrop/Dockerfile`의 주소와 `sha256`을 고쳐 PR을 냅니다.

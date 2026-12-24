@@ -297,12 +297,6 @@
 	letter-spacing: 0;
 }
 
-.activity-community-compose {
-	border: 1px solid var(--app-hairline);
-	border-radius: var(--r-md);
-	background: var(--app-surface-soft);
-}
-
 .activity-community-notice {
 	border: 1px solid color-mix(in srgb, var(--app-accent) 26%, var(--app-hairline));
 	border-radius: var(--r-md);
@@ -311,33 +305,6 @@
 	color: var(--app-accent-text);
 	font-size: 0.86rem;
 	font-weight: 900;
-}
-
-.activity-community-side-field {
-	display: grid;
-	width: 100%;
-	gap: 0.45rem;
-	color: var(--app-muted);
-	font-size: 0.76rem;
-	font-weight: 900;
-}
-
-.activity-community-side-field select,
-.activity-community-side-field input {
-	min-height: 2.55rem;
-	width: 100%;
-	border: 1px solid var(--app-hairline);
-	border-radius: 0.45rem;
-	background: var(--app-surface);
-	padding: 0.55rem 0.7rem;
-	color: var(--app-text);
-	font-size: 0.9rem;
-	font-weight: 750;
-	outline: none;
-}
-
-.activity-compose-side-card {
-	align-content: start;
 }
 
 .activity-compose-attachment-summary {

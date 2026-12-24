@@ -3596,7 +3596,8 @@ test('calendar admin composer uses horizontal space for schedule controls', asyn
 test('admin can write an activity log entry directly from the activity log page', async ({ page }) => {
   await mockAdminApis(page)
   let createdPayload = null
-  let uploadedImageFields = 0
+  const uploadedPhotos = []
+  let album = null
   let uploadedFileFields = 0
   let categories = [
     { id: 1, key: 'GENERAL', name: '일반', position: 0, activityCount: 0 },
@@ -3611,12 +3612,19 @@ test('admin can write an activity log entry directly from the activity log page'
   )
   const textFile = Buffer.from('activity appendix')
   let activities = []
-  await page.route('**/api/club-activities/30/images/**', async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: 'image/png',
-      body: onePixelPng,
-    })
+  await page.route('**/api/albums/photos/*/*', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: onePixelPng }))
+  await page.route(/\/api\/albums(\?.*)?$/, async (route) => {
+    if (route.request().method() === 'POST') {
+      expect(route.request().postDataJSON()).toEqual({ activityId: 30 })
+      album = { id: 9, title: '활동 로그 직접 작성', description: null, activityId: 30, publicAlbum: false, photoCount: 0, coverPhotoId: null, createdAt: '2026-06-25T10:00:00', groupId: null, groupName: null, eventDate: null }
+    }
+    await route.fulfill({ status: 200, json: route.request().method() === 'POST' ? album : album ? [album] : [] })
+  })
+  await page.route('**/api/albums/9/photos', async (route) => {
+    const body = route.request().postDataBuffer()?.toString('latin1') || ''
+    uploadedPhotos.push(...[...body.matchAll(/name="files"; filename="([^"]+)"/g)].map((match) => match[1]))
+    album = { ...album, photoCount: uploadedPhotos.length, coverPhotoId: 100 + uploadedPhotos.length }
+    await route.fulfill({ status: 200, json: { uploaded: [{ id: 100 + uploadedPhotos.length }], rejected: [] } })
   })
   await page.route('**/api/club-activities/categories', async (route) => {
     await route.fulfill({ status: 200, json: categories })
@@ -3632,19 +3640,6 @@ test('admin can write an activity log entry directly from the activity log page'
     }
     categories = [...categories, created]
     await route.fulfill({ status: 201, json: created })
-  })
-  await page.route('**/api/club-activities/30/images', async (route) => {
-    const body = route.request().postDataBuffer()?.toString('latin1') || ''
-    uploadedImageFields = (body.match(/name="images"/g) || []).length
-    activities = activities.map((item) => item.id === 30 ? {
-      ...item,
-      imageUrl: '/api/club-activities/30/images/101',
-      imageInfos: [
-        { id: 101, url: '/api/club-activities/30/images/101', originalName: 'first.png' },
-        { id: 102, url: '/api/club-activities/30/images/102', originalName: 'second.png' },
-      ],
-    } : item)
-    await route.fulfill({ status: 201, json: [101, 102] })
   })
   await page.route('**/api/club-activities/30/files', async (route) => {
     const body = route.request().postDataBuffer()?.toString('latin1') || ''
@@ -3668,6 +3663,8 @@ test('admin can write an activity log entry directly from the activity log page'
         category: multipartField(body, 'category'),
         eventDate: multipartField(body, 'eventDate'),
         description: multipartField(body, 'description'),
+        showOnTimeline: multipartField(body, 'showOnTimeline'),
+        timelineTerm: multipartField(body, 'timelineTerm'),
       }
       createdPayload = form
       const created = {
@@ -3696,40 +3693,42 @@ test('admin can write an activity log entry directly from the activity log page'
   await page.getByPlaceholder('예: 해커톤').fill('해커톤')
   await page.getByRole('button', { name: '분류 추가' }).click()
   await expect(page.getByText('분류를 추가했습니다.')).toBeVisible()
-  await page.getByRole('button', { name: '글쓰기' }).click()
-  await expect(page.locator('.activity-community-compose')).toBeVisible()
-  await expect(page.locator('.activity-community-compose .community-compose-editor')).toBeVisible()
-  const activityTitleInput = page.locator('.activity-community-compose .community-compose-title')
-  const activityTitleBox = await activityTitleInput.boundingBox()
-  const activityEditorBox = await page.locator('.activity-community-compose .community-compose-editor').boundingBox()
-  expect(activityTitleBox).not.toBeNull()
-  expect(activityEditorBox).not.toBeNull()
-  expect(activityEditorBox.y - (activityTitleBox.y + activityTitleBox.height)).toBeLessThan(36)
-  await page.getByLabel('제목').fill('활동 로그 직접 작성')
-  await page.getByLabel('활동 날짜').fill('2026-06-25')
-  await page.getByLabel('분류').selectOption('HACKATHON')
-  await page.getByLabel('이미지').setInputFiles([
+  await page.getByRole('button', { name: '활동 올리기' }).click()
+  await expect(page).toHaveURL(/\/activity-log\?write=1$/)
+  const form = page.getByRole('form', { name: '활동 올리기' })
+  await expect(form).toBeVisible()
+  // Everything a normal post needs is in view; the rest waits behind 자세히.
+  await expect(form.getByLabel('종료일')).toBeHidden()
+  await form.getByLabel('제목').fill('활동 로그 직접 작성')
+  await form.getByLabel('날짜', { exact: true }).fill('2026-06-25')
+  await form.getByText('자세히').click()
+  await form.getByLabel('분류').selectOption('HACKATHON')
+  await form.getByLabel('사진', { exact: true }).setInputFiles([
     { name: 'first.png', mimeType: 'image/png', buffer: onePixelPng },
     { name: 'second.png', mimeType: 'image/png', buffer: onePixelPng },
   ])
-  await page.getByLabel('첨부파일').setInputFiles([
+  await expect(form.getByRole('list', { name: '올릴 사진' }).getByRole('img')).toHaveCount(2)
+  await form.getByLabel('파일 첨부').setInputFiles([
     { name: 'appendix-1.zip', mimeType: 'application/zip', buffer: textFile },
     { name: 'appendix-2.zip', mimeType: 'application/zip', buffer: textFile },
   ])
-  const activityEditor = page.getByLabel('본문')
+  const activityEditor = form.getByRole('textbox', { name: '내용' })
   await activityEditor.fill('프로젝트 발표 후기와 사진 기록')
   await activityEditor.press('ControlOrMeta+A')
   await page.getByRole('button', { name: '굵게' }).click()
-  await page.getByRole('button', { name: '글 등록' }).click()
+  await form.getByRole('button', { name: '올리기' }).click()
 
   await expect.poll(() => createdPayload).toMatchObject({
     title: '활동 로그 직접 작성',
     kind: 'ACTIVITY',
     category: 'HACKATHON',
     eventDate: '2026-06-25',
+    showOnTimeline: 'true',
+    timelineTerm: '2026 1학기',
   })
   await expect.poll(() => createdPayload?.description || '').toMatch(/<(b|strong)>프로젝트 발표 후기와 사진 기록<\/(b|strong)>/)
-  await expect.poll(() => uploadedImageFields).toBe(2)
+  // Last first: the album's cover is its newest photo, so the first one picked ends up as the cover.
+  await expect.poll(() => uploadedPhotos).toEqual(['second.png', 'first.png'])
   await expect.poll(() => uploadedFileFields).toBe(2)
   await expect(page.locator('.activity-community-list')).toBeVisible()
   await expect(page.locator('.activity-community-table-head')).toContainText('작성자')
@@ -3740,6 +3739,7 @@ test('admin can write an activity log entry directly from the activity log page'
   const createdActivityRow = page.locator('.activity-community-row').filter({ hasText: '활동 로그 직접 작성' })
   await expect(createdActivityRow.locator('.activity-community-row-author')).toHaveText('관리자')
   await expect(createdActivityRow.locator('.activity-community-row-reactions')).toContainText('조회 0')
+  await expect(createdActivityRow.locator('.activity-community-row-thumb')).toHaveAttribute('src', /\/api\/albums\/photos\/102\/thumb/)
   const createdThumbBox = await createdActivityRow.locator('.activity-community-row-thumb').boundingBox()
   expect(createdThumbBox).not.toBeNull()
   expect(createdThumbBox.width).toBeLessThan(96)
@@ -3906,11 +3906,13 @@ test('admin can register a club activity record', async ({ page }) => {
 
   await page.goto('/admin')
   await page.getByRole('tab', { name: '활동 관리' }).click()
-  await page.getByLabel('활동 제목').fill('운영진 등록 활동')
-  await page.getByLabel('활동 날짜').fill('2026-06-18')
-  await page.getByLabel('활동 종류').selectOption('ACTIVITY')
-  await page.getByLabel('활동 분류').selectOption('SEMINAR')
-  await page.getByRole('button', { name: '활동 등록' }).click()
+  await page.getByRole('link', { name: '활동 올리기' }).click()
+  const form = page.getByRole('form', { name: '활동 올리기' })
+  await form.getByLabel('제목').fill('운영진 등록 활동')
+  await form.getByLabel('날짜', { exact: true }).fill('2026-06-18')
+  await form.getByText('자세히').click()
+  await form.getByLabel('분류').selectOption('SEMINAR')
+  await form.getByRole('button', { name: '올리기' }).click()
 
   await expect.poll(() => createdPayload).toMatchObject({
     title: '운영진 등록 활동',
@@ -3918,6 +3920,8 @@ test('admin can register a club activity record', async ({ page }) => {
     category: 'SEMINAR',
     eventDate: '2026-06-18',
   })
+  // Opened from the panel, so saving goes back to the panel.
+  await expect(page).toHaveURL(/\/admin\?tab=activities$/)
 })
 
 test('notice detail registers a view and toggles the upvote count', async ({ page }) => {
@@ -4146,9 +4150,11 @@ test('club activity detail registers view, vote, edit, and delete only after ope
   await expect(dialog.getByRole('button', { name: /추천 3/ })).toBeVisible()
 
   await dialog.getByRole('button', { name: '수정' }).click()
-  await dialog.getByLabel('활동 제목').fill('수정된 세미나')
-  await dialog.getByLabel('활동 내용').fill('수정된 활동 본문입니다.')
-  await dialog.getByRole('button', { name: '수정 저장' }).click()
+  const form = page.getByRole('form', { name: '활동 고치기' })
+  await expect(form.getByRole('list', { name: '전에 올린 사진' }).getByRole('img')).toHaveCount(2)
+  await form.getByLabel('제목').fill('수정된 세미나')
+  await form.getByRole('textbox', { name: '내용' }).fill('수정된 활동 본문입니다.')
+  await form.getByRole('button', { name: '수정 저장' }).click()
   await expect.poll(() => updatedPayload).toMatchObject({
     title: '수정된 세미나',
     category: 'SEMINAR',
