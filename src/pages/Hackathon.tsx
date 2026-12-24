@@ -104,7 +104,7 @@ export default function Hackathon() {
     ? { generation: Number(generation), name: normalizedName } : null
   const identity: AlumniIdentity | null = user ? { generation: 1, name: user.name || user.studentId } : formIdentity
   const link = sharePath(eventId)
-  return <div className="site-page"><main className="site-page-inner hackathon-page">
+  return <div className="site-page"><main className="site-page-inner hackathon-page hackathon-detail">
     {(!validEventId || notFound) && <div role="alert" className="hackathon-project"><PageHeading>해커톤을 찾을 수 없습니다.</PageHeading><BackLink to="/hackathon" className="mt-4">해커톤 아카이브로 돌아가기</BackLink></div>}
     {detail.isError && !notFound && <ErrorState message="해커톤을 불러오지 못했습니다. 연결을 확인하고 다시 시도해 주세요." onRetry={() => void detail.refetch()} />}
     {detail.isPending && validEventId && <p role="status">해커톤을 불러오는 중…</p>}

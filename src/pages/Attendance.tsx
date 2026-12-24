@@ -67,7 +67,7 @@ export default function Attendance() {
   }
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4">
+    <div className="w-full min-w-0 space-y-4">
       <section className="apple-board-shell">
         <PageHeading>출석 체크</PageHeading>
 

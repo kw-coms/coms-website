@@ -37,7 +37,7 @@ export default function Contact() {
     }
   }
 
-  return <div className="site-page"><main className="site-page-inner max-w-3xl">
+  return <div className="site-page"><main className="site-page-inner page-read">
     <PageHeading note="운영진이 확인하고 남겨 주신 이메일로 답변합니다.">협업 제안</PageHeading>
     {settings.isPending && <p role="status" className="mt-5 text-sm">제안 접수 상태를 확인하는 중…</p>}
     {settings.isError && <ErrorState className="mt-5" title="접수 상태를 확인하지 못했습니다." onRetry={() => void settings.refetch()} retryLabel="다시 확인" />}

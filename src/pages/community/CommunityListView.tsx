@@ -210,27 +210,7 @@ export default function CommunityListView({
   return (
     <>
       <BoardHeader>
-        <div className="flex w-full gap-2 sm:w-auto sm:flex-row">
-          <button type="button" onClick={onOpenBookmarks} className="apple-action-secondary hidden items-center justify-center gap-1 px-5 py-3 text-sm sm:inline-flex sm:w-auto sm:py-2.5">
-            <Bookmark size={14} />
-            내 스크랩
-          </button>
-          <button type="button" onClick={onOpenDeletedRecords} className="apple-action-secondary hidden items-center justify-center gap-1 px-5 py-3 text-sm sm:inline-flex sm:w-auto sm:py-2.5">
-            <ShieldAlert size={14} />
-            내 삭제 기록
-          </button>
-          <button type="button" onClick={onWrite} className="apple-action-primary min-w-0 flex-1 px-5 py-3 text-sm sm:w-auto sm:flex-none sm:py-2.5">
-            글쓰기
-          </button>
-          {/* Phones: the two secondary actions share one menu. */}
-          <OverflowMenu
-            className="sm:hidden"
-            items={[
-              { label: '내 스크랩', icon: <Bookmark size={14} aria-hidden="true" />, onSelect: onOpenBookmarks },
-              { label: '내 삭제 기록', icon: <ShieldAlert size={14} aria-hidden="true" />, onSelect: onOpenDeletedRecords },
-            ]}
-          />
-        </div>
+        <button type="button" onClick={onWrite} className="apple-action-primary px-5 text-sm">글쓰기</button>
       </BoardHeader>
       <div className="apple-control-strip px-4 py-4 sm:px-8">
         <div className="flex flex-col gap-4">
@@ -272,12 +252,19 @@ export default function CommunityListView({
               >
                 {SORT_OPTIONS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
               </select>
+              {/* Phones: the two secondary actions share one menu. */}
+              <OverflowMenu
+                className="sm:hidden"
+                items={[
+                  { label: '내 스크랩', icon: <Bookmark size={14} aria-hidden="true" />, onSelect: onOpenBookmarks },
+                  { label: '내 삭제 기록', icon: <ShieldAlert size={14} aria-hidden="true" />, onSelect: onOpenDeletedRecords },
+                ]}
+              />
               <span className="hidden rounded-full border border-[var(--app-hairline)] bg-[var(--app-surface)] px-3 py-2 text-center text-xs font-bold text-[var(--app-subtle)] sm:inline">
                 {filteredPosts.length.toLocaleString('ko-KR')}개
               </span>
             </div>
           </div>
-          <p className="-mt-2 text-right text-xs font-bold text-[var(--app-subtle)] sm:hidden" data-community-count>{filteredPosts.length.toLocaleString('ko-KR')}개</p>
           <div className="-mx-1 hidden overflow-x-auto pb-1 touch-pan-x sm:block">
             <div className="flex min-w-max items-center gap-2 px-1 text-xs font-black text-[var(--app-muted)]">
               <span className="shrink-0">정렬</span>
@@ -296,6 +283,12 @@ export default function CommunityListView({
                   본문까지 검색 중
                 </span>
               )}
+              <button type="button" onClick={onOpenBookmarks} className="apple-action-secondary ml-auto inline-flex min-h-11 items-center gap-1 px-4 text-sm">
+                <Bookmark size={14} aria-hidden="true" />내 스크랩
+              </button>
+              <button type="button" onClick={onOpenDeletedRecords} className="apple-action-secondary inline-flex min-h-11 items-center gap-1 px-4 text-sm">
+                <ShieldAlert size={14} aria-hidden="true" />내 삭제 기록
+              </button>
             </div>
           </div>
           <div className="hidden border-t border-[var(--app-hairline)] pt-4 sm:block">

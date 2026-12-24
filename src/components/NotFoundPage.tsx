@@ -24,7 +24,7 @@ export default function NotFoundPage() {
       <div className="relative z-10 flex flex-col items-center">
         <img src={getLogoAsset('COMs_logo_vec')} alt="" className="coms-cinema-intrologo mb-8 w-20 sm:w-24" aria-hidden="true" />
         <p className="apple-display coms-3d-title coms-cinema-title text-7xl sm:text-8xl">404</p>
-        <PageHeading className="mt-6 text-2xl font-bold text-[var(--app-text)] sm:text-3xl">페이지를 찾을 수 없어요</PageHeading>
+        <PageHeading className="mt-6">페이지를 찾을 수 없어요</PageHeading>
         <p className="apple-copy mt-3 max-w-md text-base text-[var(--app-muted)]">
           주소가 바뀌었거나 사라진 페이지일 수 있어요. 홈으로 돌아가 다시 찾아보세요.
         </p>

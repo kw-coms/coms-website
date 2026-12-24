@@ -193,6 +193,7 @@ export function ActivitiesDetailPage() {
       visual={<LearningStackVisual title="Learning Stack" subtitle="Seminar · Study · Review" rows={['정기 세미나', '분야별 스터디', '코드 리뷰']} />}
       topicsTitle="활동에서 다루는 주제"
       topics={activitiesDetailTopics}
+      nextSteps={[{ label: '신청·수요조사', to: '/forms' }, { label: '스터디 보기', to: '/study' }]}
       className="activities-page"
     >
       <ActivityTimeline actions={canManageContent(permissions) && (
@@ -226,10 +227,7 @@ function RecentWorks() {
   return (
     <section className="coms-sec coms-sec-top apps-directory page-section">
       <div className="coms-sec-inner page-column">
-        <div className="flex flex-col items-start gap-5">
-          <PageHeading>프로젝트</PageHeading>
-          <Link to="/apps" className="apple-action-secondary inline-flex min-h-11 items-center gap-2 px-4 text-sm">작품 모두 보기 <ArrowRight size={14} aria-hidden="true" /></Link>
-        </div>
+        <PageHeading action={<Link to="/apps" className="apple-action-secondary inline-flex min-h-11 items-center gap-2 px-4 text-sm">작품 모두 보기 <ArrowRight size={14} aria-hidden="true" /></Link>}>프로젝트</PageHeading>
         {works.isError && (
           <div className="mt-8 flex flex-wrap items-center gap-3" role="alert">
             <p className="text-sm font-medium text-[var(--app-muted)]">작품을 불러오지 못했습니다.</p>

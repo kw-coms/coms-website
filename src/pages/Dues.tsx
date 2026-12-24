@@ -126,7 +126,7 @@ export default function Dues() {
   const owing = data?.filter((item) => item.status === 'UNPAID' || item.status === 'REPORTED') ?? []
   const shown = owing.length > 0 ? owing : data?.slice(0, 1) ?? []
   return (
-    <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4">
+    <div className="w-full min-w-0 space-y-4">
       <section className="apple-board-shell">
         <PageHeading note="다른 회원의 정보는 보이지 않습니다.">회비 현황</PageHeading>
         <div className="space-y-4 p-4 sm:p-6">

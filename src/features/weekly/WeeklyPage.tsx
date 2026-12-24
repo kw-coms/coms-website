@@ -10,14 +10,14 @@ const range = (start: string, end: string) => {
 export default function WeeklyPage() {
   const { data, isLoading, isError, refetch } = useWeeklyDigest()
   return (
-    <section className="page-section bg-[var(--app-surface-soft)]">
-      <div className="page-column">
+    <section className="page-section">
+      <div className="page-column page-read">
         <PageHeading note={data && <span data-testid="weekly-range">{range(data.weekStart, data.weekEnd)} (월~일)</span>}>이번 주 소식</PageHeading>
         {isLoading && <p className="mt-6 text-sm text-[var(--app-muted)]">불러오는 중...</p>}
         {isError && (
           <div className="mt-6" role="alert">
             <p className="text-sm">이번 주 소식을 불러오지 못했습니다.</p>
-            <button type="button" onClick={() => refetch()} className="apple-action-secondary mt-2 inline-flex min-h-10 items-center px-4 text-sm">다시 시도</button>
+            <button type="button" onClick={() => refetch()} className="apple-action-secondary mt-2 inline-flex min-h-10 items-center px-4 text-sm">다시 불러오기</button>
           </div>
         )}
         <div className="mt-6 space-y-4">

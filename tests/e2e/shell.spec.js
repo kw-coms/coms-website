@@ -191,13 +191,11 @@ const headers = [
 ]
 
 test('inner pages keep one original h1 and no route label', async ({ page }) => {
-  for (const [path, title, crumb] of headers) {
+  for (const [path, title] of headers) {
     await page.goto(path)
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
     await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible()
-    // only lesson files still carry their own crumb
-    if (crumb) await expect(page.locator('.page-crumb')).toHaveText(`COM'S / ${crumb}`)
-    else await expect(page.locator('.page-crumb')).toHaveCount(0)
+    await expect(page.locator('.page-crumb')).toHaveCount(0)
     await expect(page.locator('h1')).toHaveClass(/cine-lines/)
     await expect(page.locator('h1')).toHaveCSS('font-weight', '700')
   }

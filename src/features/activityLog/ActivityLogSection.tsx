@@ -118,8 +118,8 @@ function ActivityLogSection({ compact = false }: { compact?: boolean }) {
 
   return (
     <>
-      <section id="activity-log" className={`activity-proof-section ${compact ? 'activity-proof-section-compact' : ''} scroll-mt-24 bg-[var(--app-surface)] ${compact ? 'px-5 py-12 sm:py-16' : 'page-section'}`}>
-        <div className={compact ? 'mx-auto max-w-7xl' : 'page-column'}>
+      <section id="activity-log" className={`activity-proof-section ${compact ? 'activity-proof-section-compact' : ''} scroll-mt-24 ${compact ? 'bg-[var(--app-surface)] px-5 py-12 sm:py-16' : 'page-section'}`}>
+        <div className={compact ? 'mx-auto max-w-7xl' : `page-column ${formOpen ? 'page-read' : ''}`}>
           {formOpen ? (
             <PageHeading>{editId ? '활동 고치기' : '활동 올리기'}</PageHeading>
           ) : (

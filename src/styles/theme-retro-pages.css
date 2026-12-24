@@ -889,7 +889,7 @@
 
 /* member screens: the calendar is a bare section under the route, the profile cover is an inline light gradient */
 :root[data-appearance-theme='retro'] {
-	& #main-content > :is(.club-calendar-section, .activity-proof-section, .study-page:not(:has(.page-heading)), section:only-child) {
+	& #main-content > :is(.club-calendar-section, .study-page:not(:has(.page-heading)), section:only-child):not(.page-section) {
 		--rp-bar: 32px;
 		position: relative;
 		width: min(1360px, 100% - 2rem);
@@ -907,7 +907,7 @@
 		overflow-x: clip;
 	}
 
-	& #main-content > :is(.club-calendar-section, .activity-proof-section, .study-page:not(:has(.page-heading)), section:only-child)::before {
+	& #main-content > :is(.club-calendar-section, .study-page:not(:has(.page-heading)), section:only-child):not(.page-section)::before {
 		content: var(--rs-page-title, 'COM’s');
 		position: absolute;
 		top: calc(var(--rp-bar) * -1 + 3px);
@@ -918,12 +918,12 @@
 		pointer-events: none;
 	}
 
-	& #main-content > :is(.club-calendar-section, .activity-proof-section, .study-page:not(:has(.page-heading)), section:only-child) :is(h1, h2, h3, .apple-eyebrow) {
+	& #main-content > :is(.club-calendar-section, .study-page:not(:has(.page-heading)), section:only-child):not(.page-section) :is(h1, h2, h3, .apple-eyebrow) {
 		color: var(--rs-ink);
 	}
 
 	@media (max-width: 699px) {
-		& #main-content > :is(.club-calendar-section, .activity-proof-section, .study-page:not(:has(.page-heading)), section:only-child) {
+		& #main-content > :is(.club-calendar-section, .study-page:not(:has(.page-heading)), section:only-child):not(.page-section) {
 			width: calc(100% - 12px);
 			padding: 0.7rem !important;
 			box-shadow: 0 0 0 1px var(--rs-edge), 4px 4px 0 var(--rs-drop);
@@ -980,7 +980,7 @@
 }
 
 /* a window margin must not collapse out through the page and uncover the bare <html> above the wallpaper */
-:root[data-appearance-theme='retro'] #main-content:has(> :is(.club-calendar-section, .activity-proof-section, .study-page:not(:has(.page-heading)), section:only-child)),
+:root[data-appearance-theme='retro'] #main-content:has(> :is(.club-calendar-section, .study-page:not(:has(.page-heading)), section:only-child):not(.page-section)),
 :root[data-appearance-theme='retro'] #main-content:has(.judge-zone > main.ex-page) {
 	display: flow-root;
 }

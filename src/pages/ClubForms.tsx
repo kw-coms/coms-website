@@ -114,7 +114,7 @@ export default function ClubForms() {
   const { user } = useAuth()
   const id = rawId && /^[1-9]\d*$/.test(rawId) ? Number(rawId) : 0
   if (!user) return null
-  return <div className="site-page"><main className="site-page-inner max-w-4xl">
+  return <div className="site-page"><main className={`site-page-inner ${rawId === undefined ? '' : 'page-read'}`}>
     {rawId === undefined ? <FormsList studentId={user.studentId} /> : Number.isSafeInteger(id) && id > 0
       ? <FormDetail key={user.studentId + ":" + id} id={id} studentId={user.studentId} /> : <><PageHeading>양식을 찾을 수 없습니다.</PageHeading><Link to="/forms" className="mt-3 inline-block underline">신청·수요조사 목록</Link></>}
   </main></div>

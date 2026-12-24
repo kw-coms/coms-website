@@ -286,8 +286,9 @@ test.describe('stable lab address /study/ctf/7/lab', () => {
     const panel = page.getByRole('region', { name: '실습 환경' })
     await expect(panel.locator('.ctf-lab-chip')).toHaveText('꺼져 있음')
     // The launch tab writes the record; the browser then tells this tab through a storage event.
+    // It is a plain file of this origin, not the app: a second app without the mocks would act on the record itself.
     const other = await page.context().newPage()
-    await other.goto('/study/ctf/7')
+    await other.goto('/robots.txt')
     await other.evaluate(([key, id]) => localStorage.setItem(key, JSON.stringify({ id, expiresAt: Date.now() + 30 * 60_000, activityAt: Date.now() })), [`coms-ctf-lab:v1:${STUDENT_ID}:sample`, ID])
     await expect(panel.locator('.ctf-lab-chip')).toHaveText('실행 중')
     await other.evaluate((key) => localStorage.removeItem(key), `coms-ctf-lab:v1:${STUDENT_ID}:sample`)

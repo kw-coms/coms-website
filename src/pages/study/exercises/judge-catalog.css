@@ -97,14 +97,16 @@
 
 @media (max-width: 980px) {
   .judge-catalog-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .judge-table, .judge-table[data-rate] { --judge-cols: 36px 56px minmax(0, 1fr) 136px; }
+  .judge-table-solvers, .judge-table-rate, .judge-table-head span:is(:nth-child(5), :nth-child(6)) { display: none; }
+}
+@media (max-width: 767px) {
   /* search, sort and the conditions button share one line; the rest opens under it */
   .judge-catalog-filters:is([data-conds]) { grid-template-columns: minmax(0, 1fr) 7.5rem auto; }
   .judge-catalog-filters .page-cond { grid-column: 1 / -1; }
   .judge-catalog-filters .judge-sort { order: -1; grid-column: 2; grid-row: 1; }
   .judge-catalog-filters .judge-search { grid-column: 1; grid-row: 1; }
   .judge-catalog-filters .page-cond-toggle { grid-column: 3; grid-row: 1; }
-  .judge-table, .judge-table[data-rate] { --judge-cols: 36px 56px minmax(0, 1fr) 136px; }
-  .judge-table-solvers, .judge-table-rate, .judge-table-head span:is(:nth-child(5), :nth-child(6)) { display: none; }
 }
 @media (max-width: 650px) {
   .judge-catalog .ex-container { padding: 4px 16px 72px; }

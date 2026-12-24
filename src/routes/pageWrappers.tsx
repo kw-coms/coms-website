@@ -64,7 +64,7 @@ export function SignupPage() {
   const location = useLocation()
   const returnTo = companionReturnTo(location.search, location.hash)
   return (
-    <PageShell wide full>
+    <PageShell wide full frame={false}>
       <Signup onBack={() => navigate(returnTo ? `/login?returnTo=%2Fcompanion%2Frespond${location.hash}` : '/login')} />
     </PageShell>
   )
@@ -242,7 +242,7 @@ export function LegacyMemberProfileRedirect() {
 export function AdminPage() {
   const navigate = useNavigate()
   return (
-    <PageShell wide full>
+    <PageShell wide full frame={false}>
       <Admin onBack={() => navigate('/')} />
     </PageShell>
   )

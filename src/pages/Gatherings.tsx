@@ -92,7 +92,7 @@ function GatheringList() {
   const [showPast, setShowPast] = useState(false)
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4">
+    <div className="w-full min-w-0 space-y-4">
       <section className="apple-board-shell">
         <PageHead title="모임 신청">
           <button
@@ -335,7 +335,7 @@ function GatheringView({ id }: { id: string }) {
 
   if (detailQuery.isLoading) {
     return (
-      <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4">
+      <div className="w-full min-w-0 space-y-4">
         <PageHeading back={back}>모임 신청</PageHeading>
         <section className="apple-board-shell">
           <SkeletonGroup label="모임을 불러오는 중">
@@ -351,7 +351,7 @@ function GatheringView({ id }: { id: string }) {
   }
   if (detailQuery.isError || !detail) {
     return (
-      <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4">
+      <div className="w-full min-w-0 space-y-4">
         <PageHeading back={back}>모임 신청</PageHeading>
         <ErrorState message={(detailQuery.error as Error)?.message || '모임을 불러오지 못했습니다.'} onRetry={() => detailQuery.refetch()} />
       </div>
@@ -407,7 +407,7 @@ function GatheringView({ id }: { id: string }) {
   }
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4">
+    <div className="w-full min-w-0 space-y-4">
       <section className="apple-board-shell">
         <PageHead title={gathering.title} copy={gathering.description} back={back}>
           <button type="button" onClick={copyLink} className="apple-action-secondary inline-flex min-h-10 items-center gap-1.5 px-4 text-sm">

@@ -12,15 +12,15 @@
 }
 
 /* ---- The outer boxes: same left edge, same top, two widths ---- */
-:root :is(.apple-page-shell-main, .site-page) {
+:root :is(.page-frame, .site-page:not(:has(> .hackathon-detail)), .study-groups-page) {
 	padding: var(--page-top) 0 4rem !important;
 }
-:root .apple-page-shell-main {
+:root .page-frame {
 	display: block !important;
 	width: 100%;
 	max-width: none !important;
 }
-:root :is(.apple-page-shell-main > div, .site-page-inner, .study-hub-inner, .judge-zone .ex-container:not(.pj *), .club-battles-inner, .club-tournaments-inner, .club-sets-inner, .authoring-inner, .coding-settings-inner, .study-practice-shell, .page-column) {
+:root :is(.page-frame > div, .site-page-inner:not(.hackathon-detail), .study-hub-inner, .study-groups-inner, .judge-zone .ex-container:not(.pj *), .club-battles-inner, .club-tournaments-inner, .club-sets-inner, .authoring-inner, .coding-settings-inner, .study-practice-shell, .page-column) {
 	box-sizing: border-box;
 	width: 100% !important;
 	max-width: calc(var(--page-w) + 2 * var(--page-gutter)) !important;
@@ -29,10 +29,10 @@
 	padding-inline: var(--page-gutter) !important;
 	padding-block-start: 0 !important;
 }
-:root .apple-page-shell-main > div > * {
+:root .page-frame > div > * {
 	margin-inline: 0 !important;
 }
-:root :is(.study-hub, .judge-zone > main, .judge-zone > .study-page, .study-page:has(.study-practice-shell), .page-section) {
+:root :is(.study-hub, .judge-zone > :is(main, .study-page):not(.pj, .judge-problem), .study-page:has(.study-practice-shell), .page-section) {
 	padding: var(--page-top) 0 4rem !important;
 }
 
@@ -61,6 +61,12 @@
 	padding-inline: 0 !important;
 }
 
+/* Text and forms: a line that is comfortable to read, on the same left edge as the title. */
+:root .page-read > :not(.page-heading, dialog, [role='dialog']) {
+	max-width: 48rem !important;
+	margin-inline: 0 !important;
+}
+
 /* ---- The title block ---- */
 :root .page-heading {
 	min-width: 0;
@@ -71,7 +77,7 @@
 	box-shadow: none;
 }
 /* The upper line: a back link takes the place, and the height, of the section tabs. */
-:root .page-heading > .page-back {
+:root:root .page-heading > .page-back.page-back {
 	display: flex;
 	justify-content: flex-start;
 	width: max-content !important;
@@ -96,13 +102,16 @@
 	margin: 0 !important;
 	/* a one-line title sits in the middle of the 44px button line; a longer one keeps the same start */
 	padding: max(0px, (44px - 1.25em) / 2) 0 !important;
-	font-size: var(--page-title) !important;
 	font-weight: 700;
 	line-height: 1.25 !important;
 	letter-spacing: -0.03em;
 	text-align: left;
 	overflow-wrap: anywhere;
 	word-break: keep-all;
+}
+/* A step title or a gate card that names its own size keeps it. */
+:root .page-heading h1.page-title.page-title:not([class*='text-']) {
+	font-size: var(--page-title) !important;
 }
 :root .page-action {
 	display: flex;
@@ -125,6 +134,7 @@
 	line-height: 1.55;
 	color: var(--app-muted);
 	word-break: keep-all;
+	white-space: pre-line; /* a member's own description keeps its lines */
 }
 
 /* ---- Filters: one line on a phone ---- */
@@ -134,6 +144,9 @@
 	max-width: 100%;
 	overflow-x: auto;
 	scrollbar-width: none;
+	/* room for the glow of the chosen chip, which the scroll box would cut */
+	padding-block: 6px;
+	margin-block: -6px;
 }
 .page-chips > * {
 	flex: none;

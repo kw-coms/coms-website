@@ -317,7 +317,7 @@
 	}
 
 	/* The head's frame: the old card, the icon tile and the ring art are gone; a rule closes it. */
-	& .site-head, & .ex-head, & .study-hub-head, & .study-groups-head, & .pj-head {
+	& .site-head, & .ex-head, & .study-hub-head, & .pj-head {
 		padding: 0 0 1.25rem;
 		margin: 0 0 var(--al-head-gap);
 		border: 0;
@@ -343,7 +343,7 @@
 	}
 
 	/* The "back" link: plain text above the head, in one place, never a pill button. */
-	& :is(.study-group-back, .pj-back, .ex-back a) {
+	& :is(.pj-back, .ex-back a) {
 		display: inline-flex;
 		align-items: center;
 		justify-content: flex-start;
@@ -361,7 +361,7 @@
 		width: auto;
 	}
 
-	& :is(.study-group-back, .pj-back, .ex-back a):hover {
+	& :is(.pj-back, .ex-back a):hover {
 		color: var(--app-text);
 		background: none;
 		text-decoration: underline;

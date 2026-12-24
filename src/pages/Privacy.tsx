@@ -76,8 +76,8 @@ const linkClass = 'font-semibold text-[var(--app-accent-text)] underline'
 export default function Privacy() {
   return (
     <div className="w-full min-w-0">
-      <section className="apple-board-shell">
-        <PageHeading className="privacy-title" note="이 웹사이트에서 받는 개인정보를 아래와 같이 처리합니다.">개인정보처리방침</PageHeading>
+      <section className="apple-board-shell page-read">
+        <PageHeading className="privacy-title" note={<>광운대학교 중앙 컴퓨터 학술동아리 COM&apos;s(이하 &lsquo;동아리&rsquo;)는 이 웹사이트에서 받는 개인정보를 아래와 같이 처리합니다.</>}>개인정보처리방침</PageHeading>
 
         <article className="min-w-0 space-y-10 p-5 sm:p-8">
           <Section title="1. 처리 목적">

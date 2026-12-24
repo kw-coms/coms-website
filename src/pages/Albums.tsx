@@ -65,7 +65,7 @@ function AlbumList() {
     : user ? null : '회원 전용 사진첩은 로그인하면 볼 수 있어요.'
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4">
+    <div className="w-full min-w-0 space-y-4">
       <section className="apple-board-shell">
         <PageHead title="사진첩" copy={copy}>
           {staff && (
@@ -221,7 +221,7 @@ function AlbumView({ id }: { id: string }) {
     // The server answers 404 for a private album a viewer may not see, so "missing" and "members only" read alike.
     const hidden = status === 404 || status === 401 || status === 403
     return (
-      <div className="mx-auto w-full max-w-3xl space-y-4">
+      <div className="w-full space-y-4">
         <PageHeading back={{ to: '/albums', label: '사진첩' }}>사진첩</PageHeading>
         <p role="alert" className="ui-empty">
           {hidden ? '없거나 정회원만 볼 수 있는 사진첩이에요.' : '사진첩을 불러오지 못했습니다.'}
@@ -234,7 +234,7 @@ function AlbumView({ id }: { id: string }) {
   }
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4">
+    <div className="w-full min-w-0 space-y-4">
       <section className="apple-board-shell">
         <PageHead title={detail.album.title} back={groupAlbum ? { to: `/groups/${detail.album.groupId}`, label: `${detail.album.groupName} 모임` } : { to: '/albums', label: '사진첩' }} copy={groupAlbum ? [`${detail.album.groupName} 사진첩 · 모임 회원만 볼 수 있어요`, detail.album.description].filter(Boolean).join('\n') : detail.album.description}>
           <div className="flex flex-wrap items-center gap-2">

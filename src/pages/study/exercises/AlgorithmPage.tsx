@@ -197,8 +197,8 @@ export default function AlgorithmPage() {
           {hasFilters && <button type="button" className="judge-filter-reset" onClick={() => setSearch({}, { replace: true })}><RotateCcw size={14} aria-hidden="true" />초기화</button>}
         </div>
         <p className="judge-result-count" role="status">{visible.length.toLocaleString('ko-KR')}개 문제{user && catalogStats && '. 정답률은 기록을 시작한 뒤의 제출 기준이에요.'}</p>
-        {user && published.isError && <p role="alert">회원이 출제한 문제를 불러오지 못했습니다. <button type="button" onClick={() => void published.refetch()}>다시 시도</button></p>}
-        {user && statsQuery.isError && <p role="alert">문제 통계를 불러오지 못했습니다. <button type="button" onClick={() => void statsQuery.refetch()}>다시 시도</button></p>}
+        {user && published.isError && <p role="alert">회원이 출제한 문제를 불러오지 못했습니다. <button type="button" onClick={() => void published.refetch()}>다시 불러오기</button></p>}
+        {user && statsQuery.isError && <p role="alert">문제 통계를 불러오지 못했습니다. <button type="button" onClick={() => void statsQuery.refetch()}>다시 불러오기</button></p>}
         {rows.length > 0 ? <ul className="judge-table" data-rate="">
           <li className="judge-table-head" aria-hidden="true"><span /><span>번호</span><span>제목</span><span>난이도</span><span>해결</span><span>정답률</span></li>
           {rows.map(({ number, problem }) => {

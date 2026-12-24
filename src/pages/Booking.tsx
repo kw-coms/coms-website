@@ -22,7 +22,7 @@ export default function Booking() {
   const [tab, setTab] = useState<Tab>('room')
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4">
+    <div className="w-full min-w-0 space-y-4">
       <section className="apple-board-shell">
         <PageHeading>예약·대여</PageHeading>
         <div role="tablist" aria-label="예약·대여" className="bk-tabs">

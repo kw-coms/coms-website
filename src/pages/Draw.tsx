@@ -170,7 +170,7 @@ function MemberDraw({ memberId }: { memberId?: number | string }) {
   const current = MODES.find((entry) => entry.key === mode) ?? MODES[0]
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4">
+    <div className="w-full min-w-0 space-y-4">
       <section className="apple-board-shell">
         <PageHeading>조 편성·뽑기</PageHeading>
 

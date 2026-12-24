@@ -99,7 +99,7 @@ export function ArchiveListView({
             className="apple-action-secondary inline-flex min-h-10 items-center justify-center gap-2 px-3 text-sm"
           >
             <RefreshCw size={15} />
-            다시 시도
+            다시 불러오기
           </button>
         </div>
       )}

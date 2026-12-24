@@ -8,8 +8,8 @@ assert.equal(documentTitleFor('/'), SITE_TITLE)
 assert.equal(routeLabel('/'), '')
 
 // Every other route gets its own label so tabs and history entries are distinguishable.
-assert.equal(documentTitleFor('/notices'), "공지사항 | KW COM's")
-assert.equal(documentTitleFor('/notices/'), "공지사항 | KW COM's", 'a trailing slash resolves to the same route')
+assert.equal(documentTitleFor('/notices'), "공지 | KW COM's")
+assert.equal(documentTitleFor('/notices/'), "공지 | KW COM's", 'a trailing slash resolves to the same route')
 assert.equal(documentTitleFor('/community'), "커뮤니티 | KW COM's")
 assert.equal(documentTitleFor('/community/bookmarks'), "내 스크랩 | KW COM's", 'specific community routes win over the :id pattern')
 assert.equal(documentTitleFor('/community/members/2026123456'), "회원 프로필 | KW COM's")
@@ -19,7 +19,7 @@ assert.equal(documentTitleFor('/records'), "수상 기록 | KW COM's")
 assert.equal(documentTitleFor('/cohorts'), "기수 아카이브 | KW COM's")
 assert.equal(documentTitleFor('/cohorts/60'), "기수 아카이브 | KW COM's")
 assert.equal(documentTitleFor('/apps/7', '두 사람이 만든 앱'), "두 사람이 만든 앱 | 작품 | KW COM's")
-assert.equal(documentTitleFor('/hackathon', '해커톤 아카이브'), "해커톤 아카이브 | KW COM's")
+assert.equal(documentTitleFor('/hackathon', '해커톤'), "해커톤 | KW COM's")
 for (const path of ['/notices', '/apps/7', '/hackathon', '/study/web']) {
   const base = documentTitleFor(path)
   assert.equal(documentTitleFor(path, base), base, 'an already formatted title has one suffix')
@@ -28,14 +28,14 @@ for (const path of ['/notices', '/apps/7', '/hackathon', '/study/web']) {
 }
 
 // An opened item's own title leads, so the tab says what is being read.
-assert.equal(documentTitleFor('/notices/3', '  정기 총회   안내 '), "정기 총회 안내 | 공지사항 | KW COM's")
+assert.equal(documentTitleFor('/notices/3', '  정기 총회   안내 '), "정기 총회 안내 | 공지 | KW COM's")
 assert.equal(documentTitleFor('/community/9', ''), "커뮤니티 | KW COM's", 'a blank detail falls back to the section title')
 const long = documentTitleFor('/community/9', '가'.repeat(200))
 assert.ok(long.length < 90, 'very long item titles are clamped')
 assert.ok(long.startsWith('가'.repeat(59) + '…'))
 
 // Study pages are titled from the registry; an unknown study id is a 404.
-assert.equal(documentTitleFor('/study'), "스터디 | KW COM's")
+assert.equal(documentTitleFor('/study'), "스터디 자료 | KW COM's")
 assert.equal(documentTitleFor('/study/web'), "웹 기초 | KW COM's")
 assert.equal(documentTitleFor('/study/groups'), "스터디 모임 | KW COM's")
 assert.equal(documentTitleFor('/study/groups/42'), "스터디 모임 | KW COM's")

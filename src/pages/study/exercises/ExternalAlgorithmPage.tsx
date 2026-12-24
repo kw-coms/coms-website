@@ -43,12 +43,12 @@ export default function ExternalAlgorithmPage() {
 
   return <main className="study-page ex-page external-algorithm"><div className="ex-container">
     <PageHeading back={{ to: '/study/algorithms', label: '알고리즘 문제' }}>외부 알고리즘 문제</PageHeading>
-    <header className="external-algorithm-head">
-      {data.data && <p className="external-algorithm-source">
+    {data.data && <header className="external-algorithm-head">
+      <p className="external-algorithm-source">
         출처 {data.data.source} · {data.data.updatedAt ? `마지막 수집 ${displayTime.format(new Date(data.data.updatedAt))}` : '기본 문제 목록'}
         {data.data.snapshot && ' · 새 목록 수집 전'}
-      </p>}
-    </header>
+      </p>
+    </header>}
     {contests.data && contests.data.length > 0 && <section className="external-algorithm-contests" aria-label="다가오는 대회" data-testid="upcoming-contests">
       <h2>다가오는 대회</h2>
       <ul>{contests.data.map((contest) => {
@@ -74,7 +74,7 @@ export default function ExternalAlgorithmPage() {
       </select></label>
     </div>
     {data.isPending && <p role="status">외부 문제 목록을 불러오는 중…</p>}
-    {data.isError && <p role="alert" className="ctf-state">외부 문제 목록을 불러오지 못했습니다. <button type="button" onClick={() => void data.refetch()}>다시 시도</button></p>}
+    {data.isError && <p role="alert" className="ctf-state">외부 문제 목록을 불러오지 못했습니다. <button type="button" onClick={() => void data.refetch()}>다시 불러오기</button></p>}
     {data.isSuccess && <p role="status" className="external-algorithm-count">{filtered.length}개 문제</p>}
     {data.isSuccess && filtered.length === 0 && <p>조건에 맞는 문제가 없습니다.</p>}
     <ul className="external-algorithm-list">{rows.map((problem) => <li key={problem.id}>

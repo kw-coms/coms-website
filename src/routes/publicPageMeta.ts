@@ -42,7 +42,7 @@ export const PUBLIC_PAGE_META: PublicPageMeta[] = [
   },
   {
     path: '/study',
-    title: "스터디 | KW COM's",
+    title: "스터디 자료 | KW COM's",
     description: "웹, 아두이노, C, Java, Python까지. COM's 스터디 자료를 골라 순서대로 따라 해 보세요.",
   },
   {
@@ -67,7 +67,7 @@ export const PUBLIC_PAGE_META: PublicPageMeta[] = [
   },
   {
     path: '/notices',
-    title: "공지사항 | KW COM's",
+    title: "공지 | KW COM's",
     description: "COM's 공지와 스터디, 소모임, 홍보, 취업 정보를 확인하세요. 회원 전용 공지는 로그인한 동아리원에게만 표시됩니다.",
     image: `${SITE_URL}/og-notices.jpg`,
     imageAlt: "KW COM's 공지사항",
@@ -112,7 +112,7 @@ export const PUBLIC_PAGE_META: PublicPageMeta[] = [
   },
   {
     path: '/draw',
-    title: "뽑기 | KW COM's",
+    title: "조 편성·뽑기 | KW COM's",
     description: '이름을 넣고 조를 나누거나, 발표 순서를 정하거나, 한 명을 뽑습니다. 입력한 이름은 브라우저 밖으로 나가지 않습니다.',
   },
 ]

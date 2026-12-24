@@ -1,10 +1,5 @@
-.study-groups-page { min-height: 100vh; padding: calc(var(--apple-nav-height, 44px) + env(safe-area-inset-top) + 32px) 16px 80px; background: var(--app-bg); color: var(--app-text); }
+.study-groups-page { min-height: 100vh; background: var(--app-bg); color: var(--app-text); }
 .study-groups-page *, .study-groups-page *::before, .study-groups-page *::after { box-sizing: border-box; }
-.study-groups-inner { width: min(100%, 1040px); margin: auto; min-width: 0; }
-.study-group-back { display: inline-flex; min-height: 44px; align-items: center; color: var(--app-accent-text); text-decoration: none; }
-.study-groups-head { display: flex; align-items: end; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin: 12px 0 24px; }
-.study-groups-head h1 { margin: 8px 0; font-size: clamp(30px, 5vw, 48px); line-height: 1.15; font-weight: 850; }
-.study-groups-head p { color: var(--app-muted); }
 .study-group-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .study-group-actions button, .study-groups-page button, .study-groups-page select { min-height: 44px; }
 .study-groups-page button { padding-inline: 14px; }
@@ -19,7 +14,6 @@
 .study-group-card strong { font-size: 19px; }
 .study-group-card > span:not(.study-group-state) { color: var(--app-muted); font-size: 14px; }
 .study-group-card .study-group-state { align-self: start; }
-.study-groups-head .study-group-state { margin-bottom: 10px; } /* the heading's crumb line sat 0px under the badge */
 .study-group-note { padding: 16px; border-radius: var(--appearance-card-radius, var(--al-radius, 12px)); background: var(--app-accent-soft); }
 .study-group-note a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; color: var(--app-accent-text); text-decoration: underline; }
 .study-group-related { display: flex; gap: 10px; flex-wrap: wrap; margin: 24px 0; }
@@ -102,7 +96,6 @@
 
 /* Study list */
 .study-list-section { margin-top: 20px; }
-.study-head + .study-list-section { margin-top: 0; }
 .study-list-section > summary { min-height: 44px; padding-block: 12px; cursor: pointer; font-weight: 700; }
 .study-list-card { position: relative; align-content: start; gap: 8px; }
 .study-list-card > .study-group-state { justify-self: start; }
@@ -178,14 +171,6 @@
   .study-round-link-row button { grid-column: 2; grid-row: 1 / span 2; }
 }
 
-/* The shared page frame: back link, title with its one button, one line of conditions. */
-.study-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: 12px; row-gap: 6px; margin: 4px 0 16px; }
-/* A theme's rule or padding under the heading must not push the button off the title's line. */
-.study-groups-page .study-head > .page-heading { margin: 0 !important; padding-bottom: 0 !important; border-bottom: 0 !important; }
-.study-head > button { grid-column: 2; grid-row: 1; margin-bottom: 2px; }
-.study-head > p { grid-column: 1 / -1; margin: 0; color: var(--app-muted); }
-.study-groups-page .study-head h1 { margin: 0; font-size: 28px; line-height: 1.2; font-weight: 850; overflow-wrap: anywhere; }
-@media (min-width: 768px) { .study-groups-page .study-head h1 { font-size: 36px; } }
 .study-list-head { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
 .study-list-head h2 { margin: 0; font-size: 19px; font-weight: 750; }
 .study-list-head .study-group-sort { margin: 0; }

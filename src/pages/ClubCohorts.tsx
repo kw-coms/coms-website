@@ -46,7 +46,7 @@ function CohortList() {
   const query = useQuery({ queryKey: [...COHORTS_KEY, 'list', audienceOf(user)], queryFn: listCohorts })
   const cohorts = query.data ?? []
   return (
-    <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4">
+    <div className="w-full min-w-0 space-y-4">
       <section className="apple-board-shell">
         <PageHeading back={{ to: '/records', label: '수상 기록' }}>기수 아카이브</PageHeading>
         <div className="p-4 sm:p-6">
@@ -105,7 +105,7 @@ function CohortView({ generation }: { generation: string }) {
   const query = useQuery({ queryKey: [...COHORTS_KEY, 'detail', generation, audienceOf(user)], queryFn: () => getCohort(generation), retry: false })
   const detail = query.data
   return (
-    <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4">
+    <div className="w-full min-w-0 space-y-4">
       <section className="apple-board-shell">
         <PageHeading back={{ to: '/cohorts', label: '기수 아카이브' }} note={detail?.card.summary}>{`${generation}기`}</PageHeading>
         <div className="space-y-5 p-4 sm:p-6">

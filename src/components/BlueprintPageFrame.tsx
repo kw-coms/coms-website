@@ -62,7 +62,7 @@ function Frame() {
   return (
     <>
       <div className="bp-pg-frame" aria-hidden="true">
-        <ol className="bp-pg-refs bp-pg-refs--top">{COLS.map((c) => <li key={c}>{c}</li>)}</ol>
+        <ol className="bp-pg-refs bp-pg-refs--cols">{COLS.map((c) => <li key={c}>{c}</li>)}</ol>
         <ol className="bp-pg-refs bp-pg-refs--left">{ROWS.map((c) => <li key={c}>{c}</li>)}</ol>
       </div>
       <div className="bp-pg-tbwrap" aria-hidden="true">

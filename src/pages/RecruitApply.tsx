@@ -389,7 +389,7 @@ export default function RecruitApply({ onBack }: { onBack: () => void }) {
           <RecruitFaq />
         </div>
 
-        <div className="grid gap-0 lg:grid-cols-[1fr_320px]">
+        <div className="mt-4 grid gap-0 overflow-hidden rounded-2xl border border-[var(--app-hairline)] lg:grid-cols-[1fr_320px]">
           {!settings ? (
               <div className="bg-[var(--app-surface)] p-6 sm:p-8">
                 <SkeletonGroup label="모집 정보를 불러오는 중">

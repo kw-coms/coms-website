@@ -85,7 +85,7 @@ function CodingSettingsForm({ studentId }: { studentId: string }) {
 
   return <main className="study-page coding-settings-page">
     <div className="coding-settings-inner">
-      <PageHeading back={{ to: returnTo, label: returnTo.startsWith('/study/algorithms/') ? '문제로 돌아가기' : '알고리즘 문제' }}>코딩 설정</PageHeading>
+      <PageHeading back={{ to: returnTo, label: /^\/study\/algorithms(?:\?|#|$)/.test(returnTo) ? '알고리즘 문제' : '문제로 돌아가기' }}>코딩 설정</PageHeading>
       <div className="coding-settings-grid">
         <section className="coding-settings-controls" aria-label="기본 설정">
           <div className="coding-settings-field">

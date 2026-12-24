@@ -68,6 +68,8 @@ export default function MeetingPolls() {
   return id ? <PollView key={id} id={id} /> : <PollList />
 }
 
+const POLL_LIST = { to: '/meet', label: '일정 조율' }
+
 function PageHead({ title, copy, back, children }: { title: string; copy?: string | null; back?: { to: string; label: string }; children?: React.ReactNode }) {
   return <PageHeading back={back} action={children} note={copy}>{title}</PageHeading>
 }
@@ -82,7 +84,7 @@ function PollList() {
   const polls = useMemo(() => sortPollsForList(pollsQuery.data ?? [], today), [pollsQuery.data, today])
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4">
+    <div className="w-full min-w-0 space-y-4">
       <section className="apple-board-shell">
         <PageHead title="일정 조율">
           <button
@@ -412,14 +414,9 @@ function PollView({ id }: { id: string }) {
   }
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-7xl space-y-4">
-      <div className="flex justify-center sm:justify-start">
-        <button type="button" onClick={() => navigate('/meet')} className="apple-action-secondary inline-flex items-center gap-1.5 px-4 py-2 text-sm">
-          <ArrowLeft size={14} aria-hidden="true" />
-          일정 조율 목록
-        </button>
-      </div>
+    <div className="w-full min-w-0 space-y-4">
       <section className="apple-board-shell">
+        {!(poll && detail) && <PageHead title="일정 조율" back={POLL_LIST} />}
         {pollQuery.isLoading && (
           <SkeletonGroup label="일정 조율을 불러오는 중">
             <div className="space-y-4 p-6">
@@ -436,7 +433,7 @@ function PollView({ id }: { id: string }) {
         )}
         {poll && detail && (
           <>
-            <PageHead title={poll.title} copy={poll.description || `${memberLabel(poll.creatorName, poll.creatorGeneration)} 님이 연 일정 조율입니다.`}>
+            <PageHead title={poll.title} back={POLL_LIST} copy={poll.description || `${memberLabel(poll.creatorName, poll.creatorGeneration)} 님이 연 일정 조율입니다.`}>
               {poll.canDelete && (
                 <button type="button" onClick={handleDelete} disabled={deleteMutation.isPending} className="apple-action-secondary apple-action-danger inline-flex min-h-10 items-center gap-1.5 px-4 text-sm">
                   <Trash2 size={14} aria-hidden="true" />

@@ -225,7 +225,7 @@ function ClubEventSection() {
   }
 
   return (
-    <section id="activity-events" className="club-event-section page-section scroll-mt-24 bg-[var(--app-surface-soft)]">
+    <section id="activity-events" className="club-event-section page-section scroll-mt-24">
       <div className="page-column">
         <div className="activity-board-shell apple-board-shell">
           {mode === 'list' && (

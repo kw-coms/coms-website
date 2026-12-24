@@ -197,7 +197,7 @@ function BattleContent() {
   return <main className="study-page club-battles">
     <div className="club-battles-inner">
       <PageHeading back={{ to: '/study/algorithms', label: '알고리즘 문제' }}
-        action={<Link to="/study/algorithms/tournaments" className="club-battles-back"><Trophy size={16} aria-hidden="true" />알고리즘 대회</Link>}>친선 배틀</PageHeading>
+        action={<Link to="/study/algorithms/tournaments" className="apple-action-secondary inline-flex min-h-11 items-center gap-2 px-4 text-sm"><Trophy size={16} aria-hidden="true" />알고리즘 대회</Link>}>친선 배틀</PageHeading>
       {error && <div className="club-battle-alert" role="alert"><p>{error}</p><button type="button" onClick={() => window.location.reload()}>다시 불러오기</button></div>}
       {notice && <p role="status" className="club-battle-notice">{notice}</p>}
       {loading ? <p role="status">대결 정보를 불러오는 중...</p> : !room && invite

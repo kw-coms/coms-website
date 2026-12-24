@@ -9,9 +9,9 @@ import {
   closeStudyAttendance, createStudySession, getStudyGroup, getStudySession, listStudySessions, openStudyAttendance,
   updateStudySession, type GroupView, type SessionWrite, type StudySession,
 } from '../../../services/studyGroupApi'
-import { statusLabel } from './studyGroupHelpers'
+import { CLUB_LIST, STUDY_LIST } from './studyGroupHelpers'
 import { todayKst } from './roundHelpers'
-import { Button, CheckInForm, GroupTabs, IntroTab, ManageTab, MembersTab, RatesList, Roster } from './groupPanels'
+import { Button, CheckInForm, GroupLine, GroupTabs, IntroTab, ManageTab, MembersTab, RatesList, Roster } from './groupPanels'
 import { useAction, useRoster } from './groupHooks'
 import { ChatPanel, NoticesPanel, PinnedNotices } from './GroupRoomPanels'
 import { NextMeeting, SchedulePanel } from './GroupSchedulePanels'
@@ -90,9 +90,7 @@ function RoundsTab({ group, refresh }: { group: GroupView; refresh: () => void }
 }
 
 function GroupHead({ group }: { group: GroupView }) {
-  if (group.kind !== 'CLUB') return <header className="study-head"><PageHeading>{group.name}</PageHeading>
-    <p><span className="study-group-state">{statusLabel(group.status)}</span> {group.topicTags.join(' · ')} · {group.schedule || '일정 협의 중'}</p></header>
-  return <header className="study-groups-head"><div><span className="study-group-state">{statusLabel(group.status)}</span><PageHeading>{group.name}</PageHeading><p>{group.topicTags.join(' · ')} · {group.schedule || '일정 협의 중'}</p></div></header>
+  return <PageHeading back={group.kind === 'CLUB' ? CLUB_LIST : STUDY_LIST} note={<GroupLine group={group} />}>{group.name}</PageHeading>
 }
 
 export default function StudyGroupPage() {
@@ -122,9 +120,9 @@ export default function StudyGroupPage() {
   const activeIndex = visibleTabs.indexOf(activeTab)
   const refresh = () => { void client.invalidateQueries({ queryKey: ['study', id] }); void client.invalidateQueries({ queryKey: ['study-groups'] }) }
   if (data && club !== onClubPath) return <Navigate to={`${club ? '/groups' : '/study/groups'}/${id}`} replace />
-  if (!Number.isSafeInteger(id) || id <= 0) return <main className="study-groups-page"><p>스터디 주소가 올바르지 않습니다.</p></main>
-  return <main className="study-groups-page"><div className="study-groups-inner"><Link to={onClubPath ? '/groups' : '/study/groups'} className="study-group-back">{onClubPath ? '← 소모임' : '← 스터디 모임'}</Link>
-    {!data && !onClubPath && <header className="study-head"><PageHeading>스터디 모임</PageHeading></header>}
+  if (!Number.isSafeInteger(id) || id <= 0) return <main className="study-groups-page"><div className="study-groups-inner"><PageHeading back={onClubPath ? CLUB_LIST : STUDY_LIST}>{onClubPath ? '소모임' : '스터디 모임'}</PageHeading><p role="alert">주소가 올바르지 않습니다.</p></div></main>
+  return <main className="study-groups-page"><div className="study-groups-inner">
+    {!data && <PageHeading back={onClubPath ? CLUB_LIST : STUDY_LIST}>{onClubPath ? '소모임' : '스터디 모임'}</PageHeading>}
     {query.isPending && <p role="status">스터디를 불러오는 중…</p>}{query.isError && <ErrorState title="스터디를 불러오지 못했습니다." retryLabel="다시 불러오기" onRetry={() => void query.refetch()} />}
     {data && !club && inRoom && <StudyRoom key={id} group={data} invite={invite} refresh={refresh} />}
     {data && !club && !inRoom && <><GroupHead group={data} />

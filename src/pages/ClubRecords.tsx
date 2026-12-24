@@ -56,7 +56,7 @@ export default function ClubRecords() {
   const filtered = category !== 'ALL' || needle !== ''
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4">
+    <div className="w-full min-w-0 space-y-4">
       <section className="apple-board-shell">
         <PageHeading action={canSubmit && (
           <button type="button" onClick={() => setSubmitting((open) => !open)} aria-expanded={submitting}
@@ -64,11 +64,6 @@ export default function ClubRecords() {
             <Plus size={15} aria-hidden="true" /> 기록 올리기
           </button>
         )}>수상 기록</PageHeading>
-        <div className="flex flex-wrap gap-2">
-          <Link to="/cohorts" className="apple-action-secondary inline-flex min-h-11 items-center justify-center px-5 text-sm">기수 아카이브</Link>
-          {staff && <Link to="/admin?tab=club-records" className="apple-action-secondary inline-flex min-h-11 items-center justify-center px-5 text-sm">운영 화면</Link>}
-        </div>
-
         {submitting && (
           <div className="border-b border-[var(--app-hairline)] p-4 sm:p-6">
             <SubmitPanel onDone={() => setSubmitting(false)} />
@@ -111,6 +106,8 @@ export default function ClubRecords() {
               <Search size={15} aria-hidden="true" />
               <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="대회, 팀, 이름 검색" aria-label="수상 기록 검색" />
             </label>
+            <Link to="/cohorts" className="apple-action-secondary inline-flex min-h-11 items-center justify-center px-4 text-sm">기수 아카이브</Link>
+            {staff && <Link to="/admin?tab=club-records" className="apple-action-secondary inline-flex min-h-11 items-center justify-center px-4 text-sm">운영 화면</Link>}
           </div>
 
           {query.isLoading && <p role="status" className="py-10 text-center text-sm text-[var(--app-muted)]">기록을 불러오는 중...</p>}

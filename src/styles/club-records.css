@@ -24,7 +24,8 @@
 }
 
 /* Filters and search */
-.record-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; }
+.record-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.record-toolbar > .record-search { margin-left: auto; }
 .record-filters { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .record-filter { min-height: 2.75rem; padding: 0 0.85rem; border: 1px solid var(--app-hairline); border-radius: var(--r-pill, 9999px); background: transparent; color: var(--app-text); font-size: 0.82rem; font-weight: 600; cursor: pointer; }
 .record-filter:hover { border-color: var(--app-hairline-strong); }

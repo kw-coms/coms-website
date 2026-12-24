@@ -25,7 +25,7 @@ function EventCard({ event, now = false }: { event: HackathonEventSummary; now?:
 }
 
 export default function HackathonArchive() {
-  useDocumentTitle('해커톤 아카이브')
+  useDocumentTitle('해커톤')
   const events = useQuery({ queryKey: ['hackathon', 'events'], queryFn: listHackathonEvents, retry: 1, refetchOnWindowFocus: true })
   const list = events.data ?? []
   const evaluating = list.filter(event => event.open && event.status === 'REVIEWING')
