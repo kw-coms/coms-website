@@ -23,7 +23,7 @@ async function fakePushBrowser(page, { permission = 'default', supported = true,
         subscribe: async () => { window.__sub = subscription; return subscription },
       },
     }
-    Object.defineProperty(navigator, 'serviceWorker', { value: { ready: Promise.resolve(registration) }, configurable: true })
+    Object.defineProperty(navigator, 'serviceWorker', { value: Object.assign(new EventTarget(), { ready: Promise.resolve(registration) }), configurable: true })
     window.PushManager = window.PushManager || function PushManager() {}
     const FakeNotification = function Notification() {}
     Object.defineProperty(FakeNotification, 'permission', { get: () => window.__permission })
