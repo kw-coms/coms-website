@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { ALLOWED_FLAG_LITERALS } from '../scripts/leak-guard-allow.mjs'
-import { bundleFiles, decodeText, flagLiterals, forbiddenPathRule, isPlaceholder, mask, maskFlag, matchDigests, scanBundle, scanRepo, trackedFiles } from '../scripts/leak-guard.mjs'
+import { ALLOWED_FLAG_LITERALS, ALLOWED_PERSONAL_DATA } from '../scripts/leak-guard-allow.mjs'
+import { bundleFiles, decodeText, flagLiterals, forbiddenPathRule, hasPhotoMetadata, isPlaceholder, mask, maskFlag, matchDigests, newFiles, scanBundle, scanNew, scanRepo, stagedFiles, trackedFiles } from '../scripts/leak-guard.mjs'
 
 // Secrets below are built at runtime so this file does not trip the scan it tests.
 const file = (path, text) => ({ path, content: Buffer.from(text) })
@@ -189,6 +189,170 @@ try {
   assert.equal(r.stdout, '')
 } finally {
   rmSync(tmp, { recursive: true, force: true })
+}
+
+// ---- Modes `new` and `staged`: content that is not public yet. Values are joined at runtime, like the secrets above.
+const scan = (path, text = 'x') => scanNew({ files: [file(path, text)], known: [] })
+const phone = ['010', '8372', '5914'].join('-')
+const student = '2021' + '305' + '147'
+const email = 'minsu.kim' + '@' + 'naver.com'
+
+// Photos, media and documents are refused outside the reviewed artwork folders, whatever the letter case.
+for (const p of ['public/activities/2026/a.webp', 'public/hackathon-2026/x/demo.mp4', 'src/assets/team.jpg', 'public/team.png', 'a.JPG', 'docs/명단.xlsx', 'docs/a.hwp', 'b.HEIC', 'x/c.pdf', 'tests/fixtures/members.csv', 'my/docs/images/a.png']) assert.deepEqual(rules(scan(p)), ['private-file'], `refused: ${p}`)
+for (const p of ['docs/images/home.png', 'public/og-image.jpg', 'public/icon-192.png', 'public/study-media/android/a.webp', 'src/assets/rewards/badges/a.webp', 'lab/public/parts/a.webp', 'tests/e2e/visual.spec.js-snapshots/a.png', PUZZLE + 'x/a.xlsx', 'public/icons.svg', 'src/pages/memberCsv.ts']) assert.deepEqual(scan(p), [], `allowed: ${p}`)
+
+// Exif: camera, location or an unreadable block is refused; the picture's own size and resolution are not.
+const exif = (tag, sub) => {
+  const table = (t, value) => Buffer.from([1, 0, t & 255, t >> 8, 4, 0, 1, 0, 0, 0, value, 0, 0, 0])
+  return Buffer.concat([Buffer.from('II*\0\x08\0\0\0', 'latin1'), table(tag, 22), ...(sub ? [table(sub, 1)] : [])])
+}
+const jpeg = (tiff) => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe1, 0, 0]), Buffer.from('Exif\0\0', 'latin1'), tiff])
+const chunk = (name, tiff) => Buffer.concat([Buffer.from(name, 'latin1'), tiff])
+for (const [name, image] of [['camera', jpeg(exif(0x10f))], ['location', jpeg(exif(0x8825))], ['second table', jpeg(exif(0x8769, 0xa431))], ['PNG', chunk('eXIf', exif(0x110))], ['WebP', chunk('EXIF\x20\0\0\0', exif(0x110))], ['cut off', jpeg(Buffer.from('II*\0'))], ['not TIFF', jpeg(Buffer.from('????????'))]]) {
+  assert.ok(hasPhotoMetadata(image), `Exif caught: ${name}`)
+  assert.deepEqual(rules(scanNew({ files: [{ path: 'docs/images/a.jpg', content: image }], known: [] })), ['photo-metadata'], name)
+  assert.deepEqual(scanNew({ files: [{ path: PUZZLE + 'x/a.jpg', content: image }], known: [] }), [], `puzzle photo: ${name}`)
+}
+for (const image of [jpeg(exif(0x112)), jpeg(exif(0x8769, 0xa002)), Buffer.from([0xff, 0xd8, 0xff, 0xdb])]) assert.ok(!hasPhotoMetadata(image), 'no origin in the picture')
+
+// Real-looking values are caught in text and in file names, in every usual spelling.
+for (const v of [phone, phone.replaceAll('-', ''), phone.replaceAll('-', ' '), phone.replaceAll('-', '.'), '+82 ' + phone.slice(1), ['011', '372', '5914'].join('-')]) assert.deepEqual(rules(scan('a.md', `전화 ${v}입니다`)), ['personal-data:phone'], `phone: ${v.length}`)
+for (const t of [student, `"${student}"`, `_${student}_`, `홍길동,3,${student},60기`]) assert.deepEqual(rules(scan('a.java', t)), ['personal-data:student-number'])
+for (const v of [email, email.toUpperCase(), 'contest99' + '@' + 'gmail.com', 'minsu' + '@' + 'kw.ac.kr']) assert.deepEqual(rules(scan('a.ts', `mailto:${v}.`)), ['personal-data:email'])
+assert.deepEqual(rules(scan(`docs/제출_${student}.txt`)), ['personal-data:student-number'], 'file name')
+
+// Made-up values and long numbers pass.
+const madeUp = ['010-0000-0000', '010-1234-5678', '01012345678', '010-1111-2222', '010-9999-8888', '010-2345-6789', '011-123-4567', '2026000001', '2099100001', '2026123456', '2026999999', '2026990101', '2020100001', 'user1' + '@' + 'gmail.com', '2026000001' + '@' + 'kw.ac.kr', 'kim' + '@' + 'example.com']
+const numbers = [student + '7', '9' + student, student + 'ab', 'f3' + student, `37.${student}`, `${student}.5`, '1' + phone.replaceAll('-', ''), phone.replaceAll('-', '') + '3301', 'a' + phone.replaceAll('-', ''), '010 0110 1101', '4f2a ' + student.slice(0, 4) + ' ' + student.slice(4, 8)]
+for (const t of [...madeUp, ...numbers]) assert.deepEqual(scan('a.md', `값 ${t} 끝`), [], `quiet: ${t}`)
+assert.deepEqual(scan('a.txt', `${student}${phone.replaceAll('-', '')}`.repeat(4000)), [], 'one long digit string')
+ALLOWED_PERSONAL_DATA.add(email)
+assert.deepEqual(scan('a.md', email), [], 'reviewed public address')
+ALLOWED_PERSONAL_DATA.delete(email)
+
+// The rest runs in a throwaway repository that holds a copy of the guard and its hooks.
+const box = mkdtempSync(join(tmpdir(), 'leak-guard-new-'))
+try {
+  const root = fileURLToPath(new URL('../', import.meta.url))
+  const env = { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_'))), GIT_CONFIG_GLOBAL: join(box, 'none'), GIT_CONFIG_NOSYSTEM: '1' }
+  const repo = join(box, 'repo')
+  const run = (cmd, args, { cwd = repo, input } = {}) => spawnSync(cmd, args, { cwd, env, input, encoding: 'utf8' })
+  const git = (...args) => {
+    const r = run('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args])
+    assert.equal(r.status, 0, `git ${args[0]}: ${r.stderr}`)
+    return r.stdout.trim()
+  }
+  const put = (path, content) => {
+    mkdirSync(dirname(join(repo, path)), { recursive: true })
+    writeFileSync(join(repo, path), content)
+  }
+  const commit = (message) => {
+    git('add', '-A')
+    git('commit', '-q', '-m', message)
+    return git('rev-parse', 'HEAD')
+  }
+  const fresh = (base, ...tips) => scanNew(newFiles({ cwd: repo, base, tips: tips.length ? tips : ['HEAD'] }), repo)
+  const staged = () => scanNew(stagedFiles(repo), repo)
+
+  mkdirSync(repo)
+  git('init', '-q', '-b', 'main')
+  put('.gitignore', 'guard-ignored\n')
+  for (const p of ['scripts/leak-guard.mjs', 'scripts/leak-guard-allow.mjs', '.githooks/pre-commit', '.githooks/pre-push']) cpSync(join(root, p), join(repo, p))
+  put('old.md', `연락처 ${phone}\n`)
+  put('public/activities/old.jpg', 'already public')
+  const base = commit('base')
+  git('update-ref', 'refs/remotes/origin/main', base)
+  assert.deepEqual(fresh(''), [], 'nothing new')
+
+  // A file that a later commit deletes is still published by the push.
+  put('public/activities/new.jpg', 'photo')
+  commit('add')
+  rmSync(join(repo, 'public/activities/new.jpg'))
+  const gone = commit('delete')
+  for (const f of [fresh(''), fresh(base), fresh('origin/main', gone)]) assert.deepEqual(f, [{ file: 'public/activities/new.jpg', line: 0, rule: 'private-file', match: '.jpg' }])
+  git('reset', '-q', '--hard', base)
+
+  // Renaming a public file and moving a public value publish nothing new; a new value next to it does.
+  renameSync(join(repo, 'public/activities/old.jpg'), join(repo, 'public/activities/renamed.jpg'))
+  put('moved.md', `옮긴 연락처 ${phone}\n`)
+  git('add', '-A')
+  assert.deepEqual(staged(), [], 'staged rename')
+  commit('rename')
+  assert.deepEqual(fresh(''), [], 'committed rename')
+  put('moved.md', `옮긴 연락처 ${phone}, ${student}\n`)
+  commit('new value')
+  assert.deepEqual(fresh('').map((f) => [f.file, f.line, f.rule]), [['moved.md', 1, 'personal-data:student-number']])
+  git('reset', '-q', '--hard', base)
+
+  // The index is judged, not the working tree, in both directions.
+  put('a.md', email)
+  git('add', 'a.md')
+  put('a.md', 'cleaned, but not staged')
+  assert.deepEqual(rules(staged()), ['personal-data:email'])
+  git('add', 'a.md')
+  put('a.md', email)
+  assert.deepEqual(staged(), [])
+  git('reset', '-q', '--hard', base)
+
+  // What a merge brings in from main is public already.
+  git('checkout', '-q', '-b', 'side')
+  put('old.md', 'side\n')
+  commit('side')
+  git('checkout', '-q', 'main')
+  put('old.md', `main ${student}\n`)
+  put('public/activities/main.jpg', 'from main')
+  git('update-ref', 'refs/remotes/origin/main', commit('main'))
+  git('checkout', '-q', 'side')
+  assert.equal(run('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', 'merge', '-q', 'main']).status, 1, 'the merge conflicts')
+  put('old.md', `side and main ${student}\n`)
+  git('add', '-A')
+  assert.deepEqual(staged(), [], 'conflicted merge')
+  commit('merge')
+  assert.deepEqual(fresh(''), [], 'merge commit')
+  git('checkout', '-q', 'main')
+
+  // CLI and hooks: exit codes, advice, and output that never holds a value, not even through a file name.
+  const quietOutput = (r) => [phone, student, email, 'minsu'].forEach((v) => assert.ok(!(r.stdout + r.stderr).includes(v), 'value printed'))
+  git('config', 'core.hooksPath', '.githooks')
+  put(`docs/${student}.md`, `${phone.replace('8372', '8373')} ${student.replace('147', '148')} ${email}`)
+  put('docs/a.pdf', 'x')
+  git('add', '-A')
+  let r = run('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-m', 'x'])
+  assert.equal(r.status, 1, 'pre-commit stops the commit')
+  assert.match(r.stderr, /docs\/a\.pdf:0: private-file: \.pdf\n/)
+  assert.match(r.stderr, /personal-data:phone: 0…\(len 13\)[^]*personal-data:email: m…\(len 19\)/)
+  assert.match(r.stderr, /활동 기록, 사진첩, 자료실, 스터디 모임/)
+  quietOutput(r)
+  git('commit', '-q', '--no-verify', '-m', 'x')
+  const leak = git('rev-parse', 'HEAD')
+  r = run(process.execPath, ['scripts/leak-guard.mjs', 'new'])
+  assert.equal(r.status, 1)
+  quietOutput(r)
+  // Pushing: every pushed ref counts, whatever is checked out; deleting a remote branch is not a push of content.
+  const remote = join(box, 'remote.git')
+  git('init', '-q', '--bare', remote)
+  git('checkout', '-q', '-b', 'clean', 'origin/main')
+  r = run('git', ['push', remote, `${leak}:refs/heads/leak`])
+  assert.notEqual(r.status, 0, 'pre-push stops the push')
+  quietOutput(r)
+  assert.equal(git('ls-remote', remote), '')
+  git('push', '-q', remote, 'clean:refs/heads/clean')
+  git('push', '-q', remote, ':refs/heads/clean')
+
+  // One config for all worktrees: the hooks work in a linked one, and a branch without .githooks commits as before.
+  const linked = join(box, 'linked')
+  git('worktree', 'add', '-q', '-b', 'linked', linked, 'clean')
+  writeFileSync(join(linked, 'b.png'), 'x')
+  const inLinked = (...args) => run('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd: linked })
+  inLinked('add', '-A')
+  r = inLinked('commit', '-m', 'x')
+  assert.equal(r.status, 1)
+  assert.match(r.stderr, /b\.png:0: private-file/)
+  inLinked('reset', '-q', '--hard')
+  assert.equal(inLinked('rm', '-rq', '.githooks').status, 0)
+  assert.equal(inLinked('commit', '-qm', 'branch without hooks').status, 0, 'a missing hooks folder is harmless')
+} finally {
+  rmSync(box, { recursive: true, force: true })
 }
 
 // The real checks: every tracked file, then the build when there is one.
