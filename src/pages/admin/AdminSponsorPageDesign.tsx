@@ -155,10 +155,6 @@ export default function AdminSponsorPageDesign({ settings, onSaved }: {
         </fieldset>
 
         <label className="flex items-center gap-2 text-sm font-semibold text-[var(--theme-body-dark)]">
-          <input type="checkbox" checked={form.showTierLabels} onChange={(e) => update({ showTierLabels: e.target.checked })} />
-          등급 라벨 표시
-        </label>
-        <label className="flex items-center gap-2 text-sm font-semibold text-[var(--theme-body-dark)]">
           <input type="checkbox" checked={form.showCounts} onChange={(e) => update({ showCounts: e.target.checked })} />
           총 후원자 수 표시
         </label>

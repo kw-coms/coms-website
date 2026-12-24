@@ -1,6 +1,6 @@
 import type { SponsorAdminRow } from '../../services/sponsorApi'
 
-/** 후원자 폼의 편집 상태 — 날짜/등급은 input 값 그대로 문자열로 들고 있는다. */
+/** 후원자 폼의 편집 상태 — 날짜는 input 값 그대로 문자열. tierId 는 화면에 없지만 저장된 값을 그대로 돌려보낸다. */
 export type SponsorFormValue = {
   name: string
   tierId: string

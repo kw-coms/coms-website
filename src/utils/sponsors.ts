@@ -34,7 +34,6 @@ export type SponsorPageSettings = {
   introHtml: string
   accentColor: string
   layout: 'grid' | 'list'
-  showTierLabels: boolean
   thankYouMessage: string
   howToSection: SponsorHowTo
   showCounts: boolean
@@ -52,7 +51,6 @@ export const defaultSponsorPageSettings: SponsorPageSettings = {
   introHtml: '',
   accentColor: DEFAULT_SPONSOR_ACCENT,
   layout: 'grid',
-  showTierLabels: true,
   thankYouMessage: '후원해주신 모든 분들께 감사드립니다.',
   howToSection: { title: '후원 안내', bodyHtml: '', contactEmail: '', contactLink: '', bankNote: '' },
   showCounts: true,
@@ -82,7 +80,6 @@ export function normalizeSponsorPageSettings(value: Partial<SponsorPageSettings>
     introHtml: text(value?.introHtml),
     accentColor: normalizeAccentColor(value?.accentColor),
     layout,
-    showTierLabels: value?.showTierLabels !== false,
     thankYouMessage: text(value?.thankYouMessage) || defaultSponsorPageSettings.thankYouMessage,
     howToSection: {
       title: text(howTo?.title) || defaultSponsorPageSettings.howToSection.title,

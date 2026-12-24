@@ -9,7 +9,6 @@ export type SponsorAdminRow = {
   id: number
   name: string
   tierId: number | null
-  tierName: string | null
   logoImageId: number | null
   logoUrl: string | null
   linkUrl: string | null
@@ -20,14 +19,6 @@ export type SponsorAdminRow = {
   anonymous: boolean
   visible: boolean
   expired: boolean
-  sortOrder: number
-}
-
-export type SponsorTier = {
-  id: number
-  name: string
-  color: string | null
-  description: string | null
   sortOrder: number
 }
 
@@ -86,28 +77,6 @@ export function deleteSponsor(id: number) {
 
 export async function reorderSponsors(ids: number[]): Promise<SponsorAdminRow[]> {
   const data = await request('/api/admin/sponsors/reorder', { method: 'PATCH', body: JSON.stringify({ ids }) })
-  return Array.isArray(data) ? data : []
-}
-
-export async function listAdminSponsorTiers(): Promise<SponsorTier[]> {
-  const data = await request('/api/admin/sponsors/tiers')
-  return Array.isArray(data) ? data : []
-}
-
-export function createSponsorTier(body: Partial<SponsorTier>) {
-  return request('/api/admin/sponsors/tiers', { method: 'POST', body: JSON.stringify(body) })
-}
-
-export function updateSponsorTier(id: number, body: Partial<SponsorTier>) {
-  return request(`/api/admin/sponsors/tiers/${id}`, { method: 'PATCH', body: JSON.stringify(body) })
-}
-
-export function deleteSponsorTier(id: number) {
-  return requestNoContent(`/api/admin/sponsors/tiers/${id}`, { method: 'DELETE' })
-}
-
-export async function reorderSponsorTiers(ids: number[]): Promise<SponsorTier[]> {
-  const data = await request('/api/admin/sponsors/tiers/reorder', { method: 'PATCH', body: JSON.stringify({ ids }) })
   return Array.isArray(data) ? data : []
 }
 

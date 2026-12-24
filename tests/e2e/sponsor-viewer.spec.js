@@ -28,6 +28,24 @@ test('guest sees the anonymous placeholder', async ({ page }) => {
   await expect(page.getByText('실명후원사')).toHaveCount(0)
 })
 
+test('sponsors are one list: no tier names, colours or tier count, even from an older server', async ({ page }) => {
+  await skipIntro(page)
+  await mockOptionalApis(page)
+  await page.route('**/api/sponsors/page', (route) => route.fulfill({
+    json: { settings: { showTierLabels: true }, bannerImageUrl: null, sponsorCount: 2, tierCount: 2 },
+  }))
+  await page.route('**/api/sponsors', (route) => route.fulfill({
+    json: [
+      { id: 1, name: 'Gold', color: '#caa54a', description: '골드 설명', sortOrder: 0, sponsors: [sponsor({ id: 7, name: '첫째 후원사', anonymous: false })] },
+      { id: 2, name: 'Silver', color: '#999999', description: null, sortOrder: 1, sponsors: [sponsor({ id: 8, name: '둘째 후원사', tierId: 2, anonymous: false })] },
+    ],
+  }))
+  await page.goto('/sponsors')
+  await expect(page.getByRole('list', { name: '후원자 목록' }).getByRole('listitem')).toHaveCount(2)
+  await expect(page.getByText('총 후원자 수')).toBeVisible()
+  await expect(page.getByRole('main')).not.toContainText(/Gold|Silver|골드 설명|후원 등급/)
+})
+
 test('the list waits for /api/auth/me, so a member never gets (or caches) the guest list', async ({ page }) => {
   await skipIntro(page)
   await mockOptionalApis(page)

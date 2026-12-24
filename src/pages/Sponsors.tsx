@@ -12,7 +12,6 @@ import {
   sponsorPeriodLabel,
   visibleSponsorGroups,
   type SponsorSummary,
-  type SponsorTierGroup,
 } from '../utils/sponsors'
 import { renderRichBody } from '../components/richEditor/renderRichBody'
 import { Skeleton, SkeletonGroup } from '../components/common/Skeleton'
@@ -45,8 +44,8 @@ export default function Sponsors() {
   const pageQuery = useQuery({ queryKey: queryKeys.sponsors.page(), queryFn: getSponsorPage })
 
   const settings = pageQuery.data?.settings ?? defaultSponsorPageSettings
-  const groups = visibleSponsorGroups(listQuery.data)
-  const sponsorCount = groups.reduce((total, group) => total + group.sponsors.length, 0)
+  // One list, one size. An older server still groups by tier: the groups are simply joined.
+  const sponsors = visibleSponsorGroups(listQuery.data).flatMap((group) => group.sponsors)
   const bannerUrl = sponsorImageSrc(pageQuery.data?.bannerImageUrl)
   const accent = settings.accentColor === DEFAULT_SPONSOR_ACCENT ? 'var(--app-accent)' : settings.accentColor
   const accentStyle = {
@@ -81,7 +80,7 @@ export default function Sponsors() {
         title={settings.heroTitle}
         subtitle={settings.heroSubtitle}
         bannerUrl={bannerUrl}
-        counts={settings.showCounts ? { sponsors: sponsorCount, tiers: groups.length } : null}
+        count={settings.showCounts ? sponsors.length : null}
       />
 
       {settings.introHtml && (
@@ -92,21 +91,12 @@ export default function Sponsors() {
         </section>
       )}
 
-      {groups.length === 0 ? (
+      {sponsors.length === 0 ? (
         <p className="ui-empty py-12 text-center font-semibold">
           아직 등록된 후원자가 없습니다.
         </p>
       ) : (
-        <div className="space-y-10">
-          {groups.map((group) => (
-            <TierSection
-              key={group.id ?? 'untiered'}
-              group={group}
-              layout={settings.layout}
-              showTierLabels={settings.showTierLabels}
-            />
-          ))}
-        </div>
+        <SponsorList sponsors={sponsors} layout={settings.layout} />
       )}
 
       <HowToSection howTo={settings.howToSection} />
@@ -121,11 +111,11 @@ export default function Sponsors() {
   )
 }
 
-function SponsorHero({ title, subtitle, bannerUrl, counts }: {
+function SponsorHero({ title, subtitle, bannerUrl, count }: {
   title: string
   subtitle: string
   bannerUrl: string
-  counts: { sponsors: number; tiers: number } | null
+  count: number | null
 }) {
   return (
     <header>
@@ -134,10 +124,9 @@ function SponsorHero({ title, subtitle, bannerUrl, counts }: {
           <PageHeading>{title}</PageHeading>
           <p className="site-head-lead">{subtitle}</p>
         </div>
-        {counts && (
+        {count !== null && (
           <dl className="site-stats">
-            <div><dt>총 후원자 수</dt><dd>{counts.sponsors.toLocaleString('ko-KR')}명</dd></div>
-            <div><dt>후원 등급</dt><dd>{counts.tiers}개</dd></div>
+            <div><dt>총 후원자 수</dt><dd>{count.toLocaleString('ko-KR')}명</dd></div>
           </dl>
         )}
       </div>
@@ -148,46 +137,25 @@ function SponsorHero({ title, subtitle, bannerUrl, counts }: {
   )
 }
 
-function TierSection({ group, layout, showTierLabels }: {
-  group: SponsorTierGroup
+function SponsorList({ sponsors, layout }: {
+  sponsors: SponsorSummary[]
   layout: 'grid' | 'list'
-  showTierLabels: boolean
 }) {
-  const tierColor = group.color || 'var(--sponsor-accent)'
   // One or two sponsors would sit alone in a wide empty grid: keep the admin's layout, but size the
   // columns to the count and centre them.
-  const sparse = layout === 'grid' && group.sponsors.length < 3
+  const sparse = layout === 'grid' && sponsors.length < 3
   return (
-    <section>
-      {showTierLabels && group.name && (
-        <div className={`mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 ${sparse ? 'justify-center text-center' : ''}`}>
-          <span
-            className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-black"
-            style={{
-              color: readable(tierColor),
-              borderColor: `color-mix(in srgb, ${tierColor} 45%, transparent)`,
-              backgroundColor: `color-mix(in srgb, ${tierColor} 12%, transparent)`,
-            }}
-          >
-            <span className="size-2 rounded-full" style={{ backgroundColor: tierColor }} aria-hidden="true" />
-            {group.name}
-          </span>
-          {group.description && (
-            <p className="text-[13px] font-semibold text-[var(--app-muted)]">{group.description}</p>
-          )}
-        </div>
-      )}
-      <ul
-        className={layout === 'list' ? 'flex flex-col gap-3' : sparse ? 'grid gap-3 sm:justify-center sm:[grid-template-columns:repeat(var(--n),minmax(0,22rem))]' : 'grid gap-3 sm:grid-cols-2 lg:grid-cols-3'}
-        style={sparse ? ({ '--n': group.sponsors.length } as CSSProperties) : undefined}
-      >
-        {group.sponsors.map((sponsor, index) => (
-          <li key={sponsor.anonymous ? `anon-${index}` : sponsor.id}>
-            <SponsorCard sponsor={sponsor} layout={layout} />
-          </li>
-        ))}
-      </ul>
-    </section>
+    <ul
+      aria-label="후원자 목록"
+      className={layout === 'list' ? 'flex flex-col gap-3' : sparse ? 'grid gap-3 sm:justify-center sm:[grid-template-columns:repeat(var(--n),minmax(0,22rem))]' : 'grid gap-3 sm:grid-cols-2 lg:grid-cols-3'}
+      style={sparse ? ({ '--n': sponsors.length } as CSSProperties) : undefined}
+    >
+      {sponsors.map((sponsor, index) => (
+        <li key={sponsor.anonymous ? `anon-${index}` : sponsor.id}>
+          <SponsorCard sponsor={sponsor} layout={layout} />
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -212,7 +180,7 @@ function SponsorCard({ sponsor, layout }: {
         />
       )}
       <div className="min-w-0 flex-1">
-        <h3 className="text-base font-bold text-[var(--app-text)]">{name}</h3>
+        <h2 className="text-base font-bold text-[var(--app-text)]">{name}</h2>
         {sponsor.description && (
           <p className="mt-1.5 whitespace-pre-line text-[13px] font-medium leading-6 text-[var(--app-muted)]">
             {sponsor.description}

@@ -10,18 +10,15 @@ import {
   deleteSponsor,
   exportSponsorsCsv,
   getAdminSponsorPageSettings,
-  listAdminSponsorTiers,
   listAdminSponsors,
   reorderSponsors,
   sponsorImageSrc,
   updateSponsor,
   type SponsorAdminRow,
-  type SponsorTier,
 } from '../../services/sponsorApi'
 import { defaultSponsorPageSettings, sponsorPeriodLabel, type SponsorPageSettings } from '../../utils/sponsors'
 import AdminSponsorForm from './AdminSponsorForm'
 import { sponsorFormPayload, sponsorFormValue, type SponsorFormValue } from './sponsorFormUtils'
-import AdminSponsorTiers from './AdminSponsorTiers'
 import AdminSponsorPageDesign from './AdminSponsorPageDesign'
 
 /**
@@ -31,7 +28,6 @@ import AdminSponsorPageDesign from './AdminSponsorPageDesign'
  */
 export default function AdminSponsors() {
   const [sponsors, setSponsors] = useState<SponsorAdminRow[]>([])
-  const [tiers, setTiers] = useState<SponsorTier[]>([])
   const [settings, setSettings] = useState<SponsorPageSettings>(defaultSponsorPageSettings)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -42,11 +38,10 @@ export default function AdminSponsors() {
 
   useEffect(() => {
     let mounted = true
-    Promise.all([listAdminSponsors(), listAdminSponsorTiers(), getAdminSponsorPageSettings()])
-      .then(([sponsorRows, tierRows, pageSettings]) => {
+    Promise.all([listAdminSponsors(), getAdminSponsorPageSettings()])
+      .then(([sponsorRows, pageSettings]) => {
         if (!mounted) return
         setSponsors(sponsorRows)
-        setTiers(tierRows)
         setSettings(pageSettings)
       })
       .catch((err) => { if (mounted) setError(err.message || '후원자 정보를 불러오지 못했습니다.') })
@@ -58,13 +53,11 @@ export default function AdminSponsors() {
     setLoading(true)
     setError('')
     try {
-      const [sponsorRows, tierRows, pageSettings] = await Promise.all([
+      const [sponsorRows, pageSettings] = await Promise.all([
         listAdminSponsors(),
-        listAdminSponsorTiers(),
         getAdminSponsorPageSettings(),
       ])
       setSponsors(sponsorRows)
-      setTiers(tierRows)
       setSettings(pageSettings)
     } catch (err) {
       setError(err.message || '후원자 정보를 불러오지 못했습니다.')
@@ -158,7 +151,7 @@ export default function AdminSponsors() {
     )
   }
 
-  // Sponsors, tiers and page settings arrive together. Rendering the panels after a failed
+  // Sponsors and page settings arrive together. Rendering the panels after a failed
   // load showed the default page design, and 설정 저장 then overwrote the stored one.
   if (error) return <ErrorState message={error} onRetry={reload} />
 
@@ -168,7 +161,7 @@ export default function AdminSponsors() {
         <div>
           <h2 className="text-xl font-bold text-[var(--theme-body-dark)]">후원자 관리</h2>
           <p className="mt-2 text-sm leading-6 text-[var(--theme-body-muted)]">
-            공개 페이지 /sponsors 에 나가는 후원자 목록, 등급, 페이지 디자인을 관리합니다. 금액 메모는 이 화면에서만 보입니다.
+            공개 페이지 /sponsors 에 나가는 후원자 목록과 페이지 디자인을 관리합니다. 금액 메모는 이 화면에서만 보입니다.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -186,7 +179,6 @@ export default function AdminSponsors() {
       {form && (
         <AdminSponsorForm
           value={form}
-          tiers={tiers}
           saving={saving}
           onChange={setForm}
           onSubmit={submitForm}
@@ -200,10 +192,9 @@ export default function AdminSponsors() {
             <tr>
               <th scope="col" className="px-3 py-2">로고</th>
               <th scope="col" className="px-3 py-2">이름</th>
-              <th scope="col" className="px-3 py-2">등급</th>
               <th scope="col" className="px-3 py-2">기간</th>
               <th scope="col" className="px-3 py-2">상태</th>
-              <th scope="col" className="px-3 py-2">순서</th>
+              <th scope="col" className="px-3 py-2">같은 날 순서</th>
               <th scope="col" className="sticky right-0 bg-[var(--app-surface)] px-3 py-2 shadow-[-1px_0_0_var(--app-hairline)]">관리</th>
             </tr>
           </thead>
@@ -224,7 +215,6 @@ export default function AdminSponsors() {
                   </span>
                   {row.amountNote && <p className="max-w-36 truncate text-xs font-medium text-[var(--theme-body-muted)] sm:max-w-56" title={row.amountNote}>{row.amountNote}</p>}
                 </td>
-                <td className="px-3 py-2 text-xs font-semibold">{row.tierName || '-'}</td>
                 <td className="px-3 py-2 text-xs font-medium">{sponsorPeriodLabel(row.sinceDate, row.untilDate) || '-'}</td>
                 <td className="px-3 py-2">
                   <div className="flex flex-wrap gap-1">
@@ -264,7 +254,6 @@ export default function AdminSponsors() {
         )}
       </section>
 
-      <AdminSponsorTiers tiers={tiers} onChanged={setTiers} />
       <AdminSponsorPageDesign settings={settings} onSaved={setSettings} />
     </div>
   )
