@@ -886,7 +886,7 @@ test.describe('review fixes', () => {
     await expect(page.locator('[data-event-error]')).toContainText('이벤트를 불러오지 못했습니다.')
     await expect(page.getByRole('button', { name: '이벤트 목록으로' })).toBeVisible()
     await expect(page.getByText('이벤트를 찾을 수 없습니다.')).toHaveCount(0)
-    await page.getByRole('button', { name: '다시 시도' }).click()
+    await page.getByRole('button', { name: '다시 불러오기' }).click()
     await expect(page.getByRole('heading', { name: '봄 MT', level: 2 })).toBeVisible()
   })
 
@@ -897,7 +897,7 @@ test.describe('review fixes', () => {
     await page.goto('/activity-events/7')
     await expect(page.locator('[data-event-error]')).toContainText('이벤트를 불러오지 못했습니다.')
     await expect(page.getByRole('heading', { name: '봄 MT', level: 2 })).toHaveCount(0)
-    await expect(page.getByRole('button', { name: '다시 시도' })).toBeVisible()
+    await expect(page.getByRole('button', { name: '다시 불러오기' })).toBeVisible()
     await page.getByRole('button', { name: '이벤트 목록으로' }).click()
     await expect(page).toHaveURL(/\/activity-events$/)
   })
