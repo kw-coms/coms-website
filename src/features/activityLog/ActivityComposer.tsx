@@ -77,6 +77,11 @@ export default function ActivityComposer({ item = null, records = [], categories
   const [busy, setBusy] = useState(false)
   const [sent, setSent] = useState(0)
   const [finished, setFinished] = useState(false)
+  const mounted = useRef(false)
+  useEffect(() => {
+    mounted.current = true
+    return () => { mounted.current = false }
+  }, [])
 
   const patch = (next: Partial<ActivityDraft>) => setDraft((prev) => ({ ...prev, ...next }))
   // The list is refreshed after attachments change, so what is already attached is read from there.
@@ -169,7 +174,9 @@ export default function ActivityComposer({ item = null, records = [], categories
         setNotes(problems)
         setError('글은 저장됐어요. 올리지 못한 첨부만 남겨 뒀으니 버튼을 다시 누르거나 첨부를 빼 주세요.')
         setBusy(false)
-        onFail?.(`'${draft.title.trim()}' 글은 저장됐지만 첨부 ${photosLeft.length + filesLeft.length}개를 올리지 못했어요. 그 활동을 고치기로 열어 다시 올려 주세요.`)
+        // A new post still holds what failed; once the page is gone, only editing the activity can add it.
+        const next = !item && mounted.current ? '"활동 올리기"를 다시 열면 남아 있어요.' : '그 활동을 고치기로 열어 다시 올려 주세요.'
+        onFail?.(`'${draft.title.trim()}' 글은 저장됐지만 첨부 ${photosLeft.length + filesLeft.length}개를 올리지 못했어요. ${next}`)
         return
       }
     }

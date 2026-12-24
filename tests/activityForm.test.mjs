@@ -65,6 +65,7 @@ test('editing keeps what the form was not asked to change', () => {
 
   const plain = { ...item, description: '첫 줄\n둘째 줄' }
   assert.equal(activityPayload(draftFor(plain), categories, plain).description, undefined, 'untouched text is not rewritten as HTML')
+  assert.equal(activityPayload({ ...draftFor(plain), description: '<p>첫 줄<br>둘째 줄</p>' }, categories, plain).description, undefined, 'nor after the editor was only tapped')
   const longer = { ...draftFor(plain), description: '첫 줄\n둘째 줄\n셋째 줄' }
   assert.equal(activityPayload(longer, categories, { ...plain, kind: 'SCHEDULE' }).description, longer.description, 'the calendar prints it as text')
   assert.match(activityPayload({ ...draftFor(plain), description: '<p>새 글</p>' }, categories, plain).description, /새 글/)

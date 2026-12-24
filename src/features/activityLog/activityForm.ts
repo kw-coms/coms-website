@@ -87,13 +87,16 @@ export function activityPayload(draft: ActivityDraft, categories: ActivityCatego
   const undated = draft.dateUndecided
   const kind = saved?.kind ?? 'ACTIVITY'
   // Left out when nobody touched it: older entries are plain text, and turning one into HTML can push it past the length limit.
-  const sameText = saved !== null && draft.description === (saved.description || '')
+  // Compared as it would be sent: the editor rewrites plain text as HTML as soon as it has been tapped.
+  const asSent = (text: string) => (kind === 'SCHEDULE' ? text.trim() : normalizeRichTextForSubmit(text))
+  const description = asSent(draft.description)
+  const sameText = saved !== null && description === asSent(saved.description || '')
   return {
     kind,
     category: pickCategory(draft, categories, saved),
     title: draft.title.trim(),
     // The calendar prints a schedule's description as it is, so that kind stays plain text.
-    description: sameText ? undefined : kind === 'SCHEDULE' ? draft.description.trim() : normalizeRichTextForSubmit(draft.description),
+    description: sameText ? undefined : description,
     eventDate: undated ? undefined : draft.eventDate,
     // Always sent with a date: a PATCH that carries only eventDate makes a multi-day entry one day long.
     endDate: undated ? undefined : draft.endDate || draft.eventDate,

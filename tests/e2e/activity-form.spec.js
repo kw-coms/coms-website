@@ -162,7 +162,7 @@ test('going back while a post is still being saved neither posts it twice nor wi
   sendNow()
 
   // It failed while nobody was looking, so the page says so, and the photo is still in the form.
-  await expect(page.getByText("'가을 세미나' 글은 저장됐지만 첨부 1개를 올리지 못했어요.")).toBeVisible()
+  await expect(page.getByText(`'가을 세미나' 글은 저장됐지만 첨부 1개를 올리지 못했어요. "활동 올리기"를 다시 열면 남아 있어요.`)).toBeVisible()
   await expect(page.locator('.activity-community-row').filter({ hasText: '가을 세미나' })).toHaveCount(1)
   await open.click()
   await expect(form.getByRole('list', { name: '올릴 사진' }).getByRole('img')).toHaveCount(1)
@@ -217,7 +217,7 @@ test('what is written for a planned activity survives the list, and starting ove
 test('an edit opens on what the server has now, shows a pinned status, and says who sees old photos', async ({ page }) => {
   await mockAdminApis(page)
   const server = await fakeServer(page)
-  const old = { ...planned, id: 7, title: '가을 MT', description: '예전 글 <b>꺾쇠', eventDate: '2026-10-01', endDate: '2026-10-01', timelineStatus: 'PLANNED', dateLabel: null, imageInfos: [{ id: 3, url: '/api/club-activities/images/3', originalName: 'old.jpg' }] }
+  const old = { ...planned, id: 7, title: '가을 MT', description: '첫 줄\n둘째 줄\n\n새 문단', eventDate: '2026-10-01', endDate: '2026-10-01', timelineStatus: 'PLANNED', dateLabel: null, imageInfos: [{ id: 3, url: '/api/club-activities/images/3', originalName: 'old.jpg' }] }
   server.activities = [old]
   await page.goto('/activity-log')
   await expect(page.locator('.activity-community-row')).toHaveCount(1)
@@ -229,6 +229,9 @@ test('an edit opens on what the server has now, shows a pinned status, and says 
   await expect(form.getByLabel('제목')).toHaveValue('가을 MT 후기')
   await expect(form.getByText('전에 올린 사진은 로그인한 회원이면 볼 수 있어요.')).toBeVisible()
 
+  // Tapped but not typed in: the old plain text must not come back rewritten.
+  await form.getByRole('textbox', { name: '내용' }).click()
+  await form.getByLabel('제목').click()
   await expect(form.getByText('자세히')).toContainText('상태 예정')
   await form.getByText('자세히').click()
   await form.getByLabel('상태').selectOption('')
