@@ -245,7 +245,7 @@ function FallSpine({ events, now, onOpen }: { events: TimelineEvent[]; now: numb
       {events.map((event) => {
         const status = event.fromDb ? event.status : resolveStatus(event, now)
         const photo = slots && event.photoId ? photoById.get(event.photoId) : undefined
-        const album = event.activityId ? albums.get(event.activityId) : undefined
+        const album = event.activityId ? albums?.get(event.activityId) : undefined
         const cover = album?.coverPhotoId ? album : undefined
         return (
           <li key={event.id} id={event.fromDb ? `act-${event.id}` : undefined} className="act-row" data-status={status}>

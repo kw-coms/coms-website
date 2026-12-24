@@ -116,14 +116,10 @@ function richTextToPlainText(value) {
 
 /** Plain text, one entry per paragraph, list item or line. Read whole: half a tag would show up as text. */
 export function richTextLines(value): string[] {
-  const html = sanitizeRichTextHtml(value).replace(/<br\s*\/?>|<\/(?:p|div|li|h[1-6]|blockquote)>/gi, '$&\n')
-  let text = html.replace(/<[^>]+>/g, ' ')
-  if (typeof document !== 'undefined') {
-    const div = document.createElement('div')
-    div.innerHTML = html
-    text = div.textContent || ''
-  }
-  return text.split('\n').map((line) => line.replace(/\s+/g, ' ').trim()).filter(Boolean)
+  const div = document.createElement('div')
+  div.innerHTML = sanitizeRichTextHtml(value)
+  for (const end of div.querySelectorAll('br, p, div, li, h1, h2, h3, h4, h5, h6, blockquote')) end.after('\n')
+  return div.textContent.split('\n').map((line) => line.replace(/\s+/g, ' ').trim()).filter(Boolean)
 }
 
 export function isRichTextBlank(value) {
@@ -160,7 +156,8 @@ export function categoryLabel(value, fallbackName) {
 // Shared loader for the two club-activity surfaces (activity log + calendar).
 // Both read the full list and prepend optimistically after a create, so they
 // share one cache entry — a create in one view refreshes the other for free.
-export function useClubActivities(loadErrorMessage) {
+/** `fresh`: ask the server again on mount even when the list in memory is recent; `refreshed` says it has answered. */
+export function useClubActivities(loadErrorMessage, { fresh = false } = {}) {
   const { user, loading: authLoading } = useAuth()
   const queryClient = useQueryClient()
 
@@ -171,6 +168,7 @@ export function useClubActivities(loadErrorMessage) {
       return Array.isArray(data) ? data : []
     },
     enabled: Boolean(user) && !authLoading,
+    ...(fresh && { refetchOnMount: 'always' as const }),
   })
 
   const records = query.data ?? null
@@ -193,7 +191,7 @@ export function useClubActivities(loadErrorMessage) {
     )
   }
 
-  return { user, authLoading, records, loading, loadError, prependActivity, mergeActivity, removeActivity }
+  return { user, authLoading, records, loading, loadError, refreshed: query.isFetchedAfterMount, prependActivity, mergeActivity, removeActivity }
 }
 
 // Admin-managed club-activity categories. Falls back to the static list so the

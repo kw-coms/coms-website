@@ -2,7 +2,7 @@ import './setupDom.mjs'
 import assert from 'node:assert/strict'
 import { beforeEach, test } from 'node:test'
 import {
-  activityPayload, datePatch, draftFor, draftProblem, guessCategory, sendAttachments, undecidedPatch,
+  activityPayload, datePatch, draftFor, draftProblem, guessCategory, pickCategory, sendAttachments, undecidedPatch,
 } from '../src/features/activityLog/activityForm.ts'
 import { sortPhotos } from '../src/features/albums/photoFiles.ts'
 
@@ -57,12 +57,25 @@ test('a planned activity that is written up drops its planned status, term and w
 
 test('editing keeps what the form was not asked to change', () => {
   const item = { id: 6, kind: 'ACTIVITY', title: 'MT', category: 'MT', eventDate: '2026-11-01', endDate: '2026-11-02', timelineStatus: 'DONE', timelineTerm: '2026 2학기', dateLabel: '11월 초', showOnTimeline: false }
-  const payload = activityPayload(draftFor(item), categories, item.kind)
+  const payload = activityPayload(draftFor(item), categories, item)
   assert.equal(payload.endDate, '2026-11-02', 'a multi-day entry stays multi-day')
   assert.equal(payload.timelineStatus, 'DONE')
   assert.equal(payload.dateLabel, '11월 초')
   assert.equal(payload.showOnTimeline, false, 'an edit must not publish a members-only record')
-  assert.equal(activityPayload(draftFor({ ...item, description: '첫 줄\n둘째 줄' }), categories, 'SCHEDULE').description, '첫 줄\n둘째 줄', 'the calendar prints it as text')
+
+  const plain = { ...item, description: '첫 줄\n둘째 줄' }
+  assert.equal(activityPayload(draftFor(plain), categories, plain).description, undefined, 'untouched text is not rewritten as HTML')
+  const longer = { ...draftFor(plain), description: '첫 줄\n둘째 줄\n셋째 줄' }
+  assert.equal(activityPayload(longer, categories, { ...plain, kind: 'SCHEDULE' }).description, longer.description, 'the calendar prints it as text')
+  assert.match(activityPayload({ ...draftFor(plain), description: '<p>새 글</p>' }, categories, plain).description, /새 글/)
+  assert.equal(activityPayload({ ...draftFor(plain), description: '' }, categories, plain).description, '', 'clearing the text is a change')
+})
+
+test('a category that was deleted meanwhile falls back to the guess, unless the activity is already saved with it', () => {
+  const draft = { ...draftFor(null), title: '가을 세미나', category: 'GONE' }
+  assert.equal(pickCategory(draft, categories), 'SEMINAR')
+  assert.equal(pickCategory(draft, categories, { id: 1, category: 'GONE' }), 'GONE')
+  assert.equal(pickCategory({ ...draft, category: 'MT' }, categories), 'MT')
 })
 
 test('undecided clears the day and its times; a wrong range is refused', () => {

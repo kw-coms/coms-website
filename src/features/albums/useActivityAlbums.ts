@@ -5,16 +5,17 @@ import { ALBUMS_KEY, listAlbums, type AlbumSummary } from '../../services/albumA
 
 /**
  * The photo album of each activity, by activity id. The server lists only the albums this viewer may
- * open, so an activity whose photos they may not see is simply missing here. Signed-in viewers only.
+ * open, so an activity whose photos they may not see is simply missing here. Null until the list is
+ * known, and always for a visitor, who is not asked for it.
  */
-export function useActivityAlbums(): Map<number, AlbumSummary> {
+export function useActivityAlbums(): Map<number, AlbumSummary> | null {
   const { user } = useAuth()
   const signedIn = Boolean(user)
   const { data } = useQuery({ queryKey: ALBUMS_KEY, queryFn: () => listAlbums(), enabled: signedIn })
   return useMemo(() => {
+    if (!signedIn || !data) return null
     const byActivity = new Map<number, AlbumSummary>()
-    if (!signedIn) return byActivity
-    for (const album of data ?? []) if (album.activityId != null) byActivity.set(album.activityId, album)
+    for (const album of data) if (album.activityId != null) byActivity.set(album.activityId, album)
     return byActivity
   }, [data, signedIn])
 }

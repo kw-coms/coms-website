@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type SyntheticEvent } from 'react'
+import { useEffect, useRef, useState, type SyntheticEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { ImagePlus, Paperclip, X } from 'lucide-react'
@@ -13,81 +13,103 @@ import { useActivityAlbums } from '../albums/useActivityAlbums'
 import { activityTemplates } from './activityTemplates'
 import { selectedTerm, termForDate } from './activityTimelineForm'
 import {
-  activityPayload, datePatch, draftFor, draftProblem, guessCategory, sendAttachments, undecidedPatch,
+  activityPayload, datePatch, draftFor, draftProblem, pickCategory, sendAttachments, undecidedPatch,
   type ActivityCategoryOption, type ActivityDraft, type ActivityRecord,
 } from './activityForm'
 import './activity-form.css'
 
-/** An unfinished new post, held by the page so that going back to the list does not lose it. */
-export type KeptPost = { draft: ActivityDraft; photos: File[]; files: File[] }
+const STATUS_LABELS = { PLANNED: '예정', CONFIRMED: '확정', LIVE: '진행 중', DONE: '완료' }
 
 const fileKey = (file: File, index: number) => `${file.name}-${file.size}-${file.lastModified}-${index}`
 
-function PhotoPreview({ file, onRemove, disabled }: { file: File; onRemove: () => void; disabled: boolean }) {
-  const show = useCallback((img: HTMLImageElement | null) => {
-    if (!img) return undefined
-    const url = URL.createObjectURL(file)
-    img.src = url
-    return () => URL.revokeObjectURL(url)
+/** Drawn small: full-size copies of a few dozen phone photos are more than a phone can hold. */
+function PhotoPreview({ file, onRemove }: { file: File; onRemove: () => void }) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    let live = true
+    createImageBitmap(file, { resizeWidth: 320 }).then((bitmap) => {
+      if (live && canvas.current) {
+        canvas.current.width = bitmap.width
+        canvas.current.height = bitmap.height
+        canvas.current.getContext('2d')?.drawImage(bitmap, 0, 0)
+      }
+      bitmap.close()
+    }).catch(() => { /* A file the browser cannot draw stays an empty tile with its name; the server says why it is refused. */ })
+    return () => { live = false }
   }, [file])
   return (
     <li className="activity-form-photo">
-      <img ref={show} alt={file.name} decoding="async" />
-      <button type="button" onClick={onRemove} disabled={disabled} aria-label={`${file.name} 빼기`}><X size={14} aria-hidden="true" /></button>
+      <canvas ref={canvas} role="img" aria-label={file.name} />
+      <button type="button" onClick={onRemove} aria-label={`${file.name} 빼기`}><X size={14} aria-hidden="true" /></button>
     </li>
   )
 }
 
-/** The one form for an activity: new, edited, or a planned one written up after the day. */
-export default function ActivityComposer({ item = null, records = [], categories, kept = null, onKeep, prependActivity, mergeActivity, onDone, onCancel }: {
+/**
+ * The one form for an activity: new, edited, or a planned one written up after the day.
+ * The page keeps it mounted while hidden, so leaving for the list loses neither a draft nor an upload under way.
+ */
+export default function ActivityComposer({ item = null, records = [], categories, shown = true, prependActivity, mergeActivity, onDone, onFail, onCancel, onDrop }: {
   /** The activity to edit; none for a new one. */
   item?: ActivityRecord | null
   records?: ActivityRecord[]
   categories: ActivityCategoryOption[]
-  kept?: KeptPost | null
-  onKeep?: (post: KeptPost | null) => void
+  shown?: boolean
   prependActivity: (created: ActivityRecord) => void
   mergeActivity: (updated: ActivityRecord) => void
   onDone: (message: string) => void
+  /** Something did not go up. The form says so too, but nobody may be looking at it. */
+  onFail?: (message: string) => void
   onCancel: () => void
+  /** Hidden with nothing left to keep: the page may let go of it. */
+  onDrop?: () => void
 }) {
   const queryClient = useQueryClient()
   const albums = useActivityAlbums()
   // What a save writes to. A new post gets one the moment it exists, so saving again never makes a second.
   const [target, setTarget] = useState<ActivityRecord | null>(item)
   const [continuing, setContinuing] = useState(false)
-  const [draft, setDraft] = useState<ActivityDraft>(() => (item ? draftFor(item) : kept?.draft ?? draftFor(null)))
-  const [photos, setPhotos] = useState<File[]>(item ? [] : kept?.photos ?? [])
-  const [files, setFiles] = useState<File[]>(item ? [] : kept?.files ?? [])
+  const [draft, setDraft] = useState<ActivityDraft>(() => draftFor(item))
+  const [photos, setPhotos] = useState<File[]>([])
+  const [files, setFiles] = useState<File[]>([])
   const [notes, setNotes] = useState<string[]>([])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [sent, setSent] = useState(0)
+  const [finished, setFinished] = useState(false)
 
   const patch = (next: Partial<ActivityDraft>) => setDraft((prev) => ({ ...prev, ...next }))
   // The list is refreshed after attachments change, so what is already attached is read from there.
   const live = target ? records.find((record) => record.id === target.id) ?? target : null
   const oldImages = live?.imageInfos ?? []
   const oldFiles = live?.fileInfos ?? []
-  const album = target ? albums.get(target.id) : undefined
+  const album = target ? albums?.get(target.id) : undefined
   const schedule = target?.kind === 'SCHEDULE'
   const planned = target || draft.title || draft.description ? [] : records.filter((record) =>
     record.kind === 'ACTIVITY' && (record.resolvedStatus === 'PLANNED' || record.resolvedStatus === 'CONFIRMED'))
-  const category = draft.category || guessCategory(draft.title, categories)
+  const category = pickCategory(draft, categories, target)
   const term = selectedTerm(draft)
   const termYear = Number(term.slice(0, 4)) || Number(termForDate('').slice(0, 4))
   const fileCount = files.length + oldFiles.length
 
+  // A pinned status beats the date, so an entry that has one must show it: else "예정" stays after the day has passed.
+  const statusPinned = !draft.dateUndecided && Boolean(item?.timelineStatus)
+  const photoReach = schedule ? '' : album?.publicAlbum ? ' 사진첩이 공개라서 사진은 누구나 볼 수 있어요.'
+    : target && !albums ? '' : ' 사진은 정회원만 볼 수 있어요.'
+
+  const droppable = finished || (item !== null && !busy && !error && photos.length === 0 && files.length === 0)
   useEffect(() => {
-    if (!item) onKeep?.(target ? null : { draft, photos, files })
-  }, [item, target, draft, photos, files, onKeep])
+    if (!shown && droppable) onDrop?.()
+  }, [shown, droppable, onDrop])
 
   const refresh = () => Promise.all([CLUB_ACTIVITIES_QUERY_KEY, ALBUMS_KEY].map((queryKey) =>
     queryClient.invalidateQueries({ queryKey }, { throwOnError: true }))).catch((err) => {
     showToast({ message: err.message || '활동 목록을 새로고침하지 못했습니다.', tone: 'error' })
   })
 
-  const continueWith = (record: ActivityRecord | null) => {
+  const continueWith = async (record: ActivityRecord | null) => {
+    const written = !record && JSON.stringify(draft) !== JSON.stringify(draftFor(target, true))
+    if (written && !(await confirmDialog({ message: '지금까지 쓴 글을 지우고 새로 쓸까요? 고른 사진은 남아요.', tone: 'danger' }))) return
     setTarget(record)
     setContinuing(Boolean(record))
     setDraft(draftFor(record, Boolean(record)))
@@ -121,7 +143,7 @@ export default function ActivityComposer({ item = null, records = [], categories
     setSent(0)
     let saved: ActivityRecord
     try {
-      const payload = activityPayload(draft, categories, target?.kind)
+      const payload = activityPayload(draft, categories, target)
       if (target) {
         saved = await updateClubActivity(target.id, payload)
         mergeActivity(saved)
@@ -130,8 +152,10 @@ export default function ActivityComposer({ item = null, records = [], categories
         prependActivity(saved)
       }
     } catch (err) {
-      setError((err as Error).message || '활동을 저장하지 못했습니다.')
+      const message = (err as Error).message || '활동을 저장하지 못했습니다.'
+      setError(message)
       setBusy(false)
+      onFail?.(`'${draft.title.trim()}' 글을 저장하지 못했어요. ${message}`)
       return
     }
     setTarget(saved)
@@ -145,10 +169,12 @@ export default function ActivityComposer({ item = null, records = [], categories
         setNotes(problems)
         setError('글은 저장됐어요. 올리지 못한 첨부만 남겨 뒀으니 버튼을 다시 누르거나 첨부를 빼 주세요.')
         setBusy(false)
+        onFail?.(`'${draft.title.trim()}' 글은 저장됐지만 첨부 ${photosLeft.length + filesLeft.length}개를 올리지 못했어요. 그 활동을 고치기로 열어 다시 올려 주세요.`)
         return
       }
     }
     setBusy(false)
+    setFinished(true)
     onDone(item ? '활동을 고쳤어요.' : '활동을 올렸어요.')
   }
 
@@ -156,6 +182,7 @@ export default function ActivityComposer({ item = null, records = [], categories
 
   return (
     <form onSubmit={submit} noValidate className="activity-form" aria-label={item ? '활동 고치기' : '활동 올리기'}>
+      <div className="activity-form-fields" inert={busy}>
       {planned.length > 0 && (
         <div className="activity-form-planned" role="group" aria-label="예정된 활동에 이어 쓰기">
           <span>예정해 둔 활동이면 골라 주세요.</span>
@@ -195,23 +222,24 @@ export default function ActivityComposer({ item = null, records = [], categories
               {oldImages.map((image) => (
                 <li key={image.id} className="activity-form-photo">
                   <img src={image.url} alt={image.originalName || '활동 사진'} loading="lazy" decoding="async" />
-                  <button type="button" disabled={busy} aria-label={`${image.originalName || '사진'} 지우기`}
+                  <button type="button" aria-label={`${image.originalName || '사진'} 지우기`}
                     onClick={() => removeAttached(image.originalName || '사진', () => deleteClubActivityImage(live.id, image.id))}><X size={14} aria-hidden="true" /></button>
                 </li>
               ))}
             </ul>
           )}
+          {oldImages.length > 0 && <small>전에 올린 사진은 로그인한 회원이면 볼 수 있어요.</small>}
           {photos.length > 0 && (
             <ul className="activity-form-photos" aria-label="올릴 사진">
               {photos.map((file, index) => (
-                <PhotoPreview key={fileKey(file, index)} file={file} disabled={busy} onRemove={() => setPhotos((prev) => prev.filter((entry) => entry !== file))} />
+                <PhotoPreview key={fileKey(file, index)} file={file} onRemove={() => setPhotos((prev) => prev.filter((entry) => entry !== file))} />
               ))}
             </ul>
           )}
           <label className="activity-form-pick apple-action-secondary">
             <ImagePlus size={16} aria-hidden="true" />
             {photos.length > 0 ? '사진 더 고르기' : '사진 고르기'}
-            <input type="file" aria-label="사진" accept="image/jpeg,image/png" multiple disabled={busy} className="sr-only"
+            <input type="file" aria-label="사진" accept="image/jpeg,image/png" multiple className="sr-only"
               onChange={(event) => { addPhotos(event.target.files); event.target.value = '' }} />
           </label>
           <small>
@@ -245,14 +273,12 @@ export default function ActivityComposer({ item = null, records = [], categories
         <input type="checkbox" role="switch" aria-label="방문자에게도 공개" checked={draft.showOnTimeline} onChange={(event) => patch({ showOnTimeline: event.target.checked })} />
         <span>
           <b>방문자에게도 공개</b>
-          <small>{draft.showOnTimeline
-            ? `제목·날짜·내용이 활동 타임라인에 공개돼요.${schedule ? '' : album?.publicAlbum ? ' 사진첩이 공개라서 사진도 보여요.' : ' 사진은 정회원만 볼 수 있어요.'}`
-            : '로그인한 회원만 볼 수 있어요.'}</small>
+          <small>{draft.showOnTimeline ? '제목·날짜·내용이 활동 타임라인에 공개돼요.' : '글은 로그인한 회원만 볼 수 있어요.'}{photoReach}</small>
         </span>
       </label>
 
       <details className="activity-form-more">
-        <summary>자세히 <span>{categories.find((option) => option.key === category)?.name}{fileCount > 0 && ` · 파일 ${fileCount}개`}</span></summary>
+        <summary>자세히 <span>{categories.find((option) => option.key === category)?.name}{statusPinned && draft.timelineStatus && ` · 상태 ${STATUS_LABELS[draft.timelineStatus]}`}{fileCount > 0 && ` · 파일 ${fileCount}개`}</span></summary>
         <div className="activity-form-grid">
           <label className="activity-form-field">
             <span>분류</span>
@@ -260,18 +286,16 @@ export default function ActivityComposer({ item = null, records = [], categories
               {categories.map((option) => <option key={option.key} value={option.key}>{option.name}</option>)}
             </select>
           </label>
+          {(draft.dateUndecided || statusPinned) && (
+            <label className="activity-form-field">
+              <span>상태</span>
+              <select value={draft.timelineStatus} onChange={(event) => patch({ timelineStatus: event.target.value })}>
+                <option value="">{draft.dateUndecided ? '자동 (예정)' : '자동 (날짜에 맞춰)'}</option>
+                {Object.entries(STATUS_LABELS).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+              </select>
+            </label>
+          )}
           {draft.dateUndecided ? (
-            <>
-              <label className="activity-form-field">
-                <span>상태</span>
-                <select value={draft.timelineStatus} onChange={(event) => patch({ timelineStatus: event.target.value })}>
-                  <option value="">자동 (예정)</option>
-                  <option value="PLANNED">예정</option>
-                  <option value="CONFIRMED">확정</option>
-                  <option value="LIVE">진행 중</option>
-                  <option value="DONE">완료</option>
-                </select>
-              </label>
               <label className="activity-form-field">
                 <span>학기</span>
                 <select value={term} onChange={(event) => patch({ timelineTerm: event.target.value })}>
@@ -280,7 +304,6 @@ export default function ActivityComposer({ item = null, records = [], categories
                   )))}
                 </select>
               </label>
-            </>
           ) : (
             <>
               <label className="activity-form-field">
@@ -310,14 +333,14 @@ export default function ActivityComposer({ item = null, records = [], categories
                 {oldFiles.map((file) => (
                   <li key={file.id}>
                     <a href={file.url}>{file.originalName || '첨부파일'}</a>
-                    <button type="button" disabled={busy} aria-label={`${file.originalName || '첨부파일'} 지우기`}
+                    <button type="button" aria-label={`${file.originalName || '첨부파일'} 지우기`}
                       onClick={() => removeAttached(file.originalName || '첨부파일', () => deleteClubActivityFile(live.id, file.id))}><X size={14} aria-hidden="true" /></button>
                   </li>
                 ))}
                 {files.map((file, index) => (
                   <li key={fileKey(file, index)}>
                     <span>{file.name}</span>
-                    <button type="button" disabled={busy} aria-label={`${file.name} 빼기`} onClick={() => setFiles((prev) => prev.filter((entry) => entry !== file))}><X size={14} aria-hidden="true" /></button>
+                    <button type="button" aria-label={`${file.name} 빼기`} onClick={() => setFiles((prev) => prev.filter((entry) => entry !== file))}><X size={14} aria-hidden="true" /></button>
                   </li>
                 ))}
               </ul>
@@ -325,12 +348,13 @@ export default function ActivityComposer({ item = null, records = [], categories
             <label className="activity-form-pick apple-action-secondary">
               <Paperclip size={16} aria-hidden="true" />
               파일 고르기
-              <input type="file" aria-label="파일 첨부" multiple disabled={busy} className="sr-only"
+              <input type="file" aria-label="파일 첨부" multiple className="sr-only"
                 onChange={(event) => { const picked = Array.from(event.target.files ?? []); setFiles((prev) => [...prev, ...picked]); event.target.value = '' }} />
             </label>
           </div>
         )}
       </details>
+      </div>
 
       {(error || notes.length > 0) && (
         <div role="alert" className="activity-form-error">
@@ -341,7 +365,7 @@ export default function ActivityComposer({ item = null, records = [], categories
 
       <div className="activity-form-actions">
         <button type="submit" disabled={busy} className="apple-action-primary min-h-11 px-6 text-sm disabled:opacity-50">{saveLabel}</button>
-        <button type="button" disabled={busy} onClick={onCancel} className="apple-action-secondary min-h-11 px-5 text-sm">취소</button>
+        <button type="button" disabled={busy} onClick={() => { if (target && !continuing) setFinished(true); onCancel() }} className="apple-action-secondary min-h-11 px-5 text-sm">취소</button>
       </div>
     </form>
   )

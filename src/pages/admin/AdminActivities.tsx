@@ -93,7 +93,7 @@ export default function AdminActivities() {
             <AdminActivityRow
               key={item.id}
               item={item}
-              photoCount={(item.imageInfos?.length ?? 0) + (albums.get(item.id)?.photoCount ?? 0)}
+              photoCount={(item.imageInfos?.length ?? 0) + (albums?.get(item.id)?.photoCount ?? 0)}
               categories={categories}
               onDelete={handleDelete}
             />

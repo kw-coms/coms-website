@@ -15,7 +15,6 @@ registerHooks({ load(url, context, nextLoad) {
 const { default: AdminAppCatalog } = await import('../src/pages/admin/AdminAppCatalog.tsx')
 const { default: CompanionServicesSection } = await import('../src/components/home/CompanionServicesSection.tsx')
 const { default: ActivityComposer } = await import('../src/features/activityLog/ActivityComposer.tsx')
-const { draftFor } = await import('../src/features/activityLog/activityForm.ts')
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 globalThis.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} }
@@ -153,15 +152,20 @@ fetchResponse = (url, init) => {
   }
   let submitted = 0
   const done = []
-  // Mounted as the page mounts it after a trip to the list: the unfinished post comes back filled in.
   const page = await mount(h(ActivityComposer, {
     categories: [category],
-    kept: { draft: { ...draftFor(null), title: '활동 글', eventDate: '2026-11-24', category: 'WEB' }, photos: [], files: [new window.File(['file'], 'notes.txt')] },
     prependActivity() { submitted += 1 },
     mergeActivity() { throw new Error('a new post must not be saved as an edit') },
     onDone(message) { done.push(message) },
     onCancel() {},
   }), { user: { id: 7 } }, client)
+  await act(async () => {
+    setInput(page.host.querySelector('input[maxlength="120"]'), '활동 글')
+    setInput(page.host.querySelector('input[type="date"]'), '2026-11-24')
+    const attach = page.host.querySelector('input[aria-label="파일 첨부"]')
+    Object.defineProperty(attach, 'files', { value: [new window.File(['file'], 'notes.txt')] })
+    attach.dispatchEvent(new window.Event('change', { bubbles: true }))
+  })
   await act(async () => { page.host.querySelector('form[aria-label="활동 올리기"]').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })) })
   await flush()
   assert.equal(submitted, 1)

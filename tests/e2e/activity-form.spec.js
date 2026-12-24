@@ -14,8 +14,8 @@ const schedule = { ...planned, id: 6, kind: 'SCHEDULE', title: '정기 회의', 
 
 /** A server small enough to read: activities, one album per activity, and photo uploads that can be made to fail. */
 async function fakeServer(page) {
-  const state = { activities: [planned, schedule], albums: [], saves: [], photos: [], failPhoto: null }
-  const save = (route, id) => {
+  const state = { activities: [planned, schedule], albums: [], saves: [], photos: [], failPhoto: null, hold: null }
+  const save = async (route, id) => {
     const body = route.request().postDataBuffer()?.toString('utf8') ?? ''
     const sent = Object.fromEntries(['kind', 'title', 'description', 'eventDate', 'endDate', 'showOnTimeline', 'timelineStatus', 'timelineTerm', 'dateLabel', 'category']
       .map((name) => [name, field(body, name)]))
@@ -23,6 +23,7 @@ async function fakeServer(page) {
     const before = state.activities.find((item) => item.id === id)
     const saved = { ...planned, ...before, ...sent, id, showOnTimeline: sent.showOnTimeline === 'true', resolvedStatus: 'DONE' }
     state.activities = [saved, ...state.activities.filter((item) => item.id !== id)]
+    await state.holdSave
     return route.fulfill({ status: 200, json: saved })
   }
   await page.route('**/api/club-activities', (route) => route.request().method() === 'POST' ? save(route, 40) : route.fulfill({ json: state.activities }))
@@ -44,7 +45,8 @@ async function fakeServer(page) {
     return route.fulfill({ json: state.albums.filter((album) => !only || String(album.activityId) === only) })
   })
   await page.route(/\/api\/albums\/9(\?.*)?$/, (route) => route.fulfill({ json: { album: state.albums[0], photos: state.photos.map((name, index) => ({ id: index + 1, uploaderName: name, width: 4, height: 3 })).reverse(), canUpload: true, canManage: true, canModeratePhotos: true, nextCursor: null } }))
-  await page.route('**/api/albums/9/photos', (route) => {
+  await page.route('**/api/albums/9/photos', async (route) => {
+    await state.hold
     const name = route.request().postDataBuffer().toString('latin1').match(/filename="([^"]+)"/)[1]
     if (name === state.failPhoto) return route.fulfill({ status: 503, json: { message: '연결이 끊겼습니다.' } })
     state.photos.push(name)
@@ -76,7 +78,7 @@ test('a planned activity is written up in place, and a failed photo is sent agai
 
   await expect(form.getByRole('alert')).toContainText('글은 저장됐어요.')
   await expect(form.getByRole('list', { name: '올릴 사진' }).getByRole('img')).toHaveCount(1)
-  await expect(form.getByRole('list', { name: '올릴 사진' }).getByRole('img')).toHaveAttribute('alt', 'first.jpg')
+  await expect(form.getByRole('list', { name: '올릴 사진' }).getByRole('img')).toHaveAttribute('aria-label', 'first.jpg')
   expect(server.saves).toHaveLength(1)
   expect(server.saves[0]).toMatchObject(['PATCH', 5, { eventDate: '2026-12-22', timelineStatus: '', dateLabel: '', timelineTerm: '2026 2학기', showOnTimeline: 'true' }])
 
@@ -132,6 +134,122 @@ test('an unfinished post survives a trip to the list', async ({ page }) => {
   await expect(form.getByRole('list', { name: '올릴 사진' }).getByRole('img')).toHaveCount(1)
 })
 
+test('going back while a post is still being saved neither posts it twice nor wipes what is on screen', async ({ page }) => {
+  await mockAdminApis(page)
+  const server = await fakeServer(page)
+  let saveNow
+  let sendNow
+  server.holdSave = new Promise((resolve) => { saveNow = resolve })
+  server.hold = new Promise((resolve) => { sendNow = resolve })
+  await page.goto('/activity-log')
+  const open = page.getByRole('button', { name: '활동 올리기' })
+  await open.click()
+  const form = page.getByRole('form', { name: '활동 올리기' })
+  await form.getByLabel('제목').fill('가을 세미나')
+  await form.getByLabel('날짜', { exact: true }).fill('2026-11-20')
+  await form.getByLabel('사진', { exact: true }).setInputFiles([jpeg('only.jpg')])
+  await form.getByRole('button', { name: '올리기' }).click()
+  await expect.poll(() => server.saves.length).toBe(1)
+
+  // Back to the list and in again: it is the same form, still sending, and it cannot be sent once more.
+  await page.goBack()
+  await expect(form).toHaveCount(0)
+  await open.click()
+  await expect(form.locator('button[type=submit]')).toBeDisabled()
+  await page.goBack()
+  saveNow()
+  server.failPhoto = 'only.jpg'
+  sendNow()
+
+  // It failed while nobody was looking, so the page says so, and the photo is still in the form.
+  await expect(page.getByText("'가을 세미나' 글은 저장됐지만 첨부 1개를 올리지 못했어요.")).toBeVisible()
+  await expect(page.locator('.activity-community-row').filter({ hasText: '가을 세미나' })).toHaveCount(1)
+  await open.click()
+  await expect(form.getByRole('list', { name: '올릴 사진' }).getByRole('img')).toHaveCount(1)
+  server.failPhoto = null
+  await form.getByRole('button', { name: '올리기' }).click()
+  await expect(form).toHaveCount(0)
+  expect(server.photos).toEqual(['only.jpg'])
+  expect(server.saves.map(([method, id]) => [method, id])).toEqual([['POST', 40], ['PATCH', 40]])
+})
+
+test('an upload that ends after the member left the page does not pull them back', async ({ page }) => {
+  await mockAdminApis(page)
+  const server = await fakeServer(page)
+  let sendNow
+  server.hold = new Promise((resolve) => { sendNow = resolve })
+  await page.goto('/activity-log?write=1')
+  const form = page.getByRole('form', { name: '활동 올리기' })
+  await form.getByLabel('제목').fill('가을 세미나')
+  await form.getByLabel('날짜', { exact: true }).fill('2026-11-20')
+  await form.getByLabel('사진', { exact: true }).setInputFiles([jpeg('only.jpg')])
+  const sending = page.waitForRequest('**/api/albums/9/photos')
+  await form.getByRole('button', { name: '올리기' }).click()
+  await sending
+  await page.getByRole('contentinfo').getByRole('link', { name: '커뮤니티' }).click()
+  await expect(page).toHaveURL(/\/community$/)
+  sendNow()
+  await expect(page.getByText('활동을 올렸어요.')).toBeVisible()
+  await expect(page).toHaveURL(/\/community$/)
+})
+
+test('what is written for a planned activity survives the list, and starting over asks first', async ({ page }) => {
+  await mockAdminApis(page)
+  await fakeServer(page)
+  await page.goto('/activity-log')
+  const open = page.getByRole('button', { name: '활동 올리기' })
+  await open.click()
+  const form = page.getByRole('form', { name: '활동 올리기' })
+  await form.getByRole('button', { name: '종강총회' }).click()
+  await form.getByRole('textbox', { name: '내용' }).fill('길게 쓴 후기')
+  await form.getByRole('button', { name: '취소' }).click()
+  await open.click()
+  await expect(form.getByRole('textbox', { name: '내용' })).toHaveText('길게 쓴 후기')
+  await expect(form.getByText('예정된 활동에 이어 쓰고 있어요.')).toBeVisible()
+
+  await form.getByRole('button', { name: '새로 쓰기' }).click()
+  const ask = page.getByRole('alertdialog').or(page.getByRole('dialog'))
+  await expect(ask).toContainText('지금까지 쓴 글을 지우고 새로 쓸까요?')
+  await ask.getByRole('button', { name: '취소' }).click()
+  await expect(form.getByRole('textbox', { name: '내용' })).toHaveText('길게 쓴 후기')
+})
+
+test('an edit opens on what the server has now, shows a pinned status, and says who sees old photos', async ({ page }) => {
+  await mockAdminApis(page)
+  const server = await fakeServer(page)
+  const old = { ...planned, id: 7, title: '가을 MT', description: '예전 글 <b>꺾쇠', eventDate: '2026-10-01', endDate: '2026-10-01', timelineStatus: 'PLANNED', dateLabel: null, imageInfos: [{ id: 3, url: '/api/club-activities/images/3', originalName: 'old.jpg' }] }
+  server.activities = [old]
+  await page.goto('/activity-log')
+  await expect(page.locator('.activity-community-row')).toHaveCount(1)
+  // Someone else renames it while this list is open.
+  server.activities = [{ ...old, title: '가을 MT 후기' }]
+  await page.locator('.activity-community-row').getByRole('button').click()
+  await page.getByRole('dialog').getByRole('button', { name: '수정' }).click()
+  const form = page.getByRole('form', { name: '활동 고치기' })
+  await expect(form.getByLabel('제목')).toHaveValue('가을 MT 후기')
+  await expect(form.getByText('전에 올린 사진은 로그인한 회원이면 볼 수 있어요.')).toBeVisible()
+
+  await expect(form.getByText('자세히')).toContainText('상태 예정')
+  await form.getByText('자세히').click()
+  await form.getByLabel('상태').selectOption('')
+  await form.getByRole('button', { name: '수정 저장' }).click()
+  await expect(form).toHaveCount(0)
+  expect(server.saves[0]).toMatchObject(['PATCH', 7, { title: '가을 MT 후기', timelineStatus: '' }])
+  expect(server.saves[0][2].description).toBeUndefined()
+})
+
+test('a public album is never described as members only', async ({ page }) => {
+  await mockAdminApis(page)
+  const server = await fakeServer(page)
+  server.albums = [{ id: 9, title: '사진첩', activityId: 5, publicAlbum: true, photoCount: 2, coverPhotoId: 2 }]
+  await page.goto('/activity-log?edit=5')
+  const form = page.getByRole('form', { name: '활동 고치기' })
+  const reach = form.locator('.activity-form-public small')
+  await expect(reach).toContainText('사진첩이 공개라서 사진은 누구나 볼 수 있어요.')
+  await form.getByRole('switch', { name: '방문자에게도 공개' }).uncheck()
+  await expect(reach).toHaveText('글은 로그인한 회원만 볼 수 있어요. 사진첩이 공개라서 사진은 누구나 볼 수 있어요.')
+})
+
 test('a schedule opened from the panel keeps its kind and its plain text', async ({ page }) => {
   await mockAdminApis(page)
   const server = await fakeServer(page)
@@ -141,11 +259,12 @@ test('a schedule opened from the panel keeps its kind and its plain text', async
   await expect(form.getByLabel('내용')).toHaveValue('첫 줄\n둘째 줄')
   await expect(form.getByLabel('사진', { exact: true })).toHaveCount(0)
   await form.getByRole('switch', { name: '방문자에게도 공개' }).check()
+  await form.getByLabel('내용').fill('첫 줄\n둘째 줄\n셋째 줄')
   await form.getByRole('button', { name: '수정 저장' }).click()
   await expect(page).toHaveURL(/\/admin\?tab=activities$/)
   const [, , sent] = server.saves[0]
   expect(sent).toMatchObject({ kind: 'SCHEDULE', showOnTimeline: 'true', eventDate: '2026-12-10', endDate: '2026-12-10' })
-  expect(sent.description.replaceAll('\r', '')).toBe('첫 줄\n둘째 줄')
+  expect(sent.description.replaceAll('\r', '')).toBe('첫 줄\n둘째 줄\n셋째 줄')
 })
 
 test('a member without the permission gets the list, not the form', async ({ page }) => {
@@ -191,6 +310,9 @@ test('the form fits a phone and has no blocking accessibility problem', async ({
   await form.getByLabel('사진', { exact: true }).setInputFiles([jpeg('a.jpg'), jpeg('b.jpg')])
   await form.getByText('자세히').click()
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1)
+  // The previews are really drawn, at a size a phone can hold.
+  await expect.poll(() => form.locator('.activity-form-photo canvas').evaluateAll((nodes) => nodes.map((node) => [node.width, node.getContext('2d').getImageData(node.width / 2, node.height / 2, 1, 1).data[3]])))
+    .toEqual([[320, 255], [320, 255]])
   const small = await form.locator('button, summary, input:not([type=checkbox], .sr-only, [type=color]), select').evaluateAll((nodes) => nodes
     .filter((node) => !node.closest('.rich-composer') && node.getBoundingClientRect().height > 0 && node.getBoundingClientRect().height < 43.5).map((node) => node.outerHTML.slice(0, 80)))
   expect(small).toEqual([])

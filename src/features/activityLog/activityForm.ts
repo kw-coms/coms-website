@@ -66,6 +66,13 @@ export function guessCategory(title: string, categories: ActivityCategoryOption[
   return (named ?? categories.find((category) => category.key === 'EVENT') ?? categories[0])?.key ?? ''
 }
 
+/** The chosen category while it still exists (or is the one already saved); otherwise the guess. */
+export function pickCategory(draft: ActivityDraft, categories: ActivityCategoryOption[], saved: ActivityRecord | null = null): string {
+  const chosen = draft.category
+  if (chosen && (chosen === saved?.category || categories.some((category) => category.key === chosen))) return chosen
+  return guessCategory(draft.title, categories)
+}
+
 export function draftProblem(draft: ActivityDraft): string {
   if (!draft.title.trim()) return '제목을 적어 주세요.'
   if (!draft.dateUndecided && !draft.eventDate) return '날짜를 고르거나 "아직 미정"을 눌러 주세요.'
@@ -75,14 +82,18 @@ export function draftProblem(draft: ActivityDraft): string {
   return ''
 }
 
-export function activityPayload(draft: ActivityDraft, categories: ActivityCategoryOption[], kind = 'ACTIVITY') {
+/** `saved`: the activity being changed, none for a new one. */
+export function activityPayload(draft: ActivityDraft, categories: ActivityCategoryOption[], saved: ActivityRecord | null = null) {
   const undated = draft.dateUndecided
+  const kind = saved?.kind ?? 'ACTIVITY'
+  // Left out when nobody touched it: older entries are plain text, and turning one into HTML can push it past the length limit.
+  const sameText = saved !== null && draft.description === (saved.description || '')
   return {
     kind,
-    category: draft.category || guessCategory(draft.title, categories),
+    category: pickCategory(draft, categories, saved),
     title: draft.title.trim(),
     // The calendar prints a schedule's description as it is, so that kind stays plain text.
-    description: kind === 'SCHEDULE' ? draft.description.trim() : normalizeRichTextForSubmit(draft.description),
+    description: sameText ? undefined : kind === 'SCHEDULE' ? draft.description.trim() : normalizeRichTextForSubmit(draft.description),
     eventDate: undated ? undefined : draft.eventDate,
     // Always sent with a date: a PATCH that carries only eventDate makes a multi-day entry one day long.
     endDate: undated ? undefined : draft.endDate || draft.eventDate,
