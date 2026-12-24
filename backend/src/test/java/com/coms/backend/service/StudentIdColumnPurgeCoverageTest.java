@@ -71,6 +71,7 @@ class StudentIdColumnPurgeCoverageTest extends StudyConcurrencyDatabase {
             "reward_grants.student_id",
             "study_group_members.student_id",
             "study_groups.leader_student_id",
+            "study_homework_submissions.student_id",
             "study_interests.student_id",
             // The member row itself, and tables whose foreign key to members(student_id) is ON DELETE CASCADE.
             "members.student_id",

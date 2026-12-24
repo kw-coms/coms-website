@@ -44,6 +44,11 @@ public interface ArchiveFileRepository extends JpaRepository<ArchiveFile, Long> 
                                   @Param("studyGroupId") Long studyGroupId, @Param("studySessionId") Long studySessionId,
                                   Pageable pageable);
 
+    /** A deleted round leaves its materials in the group. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update ArchiveFile a set a.studySessionId = null where a.studySessionId = :sessionId")
+    void detachStudySession(@Param("sessionId") Long sessionId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select a from ArchiveFile a where a.id = :id")
     Optional<ArchiveFile> findByIdForUpdate(@Param("id") Long id);
