@@ -4,17 +4,21 @@ export type GroupStatus = 'PROPOSED' | 'RECRUITING' | 'ACTIVE' | 'ENDED'
 export type GroupKind = 'STUDY' | 'CLUB'
 export type JoinMode = 'OPEN' | 'APPROVAL' | 'INVITE'
 export type GroupLevel = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED'
-export type GroupCard = { id: number; name: string; topicTags: string[]; schedule: string | null; leaderName: string | null; status: GroupStatus; interestCount?: number | null; kind?: GroupKind; unreadCount?: number | null; joinMode?: JoinMode; level?: GroupLevel | null; hidden?: boolean; leaderProfileId?: string | null; leaderGeneration?: string | null }
+export type GroupCard = { id: number; name: string; topicTags: string[]; schedule: string | null; leaderName: string | null; status: GroupStatus; interestCount?: number | null; kind?: GroupKind; unreadCount?: number | null; joinMode?: JoinMode; level?: GroupLevel | null; hidden?: boolean; leaderProfileId?: string | null; leaderGeneration?: string | null; capacity?: number | null; memberCount?: number | null; myStatus?: 'LEADER' | 'APPROVED' | 'PENDING' | null; nextRound?: NextRound | null; openHomeworkCount?: number | null }
+export type NextRound = { id: number; roundNo?: number; date: string; topic?: string; startTime?: string | null; place?: string | null }
 export type GroupWrite = { name: string; description: string; topicTags: string[]; term: string; schedule: string; place: string; capacity: number | null; leaderStudentId?: string; kind?: GroupKind; joinMode?: JoinMode; scheduleDays?: string[]; startTime?: string; onlineUrl?: string; level?: GroupLevel | 'NONE'; roadmapNodeId?: string }
 export type Interest = { level?: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED' | null; slots: string[] }
 export type InterestSummary = { total: number; levels: Record<string, number>; slots: Record<string, number>; names: { profileId: string; name: string; generation?: string | null }[] | null }
 export type Membership = { studentId: string | null; name: string; role: 'LEADER' | 'MEMBER'; status: 'PENDING' | 'APPROVED' | 'REMOVED'; joinedAt: string; generation?: string | null; profileId?: string | null }
 export type GroupView = GroupCard & { description: string | null; leaderStudentId: string | null; leader: boolean; leaderGeneration?: string | null; leaderProfileId?: string | null; term: string; place: string | null; capacity: number | null; createdBy: string | null; createdAt: string; updatedAt: string; myMembership?: Membership | null; myInterest?: Interest | null; manager: boolean; interestSummary: InterestSummary; version: number; scheduleDays?: string[]; startTime?: string | null; onlineUrl?: string | null; roadmapNodeId?: string | null; inviteCode?: string | null }
-export type StudySession = { id: number; groupId: number; roundNo: number; date: string; topic: string; notes: string | null; attendanceSessionId: number | null; attendanceOpen: boolean; attendanceCode: string | null; version: number }
-export type SessionWrite = { date: string; topic: string; notes: string }
+export type StudySession = { id: number; groupId: number; roundNo: number; date: string; topic: string; notes: string | null; attendanceSessionId: number | null; attendanceOpen: boolean; attendanceCode: string | null; version: number; startTime?: string | null; place?: string | null; links?: RoundLink[] | null; homework?: string | null; homeworkDueAt?: string | null; homeworkDoneCount?: number | null; homeworkTotal?: number | null; myHomework?: { note: string | null; doneAt: string; late: boolean } | null }
+export type RoundLink = { label: string; url: string }
+export type HomeworkRow = { profileId: string | null; name: string; generation?: string | null; note: string | null; doneAt: string | null; late: boolean }
+// On update the server keeps a missing (null) value and clears on '' or [].
+export type SessionWrite = { date: string; topic: string; notes: string; startTime?: string; place?: string; links?: RoundLink[]; homework?: string; homeworkDueAt?: string; clearHomeworkDue?: boolean }
 export type RosterRow = { studentId: string | null; name: string; status: 'PRESENT' | 'ABSENT' | 'LATE' | null; source: 'CODE' | 'MANUAL' | null; checkedAt: string | null; approvedMember: boolean; generation?: string | null; profileId?: string | null }
 export type RateRow = { studentId: string; name: string; attended: number; eligible: number; rate: number; generation?: string | null; profileId?: string | null }
-export type Material = { id: number; title: string; description: string | null; studyGroupId: number | null; studySessionId: number | null; createdAt?: string; uploadedAt?: string; originalName?: string }
+export type Material = { id: number; title: string; description: string | null; studyGroupId: number | null; studySessionId: number | null; createdAt?: string; uploadedAt?: string; originalName?: string; uploadedBy?: string | null; uploaderName?: string | null; uploaderProfileId?: string | null; uploaderGeneration?: string | null; byLeader?: boolean | null }
 
 const base = '/api/study-groups'
 const groupPath = (id: number) => `${base}/${id}`
@@ -44,6 +48,10 @@ export const listStudySessions = (id: number): Promise<StudySession[]> => reques
 export const getStudySession = (groupId: number, id: number): Promise<StudySession> => request(sessionPath(groupId, id))
 export const createStudySession = (groupId: number, data: SessionWrite): Promise<StudySession> => request(`${groupPath(groupId)}/sessions`, { method: 'POST', body: JSON.stringify(data) })
 export const updateStudySession = (groupId: number, id: number, data: SessionWrite & { version: number }): Promise<StudySession> => request(sessionPath(groupId, id), { method: 'PUT', body: JSON.stringify(data) })
+export const deleteStudySession = (groupId: number, id: number): Promise<void> => requestNoContent(sessionPath(groupId, id), { method: 'DELETE' })
+export const saveMyHomework = (groupId: number, id: number, note?: string): Promise<void> => requestNoContent(`${sessionPath(groupId, id)}/homework/me`, { method: 'PUT', body: JSON.stringify({ note }) })
+export const deleteMyHomework = (groupId: number, id: number): Promise<void> => requestNoContent(`${sessionPath(groupId, id)}/homework/me`, { method: 'DELETE' })
+export const listHomework = (groupId: number, id: number): Promise<HomeworkRow[]> => request(`${sessionPath(groupId, id)}/homework`)
 export const openStudyAttendance = (groupId: number, id: number, minutes: number): Promise<StudySession> => request(`${sessionPath(groupId, id)}/attendance/open`, { method: 'POST', body: JSON.stringify({ minutes }) })
 export const closeStudyAttendance = (groupId: number, id: number): Promise<StudySession> => request(`${sessionPath(groupId, id)}/attendance/close`, { method: 'POST' })
 export const getStudyRoster = async (groupId: number, id: number): Promise<RosterRow[]> => (await request(`${sessionPath(groupId, id)}/attendance/roster`)).members

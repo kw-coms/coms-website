@@ -8,6 +8,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -31,7 +32,14 @@ public final class StudyGroupDto {
                        StudyGroup.Kind kind, @JsonInclude(JsonInclude.Include.NON_NULL) Long unreadCount,
                        StudyGroup.JoinMode joinMode, StudyInterest.Level level, boolean hidden,
                        @JsonInclude(JsonInclude.Include.NON_NULL) String leaderProfileId,
-                       @JsonInclude(JsonInclude.Include.NON_NULL) String leaderGeneration) {}
+                       @JsonInclude(JsonInclude.Include.NON_NULL) String leaderGeneration,
+                       Integer capacity, @Schema(description = "Approved members, the leader included") long memberCount,
+                       @Schema(description = "null for a guest, an outsider or an account below USER") MyStatus myStatus,
+                       @Schema(description = "Members of a group that has not ended only") NextRound nextRound,
+                       @Schema(description = "Members of a group that has not ended only; always 0 for the leader") Long openHomeworkCount) {}
+    public enum MyStatus { LEADER, APPROVED, PENDING }
+    @Schema(name = "StudyGroupNextRound")
+    public record NextRound(Long id, int roundNo, LocalDate date, String startTime, String topic, String place) {}
     @Schema(name = "StudyGroupMemberView")
     public record MemberView(String studentId, String name, StudyGroupMember.Role role,
                              StudyGroupMember.Status status, LocalDateTime joinedAt,

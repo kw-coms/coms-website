@@ -31,7 +31,7 @@ test('a signed-in study member checks in to the selected round', async ({ page }
   await page.goto('/study/groups')
   await page.getByRole('link', { name: '알고리즘 스터디' }).click()
   await expect(page).toHaveTitle(/스터디 모임/)
-  await page.getByRole('tab', { name: '회차/출석' }).click()
+  await page.getByRole('tab', { name: '회차' }).click()
   await expect(page.getByRole('heading', { name: '이번 출석 · 0명' })).toBeVisible()
   await page.getByRole('textbox', { name: '출석 코드' }).fill('1234')
   await page.getByRole('button', { name: '출석하기' }).click()

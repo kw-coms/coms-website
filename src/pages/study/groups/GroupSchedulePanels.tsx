@@ -102,7 +102,7 @@ function RoomBookings({ group, leader, ended }: { group: GroupView; leader: bool
   if (bookings.isError && lostAccess(bookings.error)) return null
   return <section className="study-group-panel" aria-labelledby="group-room-bookings"><h2 id="group-room-bookings">403호 예약</h2>
     {bookings.isPending && <p role="status">예약을 불러오는 중…</p>}
-    {bookings.isError && <ErrorState title="예약을 불러오지 못했습니다." onRetry={() => void bookings.refetch()} />}
+    {bookings.isError && <ErrorState title="예약을 불러오지 못했습니다." retryLabel="다시 불러오기" onRetry={() => void bookings.refetch()} />}
     {bookings.isSuccess && bookings.data.length === 0 && <p>예정된 403호 예약이 없습니다.</p>}
     <ul className="study-group-materials">{bookings.data?.map((item: RoomBooking) => <li key={item.id}><div>
       <strong>{when(item.startAt)}~{item.endAt.slice(11, 16)}</strong>
@@ -124,7 +124,7 @@ export function SchedulePanel({ group }: { group: GroupView }) {
   return <div className="study-group-stack">
     <section className="study-group-panel"><h2>확정된 모임</h2>
       {events.isPending && <p role="status">일정을 불러오는 중…</p>}
-      {events.isError && <ErrorState title="일정을 불러오지 못했습니다." onRetry={() => void events.refetch()} />}
+      {events.isError && <ErrorState title="일정을 불러오지 못했습니다." retryLabel="다시 불러오기" onRetry={() => void events.refetch()} />}
       {events.isSuccess && events.data.length === 0 && <p>아직 확정된 모임이 없습니다.</p>}
       <ul className="study-group-materials">{events.data?.map((item: GroupEvent) => <li key={item.id}><div><strong>{item.title}</strong><p>{when(item.startsAt)}{item.place ? ` · ${item.place}` : ''}</p></div></li>)}</ul>
       {group.onlineUrl && <p>온라인: <a href={group.onlineUrl} target="_blank" rel="noopener noreferrer">{group.onlineUrl}</a></p>}
@@ -133,7 +133,7 @@ export function SchedulePanel({ group }: { group: GroupView }) {
     {leader && !ended && <PollForm group={group} onDone={refresh} />}
     <section className="study-group-panel"><h2>날짜 투표</h2>
       {polls.isPending && <p role="status">투표를 불러오는 중…</p>}
-      {polls.isError && <ErrorState title="투표를 불러오지 못했습니다." onRetry={() => void polls.refetch()} />}
+      {polls.isError && <ErrorState title="투표를 불러오지 못했습니다." retryLabel="다시 불러오기" onRetry={() => void polls.refetch()} />}
       {polls.isSuccess && polls.data.length === 0 && <p>진행 중인 투표가 없습니다.</p>}
       {polls.data?.map((poll: GroupPoll) => <article key={poll.id} className="study-group-stack">
         <div className="study-group-split"><div><h3>{poll.title}</h3><p>{poll.dates.join(', ')} · {hm(poll.startMinute)}–{hm(poll.endMinute)} · {poll.participantCount}명 응답{poll.answered ? ' (내 응답 있음)' : ''}</p></div>

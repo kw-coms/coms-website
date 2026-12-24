@@ -26,6 +26,7 @@ const ROUTES = [
   ['동아리', '예약·대여', '/booking'],
   ['동아리', '지원하기', '/recruit'],
   ['배움', '스터디 자료', '/study'],
+  ['배움', '스터디 모임', '/study/groups'],
   ['배움', '알고리즘 문제', '/study/algorithms'],
   ['배움', 'CTF 문제실', '/study/ctf'],
   ['배움', '외부 일정', '/opportunities'],
@@ -49,12 +50,12 @@ const openTab = async (page, label, path) => {
 }
 const entry = (scope, label) => scope.getByRole('button', { name: new RegExp(`^${label}( \\(회원 전용\\))?$`) })
 
-test('the menu has 18 entries in three groups, the same in the panel, the footer and on a phone', async ({ page }) => {
+test('the menu has 19 entries in three groups, the same in the panel, the footer and on a phone', async ({ page }) => {
   await mockOptionalApis(page)
   await page.goto('/about')
   const expected = {
     club: ['소개', '활동', '프로젝트', '예약·대여', '지원하기'],
-    learn: ['스터디 자료', '알고리즘 문제', 'CTF 문제실', '회로 Lab', '외부 일정'],
+    learn: ['스터디 자료', '스터디 모임', '알고리즘 문제', 'CTF 문제실', '회로 Lab', '외부 일정'],
     members: ['공지', '커뮤니티', '자료실', '모임', '회지·인기투표', '롤링 페이퍼', '파티 게임', '신청·수요조사'],
   }
   await group(page, '멤버').click()
@@ -64,7 +65,7 @@ test('the menu has 18 entries in three groups, the same in the panel, the footer
   await expect(panel(page).getByRole('button', { name: '활동', exact: true })).toContainText('기록 · 사진첩 · 월별 일정')
 
   const footer = page.getByRole('navigation', { name: '사이트맵' })
-  await expect(footer.getByRole('link')).toHaveCount(18)
+  await expect(footer.getByRole('link')).toHaveCount(19)
 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.getByRole('button', { name: '메뉴 열기' }).click()
@@ -179,6 +180,8 @@ test.describe('desktop panel', () => {
     await expect(panel(page)).toBeVisible()
     // Focus moves to the first entry of the opened group, and Tab goes on in column order.
     await expect(entry(panel(page), '스터디 자료')).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(entry(panel(page), '스터디 모임')).toBeFocused()
     await page.keyboard.press('Tab')
     await expect(entry(panel(page), '알고리즘 문제')).toBeFocused()
     await page.keyboard.press('Tab')

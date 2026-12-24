@@ -30,7 +30,7 @@ export function AlbumsPanel({ group }: { group: GroupView }) {
       </div>
       {creating && <CreateForm group={group} onDone={() => { setCreating(false); void client.invalidateQueries({ queryKey: key }) }} />}
       {albums.isPending && <p role="status">사진첩을 불러오는 중…</p>}
-      {albums.isError && <ErrorState title="사진첩을 불러오지 못했습니다." onRetry={() => void albums.refetch()} />}
+      {albums.isError && <ErrorState title="사진첩을 불러오지 못했습니다." retryLabel="다시 불러오기" onRetry={() => void albums.refetch()} />}
       {albums.isSuccess && albums.data.length === 0 && <p>아직 사진첩이 없어요. 첫 사진첩을 만들어 보세요.</p>}
       {albums.data && albums.data.length > 0 && <ul className="album-cards" aria-label="모임 사진첩 목록">
         {albums.data.map(album => <li key={album.id}>

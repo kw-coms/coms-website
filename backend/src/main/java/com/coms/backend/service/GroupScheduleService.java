@@ -5,7 +5,6 @@ import com.coms.backend.dto.GroupEventDto.*;
 import com.coms.backend.dto.MeetingPollDetailResponse;
 import com.coms.backend.dto.MeetingPollRequest;
 import com.coms.backend.dto.MeetingPollSummaryResponse;
-import com.coms.backend.dto.StudyAttendanceDto;
 import com.coms.backend.repository.GroupEventRepository;
 import com.coms.backend.repository.StudyGroupRepository;
 import org.springframework.http.HttpStatus;
@@ -85,7 +84,7 @@ public class GroupScheduleService {
         event.setPlace(blank(write.place()) ? group.getPlace() : write.place().trim());
         event.setSourcePollId(pollId);
         events.saveAndFlush(event);
-        event.setStudySessionId(rounds.create(groupId, new StudyAttendanceDto.Write(write.date(), event.getTitle(), null, null), actor).id());
+        event.setStudySessionId(rounds.createForMeeting(groupId, event, actor));
         events.saveAndFlush(event);
         // Same audience as reading the schedule: APPROVED members whose account is still a full member.
         String url = (group.getKind() == StudyGroup.Kind.CLUB ? "/groups/" : "/study/groups/") + groupId;

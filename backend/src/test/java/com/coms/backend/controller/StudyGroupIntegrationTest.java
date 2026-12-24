@@ -257,7 +257,7 @@ class StudyGroupIntegrationTest {
                 .andExpect(status().isNoContent());
         mvc.perform(delete("/api/study-groups/{id}/members/me", id).cookie(cookie(LEADER)).header("Origin", ORIGIN))
                 .andExpect(status().isConflict());
-        mvc.perform(post("/api/study-groups/{id}/end", id).cookie(cookie(LEADER)).header("Origin", ORIGIN))
+        mvc.perform(post("/api/study-groups/{id}/end", id).cookie(cookie(MEMBER)).header("Origin", ORIGIN))
                 .andExpect(status().isForbidden());
         mvc.perform(post("/api/study-groups/{id}/end", id).cookie(cookie(MANAGER)).header("Origin", ORIGIN))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ENDED"));

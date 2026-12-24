@@ -24,6 +24,7 @@ import {
   Crown,
   Trophy,
   type LucideIcon,
+  Presentation,
 } from 'lucide-react'
 import { ActivityCategory } from '../contract/enums'
 import { enumLabels } from '../contract/labels'
@@ -515,6 +516,7 @@ export const navGroups: NavGroup[] = [
     sub: 'Learn',
     items: [
       { id: 'study', label: '스터디 자료', sub: 'Study', path: '/study', icon: BookOpen, keywords: '스터디 자료' },
+      { id: 'study-groups', label: '스터디 모임', sub: 'Study Groups', path: '/study/groups', icon: Presentation, keywords: '스터디장 같이 공부 모집 과제' },
       { id: 'algorithms', label: '알고리즘 문제', sub: 'Algorithms', path: '/study/algorithms', icon: Code2, keywords: '오늘의 문제 주간 문제 코딩테스트 코테' },
       { id: 'ctf-practice', label: 'CTF 문제실', sub: 'CTF', path: '/study/ctf', icon: Flag, keywords: '보안 실습 플래그 웹 앱 로그 네트워크 포렌식 암호' },
       { id: 'lab', label: '회로 Lab', sub: 'Lab', path: '/lab/', icon: FlaskConical, keywords: '회로 시뮬레이터 circuit lab 아두이노' },
