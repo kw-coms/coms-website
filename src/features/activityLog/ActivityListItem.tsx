@@ -1,7 +1,6 @@
 import { ThumbsUp } from 'lucide-react'
 import { memberLabel } from '../../utils/memberProfile'
-import { categoryLabel, formatActivityDate } from '../../shared/homeUi'
-import { RichTextContent } from '../../shared/RichText'
+import { categoryLabel, formatActivityDate, richTextLines } from '../../shared/homeUi'
 import { activityImagesFor } from './activityLogUtils'
 import { photoUrl } from '../../services/albumApi'
 
@@ -20,7 +19,7 @@ function ActivityListItem({ item, album, onOpen }) {
             {(item.fileInfos?.length ?? 0) > 0 && <span>첨부 {item.fileInfos.length}개</span>}
           </div>
           <h3>{item.title}</h3>
-          {item.description && <RichTextContent value={item.description} className="activity-community-row-excerpt" />}
+          {item.description && <p className="activity-community-row-excerpt">{richTextLines(item.description).join(' ')}</p>}
         </div>
         <span className="activity-community-row-author">{item.createdByName ? memberLabel(item.createdByName, item.createdByGeneration) : 'COM\'s'}</span>
         <span className="activity-community-row-reactions">

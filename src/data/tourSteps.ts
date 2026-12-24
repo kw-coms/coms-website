@@ -55,9 +55,9 @@ const GUEST_STEPS: TourStep[] = [
     id: 'projects',
     icon: CircuitBoard,
     title: '부원들이 만든 결과물',
-    body: '프로젝트에서 제작 과정을 보고, 작품에서 부원들이 만든 앱과 서비스를 열어 보세요.',
-    surface: 'tools',
-    targets: [item('tools', '/apps')],
+    body: '프로젝트에서 제작 과정을 보세요. 위쪽 작품 탭에서 부원들이 만든 앱과 서비스를 열 수 있어요.',
+    surface: 'club',
+    targets: [item('club', '/projects')],
   },
   {
     id: 'recruit',
@@ -106,9 +106,9 @@ const MEMBER_STEPS: TourStep[] = [
     id: 'records',
     icon: CalendarClock,
     title: '활동 기록과 일정',
-    body: '멤버 메뉴에서 활동 기록과 월별 일정을 확인하세요.',
-    surface: 'members',
-    targets: [item('members', '/activity-log')],
+    body: '동아리 메뉴의 활동에 활동 기록, 사진첩, 월별 일정이 탭으로 모여 있어요.',
+    surface: 'club',
+    targets: [item('club', '/activities')],
   },
   {
     id: 'study-progress',
@@ -150,7 +150,7 @@ const mobileSteps = (kind: TourKind): TourStep[] => [
     id: 'menu-search',
     icon: Binary,
     title: '메뉴와 빠른 이동',
-    body: '메뉴에서 동아리 소개와 배움, 작품을 찾아보세요. 돋보기로 페이지를 바로 검색할 수 있어요.',
+    body: '메뉴에서 동아리 소개와 배움, 프로젝트를 찾아보세요. 돋보기로 페이지를 바로 검색할 수 있어요.',
     surface: 'menu',
     targets: [item('club', '/about')],
   },
@@ -169,10 +169,10 @@ const mobileSteps = (kind: TourKind): TourStep[] => [
     icon: CircuitBoard,
     title: '부원들의 작품',
     body: kind === 'guest'
-      ? '도구의 작품에서 부원들이 만든 앱과 서비스를 열어 보세요.'
-      : '작품에서 부원들의 앱과 서비스를 보고, 내 작품도 올려 보세요.',
-    surface: 'tools',
-    targets: [item('tools', '/apps')],
+      ? '프로젝트의 작품 탭에서 부원들이 만든 앱과 서비스를 열어 보세요.'
+      : '프로젝트의 작품 탭에서 부원들의 앱과 서비스를 보고, 내 작품도 올려 보세요.',
+    surface: 'club',
+    targets: [item('club', '/projects')],
   },
   {
     id: 'appearance',

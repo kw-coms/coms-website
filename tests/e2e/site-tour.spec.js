@@ -416,7 +416,7 @@ test.describe('phone', () => {
           }), 'the real menu rows are not clipped inside their scrollport').toBe(true)
         }
       }
-      if (i === 2) await expect(entry(page, 'tools', '/apps')).toBeInViewport()
+      if (i === 2) await expect(entry(page, 'club', '/projects')).toBeInViewport()
       if (i === 5) await expect(page.locator('#mobile-menu [data-tour="login"]')).toBeInViewport()
       if (i < 5) await card.getByRole('button', { name: '다음' }).click()
     }

@@ -14,7 +14,7 @@ test.describe('mobile tap targets', () => {
     ['/signup', '#main-content .apple-action-secondary, #main-content form button, #main-content form input:not([type="hidden"])'],
     ['/hackathon', '.hackathon-card'],
     ['/sponsors', 'a[href="https://example.com/sponsor"], a[href="https://example.com/contact"], a[href="mailto:sponsors@example.com"]'],
-    ['/activities', '.apple-mobile-tab, .apple-detail-home-button, .act-guest-note a, .act-jump a, .act-recruit-link'],
+    ['/activities', '.section-tabs a, .apple-detail-home-button, .act-guest-note a, .act-jump a, .act-recruit-link'],
   ]
 
   for (const [path, selector] of surfaces) {
@@ -204,8 +204,8 @@ for (const width of [1440, 390]) for (const theme of ['light', 'dark']) for (con
       await sitemap.scrollIntoViewIfNeeded()
       await expect(sitemap).toBeVisible()
       const columns = await sitemap.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length)
-      // A phone folds the four groups into one column of closed rows (see phone-home.spec.js).
-      expect(columns).toBe(width === 390 ? 1 : 4)
+      // A phone folds the groups into one column of closed rows (see phone-home.spec.js).
+      expect(columns).toBe(width === 390 ? 1 : 3)
       await page.locator('.coms-footer-wordmark').scrollIntoViewIfNeeded()
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1)
       const cards = page.locator('.coms-card, .apple-product-panel.app-card, .study-card')

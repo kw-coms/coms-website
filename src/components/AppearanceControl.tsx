@@ -576,13 +576,12 @@ export default function AppearanceControl({
           </div>
         </div>
 
-        <nav aria-label="사이트맵" className="apple-footer-directory grid grid-cols-2 gap-x-4 gap-y-8 border-b border-[var(--app-hairline)] py-8 text-sm sm:grid-cols-4 sm:gap-x-10 lg:grid-cols-[1fr_1fr_1.8fr_1fr]">
+        <nav aria-label="사이트맵" className="apple-footer-directory grid grid-cols-2 gap-x-4 gap-y-8 border-b border-[var(--app-hairline)] py-8 text-sm sm:grid-cols-3 sm:gap-x-10">
           {navGroups.map((group) => {
             const list = (
               <ul className="mt-1">
                 {group.items.map((item) => (
                   <li key={item.id}>
-                    {item.section && <p className="nav-footer-subsection">{item.section}</p>}
                     {isFullPageLink(item.path) ? (
                       <a href={item.path} className="coms-footer-link gap-1.5 rounded-sm text-[var(--app-muted)] hover:text-[var(--app-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)]">{item.label}</a>
                     ) : (

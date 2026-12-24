@@ -97,16 +97,16 @@ test('compact home keeps public links and member links follow authentication', a
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
 })
 
-test('footer has the four Korean sitemap groups and keeps external destinations', async ({ page }) => {
+test('footer has the three Korean sitemap groups and keeps external destinations', async ({ page }) => {
   await page.goto('/activities')
   const sitemap = page.getByRole('navigation', { name: '사이트맵' })
-  await expect(sitemap.getByRole('heading')).toHaveText(['동아리', '배움', '멤버', '도구'])
+  await expect(sitemap.getByRole('heading')).toHaveText(['동아리', '배움', '멤버'])
   const paths = await sitemap.getByRole('link').evaluateAll((links) => links.map((link) => link.getAttribute('href')))
-  expect(paths).toEqual(['/about', '/officers', '/activities', '/albums', '/records', '/projects', '/booking', '/contact', '/sponsors', '/recruit', '/study', '/study/algorithms', '/study/ctf', '/lab/', '/opportunities', '/notices', '/community', '/resources', '/activity-log', '/monthly-calendar', '/activity-events', '/groups', '/snowdrop/', '/forms', '/team-projects', '/hackathon', '/gatherings', '/meet', '/attendance', '/draw', '/apps'])
+  expect(paths).toEqual(['/about', '/activities', '/projects', '/booking', '/recruit', '/study', '/study/algorithms', '/study/ctf', '/lab/', '/opportunities', '/notices', '/community', '/resources', '/groups', '/activity-events', '/snowdrop/', '/forms'])
   await expect(sitemap.getByRole('link', { name: 'CTF 문제실', exact: true })).toHaveAttribute('href', '/study/ctf')
-  await expect(sitemap.getByRole('link', { name: '해커톤' }).locator('[data-member-lock]')).toHaveCount(0)
-  await expect(sitemap.getByRole('link', { name: /^역대 회장단/ }).locator('[data-member-lock]')).toHaveCount(1)
-  await expect(sitemap.getByRole('link', { name: /^팀 프로젝트/ }).locator('[data-member-lock]')).toHaveCount(1)
+  await expect(sitemap.getByRole('link', { name: '프로젝트' }).locator('[data-member-lock]')).toHaveCount(0)
+  await expect(sitemap.getByRole('link', { name: /^예약·대여/ }).locator('[data-member-lock]')).toHaveCount(1)
+  await expect(sitemap.getByRole('link', { name: /^커뮤니티/ }).locator('[data-member-lock]')).toHaveCount(1)
   await expect(sitemap.getByRole('link', { name: /^공지/ }).locator('[data-member-lock]')).toHaveCount(0)
   await expect(sitemap.getByRole('link', { name: '자료실' }).locator('[data-member-lock]')).toHaveCount(0)
   await expect(page.locator('.coms-footer-wordmark')).toHaveAttribute('aria-hidden', 'true')
@@ -143,7 +143,7 @@ test('footer sitemap includes the Lab as a full-page link', async ({ page }) => 
   await expect(sitemap.getByRole('link', { name: '스터디 자료' })).toBeVisible()
   await expect(sitemap.getByRole('link', { name: '회로 Lab' })).toHaveAttribute('href', '/lab/')
   await expect(sitemap.getByRole('link', { name: '지원하기' })).toHaveAttribute('href', '/recruit')
-  await expect(sitemap.getByRole('link', { name: '작품' })).toHaveAttribute('href', '/apps')
+  await expect(sitemap.getByRole('link', { name: '프로젝트' })).toHaveAttribute('href', '/projects')
 })
 
 test.describe('desktop popover', () => {

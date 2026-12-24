@@ -132,12 +132,6 @@
 	background: color-mix(in srgb, #f59e0b 12%, transparent);
 }
 
-@media (min-width: 768px) {
-	.apple-mobile-tabs {
-		display: none !important;
-	}
-}
-
 /* The hamburger stays until lg (1024px): the full desktop nav does not fit next to the
    brand and the account buttons on tablet widths. Keep in step with the lg: classes in
    GlobalNavigation.tsx. */

@@ -372,8 +372,8 @@ test.describe('home boot intro', () => {
 })
 
 // The home sections under the hero: every card is a real control that goes where it says.
-// The tools row on the home lists menu entries (activity records and the tools) and takes a member there.
-test('home tools row lists entries of the header menu and opens a tool', async ({ page }) => {
+// The tools row on the home lists the activity pages and takes a member there.
+test('home tools row lists the activity pages and opens a tool', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('kwcoms-home-layout:v1', 'scenes'))
   await mockAdminApis(page)
   await page.route('**/api/meeting-polls', route => route.fulfill({ json: [] }))
@@ -383,12 +383,8 @@ test('home tools row lists entries of the header menu and opens a tool', async (
   await tools.scrollIntoViewIfNeeded()
   const tiles = tools.getByRole('button')
   const titles = await tiles.evaluateAll(items => items.map(item => item.querySelector('.scene-chip__label').textContent))
-  // The chips are exactly the panel's records items then its tools items (marked data-nav-activity): same labels, order and count.
-  await page.getByRole('button', { name: '멤버', exact: true }).click()
-  const labels = await page.locator('#nav-panel [data-nav-activity] .nav-item-label').allTextContents()
-  await page.keyboard.press('Escape')
-  expect(labels).toHaveLength(7)
-  expect(titles).toEqual(labels)
+  // The home keeps a direct way to the activity pages, also to those that are tabs in the menu.
+  expect(titles).toEqual(['활동 기록', '월별 일정', '회지·인기투표', '모임 신청', '일정 조율', '출석 체크', '조 편성·뽑기'])
 
   await tools.getByRole('button', { name: /일정 조율/ }).click()
   await expect(page).toHaveURL(/\/meet$/)
@@ -2859,7 +2855,7 @@ for (const path of ['/', '/study/arduino']) {
   })
 }
 
-// The four group buttons draw the accent underline on the pages of their group (detail routes too).
+// The group buttons draw the accent underline on the pages of their group (detail routes too).
 test('group buttons show the active underline on their pages', async ({ page }) => {
   await mockAdminApis(page)
   await page.route(/pretendard/i, (route) => route.abort()) // one face for every page, so widths are comparable
@@ -2867,12 +2863,12 @@ test('group buttons show the active underline on their pages', async ({ page }) 
   const bar = page.locator('header nav.nav-groups')
   const toggle = (name) => bar.getByRole('button', { name, exact: true })
   const underline = (name) => toggle(name).evaluate((button) => Number(getComputedStyle(button.querySelector('[data-nav-label]'), '::after').opacity))
-  const groups = { club: '동아리', learn: '배움', members: '멤버', tools: '도구' }
+  const groups = { club: '동아리', learn: '배움', members: '멤버' }
   const widths = {}
   for (const [path, active] of [
     ['/about', 'club'], ['/sponsors', 'club'], ['/study', 'learn'],
-    ['/activity-log', 'members'], ['/monthly-calendar', 'members'], ['/activity-events', 'members'],
-    ['/meet', 'tools'], ['/meet/1', 'tools'], ['/gatherings/1', 'tools'], ['/attendance', 'tools'], ['/draw', 'tools'], ['/apps', 'tools'],
+    ['/activity-log', 'club'], ['/monthly-calendar', 'club'], ['/apps', 'club'], ['/activity-events', 'members'],
+    ['/meet', 'members'], ['/meet/1', 'members'], ['/gatherings/1', 'members'], ['/attendance', 'members'], ['/draw', 'members'],
   ]) {
     await page.goto(path)
     await expect(toggle(groups[active]), path).toHaveAttribute('data-active', 'true')
@@ -2912,59 +2908,60 @@ test('group buttons show the active underline on their pages', async ({ page }) 
   for (const name of Object.values(groups)) await expect(toggle(name)).not.toHaveAttribute('data-active', 'true')
 })
 
-test('top navigation shows four groups and one panel with the whole sitemap', async ({ page }) => {
+test('top navigation shows three groups and one panel with the whole sitemap', async ({ page }) => {
   await mockAdminApis(page)
   await page.addInitScript(() => localStorage.setItem('kwcoms-home-layout:v1', 'scenes'))
   await page.goto('/')
 
   const bar = page.locator('header nav.nav-groups')
   const group = (name) => bar.getByRole('button', { name, exact: true })
-  for (const name of ['동아리', '배움', '멤버', '도구']) await expect(group(name)).toBeVisible()
-  await expect(bar.getByRole('button')).toHaveCount(4)
+  for (const name of ['동아리', '배움', '멤버']) await expect(group(name)).toBeVisible()
+  await expect(bar.getByRole('button')).toHaveCount(3)
   // Closed: no single page is listed in the bar.
   await expect(page.locator('#nav-panel')).toHaveCount(0)
-  await expect(page.locator('header').getByRole('button', { name: /활동 기록/ })).toHaveCount(0)
+  await expect(page.locator('header').getByRole('button', { name: /^공지/ })).toHaveCount(0)
   // No group is active on the home page.
-  for (const name of ['동아리', '배움', '멤버', '도구']) await expect(group(name)).not.toHaveAttribute('data-active', 'true')
+  for (const name of ['동아리', '배움', '멤버']) await expect(group(name)).not.toHaveAttribute('data-active', 'true')
 
   await group('멤버').click()
   const panel = page.getByRole('navigation', { name: '전체 메뉴' })
   await expect(panel).toBeVisible()
-  // All four groups are in the panel at once, whichever one was opened.
-  for (const name of ['동아리', '배움', '멤버', '도구']) await expect(panel.getByRole('region', { name })).toBeVisible()
-  await expect(panel.getByRole('region', { name: '멤버' }).getByRole('button', { name: /활동 기록/ })).toBeVisible()
-  await expect(panel.getByRole('region', { name: '멤버' }).getByRole('button', { name: /월별 일정/ })).toBeVisible()
-  await expect(panel.getByRole('region', { name: '도구' }).getByRole('button', { name: /모임 신청/ })).toBeVisible()
-  await expect(panel.getByRole('region', { name: '멤버' }).getByRole('button', { name: /모임 신청/ })).toHaveCount(0)
+  // All groups are in the panel at once, whichever one was opened.
+  for (const name of ['동아리', '배움', '멤버']) await expect(panel.getByRole('region', { name })).toBeVisible()
+  await expect(panel.getByRole('region', { name: '멤버' }).getByRole('button', { name: /^공지/ })).toBeVisible()
+  await expect(panel.getByRole('region', { name: '동아리' }).getByRole('button', { name: '활동', exact: true })).toBeVisible()
+  // Pages that share an entry are tabs on its page, not rows of their own.
+  await expect(panel.getByRole('button', { name: /^활동 기록/ })).toHaveCount(0)
   // Only the opened group is emphasised, and it follows the button that is pressed.
   await expect(panel.locator('[data-open="true"]')).toHaveCount(1)
   await expect(panel.getByRole('region', { name: '멤버' })).toHaveAttribute('data-open', 'true')
-  await group('도구').click()
-  await expect(panel.getByRole('region', { name: '도구' })).toHaveAttribute('data-open', 'true')
+  await group('동아리').click()
+  await expect(panel.getByRole('region', { name: '동아리' })).toHaveAttribute('data-open', 'true')
   await expect(panel.getByRole('region', { name: '멤버' })).not.toHaveAttribute('data-open', 'true')
   // Each row fills its column, so the whole row is the hit target.
-  const logRow = panel.getByRole('button', { name: /활동 기록/ })
-  const [rowBox, columnBox] = await Promise.all([logRow.boundingBox(), logRow.evaluate((el) => el.closest('ul').getBoundingClientRect().toJSON())])
+  const activityRow = panel.getByRole('button', { name: '활동', exact: true })
+  const [rowBox, columnBox] = await Promise.all([activityRow.boundingBox(), activityRow.evaluate((el) => el.closest('ul').getBoundingClientRect().toJSON())])
   expect(rowBox.width).toBeGreaterThanOrEqual(columnBox.width - 2)
-  await logRow.click()
-  await expect(page).toHaveURL(/\/activity-log$/)
+  await activityRow.click()
+  await expect(page).toHaveURL(/\/activities$/)
   await expect(panel).toHaveCount(0)
+  const tab = (name) => page.locator('.section-tabs').getByRole('link', { name })
+  await tab('활동 기록').click()
+  await expect(page).toHaveURL(/\/activity-log$/)
   // The button of the group that holds the current page is the active one, and only that one.
-  await expect(group('멤버')).toHaveAttribute('data-active', 'true')
-  await expect(group('멤버')).toHaveAttribute('aria-current', 'true')
-  await expect(group('도구')).not.toHaveAttribute('data-active', 'true')
-  await expect(group('도구')).not.toHaveAttribute('aria-current')
-  await page.goto('/draw')
-  await expect(group('도구')).toHaveAttribute('data-active', 'true')
+  await expect(group('동아리')).toHaveAttribute('data-active', 'true')
+  await expect(group('동아리')).toHaveAttribute('aria-current', 'true')
   await expect(group('멤버')).not.toHaveAttribute('data-active', 'true')
-  await page.goto('/')
-
-  await group('멤버').click()
-  await panel.getByRole('button', { name: /월별 일정/ }).click()
+  await expect(group('멤버')).not.toHaveAttribute('aria-current')
+  await tab('월별 일정').click()
   await expect(page).toHaveURL(/\/monthly-calendar$/)
+  await page.goto('/draw')
+  await expect(group('멤버')).toHaveAttribute('data-active', 'true')
+  await expect(group('동아리')).not.toHaveAttribute('data-active', 'true')
   await page.goto('/')
-  await group('도구').click()
-  await panel.getByRole('button', { name: /^작품/ }).click()
+  await group('동아리').click()
+  await panel.getByRole('button', { name: /^프로젝트/ }).click()
+  await tab('작품').click()
   await expect(page).toHaveURL(/\/apps$/)
   await page.goto('/')
 
@@ -2981,21 +2978,21 @@ test('top navigation shows four groups and one panel with the whole sitemap', as
   await page.setViewportSize({ width: 390, height: 844 })
   await page.getByLabel('메뉴 열기').click()
   const mobileMenu = page.getByRole('navigation', { name: '모바일 메뉴' })
-  // Every group is open at once: nothing hides behind a second tap. Look inside the four group
+  // Every group is open at once: nothing hides behind a second tap. Look inside the group
   // sections: once enough visits are counted the "자주 가는 곳" row repeats some of these entries.
-  const groupSections = mobileMenu.getByRole('region', { name: /동아리|배움|멤버|도구/ })
-  for (const name of [/^공지/, /^활동 기록/, /^월별 일정/, /^모임 신청/, /^출석 체크/, /^회로 Lab/, /^소개/]) await expect(groupSections.getByRole('button', { name })).toBeVisible()
+  const groupSections = mobileMenu.getByRole('region', { name: /동아리|배움|멤버/ })
+  for (const name of [/^공지/, /^활동$/, /^프로젝트/, /^모임$/, /^회로 Lab/, /^소개/]) await expect(groupSections.getByRole('button', { name })).toBeVisible()
   await expect(mobileMenu.getByRole('button', { name: /Circuit Lab/ })).toHaveCount(0)
-  for (const name of ['동아리', '배움', '멤버', '도구']) await expect(mobileMenu.getByRole('region', { name })).toBeVisible()
-  const mobileRowBox = await groupSections.getByRole('button', { name: /^활동 기록/ }).boundingBox()
+  for (const name of ['동아리', '배움', '멤버']) await expect(mobileMenu.getByRole('region', { name })).toBeVisible()
+  const mobileRowBox = await groupSections.getByRole('button', { name: '활동', exact: true }).boundingBox()
   expect(mobileRowBox.height).toBeGreaterThanOrEqual(44)
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true)
 })
 
 // Lab sits next to Study in the 배움 column. At every desktop width the bar must fit:
-// brand, the four groups and the account cluster do not overlap, nothing is clipped and nothing wraps.
+// brand, the groups and the account cluster do not overlap, nothing is clipped and nothing wraps.
 for (const width of [1024, 1100, 1280, 1440]) {
-  test(`header shows four groups, Lab sits next to Study in the panel, and the bar fits at ${width}px`, async ({ page }) => {
+  test(`header shows three groups, Lab sits next to Study in the panel, and the bar fits at ${width}px`, async ({ page }) => {
     await mockAdminApis(page)
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/')
@@ -3011,7 +3008,7 @@ for (const width of [1024, 1100, 1280, 1440]) {
       const r = el.getBoundingClientRect()
       return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, mid: (r.top + r.bottom) / 2, clipped: el.scrollWidth > el.clientWidth + 1 }
     }))
-    expect(items).toHaveLength(4)
+    expect(items).toHaveLength(3)
     const first = items[0]
     const last = items[items.length - 1]
     expect(brand.x + brand.width, 'brand ends before the first group').toBeLessThanOrEqual(first.left)
@@ -3157,10 +3154,8 @@ test.describe('draw page', () => {
     await mockOptionalApis(page)
     await page.goto('/draw')
     await expect(page.getByRole('heading', { level: 1, name: '뽑기' })).toBeVisible()
-    // It is in the 도구 column of the menu, and a guest may use it.
-    await page.getByRole('button', { name: '도구', exact: true }).click()
-    await expect(page.getByRole('navigation', { name: '전체 메뉴' }).getByRole('region', { name: '도구' }).getByRole('button', { name: /^조 편성/ })).toBeVisible()
-    await page.keyboard.press('Escape')
+    // It is a tab of 모임, and a guest may use it.
+    await expect(page.locator('.section-tabs').getByRole('link', { name: '조 편성·뽑기', exact: true })).toHaveAttribute('aria-current', 'page')
 
     const names = page.getByRole('textbox', { name: /^이름/ })
     await expect(page.getByRole('button', { name: '섞어서 나누기' })).toBeDisabled()

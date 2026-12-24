@@ -381,12 +381,10 @@ export const accentSwatches = [
   { name: 'Violet', value: '#8e5cf7' },
 ]
 
-// The home tools row lists these same items; keep them ordered group by group ('records' then
-// 'tools') so the row reads in the order of the menu. navGroups below builds the menu from them.
+// The home tools row lists these; navGroups below takes its entries and tabs from the same objects.
 export const activitySectionNavItems = [
   {
     id: 'activity-log',
-    group: 'records',
     label: 'Activity log',
     hint: '활동 기록',
     path: '/activity-log',
@@ -396,7 +394,6 @@ export const activitySectionNavItems = [
   },
   {
     id: 'monthly-calendar',
-    group: 'records',
     label: 'Monthly calendar',
     hint: '월별 일정',
     path: '/monthly-calendar',
@@ -406,7 +403,6 @@ export const activitySectionNavItems = [
   },
   {
     id: 'activity-events',
-    group: 'records',
     label: 'Events',
     hint: '회지·인기투표',
     path: '/activity-events',
@@ -416,7 +412,6 @@ export const activitySectionNavItems = [
   },
   {
     id: 'gatherings',
-    group: 'tools',
     label: 'Gather',
     hint: '모임 신청',
     path: '/gatherings',
@@ -426,7 +421,6 @@ export const activitySectionNavItems = [
   },
   {
     id: 'meet',
-    group: 'tools',
     label: 'Meet',
     hint: '일정 조율',
     path: '/meet',
@@ -436,7 +430,6 @@ export const activitySectionNavItems = [
   },
   {
     id: 'attendance',
-    group: 'tools',
     label: 'Attendance',
     hint: '출석 체크',
     path: '/attendance',
@@ -446,7 +439,6 @@ export const activitySectionNavItems = [
   },
   {
     id: 'draw',
-    group: 'tools',
     label: 'Draw',
     hint: '조 편성·뽑기',
     path: '/draw',
@@ -467,10 +459,8 @@ export type NavItem = {
   auth?: boolean
   /** Extra words the quick jump matches (the old short descriptions, other spellings). */
   keywords?: string
-  /** Set on the items the home activity row lists (the records and tools of activitySectionNavItems). */
-  activityGroup?: 'records' | 'tools'
-  /** A visible divider within a long menu group. */
-  section?: string
+  /** The pages behind this entry, the entry's own page first: tabs at the top of each of them (components/SectionTabs.tsx). */
+  tabs?: NavItem[]
 }
 
 export type NavGroup = { id: string; label: string; sub: string; items: NavItem[] }
@@ -478,13 +468,16 @@ export type NavGroup = { id: string; label: string; sub: string; items: NavItem[
 const fromActivityItem = (id: string): NavItem => {
   const item = activitySectionNavItems.find((entry) => entry.id === id)
   if (!item) throw new Error(`Unknown activity nav item: ${id}`)
-  return { id, label: item.hint, sub: item.label, path: item.path, icon: item.icon, activityGroup: item.group as 'records' | 'tools', ...('auth' in item && item.auth ? { auth: true } : {}) }
+  return { id, label: item.hint, sub: item.label, path: item.path, icon: item.icon, ...('auth' in item && item.auth ? { auth: true } : {}) }
 }
 
+/** An entry that opens the first of its pages. `sub` names the others, so a page behind a tab can still be found in the menu. */
+const hub = (entry: Pick<NavItem, 'id' | 'label' | 'sub'>, tabs: NavItem[]): NavItem => ({ ...entry, path: tabs[0].path, icon: tabs[0].icon, tabs })
+
 /**
- * The whole sitemap, in four groups: the one source for the header bar and its panel, the mobile
- * menu and the quick jump. Sponsors is open to guests; Lab (/lab/) and the rolling paper (/snowdrop/) are
- * separate apps, not router pages (see isFullPageLink).
+ * The menu, in three groups: the one source for the header bar and its panel, the phone menu and the footer.
+ * Pages that belong together share one entry and are tabs of each other. Lab (/lab/) and the rolling paper
+ * (/snowdrop/) are separate apps, not router pages (see isFullPageLink).
  */
 export const navGroups: NavGroup[] = [
   {
@@ -492,15 +485,26 @@ export const navGroups: NavGroup[] = [
     label: '동아리',
     sub: 'Club',
     items: [
-      { id: 'about', label: '소개', sub: 'About', path: '/about', icon: Binary, keywords: '정체성' },
-      { id: 'officers', label: '역대 회장단', sub: 'Officers', path: '/officers', icon: Crown, auth: true, keywords: '회장 부회장 회장단 역대 임원 임기 대 기수' },
-      { id: 'activities', label: '활동', sub: 'Activities', path: '/activities', icon: Sparkles, keywords: '세미나·스터디' },
-      { id: 'albums', label: '사진첩', sub: 'Albums', path: '/albums', icon: Images, keywords: '사진 앨범 행사 MT 해커톤' },
-      { id: 'records', label: '수상 기록', sub: 'Records', path: '/records', icon: Trophy, keywords: '수상 대회 입상 메달 ICPC UCPC SCPC CTF 해커톤 공모전 기록' },
-      { id: 'projects', label: '프로젝트', sub: 'Projects', path: '/projects', icon: CircuitBoard, keywords: '실전 제작' },
+      hub({ id: 'about', label: '소개', sub: '회장단 · 수상 · 협업 · 후원' }, [
+        { id: 'about', label: '소개', sub: 'About', path: '/about', icon: Binary, keywords: '정체성' },
+        { id: 'officers', label: '역대 회장단', sub: 'Officers', path: '/officers', icon: Crown, auth: true, keywords: '회장 부회장 회장단 역대 임원 임기 대 기수' },
+        { id: 'records', label: '수상 기록', sub: 'Records', path: '/records', icon: Trophy, keywords: '수상 대회 입상 메달 ICPC UCPC SCPC CTF 해커톤 공모전 기록' },
+        { id: 'contact', label: '협업 제안', sub: 'Collaborate', path: '/contact', icon: HeartHandshake, keywords: '문의 공동 행사 연합' },
+        { id: 'sponsors', label: '후원', sub: 'Sponsors', path: '/sponsors', icon: HeartHandshake },
+      ]),
+      hub({ id: 'activities', label: '활동', sub: '기록 · 사진첩 · 월별 일정' }, [
+        { id: 'activities', label: '활동', sub: 'Activities', path: '/activities', icon: Sparkles, keywords: '세미나·스터디' },
+        fromActivityItem('activity-log'),
+        { id: 'albums', label: '사진첩', sub: 'Albums', path: '/albums', icon: Images, keywords: '사진 앨범 행사 MT 해커톤' },
+        fromActivityItem('monthly-calendar'),
+      ]),
+      hub({ id: 'projects', label: '프로젝트', sub: '작품 · 팀 프로젝트 · 해커톤' }, [
+        { id: 'projects', label: '프로젝트', sub: 'Projects', path: '/projects', icon: CircuitBoard, keywords: '실전 제작' },
+        { id: 'apps', label: '작품', sub: 'Works', path: '/apps', icon: Grid3x3, keywords: '작품 앱 미니앱' },
+        { id: 'team-projects', label: '팀 프로젝트', sub: 'Team Projects', path: '/team-projects', icon: Users, auth: true, keywords: '팀프 팀 프로젝트 주제 선정 개발 계획서 중간 점검 최종 발표 제출' },
+        { id: 'hackathon', label: '해커톤', sub: 'Hackathon', path: '/hackathon', icon: ClipboardCheck, keywords: '졸업생 투표 해커톤 평가 피드백 아카이브 기록 결과' },
+      ]),
       { id: 'booking', label: '예약·대여', sub: 'Booking', path: '/booking', icon: CalendarClock, auth: true, keywords: '403호 동아리방 예약 장비 대여 노트북 빌리기' },
-      { id: 'contact', label: '협업 제안', sub: 'Collaborate', path: '/contact', icon: HeartHandshake, keywords: '문의 공동 행사 연합' },
-      { id: 'sponsors', label: '후원', sub: 'Sponsors', path: '/sponsors', icon: HeartHandshake },
       { id: 'recruit', label: '지원하기', sub: 'Recruit', path: '/recruit', icon: Rocket, keywords: '지원 안내' },
     ],
   },
@@ -521,29 +525,25 @@ export const navGroups: NavGroup[] = [
     label: '멤버',
     sub: 'Members',
     items: [
-      { id: 'notices', label: '공지', sub: 'Notices', path: '/notices', icon: Megaphone, section: '소식·자료' },
+      { id: 'notices', label: '공지', sub: 'Notices', path: '/notices', icon: Megaphone },
       { id: 'community', label: '커뮤니티', sub: 'Community', path: '/community', icon: MessagesSquare, auth: true },
       { id: 'resources', label: '자료실', sub: 'Resources', path: '/resources', icon: FolderOpen },
-      { ...fromActivityItem('activity-log'), section: '동아리 활동' },
-      fromActivityItem('monthly-calendar'),
+      hub({ id: 'club-groups', label: '모임', sub: '소모임 · 신청 · 일정 조율 · 출석' }, [
+        { id: 'club-groups', label: '소모임', sub: 'Groups', path: '/groups', icon: Users, keywords: '소모임 관심사 모임 대화방 공지' },
+        fromActivityItem('gatherings'),
+        fromActivityItem('meet'),
+        fromActivityItem('attendance'),
+        fromActivityItem('draw'),
+      ]),
       fromActivityItem('activity-events'),
-      { id: 'club-groups', label: '소모임', sub: 'Groups', path: '/groups', icon: Users, keywords: '소모임 관심사 모임 대화방 공지' },
       { id: 'rolling-paper', label: '롤링 페이퍼', sub: 'Rolling Paper', path: '/snowdrop/', icon: Mail, auth: true, keywords: '편지 답장 크리스마스 연말 눈꽃편지 snowdrop' },
       { id: 'club-forms', label: '신청·수요조사', sub: 'Forms', path: '/forms', icon: ClipboardCheck, auth: true, keywords: '접수 설문 참가 신청' },
-      { id: 'team-projects', label: '팀 프로젝트', sub: 'Team Projects', path: '/team-projects', icon: Users, auth: true, keywords: '팀프 팀 프로젝트 주제 선정 개발 계획서 중간 점검 최종 발표 제출' },
-      { id: 'hackathon', label: '해커톤', sub: 'Hackathon', path: '/hackathon', icon: ClipboardCheck, keywords: '졸업생 투표 해커톤 평가 피드백 아카이브 기록 결과' },
-    ],
-  },
-  {
-    id: 'tools',
-    label: '도구',
-    sub: 'Tools',
-    items: [
-      { ...fromActivityItem('gatherings'), section: '모임 준비' },
-      fromActivityItem('meet'),
-      { ...fromActivityItem('attendance'), section: '활동 운영' },
-      fromActivityItem('draw'),
-      { id: 'apps', label: '작품', sub: 'Works', path: '/apps', icon: Grid3x3, keywords: '작품 앱 미니앱', section: '부원 작품' },
     ],
   },
 ]
+
+/** The pages of one menu entry: its tabs, or the entry itself. */
+export const navItemPages = (item: NavItem): NavItem[] => item.tabs ?? [item]
+
+/** Every page of the menu, tabs included: quick jump, visit counts, member-only marks and page names read this. */
+export const navPages: NavItem[] = navGroups.flatMap((group) => group.items).flatMap(navItemPages)

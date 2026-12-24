@@ -19,7 +19,7 @@
 		font-family: var(--appearance-font-display);
 	}
 
-	& :is(button, label, [role='button'], [role='tab'], summary, .nav-item, .nav-chip, .apple-mobile-tab,
+	& :is(button, label, [role='button'], [role='tab'], summary, .nav-item, .nav-chip,
 		.coms-footer-link, .apple-action-primary, .apple-action-secondary, .study-card-link) {
 		font-family: var(--appearance-font-ui, var(--appearance-font-body));
 	}
@@ -116,12 +116,12 @@
 		box-shadow: none !important;
 	}
 
-	& :is(.apple-topbar, .apple-mobile-tabs, .nav-panel, .nav-m-top, .nav-m-section, .apple-board-minibar,
+	& :is(.apple-topbar, .nav-panel, .nav-m-top, .nav-m-section, .apple-board-minibar,
 		.apple-control-strip, .coms-visual-bar, .coms-ask-header) {
 		border-block-end-color: var(--appearance-card-stroke);
 	}
 
-	& :is(.nav-col, .nav-item, .nav-chip, .nav-m-close, .nav-m-login, .nav-search, .apple-mobile-tab > span) {
+	& :is(.nav-col, .nav-item, .nav-chip, .nav-m-close, .nav-m-login, .nav-search) {
 		border-radius: var(--appearance-control-radius);
 	}
 

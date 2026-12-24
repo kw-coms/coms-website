@@ -1,3 +1,4 @@
+import { navGroups, navPages } from '../src/data/homeContent.ts'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { QUICK_GROUPS, initialsOf, moveQuickIndex, quickDate, quickScore, searchQuickItems } from '../src/utils/quickSearch.ts'
@@ -86,19 +87,12 @@ assert.equal(quickDate('2026-10-03T12:00:00'), '10월 3일')
 assert.equal(quickDate('nope'), '')
 assert.equal(quickDate(null), '')
 
-// The page list comes from navGroups, the same data as the header menu, so no menu entry can be missing here.
+// The page list comes from navPages: every page of the header menu, tabs included, so none can be missing here.
 const dialog = readFileSync(new URL('../src/components/QuickSearchDialog.tsx', import.meta.url), 'utf8')
-const homeContent = readFileSync(new URL('../src/data/homeContent.ts', import.meta.url), 'utf8')
-assert.match(dialog, /navGroups\.flatMap\(\(group\) => group\.items\)/, 'quick jump builds its pages from navGroups')
-assert.match(dialog, /\.\.\.navItems\.map\(\(item\) => page\(item\.path/, 'every navGroups item becomes a page')
-assert.match(dialog, /navItems\.filter\(\(item\) => item\.auth\)/, 'member-only items carry the lock')
-const navGroupsSource = homeContent.slice(homeContent.indexOf('export const navGroups'))
-// Every route of the old 13-item bar, and every item of the old Records and Tools menus, is still in the menu.
-for (const path of ['/about', '/activities', '/study', '/lab/', '/projects', '/recruit', '/notices', '/sponsors', '/resources', '/community', '/apps']) {
-  assert.ok(navGroupsSource.includes(`path: '${path}'`), `navGroups lists ${path}`)
-}
-for (const id of ['activity-log', 'monthly-calendar', 'activity-events', 'gatherings', 'meet', 'attendance', 'draw']) {
-  assert.ok(navGroupsSource.includes(`fromActivityItem('${id}')`), `navGroups lists ${id}`)
-}
+assert.match(dialog, /\.\.\.navPages\.map\(\(item\) => page\(item\.path/, 'every page of the menu is in the quick jump')
+assert.match(dialog, /navPages\.filter\(\(item\) => item\.auth\)/, 'member-only items carry the lock')
+// 17 entries, and all 31 pages of the menu before it was grouped.
+assert.equal(navGroups.flatMap((group) => group.items).length, 17)
+assert.deepEqual(navPages.map((page) => page.path).sort(), ['/about', '/activities', '/activity-events', '/activity-log', '/albums', '/apps', '/attendance', '/booking', '/community', '/contact', '/draw', '/forms', '/gatherings', '/groups', '/hackathon', '/lab/', '/meet', '/monthly-calendar', '/notices', '/officers', '/opportunities', '/projects', '/records', '/recruit', '/resources', '/snowdrop/', '/sponsors', '/study', '/study/algorithms', '/study/ctf', '/team-projects'])
 
 console.log('quick search contract passed')

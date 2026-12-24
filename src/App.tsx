@@ -64,6 +64,7 @@ import {
   BookingPage,
 } from './routes/pageWrappers'
 import GlobalNavigation from './components/GlobalNavigation'
+import SectionTabs from './components/SectionTabs'
 import BlueprintPageFrame from './components/BlueprintPageFrame'
 import QuickSearch from './components/QuickSearch'
 import SiteTour from './components/tour/SiteTour'
@@ -281,6 +282,7 @@ function App() {
       {(introPreview || (location.pathname === '/' && introStyle !== 'off')) && <IntroPlayback home={location.pathname === '/'} introStyle={introStyle} preview={introPreview} onComplete={finishIntroPreview} />}
       <ScrollToTop />
       <GlobalNavigation />
+      <SectionTabs />
       <div key={pageKey(location.pathname)} id="main-content" tabIndex={-1} className={`coms-page-enter${location.pathname === '/' ? '' : ' coms-inner-page'}`} style={appearanceTheme === 'retro' ? { '--rs-page-title': JSON.stringify(retroWindowTitle(location.pathname)) } as React.CSSProperties : undefined}>
       <RouteErrorBoundary>
       <Routes location={location}>

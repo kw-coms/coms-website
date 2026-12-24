@@ -116,7 +116,7 @@
 		border-radius: 0.125rem;
 	}
 
-	& :is(.nav-group-btn + .nav-group-btn, .apple-mobile-tab + .apple-mobile-tab) {
+	& .nav-group-btn + .nav-group-btn {
 		border-inline-start: 1px solid var(--app-hairline);
 	}
 

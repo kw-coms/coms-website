@@ -26,8 +26,7 @@ const mocks = {
     {id:'club',label:'동아리',sub:'Club',items:[{id:'about',path:'/about',label:'소개',sub:'About',icon:Icon},{id:'activities',path:'/activities',label:'활동',sub:'Activities',icon:Icon}]},
     {id:'learn',label:'배움',sub:'Learn',items:[{id:'study',path:'/study',label:'스터디 자료',sub:'Study',icon:Icon},{id:'lab',path:'/lab/',label:'회로 Lab',sub:'Lab',icon:Icon}]},
     {id:'members',label:'멤버',sub:'Members',items:[{id:'notices',path:'/notices',label:'공지',sub:'Notices',icon:Icon}]},
-    {id:'tools',label:'도구',sub:'Tools',items:[{id:'apps',path:'/apps',label:'작품',sub:'Works',icon:Icon}]},
-  ]`,
+  ]; export const navItemPages=(item)=>item.tabs??[item]; export const navPages=navGroups.flatMap((group)=>group.items).flatMap(navItemPages)`,
   '../utils/themeColors': 'export const scrollToTopInstant=()=>{}',
   '../utils/fullPageLink': 'export const isFullPageLink=()=>false',
   '../utils/navVisits': 'export const countNavVisit=()=>{}; export const frequentNavPaths=()=>[]; export const navPathFor=(path,paths)=>paths.includes(path)?path:null; export const readNavVisits=()=>({})',
@@ -70,8 +69,8 @@ assert.notEqual(document.body.style.overflow, 'hidden', 'tour owns scroll policy
 await surface('learn')
 assert.ok(host.querySelector('[data-tour-group="learn"] [data-tour-path="/study"]'))
 assert.ok(host.querySelector('[data-tour-group="learn"] [data-tour-path="/lab/"]'))
-await surface('tools')
-assert.ok(host.querySelector('[data-tour-group="tools"] [data-tour-path="/apps"]'))
+await surface('members')
+assert.ok(host.querySelector('[data-tour-group="members"] [data-tour-path="/notices"]'))
 await surface(null)
 assert.equal(host.querySelector('#mobile-menu'), null, 'release closes the tour-owned menu')
 

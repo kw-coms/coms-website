@@ -33,7 +33,7 @@ export default function NotFoundPage() {
           <button type="button" onClick={() => navigate(-1)} className={ghostActionBtnClass}>이전으로</button>
           <button type="button" onClick={openQuickSearch} className={ghostActionBtnClass}>빠른 검색</button>
         </div>
-        <nav aria-label="이런 페이지는 어때요" className="mt-10 grid w-full max-w-3xl grid-cols-2 gap-x-6 gap-y-5 text-left sm:grid-cols-4">
+        <nav aria-label="이런 페이지는 어때요" className="mt-10 grid w-full max-w-3xl grid-cols-2 gap-x-6 gap-y-5 text-left sm:grid-cols-3">
           {navGroups.map((group) => (
             <div key={group.id}>
               <p className="text-sm font-bold text-[var(--app-text)]">{group.label}</p>

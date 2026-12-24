@@ -3,7 +3,7 @@ import { Compass, LogOut, UserRound, X } from 'lucide-react'
 import { getLogoAsset } from '../utils/logoAssets'
 import { useAuth } from '../contexts/useAuth'
 import { usePermissions } from '../contexts/usePermissions'
-import { navGroups, type NavItem } from '../data/homeContent'
+import { navGroups, navItemPages, type NavItem } from '../data/homeContent'
 import { ROLE_LABELS, canAccessOperationsPanel } from '../utils/roleAccess'
 import { useModalFocus } from '../hooks/useModalFocus'
 import { startSiteTour } from './tour/tourState'
@@ -22,7 +22,7 @@ type Props = {
 }
 
 /**
- * The phone menu: a full-screen overlay with all four groups open, so nothing hides behind a
+ * The phone menu: a full-screen overlay with every group open, so nothing hides behind a
  * second tap. It is modal: focus stays inside, Escape closes, the page behind does not scroll.
  */
 export default function MobileNavMenu({ frequent, activePath, onGo, onLogout, onClose, guidedPreview = false }: Props) {
@@ -37,14 +37,13 @@ export default function MobileNavMenu({ frequent, activePath, onGo, onLogout, on
     return () => { document.body.style.overflow = previous }
   }, [guidedPreview])
 
-  const row = (item: NavItem, showSection = false) => (
+  const row = (item: NavItem) => (
     <li key={item.id}>
-      {showSection && item.section && <h3 className="nav-m-subsection-title">{item.section}</h3>}
       <button
         type="button"
         className="nav-m-item"
         data-tour-path={item.path}
-        aria-current={activePath === item.path ? 'page' : undefined}
+        aria-current={navItemPages(item).some((page) => page.path === activePath) ? 'page' : undefined}
         disabled={item.auth && authLoading}
         onClick={() => onGo(item.path, { auth: item.auth })}
       >
@@ -78,7 +77,7 @@ export default function MobileNavMenu({ frequent, activePath, onGo, onLogout, on
         {navGroups.map((group) => (
           <section key={group.id} data-tour-group={group.id} aria-labelledby={`nav-m-${group.id}`} className="nav-m-section">
             <p id={`nav-m-${group.id}`} className="nav-m-title">{group.label}<span>{group.sub}</span></p>
-            <ul>{group.items.map((item) => row(item, true))}</ul>
+            <ul>{group.items.map((item) => row(item))}</ul>
           </section>
         ))}
         <section className="nav-m-section" aria-label="도움말">
