@@ -9,6 +9,12 @@ export const UPDATE_NOTE_SEEN_KEY = 'kwcoms-update-note-seen:v1'
 // Keep IDs stable and use an increasing two-digit suffix for notes on the same day.
 export const UPDATE_NOTES: readonly UpdateDay[] = [
   {
+    date: '2026-12-25',
+    notes: [
+      { id: '19', category: 'improvement', text: '레트로 테마의 「한눈에 보기」 홈을 새로 만들었어요. 옛날 컴퓨터 바탕화면에 창이 모두 열려 있고, 메뉴마다 도트 아이콘이 있어 한 번에 찾아갈 수 있어요. 화면 맨 아래 「화면 설정」에서 레트로 테마와 한눈에 보기를 고르면 보여요.' },
+    ],
+  },
+  {
     date: '2026-12-24',
     notes: [
       { id: '18', category: 'fix', text: '작은 노트북에서 스터디 지도의 양옆이 잘리던 것과, 레트로 테마의 밝은 화면에서 글씨가 청록색 바탕에 묻혀 읽기 어렵던 것을 고쳤어요.' },

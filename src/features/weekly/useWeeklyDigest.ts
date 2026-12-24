@@ -13,3 +13,10 @@ export function useWeeklyDigest() {
     staleTime: 5 * 60_000,
   })
 }
+
+/** The digest in one line of counts. */
+export function useWeeklySummary() {
+  const { data } = useWeeklyDigest()
+  const count = (key: string) => data?.sections.find((section) => section.key === key)?.items.length ?? 0
+  return data ? `일정 ${count('schedule')}건 · 새 공지 ${count('notices')}건 · 내 스터디 ${count('study')}회차` : '일정·공지·스터디를 한 번에 봅니다'
+}

@@ -1,58 +1,20 @@
 import RoomNowCard from './RoomNowCard'
-import { useEffect, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import WeeklyHomeCard from '../../features/weekly/WeeklyHomeCard'
-import { Link, useLocation } from 'react-router-dom'
-import { ArrowRight, CalendarDays, Megaphone, Users, type LucideIcon } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { ArrowRight, CalendarDays, Megaphone } from 'lucide-react'
 import { navPages } from '../../data/homeContent'
+import { homeGroups, learningLinks, memberLinks, toolLinks } from '../../data/homeDirectory'
 import type { SiteSettings } from '../../services/siteSettingsApi'
 import { isFullPageLink } from '../../utils/fullPageLink'
 import { useSiteLayout } from '../../utils/siteLayout'
+import { useHomeHash } from '../../hooks/useHomeHash'
 import { useRecruitClock } from '../../hooks/useRecruitClock'
 import { recruitState } from '../../utils/recruitState'
 import './compact-home.css'
 
 const navItem = (id: string) => navPages.find((item) => item.id === id)
 const activityDate = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeZone: 'UTC' })
-
-type Row = { id: string; label: string; note: string; path?: string; icon?: LucideIcon }
-
-// The directory: three groups a visitor actually looks for, each row saying what is behind it.
-const groups: { id: string; title: string; rows: Row[] }[] = [
-  {
-    id: 'about',
-    title: '동아리',
-    rows: [
-      { id: 'about', label: '동아리 소개', note: '어떤 동아리이고 무엇을 하는지' },
-      { id: 'activities', label: '활동 보기', note: '올해 한 일과 다가오는 일정' },
-      { id: 'contact', label: '문의하기', note: '공동 행사·연합 활동 제안' },
-    ],
-  },
-  {
-    id: 'activities',
-    title: '함께 배우기',
-    rows: [
-      { id: 'study-groups', label: '스터디 모임', note: '함께할 스터디를 찾거나 제안하기', path: '/study/groups', icon: Users },
-    ],
-  },
-  {
-    id: 'projects',
-    title: '만들고 겨루기',
-    rows: [
-      { id: 'projects', label: '프로젝트', note: '부원들이 만든 프로젝트' },
-      { id: 'hackathon', label: '해커톤', note: '해커톤 작품과 결과' },
-    ],
-  },
-]
-
-const learningLinks = [
-  { id: 'study', label: '스터디 자료', note: '입문 강의' },
-  { id: 'algorithms', label: '오늘의 문제', note: '알고리즘 풀이', path: '/study/algorithms#daily-challenge' },
-  { id: 'lab', label: '회로 Lab', note: '아두이노 실습' },
-  { id: 'apps', label: '부원 작품', note: '직접 만든 웹·앱' },
-]
-
-const memberLinks = ['community', 'resources', 'monthly-calendar', 'team-projects', 'activity-events']
-const toolLinks = ['gatherings', 'meet', 'attendance', 'draw']
 
 type Props = {
   member: boolean
@@ -87,14 +49,9 @@ function QuickLinks({ ids, label }: { ids: string[]; label: string }) {
 }
 
 export default function CompactHome({ member, latestNotice, settings, activity, recentActivity, drawingHero }: Props) {
-  const { hash } = useLocation()
   useRecruitClock(settings)
   const siteLayout = useSiteLayout()
-  useEffect(() => {
-    if (['#about', '#activities', '#projects', '#recruit', '#members'].includes(hash)) {
-      document.getElementById(hash.slice(1))?.scrollIntoView()
-    }
-  }, [hash])
+  useHomeHash()
 
   // The drawing hero carries the recruit button and the #recruit anchor itself.
   const intro = drawingHero ? null : (
@@ -191,7 +148,7 @@ export default function CompactHome({ member, latestNotice, settings, activity, 
         )}
 
         <nav className="compact-home__directory" aria-label="홈 한눈에 보기">
-          {groups.map((group) => (
+          {homeGroups.map((group) => (
             <section id={group.id} key={group.id} className="compact-home__group" aria-labelledby={`compact-group-${group.id}`}>
               <h2 id={`compact-group-${group.id}`} className="compact-home__group-title">{group.title}</h2>
               <ul>

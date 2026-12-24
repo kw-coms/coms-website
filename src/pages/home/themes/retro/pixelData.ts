@@ -1,6 +1,6 @@
 // Bitmap data for the retro home (icons and the wallpaper wordmark); drawn by pixel.tsx.
 
-export const PAL: Record<string, string> = { k: '#10161d', w: '#ffffff', y: '#ffd54a', Y: '#b8860b', b: '#2c63b8', c: '#34a3a8', m: '#8794a3', g: '#33e08a' }
+export const PAL: Record<string, string> = { k: '#10161d', w: '#ffffff', y: '#ffd54a', Y: '#b8860b', b: '#2c63b8', c: '#34a3a8', m: '#8794a3', g: '#33e08a', r: '#d8412f' }
 
 export const ART = {
   folder: [
