@@ -20,7 +20,7 @@ gh auth login && gh auth setup-git   # GitHub에 로그인합니다
 npm run content                      # 두 폴더를 채웁니다
 ```
 
-`git pull` 뒤에 `private-content.lock`이 바뀌었으면 `npm run content`를 다시 실행합니다. 저장하지 않은 수정이 있으면 덮어쓰지 않고 멈춥니다.
+`git pull` 뒤에 `private-content.lock`이 바뀌었으면 `npm run content`를 다시 실행합니다. 저장하지 않은 수정이 있으면 덮어쓰지 않고 멈춥니다. 다만 2026-12-24 전에 만든 브랜치로 옮기면 git이 두 폴더를 옛 내용으로 덮습니다. 고친 것이 있으면 먼저 저장하고 옮기세요.
 
 자료 없이도 `npm run dev`로 화면을 고칠 수 있습니다. 백엔드 실행, `npm test`, Playwright에는 필요합니다.
 
@@ -30,7 +30,7 @@ npm run content                      # 두 폴더를 채웁니다
 2. `scripts/private-content.sh save "바꾼 내용"`을 실행합니다. 비공개 저장소에 올리고 `private-content.lock`을 새 버전으로 바꿉니다.
 3. `private-content.lock`을 커밋하고 PR을 올립니다. 병합되어 배포될 때 사이트가 바뀝니다.
 
-그사이 다른 사람이 먼저 저장했으면 멈추고 알려 줍니다. 비공개 저장소에 직접 push해도 `private-content.lock`이 바뀌기 전에는 사이트에 반영되지 않습니다.
+파일을 지운 채로 저장하면 지워질 파일을 보여 주고 멈춥니다. 정말 지우려면 앞에 `COMS_CONTENT_DELETE=1`을 붙입니다. 그사이 다른 사람이 먼저 저장했으면 멈추고 알려 줍니다. 그 사람의 PR이 병합된 뒤에 이어서 합니다. 그래야 검토하지 않은 자료가 함께 배포되지 않습니다. `private-content.lock`에는 비공개 저장소의 `main`에 있는 커밋만 쓸 수 있습니다. 거기에 직접 push해도 `private-content.lock`이 바뀌기 전에는 사이트에 반영되지 않습니다.
 
 ## CI와 서버
 
@@ -43,5 +43,5 @@ npm run content                      # 두 폴더를 채웁니다
 ## 알아 둘 것
 
 - 2026-12-24 전의 자료는 이 저장소의 옛 커밋에 남아 있습니다. 여기서 지키는 것은 그 뒤에 새로 쓰거나 고친 자료입니다.
-- 실패한 테스트의 로그와 화면은 공개 CI에 남습니다. 새 테스트에서 자료의 긴 글을 그대로 비교하거나 출력하지 않습니다.
+- 실패한 테스트의 로그는 공개 CI에 남습니다. 그래서 화면 기록(`test-results/`)은 올리지 않습니다. 새 테스트에서 자료의 긴 글을 그대로 비교하거나 출력하지 않습니다.
 - `src/pages/study/exercises/`의 연습 문제 글은 화면 코드에 들어가므로 공개입니다.

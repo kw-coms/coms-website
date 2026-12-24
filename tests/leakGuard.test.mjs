@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ALLOWED_FLAG_LITERALS, ALLOWED_PERSONAL_DATA } from '../scripts/leak-guard-allow.mjs'
-import { bundleFiles, contentFiles, decodeText, flagLiterals, forbiddenPathRule, hasPhotoMetadata, isPlaceholder, mask, maskFlag, matchDigests, membersOnlyFindings, newFiles, scanBundle, scanNew, scanRepo, stagedFiles, trackedFiles } from '../scripts/leak-guard.mjs'
+import { bundleFiles, contentFiles, decodeText, flagLiterals, forbiddenPathRule, hasPhotoMetadata, isPlaceholder, mask, maskFlag, matchDigests, membersOnlyFindings, newFiles, scanContent, scanBundle, scanNew, scanRepo, stagedFiles, trackedFiles } from '../scripts/leak-guard.mjs'
 
 // Secrets below are built at runtime so this file does not trip the scan it tests.
 const file = (path, text) => ({ path, content: Buffer.from(text) })
@@ -424,7 +424,8 @@ assert.deepEqual(scanRepo(tracked), [], 'tracked files hold no flag, key or secr
 assert.deepEqual(membersOnlyFindings(tracked), [], 'members-only material is not tracked')
 const content = contentFiles()
 assert.ok(content.length > 0, 'the members-only material is placed: npm run content')
-assert.deepEqual(scanRepo(content), [], 'the members-only material holds no real flag or key')
+assert.deepEqual(scanContent(content), [], 'the members-only material holds no real flag, key or personal data')
+assert.deepEqual(rules(scanContent([file('backend/src/main/resources/ctf/a.json', phone)])), ['personal-data:phone'])
 
 const distDir = fileURLToPath(new URL('../dist/', import.meta.url))
 // CI runs this again after the build with REQUIRE_DIST=1, so a missing build fails instead of skipping.

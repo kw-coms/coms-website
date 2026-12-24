@@ -332,6 +332,13 @@ export const contentFiles = (root = repoRoot) =>
     .flatMap((folder) => bundleFiles(join(root, folder)))
     .map((file) => ({ path: relative(root, file).split(sep).join('/'), content: readFileSync(file) }))
 
+// Flags and keys, and personal data too: every member of the organization can read the private repository.
+export const scanContent = (files) => [
+  ...scanRepo(files),
+  ...files.filter(({ path }) => !isBinaryPath(path)).flatMap(({ path, content }) =>
+    personalData(decodeText(content)).map(({ line, kind, value }) => ({ file: path, line, rule: `personal-data:${kind}`, match: maskPersonal(value) }))),
+]
+
 // Server admin check: does any public flag-shaped literal hash to a real answer digest?
 // digests: { id: hex }. Returns matches with the id and a masked literal; digests are never returned.
 export function matchDigests(digests, files) {
@@ -383,7 +390,7 @@ function main([mode, base, ...tips]) {
       console.error('leak-guard content: nothing is placed here, run scripts/private-content.sh first')
       return 1
     }
-    return report(scanRepo(files), 'content')
+    return report(scanContent(files), 'content')
   }
   if (mode === 'new') return report(scanNew(newFiles({ base, tips: tips.length ? tips : ['HEAD'] })), 'new')
   if (mode === 'staged') return report(scanNew(stagedFiles()), 'staged')
