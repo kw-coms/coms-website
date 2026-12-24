@@ -189,8 +189,8 @@ const countingRun = (digits) => '0123456789'.includes(digits) || '9876543210'.in
 const madeUpStudentNumber = (year, rest) => year < 1960 || year > 2039 || /^(?:0|123|99)|0000/.test(rest) || sameDigit(rest)
 // [kind, pattern, is it obviously made up?]. Neighbouring letters or digits (hex dumps, hashes, long numbers) and decimals never match.
 const PERSONAL_DATA = [
-  // No Korean mobile number has a middle block that starts with 0 or 1.
-  ['phone', /(?<![0-9A-Za-z]|\d\.)(?:\+82[-. ]?0?|0)1[016789][-. )\u2013]{0,3}(\d{3,4})[-. \u2013]{0,3}(\d{4})(?![0-9A-Za-z]|\.\d)/g, ([, middle, last]) => /^[01]/.test(middle) || (sameDigit(middle) && sameDigit(last)) || countingRun(middle + last)],
+  // No Korean mobile number has a middle block that starts with 0 or 1. The pattern says so, not the check, so a false start cannot swallow a real number.
+  ['phone', /(?<![0-9A-Za-z]|\d\.)(?:\+82[-. ]?0?|0)1[016789][-. )\u2013]{0,3}([2-9]\d{2,3})[-. \u2013]{0,3}(\d{4})(?![0-9A-Za-z]|\.\d)/g, ([, middle, last]) => (sameDigit(middle) && sameDigit(last)) || countingRun(middle + last)],
   // Admission year, 3-digit department, 3-digit serial.
   ['student-number', /(?<![0-9A-Za-z]|\d\.)((?:19|20)\d\d)(\d{6})(?![0-9A-Za-z]|\.\d)/g, ([, year, rest]) => madeUpStudentNumber(year, rest)],
   ['email', /(?<![\w.%+-])([\w.%+-]{1,64})@(?:gmail\.com|naver\.com|daum\.net|hanmail\.net|kakao\.com|nate\.com|icloud\.com|outlook\.(?:com|kr)|hotmail\.com|kw\.ac\.kr)(?![\w-])/gi, ([, local]) =>

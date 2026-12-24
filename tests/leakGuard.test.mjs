@@ -228,6 +228,7 @@ for (const image of [jpeg(exif(0x112)), jpeg(exif(0x8769, 0xa002)), Buffer.from(
 
 // Real-looking values are caught in text and in file names, in every usual spelling.
 for (const v of [phone.replace('-', ') '), `(${phone.replace('-', ')')}`, phone.replaceAll('-', ' - '), phone.replaceAll('-', '\u2013')]) assert.deepEqual(rules(scan('a.md', v)), ['personal-data:phone'], v)
+for (const v of [`011) ${phone}`, `016. ${phone}`, `011 ${phone}`]) assert.deepEqual(rules(scan('a.md', v)), ['personal-data:phone'], v)
 for (const v of [phone, phone.replaceAll('-', ''), phone.replaceAll('-', ' '), phone.replaceAll('-', '.'), '+82 ' + phone.slice(1), ['011', '372', '5914'].join('-')]) assert.deepEqual(rules(scan('a.md', `전화 ${v}입니다`)), ['personal-data:phone'], `phone: ${v.length}`)
 for (const t of [student, `"${student}"`, `_${student}_`, `홍길동,3,${student},60기`]) assert.deepEqual(rules(scan('a.java', t)), ['personal-data:student-number'])
 for (const v of [email, email.toUpperCase(), 'contest99' + '@' + 'gmail.com', 'minsu' + '@' + 'kw.ac.kr']) assert.deepEqual(rules(scan('a.ts', `mailto:${v}.`)), ['personal-data:email'])
