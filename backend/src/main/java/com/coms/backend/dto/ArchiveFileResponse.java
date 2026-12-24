@@ -1,6 +1,7 @@
 package com.coms.backend.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -25,6 +26,7 @@ public record ArchiveFileResponse(
         String contentVersion,
         List<ArchiveAttachmentResponse> attachments,
         @JsonInclude(JsonInclude.Include.NON_NULL) String uploaderProfileId,
-        @JsonInclude(JsonInclude.Include.NON_NULL) String uploaderGeneration
+        @JsonInclude(JsonInclude.Include.NON_NULL) String uploaderGeneration,
+        @Schema(description = "A study material uploaded by the study's current leader") boolean byLeader
 ) {
 }

@@ -33,6 +33,8 @@ public class StudyGroupService {
     private static final List<String> WEEK = List.of("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN");
     private static final List<String> WEEK_KO = List.of("월", "화", "수", "목", "금", "토", "일");
     private static final SecureRandom RANDOM = new SecureRandom();
+    private static final Comparator<StudySession> NEXT_ROUND = Comparator.comparing(StudySession::getDate)
+            .thenComparing(StudySession::getStartTime, Comparator.nullsLast(Comparator.naturalOrder())).thenComparing(StudySession::getRoundNo);
     private static final Set<String> BANDS = Set.of("MORNING", "AFTERNOON", "EVENING", "NIGHT");
     private final StudyGroupRepository groups;
     private final StudyGroupMemberRepository memberships;
@@ -44,12 +46,15 @@ public class StudyGroupService {
     private final GroupRoomService room;
     private final MeetingPollService polls;
     private final MemberGenerations generations;
+    private final StudySessionRepository sessions;
+    private final StudyHomeworkSubmissionRepository homework;
     private final Clock clock;
 
     public StudyGroupService(StudyGroupRepository groups, StudyGroupMemberRepository memberships,
                              StudyInterestRepository interests, MemberRepository members,
                              StudyAccessService access, PermissionService permissions,
-                             NotificationService notifications, GroupRoomService room, MeetingPollService polls, MemberGenerations generations, Clock clock) {
+                             NotificationService notifications, GroupRoomService room, MeetingPollService polls, MemberGenerations generations,
+                             StudySessionRepository sessions, StudyHomeworkSubmissionRepository homework, Clock clock) {
         this.groups = groups;
         this.memberships = memberships;
         this.interests = interests;
@@ -60,6 +65,8 @@ public class StudyGroupService {
         this.room = room;
         this.polls = polls;
         this.generations = generations;
+        this.sessions = sessions;
+        this.homework = homework;
         this.clock = clock;
     }
 
@@ -67,8 +74,9 @@ public class StudyGroupService {
     public List<Card> list(String actorId, String sort, StudyGroup.Kind kind) {
         Member actor = actorId == null ? null : members.findByStudentId(actorId).orElse(null);
         boolean signedIn = actor != null;
-        Set<Long> joined = signedIn ? memberships.findByStudentIdAndStatus(actorId, StudyGroupMember.Status.APPROVED).stream()
-                .map(StudyGroupMember::getGroupId).collect(Collectors.toSet()) : Set.of();
+        Map<Long, StudyGroupMember.Status> mine = signedIn ? memberships.findByStudentId(actorId).stream()
+                .collect(Collectors.toMap(StudyGroupMember::getGroupId, StudyGroupMember::getStatus)) : Map.of();
+        Set<Long> joined = mine.entrySet().stream().filter(row -> row.getValue() == StudyGroupMember.Status.APPROVED).map(Map.Entry::getKey).collect(Collectors.toSet());
         boolean officer = signedIn && permissions.has(actor, Permission.ACTIVITY_WRITE);
         // Filtered in SQL: an anonymous visitor must not make the server read every row ever created.
         Collection<StudyGroup.Status> statuses = signedIn ? List.of(StudyGroup.Status.values())
@@ -78,9 +86,28 @@ public class StudyGroupService {
         Map<String, String> names = names(visible.stream().map(StudyGroup::getLeaderStudentId).filter(Objects::nonNull).toList());
         Map<String, MemberGenerations.Person> leaders = generations.of(names.keySet());
         Map<Long, Long> unread = room.unreadCounts(actor, joined);
-        Map<Long, Long> interestCounts = !signedIn || visible.isEmpty() ? Map.of() : interests.countByGroupIds(visible.stream().map(StudyGroup::getId).toList()).stream()
-                .collect(Collectors.toMap(StudyInterestRepository.GroupCount::getGroupId, StudyInterestRepository.GroupCount::getCount));
-        List<Card> result = visible.stream().map(g -> card(g, names, leaders, signedIn ? interestCounts.getOrDefault(g.getId(), 0L) : null, joined.contains(g.getId()) && actor.getRole().isAtLeast(Member.Role.USER) ? unread.getOrDefault(g.getId(), 0L) : null)).toList();
+        Map<Long, Long> interestCounts = !signedIn || visible.isEmpty() ? Map.of() : counts(interests.countByGroupIds(visible.stream().map(StudyGroup::getId).toList()));
+        Map<Long, Long> memberCounts = visible.isEmpty() ? Map.of() : counts(memberships.countByGroupIds(visible.stream().map(StudyGroup::getId).toList(), StudyGroupMember.Status.APPROVED));
+        // Below USER the rooms are closed, so an approved row left behind gives nothing here either.
+        boolean full = signedIn && actor.getRole().isAtLeast(Member.Role.USER);
+        Set<Long> running = visible.stream().filter(g -> full && g.getStatus() != StudyGroup.Status.ENDED && joined.contains(g.getId())).map(StudyGroup::getId).collect(Collectors.toSet());
+        Map<Long, StudySession> next = running.isEmpty() ? Map.of() : sessions.findByGroupIdInAndDateGreaterThanEqual(running, LocalDate.now(clock.withZone(SEOUL))).stream()
+                .collect(Collectors.toMap(StudySession::getGroupId, round -> round, java.util.function.BinaryOperator.minBy(NEXT_ROUND)));
+        Map<Long, Long> openHomework = running.isEmpty() ? Map.of() : counts(sessions.countOpenHomework(running, actorId));
+        List<Card> result = visible.stream().map(g -> {
+            Long id = g.getId();
+            boolean leader = full && actorId.equals(g.getLeaderStudentId());
+            MyStatus status = leader ? MyStatus.LEADER : !full || mine.get(id) == null ? null : switch (mine.get(id)) {
+                case APPROVED -> MyStatus.APPROVED;
+                case PENDING -> MyStatus.PENDING;
+                case REMOVED -> null;
+            };
+            StudySession round = next.get(id);
+            return card(g, names, leaders, signedIn ? interestCounts.getOrDefault(id, 0L) : null, joined.contains(id) && full ? unread.getOrDefault(id, 0L) : null,
+                    memberCounts.getOrDefault(id, 0L), status,
+                    round == null ? null : new NextRound(round.getId(), round.getRoundNo(), round.getDate(), round.getStartTime(), round.getTopic(), round.getPlace()),
+                    !running.contains(id) ? null : leader ? 0L : openHomework.getOrDefault(id, 0L));
+        }).toList();
         if (!signedIn || !"interest".equals(sort)) return result;
         return result.stream().sorted(Comparator.comparingLong((Card c) -> c.interestCount() == null ? 0 : c.interestCount()).reversed().thenComparing(Card::id)).toList();
     }
@@ -145,6 +172,12 @@ public class StudyGroupService {
         leader.setStatus(StudyGroupMember.Status.APPROVED);
         leader.setJoinedAt(LocalDateTime.now(clock));
         memberships.save(leader);
+        if (group.getStatus() == StudyGroup.Status.PROPOSED) {
+            // Same audience as a new recruit application (the president), and only who may approve it.
+            Set<String> approvers = members.findByRole(Member.Role.ADMIN).stream().filter(admin -> permissions.has(admin, Permission.ACTIVITY_WRITE))
+                    .map(Member::getStudentId).collect(Collectors.toSet());
+            notifications.notifyStudyMembers(approvers, actorId, group.getId(), leaderAccount.getName() + "님이 스터디를 제안했습니다: " + group.getName());
+        }
         return view(group.getId(), actorId);
     }
 
@@ -179,7 +212,10 @@ public class StudyGroupService {
 
     public View end(Long id, String actorId) {
         StudyGroup group = groups.findByIdForUpdate(id).orElseThrow(() -> notFound());
-        requireActivityWrite(access.requireMember(actorId));
+        Member actor = access.requireMember(actorId);
+        // The current leader may end their own study; a CLUB is still ended by an activity officer.
+        boolean ownStudy = group.getKind() == StudyGroup.Kind.STUDY && actorId.equals(group.getLeaderStudentId()) && actor.getRole().isAtLeast(Member.Role.USER);
+        if (!ownStudy) requireActivityWrite(actor);
         if (group.getStatus() == StudyGroup.Status.ENDED) throw conflict("이미 종료된 스터디입니다.");
         group.setStatus(StudyGroup.Status.ENDED);
         return view(groups.saveAndFlush(group).getId(), actorId);
@@ -377,6 +413,7 @@ public class StudyGroupService {
         if (studentId == null || studentId.isBlank()) return;
         List<StudyGroup> affected = groups.findAccountGroupsForUpdate(studentId);
         interests.deleteByStudentId(studentId);
+        homework.deleteByStudentId(studentId);
         room.deleteDataForMember(studentId);
         memberships.deleteByStudentId(studentId);
         for (StudyGroup group : affected) {
@@ -408,14 +445,20 @@ public class StudyGroupService {
         return new InterestSummary(rows.size(), slotCounts, levelCounts, names);
     }
 
-    private Card card(StudyGroup group, Map<String, String> leaderNames, Map<String, MemberGenerations.Person> leaders, Long interestCount, Long unread) {
+    private Card card(StudyGroup group, Map<String, String> leaderNames, Map<String, MemberGenerations.Person> leaders, Long interestCount, Long unread,
+                      long memberCount, MyStatus myStatus, NextRound nextRound, Long openHomeworkCount) {
         String leaderId = group.getLeaderStudentId();
         String leaderName = leaderId == null ? "리더 없음" : leaderNames.getOrDefault(leaderId, "탈퇴한 회원");
         return new Card(group.getId(), group.getName(), tags(group.getTopicTags()), group.getSchedule(),
                 leaderName, group.getStatus(), interestCount,
                 group.getKind(), unread, group.getJoinMode(), group.getLevel(), group.isHidden(),
                 // identity of the leader only for signed-in viewers: guests got the leader's name and nothing more on main
-                interestCount != null ? MemberGenerations.pid(leaders, leaderId) : null, interestCount != null ? MemberGenerations.gen(leaders, leaderId) : null);
+                interestCount != null ? MemberGenerations.pid(leaders, leaderId) : null, interestCount != null ? MemberGenerations.gen(leaders, leaderId) : null,
+                group.getCapacity(), memberCount, myStatus, nextRound, openHomeworkCount);
+    }
+
+    private static Map<Long, Long> counts(List<StudyInterestRepository.GroupCount> rows) {
+        return rows.stream().collect(Collectors.toMap(StudyInterestRepository.GroupCount::getGroupId, StudyInterestRepository.GroupCount::getCount));
     }
 
     private void applyWrite(StudyGroup group, Write write) {
@@ -467,7 +510,7 @@ public class StudyGroupService {
             if (!time.isEmpty() && !time.matches("([01][0-9]|2[0-3]):[0-5][0-9]")) throw badRequest("시작 시각은 HH:mm 형식이어야 합니다.");
             group.setStartTime(time.isEmpty() ? null : time);
         }
-        if (write.onlineUrl() != null) group.setOnlineUrl(httpsUrl(write.onlineUrl().trim()));
+        if (write.onlineUrl() != null) group.setOnlineUrl(httpsUrl(write.onlineUrl().trim(), 300, "온라인 주소는 https:// 로 시작하는 주소여야 합니다."));
         if (write.level() != null) {
             String level = write.level().trim();
             try { group.setLevel(level.isEmpty() || "NONE".equals(level) ? null : StudyInterest.Level.valueOf(level)); }
@@ -485,14 +528,15 @@ public class StudyGroupService {
         }
     }
 
-    private static String httpsUrl(String value) {
+    /** Null for a blank value; anything but a plain https address without credentials is a 400 with the given message. */
+    static String httpsUrl(String value, int max, String message) {
         if (value.isEmpty()) return null;
         try {
             URI uri = new URI(value);
-            if (value.length() > 300 || value.chars().anyMatch(Character::isWhitespace) || !"https".equalsIgnoreCase(uri.getScheme())
-                    || uri.getHost() == null || uri.getUserInfo() != null) throw badRequest("온라인 주소는 https:// 로 시작하는 주소여야 합니다.");
+            if (value.length() > max || value.chars().anyMatch(Character::isWhitespace) || !"https".equalsIgnoreCase(uri.getScheme())
+                    || uri.getHost() == null || uri.getUserInfo() != null) throw badRequest(message);
         } catch (URISyntaxException e) {
-            throw badRequest("온라인 주소는 https:// 로 시작하는 주소여야 합니다.");
+            throw badRequest(message);
         }
         return value;
     }

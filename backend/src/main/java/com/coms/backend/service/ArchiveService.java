@@ -6,6 +6,7 @@ import com.coms.backend.domain.ArchiveFileVote;
 import com.coms.backend.domain.Member;
 import com.coms.backend.domain.Permission;
 import com.coms.backend.domain.RichBodyMedia;
+import com.coms.backend.domain.StudyGroup;
 import com.coms.backend.dto.ArchiveFileResponse;
 import com.coms.backend.dto.ArchiveAttachmentResponse;
 import com.coms.backend.repository.ArchiveAttachmentRepository;
@@ -147,7 +148,8 @@ public class ArchiveService {
             selection = visibilitySelection(visibility, selectedStudentIds, member, null);
         } else {
             studyAccess.requireStudy(studyGroupId);
-            studyAccess.requireParticipant(studyGroupId, uploaderStudentId);
+            if (studyAccess.requireParticipant(studyGroupId, uploaderStudentId).getStatus() == StudyGroup.Status.ENDED)
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "끝난 스터디에는 자료를 올릴 수 없습니다.");
             if (visibility != null && !"GROUP".equals(visibility))
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "스터디 자료는 모임 공개만 가능합니다.");
             if (selectedStudentIds != null && !selectedStudentIds.isEmpty())
@@ -367,7 +369,8 @@ public class ArchiveService {
         Map<Long, List<ArchiveAttachment>> attachments = attachmentsFor(files);
         Map<String, Member> uploaders = studentId == null ? Map.of() : uploadersOf(files);
         boolean manager = archiveManager(viewer);
-        return files.stream().map(file -> toResponse(file, stats, studentId, attachments.get(file.getId()), uploaders, manager)).toList();
+        Map<Long, String> leaders = leadersOf(files);
+        return files.stream().map(file -> toResponse(file, stats, studentId, attachments.get(file.getId()), uploaders, manager, leaders)).toList();
     }
 
     /**
@@ -382,7 +385,8 @@ public class ArchiveService {
         Map<Long, List<ArchiveAttachment>> attachments = attachmentsFor(files);
         Map<String, Member> uploaders = studentId == null ? Map.of() : uploadersOf(files);
         boolean manager = archiveManager(viewer);
-        return files.stream().map(file -> toResponse(file, stats, studentId, attachments.get(file.getId()), uploaders, manager)).toList();
+        Map<Long, String> leaders = leadersOf(files);
+        return files.stream().map(file -> toResponse(file, stats, studentId, attachments.get(file.getId()), uploaders, manager, leaders)).toList();
     }
 
     @Transactional(readOnly = true)
@@ -441,8 +445,10 @@ public class ArchiveService {
         ArchiveFile file = repo.findByIdForUpdate(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         if (!isVisibleTo(file, actor)) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        // A study's current leader keeps its shelf tidy whoever uploaded the file. Editing stays with the uploader and officers.
         if (!Objects.equals(file.getUploadedBy(), actorStudentId)
-                && !permissionService.has(actor, Permission.ARCHIVE_DELETE)) {
+                && !permissionService.has(actor, Permission.ARCHIVE_DELETE)
+                && !(file.getStudyGroupId() != null && studyAccess.isLeader(file.getStudyGroupId(), actorStudentId))) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
         List<ArchiveAttachment> attachments = attachmentsFor(file);
@@ -592,7 +598,11 @@ public class ArchiveService {
     private ArchiveFileResponse toResponse(ArchiveFile file, Map<Long, VoteSummary> voteStats, String studentId,
                                            List<ArchiveAttachment> attachments) {
         return toResponse(file, voteStats, studentId, attachments, studentId == null ? Map.of() : uploadersOf(List.of(file)),
-                archiveManager(member(studentId)));
+                archiveManager(member(studentId)), leadersOf(List.of(file)));
+    }
+
+    private Map<Long, String> leadersOf(List<ArchiveFile> files) {
+        return studyAccess.leadersOf(files.stream().map(ArchiveFile::getStudyGroupId).filter(Objects::nonNull).distinct().toList());
     }
 
     /** The uploader's student id goes only to the uploader and to holders of an archive grant (the admin files tab). */
@@ -602,7 +612,8 @@ public class ArchiveService {
     }
 
     private ArchiveFileResponse toResponse(ArchiveFile file, Map<Long, VoteSummary> voteStats, String studentId,
-                                           List<ArchiveAttachment> attachments, Map<String, Member> uploaders, boolean manager) {
+                                           List<ArchiveAttachment> attachments, Map<String, Member> uploaders, boolean manager,
+                                           Map<Long, String> leaders) {
         // Signed-in viewers get a profile link only while the shown name is still the uploader's own name (an edited label stays plain).
         Member uploader = uploaders.get(file.getUploadedBy());
         boolean link = uploader != null && uploader.getName() != null && uploader.getName().equals(file.getUploaderName());
@@ -634,7 +645,8 @@ public class ArchiveService {
                 contentVersion(file.getStoredName()),
                 attachmentResponses,
                 link ? uploader.getProfileId() : null,
-                link ? CommunityDisplayNames.generationNumber(uploader.getGeneration(), uploader.getStudentId()) : null
+                link ? CommunityDisplayNames.generationNumber(uploader.getGeneration(), uploader.getStudentId()) : null,
+                file.getStudyGroupId() != null && file.getUploadedBy().equals(leaders.get(file.getStudyGroupId()))
         );
     }
 

@@ -6,7 +6,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 @Service
@@ -52,6 +54,13 @@ public class StudyAccessService {
 
     public boolean isLeader(Long groupId, String studentId) {
         return studentId != null && groups.findById(groupId).map(g -> studentId.equals(g.getLeaderStudentId())).orElse(false);
+    }
+
+    /** Current leader by group, for a whole list in one query; a group without a leader has no entry. */
+    public Map<Long, String> leadersOf(Collection<Long> groupIds) {
+        if (groupIds.isEmpty()) return Map.of();
+        return groups.findAllById(groupIds).stream().filter(g -> g.getLeaderStudentId() != null)
+                .collect(java.util.stream.Collectors.toMap(StudyGroup::getId, StudyGroup::getLeaderStudentId));
     }
 
     /** Who may see the group's private schedule: APPROVED members whose account still has USER rank or above. */
