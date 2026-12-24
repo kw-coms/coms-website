@@ -1,4 +1,0 @@
-NOTICE
-This archive is provided as is.
-Contact the maintainers for questions.
-Last reviewed in March.

@@ -1,6 +1,0 @@
-{"sid":"s1","label":"expired_denied","user_id":1001,"iat":1796634000,"exp":1796637600}
-{"sid":"s2","label":"expired_allowed","user_id":1002,"iat":1796634000,"exp":1796637600}
-{"sid":"s3","label":"fresh_denied","user_id":1003,"iat":1796637600,"exp":1796641200}
-{"sid":"s4","label":"fresh_allowed","user_id":1004,"iat":1796639400,"exp":1796643000}
-{"sid":"s5","label":"old_allowed","user_id":1005,"iat":1796630400,"exp":1796634000}
-{"sid":"s6","label":"fresh_denied_b","user_id":1006,"iat":1796641200,"exp":1796644800}

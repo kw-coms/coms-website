@@ -1,9 +1,0 @@
-{
-  "policy": "public-activity-export",
-  "version": 3,
-  "allowed_fields": [
-    "title",
-    "date",
-    "category"
-  ]
-}

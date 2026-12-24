@@ -1,6 +1,0 @@
-id	state	title
-2001	open	Fix login redirect
-2002	closed	Update docs
-2003	draft	Add dark mode
-2004	review	Retry on 502
-2005	open	Bump deps

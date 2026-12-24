@@ -1,0 +1,23 @@
+name: Members-only material
+description: Puts the study lessons and CTF problems of the private repository kw-coms/coms-content in place (docs/private-content.md)
+inputs:
+  key:
+    description: Read-only deploy key of kw-coms/coms-content (secret COMS_CONTENT_KEY, also set for Dependabot)
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Place the version named in private-content.lock
+      shell: bash
+      env:
+        CONTENT_KEY: ${{ inputs.key }}
+      run: |
+        set -euo pipefail
+        if [ -z "$CONTENT_KEY" ]; then
+          echo "::error::This run cannot read the members-only material (no COMS_CONTENT_KEY). A pull request from a fork never can: an officer has to push the branch to this repository. See docs/private-content.md."
+          exit 1
+        fi
+        key="$RUNNER_TEMP/coms-content-key"
+        trap 'rm -f "$key"' EXIT
+        ( umask 077; printf '%s\n' "$CONTENT_KEY" > "$key" )
+        COMS_CONTENT_KEY_FILE="$key" COMS_CONTENT_CACHE="$RUNNER_TEMP/coms-content.git" scripts/private-content.sh

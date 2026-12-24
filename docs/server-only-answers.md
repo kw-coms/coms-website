@@ -41,7 +41,7 @@ sudo chown root:101  ctf-lab-key         && sudo chmod 0640 ctf-lab-key
 
 ## CTF 문제 추가하기
 
-1. 문제 JSON(`backend/src/main/resources/ctf/*.json`)을 **`answerDigest` 없이** 커밋합니다. (`tests/serverOnlyAnswers.test.mjs`가 이 키가 들어오면 실패합니다.)
+1. 문제 JSON(`backend/src/main/resources/ctf/*.json`)을 **`answerDigest` 없이** 비공개 저장소에 저장합니다([회원 전용 자료](private-content.md)). (`tests/serverOnlyAnswers.test.mjs`가 이 키가 들어오면 실패합니다.)
 2. 내 PC에서 해시를 만듭니다. 플래그는 화면에 나오지 않고(터미널에서는 입력이 가려집니다) 출력은 한 줄입니다.
 
    ```sh
@@ -57,7 +57,7 @@ sudo chown root:101  ctf-lab-key         && sudo chmod 0640 ctf-lab-key
    node scripts/leak-guard.mjs digests < <COMS_ANSWERS_DIR>/ctf-digests.json
    ```
 
-공개 쪽 상시 검사는 `npm test`의 `tests/leakGuard.test.mjs`가 맡습니다. 추적 파일에 개인 키·토큰, 정답 자료 파일 이름, 허용 목록(`scripts/leak-guard-allow.mjs`) 밖의 구체적인 `COMS{...}` 글(대소문자 무시, 영숫자·밑줄만)이 없는지 봅니다(`ctf/files/`는 개인 키 블록과 키 파일 이름만 면제). CI는 빌드 뒤 `dist/`에도 같은 검사를 돌립니다(번들에는 허용 목록이 없어 자리표시자만 남을 수 있습니다). 새 예시 플래그를 문서나 테스트에 쓰면 허용 목록에 더해야 하며, 진짜 정답과 다른 글이어야 합니다.
+공개 쪽 상시 검사는 `npm test`의 `tests/leakGuard.test.mjs`가 맡습니다. 추적 파일에 개인 키·토큰, 정답 자료 파일 이름, 허용 목록(`scripts/leak-guard-allow.mjs`) 밖의 구체적인 `COMS{...}` 글(대소문자 무시, 영숫자·밑줄만)이 없는지 봅니다(`ctf/files/`는 개인 키 블록과 키 파일 이름만 면제). 스터디 자료와 CTF 문제 폴더에도 같은 검사를 합니다. CI는 빌드 뒤 `dist/`에도 같은 검사를 돌립니다(번들에는 허용 목록이 없어 자리표시자만 남을 수 있습니다). 새 예시 플래그를 문서나 테스트에 쓰면 허용 목록에 더해야 하며, 진짜 정답과 다른 글이어야 합니다.
 
 ## 참조 풀이·공식 풀이 추가·변경
 

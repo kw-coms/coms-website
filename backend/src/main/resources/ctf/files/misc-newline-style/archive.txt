@@ -1,4 +1,0 @@
-ARCHIVE INDEX
-box 1: invoices
-box 2: contracts
-box 3: receipts

@@ -296,6 +296,14 @@ jobs:
             # `git clean -x` would delete them on every deploy).
             git clean -fdx -e .env -e backend-data/ -e backend/uploads/ -e uploads/ -e secrets/ -e member-media/
 
+            # The study lessons and CTF problems are in the private repository kw-coms/coms-content (docs/private-content.md).
+            # The commit names the version it was tested with. Without it the backend would not start, so a failure here
+            # ends the deploy before anything is built: the site keeps running. A commit from before the move has the
+            # files itself and no script.
+            if [ -f scripts/private-content.sh ]; then
+              COMS_CONTENT_KEY_FILE="$HOME/.ssh/id_ed25519_coms_content" bash scripts/private-content.sh
+            fi
+
             NEW_TAG="$(git rev-parse --short=12 HEAD)"
             export COMS_IMAGE_TAG="$NEW_TAG"
 

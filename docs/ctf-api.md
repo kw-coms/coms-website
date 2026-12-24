@@ -1,6 +1,6 @@
 # CTF API
 
-Challenges are packaged in `backend/src/main/resources/ctf/*.json` and loaded by `CtfCatalog`. Every challenge has a stable, unique positive `number` (checked at startup). `/api/ctf/challenges` is public; every other endpoint needs an ASSOCIATE or higher session.
+Challenges are packaged in `backend/src/main/resources/ctf/*.json` and loaded by `CtfCatalog`. The folder comes from the private repository `kw-coms/coms-content` ([private-content.md](private-content.md)). Every challenge has a stable, unique positive `number` (checked at startup). `/api/ctf/challenges` is public; every other endpoint needs an ASSOCIATE or higher session.
 
 ## Challenges
 

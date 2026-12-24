@@ -8,12 +8,17 @@
 // Usage: node scripts/run-unit-tests.mjs [substring ...]   (filters by file name)
 
 import { spawnSync } from 'node:child_process'
-import { readdirSync } from 'node:fs'
+import { existsSync, readdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const filters = process.argv.slice(2)
+
+if (!existsSync(resolve(repoRoot, 'backend/src/main/resources/ctf'))) {
+  console.error('The members-only material is not here yet. Run: npm run content   (docs/private-content.md)')
+  process.exit(1)
+}
 
 const files = readdirSync(resolve(repoRoot, 'tests'))
   .filter((name) => name.endsWith('.test.mjs'))
