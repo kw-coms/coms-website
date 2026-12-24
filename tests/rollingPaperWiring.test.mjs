@@ -30,7 +30,7 @@ assert.equal(compose.match(/- snowdrop-sso:/g).length, 2)
 // Its letters are in no other database, so the daily backup has to pick them up.
 assert.match(service('db-backup'), /- snowdrop-backup:\/snowdrop-backup:ro/)
 assert.match(read('scripts/db-backup.sh'), /\/snowdrop-backup\/snowdrop\.db/)
-assert.match(read('snowdrop/Dockerfile'), /ADD --checksum=sha256:[0-9a-f]{64} [^\n]*\\\n\s+https:\/\/github\.com\/kw-coms\/snowdrop\/releases\/download\//)
+assert.match(read('snowdrop/Dockerfile'), /ADD --checksum=sha256:[0-9a-f]{64} [^\n]*\\\n\s+https:\/\/github\.com\/kw-coms\/coms-website\/releases\/download\/snowdrop-coms-v\d+\//)
 assert.doesNotMatch(read('.github/workflows/deploy.yml'), /up -d --remove-orphans[^\n]*coms-snowdrop/, 'started as a sidecar, after the site is healthy')
 
 const item = navGroups.flatMap((group) => group.items).find((entry) => entry.path === '/snowdrop/')
