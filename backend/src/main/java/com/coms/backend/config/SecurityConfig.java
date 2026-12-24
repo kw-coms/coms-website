@@ -102,7 +102,7 @@ public class SecurityConfig {
                 auth.requestMatchers(HttpMethod.POST, "/api/recruit/apply", "/api/recruit/status").permitAll();
                 auth.requestMatchers(HttpMethod.GET, "/api/site-settings").permitAll();
                 // 모집 FAQ와 외부 대회 일정: 방문자도 읽는 공개 정보.
-                auth.requestMatchers(HttpMethod.GET, "/api/recruit/faq", "/api/contests/external").permitAll();
+                auth.requestMatchers(HttpMethod.GET, "/api/recruit/faq", "/api/contests/external", "/api/calendar/school").permitAll();
                 // 모집 알림(방문자): 확인·수신 거부 링크의 토큰이 자격이다.
                 auth.requestMatchers(HttpMethod.POST, "/api/recruit-alerts", "/api/recruit-alerts/confirm", "/api/recruit-alerts/unsubscribe").permitAll();
                 auth.requestMatchers(HttpMethod.GET, "/api/opportunities").permitAll();
