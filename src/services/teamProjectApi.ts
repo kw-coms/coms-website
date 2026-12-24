@@ -1,4 +1,5 @@
 import { apiUrl, createApiError, renewSessionAfter401, request, requestNoContent, sessionGeneration, UPLOAD_TIMEOUT_MS } from './apiClient'
+import { trackWrite } from '../utils/pendingWrites'
 
 export type TeamProjectSummary = { id: number; title: string; description: string; open: boolean; allowLateSubmissions: boolean; myTeamId: number | null; myTeamName: string | null }
 export type TeamProjectWrite = { title: string; description: string; open: boolean; allowLateSubmissions: boolean }
@@ -43,7 +44,7 @@ export type UploadHandlers = { onProgress?: (fraction: number) => void; signal?:
  * only because fetch cannot report upload progress.
  */
 async function sendForm(path: string, body: FormData, { onProgress, signal }: UploadHandlers): Promise<unknown> {
-  const attempt = () => new Promise<{ status: number; text: string }>((resolve, reject) => {
+  const attempt = () => trackWrite(new Promise<{ status: number; text: string }>((resolve, reject) => {
     if (signal?.aborted) return reject(new Error('업로드를 취소했습니다.'))
     const xhr = new XMLHttpRequest()
     xhr.open('PUT', apiUrl(path))
@@ -56,7 +57,7 @@ async function sendForm(path: string, body: FormData, { onProgress, signal }: Up
     xhr.onabort = () => reject(new Error('업로드를 취소했습니다.'))
     signal?.addEventListener('abort', () => xhr.abort(), { once: true })
     xhr.send(body)
-  })
+  }))
   const generation = sessionGeneration()
   let result = await attempt()
   if (result.status === 401 && await renewSessionAfter401(generation) === 'refreshed') result = await attempt()

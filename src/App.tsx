@@ -147,11 +147,8 @@ function App() {
   const navigate = useNavigate()
   const location = useLocation()
   const page = pageKey(location.pathname)
-  // A new version waits for this moment (chunkRecovery). The question box stays open across pages, so text in it waits for the next one.
-  useEffect(() => {
-    const drafting = [...document.querySelectorAll('textarea')].some((field) => field.value && !field.closest('#main-content'))
-    if (!drafting) chunkRecovery.pageChanged()
-  }, [page])
+  // A new version waits for this moment (chunkRecovery).
+  useEffect(() => { chunkRecovery.pageChanged() }, [page])
   const [themeMode, setThemeMode] = useState(getStoredThemeMode)
   const [appearanceTheme, setAppearanceThemeNow] = useState(() => startupTheme.theme)
   // Load the preset's CSS first, then switch; only the latest pick wins if picks overlap.

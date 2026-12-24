@@ -1,4 +1,5 @@
 import { clearLegacySessionOwnerHint, hasLegacySessionOwnerHint } from '../utils/memberSession'
+import { trackWrite } from '../utils/pendingWrites'
 
 export const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL || ''
 
@@ -88,7 +89,7 @@ async function tryRefreshToken(): Promise<RefreshOutcome> {
   refreshInFlight = (async (): Promise<RefreshOutcome> => {
     const deadline = refreshDeadline()
     try {
-      const res = await Promise.race([fetch(apiUrl('/api/auth/refresh'), { method: 'POST', credentials: 'include', signal: deadline.signal }), deadline.expired])
+      const res = await Promise.race([trackWrite(fetch(apiUrl('/api/auth/refresh'), { method: 'POST', credentials: 'include', signal: deadline.signal })), deadline.expired])
       if (generation.session !== session) return 'unavailable'
       if (res.ok) {
         generation = { session, refresh: generation.refresh + 1 }
@@ -243,7 +244,8 @@ function withTimeout(init: RequestInit): RequestInit {
 
 async function fetchOrNetworkError(url, init: RequestInit) {
   try {
-    return await fetch(url, withTimeout(init))
+    const response = fetch(url, withTimeout(init))
+    return await (/^(get|head)$/i.test(init.method ?? 'GET') ? response : trackWrite(response))
   } catch (cause) {
     const timedOut = (cause as { name?: string } | null)?.name === 'TimeoutError'
     throw createNetworkError(cause, timedOut ? TIMEOUT_ERROR_MESSAGE : NETWORK_ERROR_MESSAGE)

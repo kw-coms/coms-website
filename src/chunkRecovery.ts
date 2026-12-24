@@ -37,6 +37,7 @@ export function createChunkRecovery(
   let touched = false
   let updated = false
   let controller = worker?.controller
+  let isBusy = () => false
   let pending: Promise<void> | undefined
   const listeners = new Set<() => void>()
 
@@ -137,13 +138,15 @@ export function createChunkRecovery(
 
   // Every deploy ships a new worker, which takes over the open pages. The page itself still runs the old version, so it
   // reloads as soon as that loses nothing: now if the visitor has not touched it, otherwise when they open another page.
-  function followWorker(onWaiting: () => void) {
+  // busy: work that a page change does not end, or that raises no event in this document.
+  function followWorker(onWaiting: () => void, busy: () => boolean) {
+    isBusy = busy
     worker?.addEventListener('controllerchange', () => {
       const first = !controller
       controller = worker.controller
       if (first || status !== 'idle') return
       updated = true
-      if (touched) onWaiting()
+      if (touched || isBusy()) onWaiting()
       else refresh()
     })
   }
@@ -153,6 +156,7 @@ export function createChunkRecovery(
     followWorker,
     markTouched() { touched = true },
     pageChanged() {
+      if (isBusy()) return
       // What was typed on the page the visitor left is gone or saved by now.
       edits = 0
       touched = false

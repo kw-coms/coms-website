@@ -4,6 +4,7 @@ import { setImmediate } from 'node:timers/promises'
 import { test } from 'node:test'
 import { runInNewContext } from 'node:vm'
 import ts from 'typescript'
+import { hasPendingWrites, trackWrite } from '../src/utils/pendingWrites.ts'
 import { createChunkRecovery, isChunkLoadError } from '../src/chunkRecovery.ts'
 
 const scope = 'https://coms.kw.ac.kr/'
@@ -183,14 +184,14 @@ function deploy(page) {
 test('a new version reloads an untouched page at once, and a page in use when the visitor leaves it', () => {
   let notices = 0
   const idle = openPage()
-  idle.recovery.followWorker(() => notices++)
+  idle.recovery.followWorker(() => notices++, () => false)
   idle.recovery.pageChanged()
   assert.deepEqual(idle.events, [], 'opening pages reloads nothing while the version is current')
   deploy(idle)
   assert.deepEqual([idle.events, notices], [['reload'], 0])
 
   const used = openPage()
-  used.recovery.followWorker(() => notices++)
+  used.recovery.followWorker(() => notices++, () => false)
   used.recovery.markTouched()
   used.recovery.markEdited()
   deploy(used)
@@ -199,11 +200,28 @@ test('a new version reloads an untouched page at once, and a page in use when th
   assert.deepEqual(used.events, ['reload'], 'no question: what was typed there is saved or left behind')
 })
 
+test('an upload or an open question box holds the reload back until a page change after it', async () => {
+  const page = openPage()
+  let finish
+  const upload = trackWrite(new Promise((resolve) => { finish = resolve }))
+  let notices = 0
+  page.recovery.followWorker(() => notices++, hasPendingWrites)
+  deploy(page)
+  page.recovery.pageChanged()
+  assert.deepEqual([page.events, notices], [[], 1], 'an untouched page waits as well')
+  finish()
+  await upload
+  page.recovery.pageChanged()
+  assert.deepEqual(page.events, ['reload'])
+  await assert.rejects(trackWrite(Promise.reject(new Error('offline'))))
+  assert.equal(hasPendingWrites(), false, 'a failed request does not hold it back forever')
+})
+
 test('the first worker, a running recovery, a second deploy within a minute and blocked storage reload nothing', async () => {
   const first = openPage()
   first.worker.controller = null
   const recovery = createChunkRecovery('old', scope, first.window, first.worker, 12)
-  recovery.followWorker(assert.fail)
+  recovery.followWorker(assert.fail, () => false)
   deploy(first)
   assert.deepEqual(first.events, [], 'the first visit installs a worker; its page is current')
   deploy(first)
@@ -212,7 +230,7 @@ test('the first worker, a running recovery, a second deploy within a minute and 
   assert.deepEqual(first.events, ['reload'], 'one a minute')
 
   const broken = openPage({ workerOptions: { installing: true } })
-  broken.recovery.followWorker(assert.fail)
+  broken.recovery.followWorker(assert.fail, () => false)
   const pending = broken.recovery.recover(failure)
   await setImmediate()
   deploy(broken)
@@ -220,7 +238,7 @@ test('the first worker, a running recovery, a second deploy within a minute and 
   assert.deepEqual(broken.events, ['update', 'reload'], 'the recovery does its own single reload')
 
   const blocked = openPage({ storageError: 'write' })
-  blocked.recovery.followWorker(assert.fail)
+  blocked.recovery.followWorker(assert.fail, () => false)
   deploy(blocked)
   assert.deepEqual(blocked.events, [])
 })
@@ -249,6 +267,7 @@ for (const dev of [false, true]) {
       require(id) {
         if (id === './chunkRecovery') return { createChunkRecovery: () => recovery, isChunkLoadError }
         if (id === './components/common/Toast') return { showToast: (toast) => toasts.push(toast.message) }
+        if (id === './utils/pendingWrites') return { hasPendingWrites: () => false }
         assert.equal(id, 'virtual:pwa-register')
         return { registerSW(options) { registered.push(options); options.onRegisteredSW('/sw.js', {}) } }
       },
