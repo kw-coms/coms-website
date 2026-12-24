@@ -33,7 +33,7 @@
 		text-transform: var(--appearance-label-case, none);
 	}
 
-	& :is(.page-heading, .act-term-head, .coms-sec .detail-head, .apple-footer-directory) {
+	& :is(.page-heading, .act-term-head, .apple-footer-directory) {
 		background: var(--appearance-section-rule);
 		border-block-end-color: transparent;
 	}
@@ -41,11 +41,10 @@
 	& :is(figcaption, .app-card-foot, .act-date, .study-card-sub, .site-stats-label, .apple-footer-note) {
 		font-style: var(--appearance-caption-style, normal);
 	}
-
 	/* Paint the frame inside the existing box to keep card, dialog and list geometry. */
 	& :is(
-		.apple-product-panel, .apple-soft-panel, .apple-board-shell, .ui-empty, .coms-card, .coms-timeline-card,
-		.coms-visual, .coms-cta, .compact-home__now, .compact-home__directory,
+		.apple-product-panel, .apple-soft-panel, .apple-board-shell, .ui-empty, .coms-card,
+		.coms-visual, .compact-home__now, .compact-home__directory,
 		.site-stats, .act-card, .act-founding, .act-live, .act-jump, .act-recruit, .study-card, .study-overview-stats,
 		.study-page nav.toc, .ex-panel, .algorithm-card, .judge-challenge, .club-tournament-card,
 		.club-tournament-panel, .club-tournament-match, .coms-gather-panel, .coms-attend-panel, .club-calendar-shell,

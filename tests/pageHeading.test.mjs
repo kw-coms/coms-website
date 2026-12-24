@@ -20,7 +20,7 @@ globalThis.IntersectionObserver = class {
 globalThis.MutationObserver ??= class { observe() {} disconnect() {} }
 
 for (const [path, title, crumb] of [
-  ['/activities', '배움이 매주 쌓이고, 서로에게 남습니다.', '활동'],
+  ['/activities', '2026년, COM’s가 한 일', '활동'],
   ['/notices/3', '공지 수정', '공지사항'],
   ['/gatherings/7', '알고리즘 스터디', '모임 신청'],
   ['/monthly-calendar', '동아리 일정 캘린더', '일정 캘린더'],

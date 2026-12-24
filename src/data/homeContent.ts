@@ -282,34 +282,6 @@ export const sectionStories = {
   },
 }
 
-export const activitiesDetailCards = [
-  {
-    title: '정기 세미나',
-    eyebrow: 'Weekly seminar',
-    body: '프로그래밍 기초, 웹 개발, 알고리즘, 컴퓨터 구조처럼 학기 중 꾸준히 다룰 주제를 정해 함께 학습합니다.',
-    icon: Binary,
-  },
-  {
-    title: '분야별 스터디',
-    eyebrow: 'Focused study',
-    body: '처음 시작하는 부원부터 기존 부원까지 각자 관심 분야에 맞춰 프론트엔드, 백엔드, 임베디드, 알고리즘 등을 나눠 공부합니다.',
-    icon: Sparkles,
-  },
-  {
-    title: '코드 리뷰',
-    eyebrow: 'Review loop',
-    body: '스터디와 프로젝트에서 작성한 코드를 공유하고, 더 읽기 좋은 구조와 협업 방식을 함께 익힙니다.',
-    icon: CircuitBoard,
-  },
-]
-
-export const activitiesDetailFlow = [
-  ['01', '기초를 맞춥니다', '새로운 주제를 시작하기 전 필요한 개념을 함께 정리하고, 따라올 수 있는 기준을 맞춥니다.'],
-  ['02', '작게 실습합니다', '배운 내용을 작은 과제와 예제로 바로 적용하면서 손으로 익히는 시간을 만듭니다.'],
-  ['03', '서로 설명합니다', '모르는 지점을 질문하고, 이해한 내용을 다시 설명하며 학습을 오래 남깁니다.'],
-  ['04', '프로젝트로 연결합니다', '활동에서 배운 내용이 실제 제작과 포트폴리오로 이어지도록 프로젝트 주제를 찾습니다.'],
-]
-
 export const activitiesDetailTopics = [
   'HTML, CSS, JavaScript, React 기반 웹 개발',
   'C, Python, Java 등 프로그래밍 기초와 문제 해결',
@@ -338,34 +310,6 @@ export const clubActivityCategories = Object.entries(
     [ActivityCategory.ACHIEVEMENT]: '성과',
   }),
 )
-
-export const projectsDetailCards = [
-  {
-    title: 'Official Website',
-    eyebrow: 'Service project',
-    body: '동아리 소개, 공지사항, 자료실, 커뮤니티를 담는 공식 웹사이트를 실제 서비스 형태로 개발하고 개선합니다.',
-    icon: CircuitBoard,
-  },
-  {
-    title: 'Arduino Class',
-    eyebrow: 'Hardware lab',
-    body: '초급자를 위한 아두이노 기초 교육을 통해 센서 입력, 회로 연결, 간단한 제어 로직을 단계별로 익힙니다.',
-    icon: Binary,
-  },
-  {
-    title: 'Web Study Build',
-    eyebrow: 'Frontend track',
-    body: 'HTML, CSS, JavaScript, React를 기반으로 화면 설계와 컴포넌트 구현을 연습하고 작은 기능을 직접 완성합니다.',
-    icon: Sparkles,
-  },
-]
-
-export const projectsDetailFlow = [
-  ['01', '문제를 정합니다', '동아리 안팎에서 필요한 기능이나 만들고 싶은 아이디어를 모아 프로젝트 주제로 정리합니다.'],
-  ['02', '역할을 나눕니다', '기획, 디자인, 프론트엔드, 백엔드, 하드웨어 등 필요한 역할을 나누고 협업 방식을 정합니다.'],
-  ['03', '작게 출시합니다', '완벽한 완성보다 사용 가능한 첫 버전을 빠르게 만들고 실제 피드백을 받습니다.'],
-  ['04', '계속 개선합니다', '코드 리뷰와 회고를 통해 다음 프로젝트에서 더 좋은 구조와 경험을 가져갑니다.'],
-]
 
 export const projectsDetailOutputs = [
   'COM\'s 공식 웹사이트와 운영 도구',

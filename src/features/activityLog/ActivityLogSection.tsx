@@ -126,39 +126,22 @@ function ActivityLogSection({ compact = false }: { compact?: boolean }) {
           {formOpen ? (
             <PageHeading className="apple-display mt-3 text-3xl sm:text-4xl">{editId ? '활동 고치기' : '활동 올리기'}</PageHeading>
           ) : (
-            <div className="grid gap-8 lg:grid-cols-[0.62fr_1fr] lg:items-end">
+            <div className="flex flex-wrap items-end justify-between gap-5">
               <div>
-                <span className="coms-icon coms-board-icon" aria-hidden="true"><Sparkles size={22} strokeWidth={2} /></span>
                 {compact && <p className="apple-eyebrow">Activity log</p>}
-                <Heading className="apple-display mt-3 text-4xl sm:text-5xl">실제로 이어지는 활동 기록</Heading>
-                <p className="apple-copy mt-4 max-w-2xl text-lg">
-                  신입생이 가장 먼저 궁금해하는 것은 지금도 활동이 이어지는지입니다. 검증된 활동 사진과 기록이 등록되면 날짜, 활동명, 후기 흐름으로 보여줍니다.
-                </p>
+                <Heading className="apple-display mt-3 text-4xl sm:text-5xl">활동 기록</Heading>
               </div>
-              <div className="activity-proof-note apple-soft-panel px-5 py-5">
-                <p className="text-sm font-semibold text-[var(--app-text)]">기록 방식</p>
-                <p className="mt-2 text-sm font-medium leading-6 text-[var(--app-muted)]">
-                  세미나, 스터디, 프로젝트 발표, MT/행사, 수상/성과처럼 실제 확인된 항목만 활동 로그에 노출합니다.
-                </p>
-              </div>
-            </div>
-          )}
-
-          {!compact && isAdmin && !isLocked && !formOpen && (
-            <div className="activity-community-toolbar mt-8">
-              <div>
-                <p className="activity-community-board-label">Activity board</p>
-                <p>활동 기록을 커뮤니티 글처럼 작성하고 목록에서 바로 열람합니다.</p>
-              </div>
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <button type="button" onClick={() => setCategoryManagerOpen((open) => !open)} className="apple-action-secondary inline-flex min-h-11 items-center justify-center gap-2 px-5 py-2.5 text-sm">
-                  <Settings2 size={15} aria-hidden="true" />
-                  분류 관리
-                </button>
-                <button type="button" onClick={() => { setParams({ write: '1' }); setSubmitError(''); setActivityNotice('') }} className="apple-action-primary inline-flex min-h-11 items-center justify-center px-5 py-2.5 text-sm">
-                  활동 올리기
-                </button>
-              </div>
+              {!compact && isAdmin && !isLocked && (
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <button type="button" onClick={() => setCategoryManagerOpen((open) => !open)} className="apple-action-secondary inline-flex min-h-11 items-center justify-center gap-2 px-5 py-2.5 text-sm">
+                    <Settings2 size={15} aria-hidden="true" />
+                    분류 관리
+                  </button>
+                  <button type="button" onClick={() => { setParams({ write: '1' }); setSubmitError(''); setActivityNotice('') }} className="apple-action-primary inline-flex min-h-11 items-center justify-center px-5 py-2.5 text-sm">
+                    활동 올리기
+                  </button>
+                </div>
+              )}
             </div>
           )}
 

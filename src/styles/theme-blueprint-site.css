@@ -75,7 +75,7 @@
 	}
 
 	/* Page heads: a sheet title strip. A heavy rule with end ticks and a hatched tail; the crumb is a boxed drawing label. */
-	& :is(.page-heading, .act-term-head, .coms-sec .detail-head) {
+	& :is(.page-heading, .act-term-head) {
 		padding-block-end: 0.9rem;
 	}
 

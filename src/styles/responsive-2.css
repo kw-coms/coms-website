@@ -1,9 +1,4 @@
 @media (max-width: 640px) {
-	.activity-community-toolbar {
-		align-items: stretch;
-		flex-direction: column;
-	}
-
 	.activity-category-add-form {
 		grid-template-columns: 1fr;
 	}

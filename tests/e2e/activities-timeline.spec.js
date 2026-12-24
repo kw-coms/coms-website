@@ -37,6 +37,14 @@ test.describe('/activities timeline, guest', () => {
   })
 })
 
+test('/activities puts the first record above the explanation for a guest', async ({ page }) => {
+  await page.goto('/activities')
+  const record = await page.locator('#timeline .act-card').first().boundingBox()
+  const story = await page.getByRole('heading', { name: '배움이 매주 쌓이고, 서로에게 남습니다.' }).boundingBox()
+  expect(record.y).toBeLessThan(story.y)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+})
+
 test.describe('/activities timeline', () => {
   test.beforeEach(async ({ page }) => {
     await signInAsMember(page)

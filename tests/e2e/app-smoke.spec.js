@@ -4,9 +4,9 @@ import { asMember, mockAdminApis, mockAdminMembers, mockOptionalApis, openChapte
 
 const routeExpectations = [
   ['/', /KW COM's/],
-  ['/activities', /배움이 매주 쌓이고,\s*서로에게 남습니다\./],
+  ['/activities', /2026년, COM’s가 한 일/],
   ['/activity-events', /회지 인기투표|로그인/],
-  ['/projects', /아이디어를 실제 서비스와 제작물로\./],
+  ['/projects', /COM's 프로젝트/],
   ['/apps', /COM's 작품/],
   ['/login', /로그인|아이디/],
 ]
@@ -270,14 +270,9 @@ function archivePost(id, title, filenames) {
 async function assertActivitiesTitleFits(page) {
   await expect
     .poll(async () => {
-      return page.locator('.apple-detail-title').evaluate((titleEl) => {
-        const titleBox = titleEl.getBoundingClientRect()
-        const lineHeight = parseFloat(getComputedStyle(titleEl).lineHeight)
-        return [...titleEl.querySelectorAll('.apple-detail-title-phrase')].every((phrase) => {
-          const phraseBox = phrase.getBoundingClientRect()
-          const lineEstimate = Math.round(phraseBox.height / lineHeight)
-          return lineEstimate === 1 && phrase.scrollWidth <= titleBox.width + 1
-        })
+      return page.locator('.activities-page h1').evaluate((titleEl) => {
+        const box = titleEl.getBoundingClientRect()
+        return box.left >= 0 && box.right <= innerWidth + 1 && titleEl.scrollWidth <= titleEl.clientWidth + 1
       })
     })
     .toBe(true)
@@ -2970,7 +2965,7 @@ test('top navigation shows three groups and one panel with the whole sitemap', a
   const today = page.locator('#members')
   await expect(today.getByRole('button', { name: /Activity log/ })).toHaveCount(0)
   await expect(today.getByRole('button', { name: /Monthly calendar/ })).toHaveCount(0)
-  await expect(page.getByRole('heading', { name: '실제로 이어지는 활동 기록' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: '활동 기록', exact: true })).toHaveCount(0)
   await expect(page.getByRole('heading', { name: '동아리 일정 캘린더' })).toBeVisible()
   await expect(page.getByRole('heading', { name: '공지사항' })).toBeVisible()
   await expect(page.getByRole('heading', { name: '커뮤니티' })).toBeVisible()
@@ -3263,8 +3258,8 @@ test.describe('draw page', () => {
 test('activities page does not embed the activity log or monthly calendar', async ({ page }) => {
   await page.goto('/activities')
 
-  await expect(page.getByRole('heading', { name: '배움이 매주 쌓이고, 서로에게 남습니다.' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: '실제로 이어지는 활동 기록' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { level: 1, name: '2026년, COM’s가 한 일' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '활동 기록', exact: true })).toHaveCount(0)
   await expect(page.getByRole('heading', { name: '동아리 일정 캘린더' })).toHaveCount(0)
 })
 

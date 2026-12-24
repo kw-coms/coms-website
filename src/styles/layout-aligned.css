@@ -534,7 +534,7 @@
 	}
 
 	& :is(
-		.coms-card, .coms-timeline-card, .apple-product-panel, .apple-soft-panel, .study-card, .site-stats, .act-card,
+		.coms-card, .apple-product-panel, .apple-soft-panel, .study-card, .site-stats, .act-card,
 		.app-card, .tp-card, .ex-progress, .ui-table-wrap, .album-card, .judge-table, .judge-progress-bar li
 	) {
 		border-radius: var(--al-radius);
@@ -652,11 +652,6 @@
 		margin-inline: 0;
 		text-align: left;
 	}
-
-	& .page-heading > h1.apple-detail-title {
-		font-size: var(--al-title);
-	}
-
 	/* Members-only gate: same column, left-aligned like the page it stands in for. */
 	& [data-members-gate] {
 		margin-inline: 0;
@@ -701,31 +696,6 @@
 	& .apple-detail-hero > .relative:last-child {
 		display: none;
 	}
-
-	& .apple-detail-hero .apple-copy {
-		max-width: var(--al-measure);
-		font-size: 1.0625rem;
-		line-height: 1.65;
-	}
-
-	& .apple-detail-hero .page-back {
-		margin-bottom: 0.75rem;
-	}
-
-	/* The "one lit panel" is a ruled block: no glow, no tinted gradient. */
-	& .coms-cta {
-		background: none;
-		border: 0;
-		border-block: var(--al-rule) solid var(--al-rule-color);
-		border-radius: 0;
-		box-shadow: none;
-	}
-
-	& .coms-cta::before,
-	& .coms-cta::after {
-		display: none;
-	}
-
 	& .coms-sec-inner .coms-icon {
 		border-radius: var(--al-radius-sm);
 		box-shadow: none;
@@ -736,7 +706,7 @@
 	& :is(
 		.about-story__activities, .act-guest-note, .about-story__photo, .study-group-note, .judge-sub-note, .rm-seg, .rm-seg button,
 		.album-thumb, .coms-draw-modes, .coms-draw-mode, .bk-grid, .coding-settings-editor, .zone-island, .lj-chip, .pm-chip, .pm-grid,
-		.coms-lab-node, .activity-proof-note, .site-stats, .judge-table-row
+		.coms-lab-node, .site-stats, .judge-table-row
 	) {
 		border-radius: var(--al-radius);
 		box-shadow: none;
@@ -880,11 +850,6 @@
 	& .club-calendar-section label {
 		box-shadow: none;
 	}
-
-	& .coms-timeline-num {
-		box-shadow: none;
-	}
-
 	/* Count and status pills (a padded span) follow the pill radius; bare round dots stay round. */
 	& :is(span, li).rounded-full:where([class*='px-'], [class*='pr-'], [class*='pl-']) {
 		border-radius: var(--al-radius-pill);

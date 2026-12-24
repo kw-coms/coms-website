@@ -46,7 +46,7 @@
 
 	/* (a2) One title rule: the same mono size on every page (the login card keeps its card-title size), and titles start on one left line.
 	   Board pages sit in the 1152px column with the hero padded 2rem; site pages take the same column and padding, so both start at the same x. */
-	& :is(h1.page-title:not(.apple-detail-title, .about-story__title), .apps-directory .site-head h1, .about-story__title) {
+	& :is(h1.page-title:not(.about-story__title), .apps-directory .site-head h1, .about-story__title) {
 		font-size: clamp(2.25rem, 4.6vw, 4rem);
 		line-height: 1.15;
 	}

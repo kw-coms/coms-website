@@ -74,7 +74,7 @@ test.describe('mobile tap targets', () => {
     await page.route('**/api/site-settings', (route) => route.fulfill({ json: {} }))
     await page.goto('/activities')
     const main = page.locator('.activities-page main')
-    const card = main.locator('.coms-cta').last()
+    const card = main.locator('.coms-checklist li').last()
     await expect(card).toBeVisible()
     await main.evaluate((node) => window.scrollBy(0, node.getBoundingClientRect().bottom - window.innerHeight))
     await expect(page.locator('.coms-to-top.is-visible')).toBeVisible()
@@ -158,10 +158,30 @@ test('a mobile work gallery shows a full-width cover and the other screenshots w
   await expect(gallery.getByRole('img').first()).toHaveCSS('object-fit', 'contain')
 })
 
+test('/projects shows the works first, through loading, empty and error', async ({ page }) => {
+  let reply = { status: 500, json: { message: '실패' } }
+  let release
+  const held = new Promise((resolve) => { release = resolve })
+  await page.route('**/api/club-projects', async (route) => { await held; await route.fulfill(reply) })
+  await page.goto('/projects')
+  const main = page.locator('.projects-page main')
+  await expect(main.getByRole('status').filter({ hasText: '작품을 불러오는 중' })).toBeVisible()
+  release()
+  await expect(main.getByRole('alert')).toContainText('작품을 불러오지 못했습니다.')
+  reply = { json: [] }
+  await main.getByRole('button', { name: '다시 불러오기' }).click()
+  await expect(main.getByText('등록된 작품이 아직 없습니다.')).toBeVisible()
+  await expect(main.getByRole('link', { name: '작품 모두 보기' })).toHaveAttribute('href', '/apps')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+  const works = await main.getByRole('heading', { level: 1 }).boundingBox()
+  const story = await main.getByRole('heading', { name: '아이디어를 실제 서비스와 제작물로.' }).boundingBox()
+  expect(works.y).toBeLessThan(story.y)
+})
+
 const headers = [
   ['/about', '함께 배우고, 바로 만듭니다.', '동아리 소개'],
-  ['/activities', '배움이 매주 쌓이고, 서로에게 남습니다.', '활동'],
-  ['/projects', '아이디어를 실제 서비스와 제작물로.', '프로젝트'],
+  ['/activities', '2026년, COM’s가 한 일', '활동'],
+  ['/projects', "COM's 프로젝트", '프로젝트'],
   ['/apps', "COM's 작품", '작품'],
   ['/study', '스터디 자료', '스터디'],
   ['/study/c', 'C 기초', 'C 기초'],

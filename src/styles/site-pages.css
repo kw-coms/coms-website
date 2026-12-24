@@ -27,9 +27,6 @@
 	line-height: 1.25;
 	letter-spacing: -0.02em;
 }
-.page-heading > h1.apple-detail-title {
-	font-size: calc(clamp(2.25rem, 4.6vw, 4rem) * var(--apple-title-fit, 1));
-}
 .page-heading > h1.flex .cine-m > span {
 	display: flex;
 	align-items: center;
@@ -42,7 +39,7 @@
 }
 
 /* One surface per inner card, including hover and the lite overrides. */
-.coms-inner-page :is(.coms-card, .coms-timeline-card, .apple-product-panel, .apple-soft-panel, .apple-board-shell, .study-card, .site-stats) {
+.coms-inner-page :is(.coms-card, .apple-product-panel, .apple-soft-panel, .apple-board-shell, .study-card, .site-stats) {
 	border: 0 !important;
 	background: var(--appearance-card-bg, var(--app-surface-soft)) !important;
 	box-shadow: var(--appearance-card-frame, none) !important;
@@ -52,7 +49,7 @@
 .coms-inner-page :is(.coms-card, .apple-product-panel, .apple-soft-panel, .study-card):hover {
 	box-shadow: var(--appearance-card-frame, none) !important;
 }
-.coms-inner-page :is(.coms-card, .coms-timeline-card, .apple-product-panel, .apple-soft-panel, .study-card):focus-visible {
+.coms-inner-page :is(.coms-card, .apple-product-panel, .apple-soft-panel, .study-card):focus-visible {
 	outline: 2px solid var(--app-text);
 	outline-offset: -2px;
 }
@@ -65,14 +62,6 @@
 	animation: none;
 }
 
-.coms-detail .detail-head {
-	max-width: 42rem;
-}
-.coms-detail .detail-head .coms-title {
-	margin-top: 0;
-	font-size: clamp(1.75rem, 3.4vw, 2.6rem);
-	line-height: 1.2;
-}
 /* A card label is a short phrase, not a code tag: sentence case, no tracking, readable size. */
 .coms-detail .coms-card-eyebrow {
 	font-family: inherit;
@@ -83,11 +72,6 @@
 	text-transform: none;
 	color: var(--app-accent-text);
 }
-.coms-detail .coms-timeline {
-	margin-left: 0;
-	margin-right: 0;
-}
-
 /* ---- Page frame + head (Apps) -------------------------------------------------- */
 .site-page {
 	min-height: 100vh;

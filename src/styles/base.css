@@ -202,23 +202,6 @@ select {
 	letter-spacing: 0;
 	line-height: 0.98;
 }
-
-.apple-detail-title {
-	--apple-detail-title-base: clamp(4rem, 5vw, 6rem);
-	--apple-title-fit: 1;
-	max-width: min(100%, 48rem);
-	font-size: calc(var(--apple-detail-title-base) * var(--apple-title-fit));
-	line-height: 1.03;
-	text-wrap: balance;
-	word-break: keep-all;
-	overflow-wrap: normal;
-}
-
-.apple-detail-title-phrase {
-	display: inline-block;
-	white-space: nowrap;
-}
-
 .apple-copy {
 	color: var(--app-muted);
 	font-weight: 500;
@@ -414,7 +397,6 @@ select {
 		pointer-events: none;
 	}
 }
-
 
 /* Phone tap targets: controls that were 32-40px tall get the 44px minimum (same idea as the favourite star). */
 @media (max-width: 639px) {

@@ -219,7 +219,7 @@ test.describe('recruit form (item 5)', () => {
 test.describe('next steps on /about and /projects (item 6)', () => {
   const cases = [
     ['/about', [['지원하기', '/recruit'], ['스터디 보기', '/study']]],
-    ['/projects', [['부원들이 만든 프로젝트 보기', '/apps'], ['지원하기', '/recruit'], ['스터디 보기', '/study']]],
+    ['/projects', [['지원하기', '/recruit'], ['스터디 보기', '/study']]],
   ]
   for (const [path, links] of cases) {
     test(`${path} ends with next steps`, async ({ page }) => {
