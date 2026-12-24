@@ -144,6 +144,25 @@
 		}
 	}
 
+	/* PageShell screens outside the shared page frame (login, signup, gates, admin): the shell carries the box and the inner
+	   wrappers give way, so the content starts where the header logo does. */
+	& .apple-page-shell-main:not(.page-frame) {
+		width: 100%;
+		max-width: var(--al-box);
+		padding-inline: var(--al-gutter) !important;
+		box-sizing: border-box;
+		align-items: flex-start;
+		justify-content: flex-start;
+		padding-top: var(--al-top);
+		padding-bottom: var(--al-gap);
+	}
+
+	& .apple-page-shell-main:not(.page-frame) > div,
+	& .apple-page-shell-main:not(.page-frame) :is(.max-w-3xl, .max-w-4xl, .max-w-5xl, .max-w-6xl, .max-w-7xl, .max-w-240):where(.mx-auto) {
+		max-width: none;
+		margin-inline: 0;
+	}
+
 	/* Everything else, one rule each: a padded box, centred, with the gutter inside. */
 	& :is(
 		.about-story__inner,

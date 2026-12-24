@@ -51,6 +51,7 @@
 	border-radius: 0 !important;
 	background: none !important;
 	box-shadow: none !important;
+	outline: 0 !important;
 	backdrop-filter: none;
 }
 :root .apple-board-shell::before {
@@ -70,8 +71,8 @@
 /* ---- The title block ---- */
 :root .page-heading {
 	min-width: 0;
-	margin: 0 0 1rem !important;
-	padding: 0 !important;
+	margin: 0 0 10px !important;
+	padding: 0 0 10px !important; /* a theme draws its title rule in this strip, clear of the words */
 	border: 0 !important;
 	background: none;
 	box-shadow: none;
@@ -141,12 +142,16 @@
 .page-chips {
 	display: flex;
 	flex-wrap: nowrap !important;
-	max-width: 100%;
+	max-width: calc(100% + 12px);
 	overflow-x: auto;
 	scrollbar-width: none;
-	/* room for the glow of the chosen chip, which the scroll box would cut */
-	padding-block: 6px;
-	margin-block: -6px;
+	/* room for the focus ring, which the scroll box would cut */
+	padding: 6px !important;
+	margin: -6px !important;
+}
+/* The scroll box would cut the wide glow of the chosen chip into a square (themes use the same property for their frame lines). */
+:root:is(:not([data-appearance-theme]), [data-appearance-theme='standard']) .page-chips > * {
+	box-shadow: none !important;
 }
 .page-chips > * {
 	flex: none;

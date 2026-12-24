@@ -128,7 +128,7 @@ function ViewerProjects({ user }) {
           <>
             <div role="group" aria-label="프로젝트 찾기" className="apps-directory-toolbar mt-6 flex flex-wrap items-center gap-3">
             {groups.length > 1 && (
-              <div className="apps-filter page-chips !m-0 !border-0 !p-0" role="group" aria-label="카테고리 필터">
+              <div className="apps-filter page-chips !border-0" role="group" aria-label="카테고리 필터">
                 <button type="button" className="apps-chip" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>
                   전체 <span>{projects.length}</span>
                 </button>
