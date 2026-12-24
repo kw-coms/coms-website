@@ -65,7 +65,7 @@ test('the group album page says who can see it, links back and has no public tog
   await expect(page.getByRole('button', { name: /공개하기|회원 전용으로 바꾸기/ })).toHaveCount(0)
   await expect(page.getByText('사진 올리기')).toBeVisible()
   await expect(page.getByText('모임장에게 알려 주세요')).toBeVisible()
-  await expect(page.getByRole('link', { name: /보드게임 소모임 모임으로 돌아가기/ })).toHaveAttribute('href', '/groups/55')
+  await expect(page.getByRole('link', { name: /보드게임 소모임 모임/ })).toHaveAttribute('href', '/groups/55')
   const { violations } = await new AxeBuilder({ page }).analyze()
   expect(violations.filter((v) => ['serious', 'critical'].includes(v.impact))).toEqual([])
 })

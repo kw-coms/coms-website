@@ -979,7 +979,7 @@ test('signup follows the recruit application form structure', async ({ page }) =
   await page.goto('/signup')
 
   await expect(page.getByRole('heading', { name: "COM's 회원가입" })).toBeVisible()
-  await expect(page.getByText('지원하기와 같은 흐름으로 가입 정보를 작성합니다.')).toBeVisible()
+  await expect(page.getByText('재학생은 명부 확인 뒤, 졸업생은 명부 인증 뒤 이메일 인증으로 가입해요.')).toBeVisible()
   await expect(page.getByRole('heading', { name: '가입 정보 양식' })).toBeVisible()
   await expect(page.getByText('진행 순서')).toBeVisible()
   await expect(page.getByText('가입 정보 확인 → 이메일 인증 → 계정 생성')).toBeVisible()
@@ -2968,7 +2968,7 @@ test('top navigation shows three groups and one panel with the whole sitemap', a
   await expect(today.getByRole('button', { name: /Monthly calendar/ })).toHaveCount(0)
   await expect(page.getByRole('heading', { name: '활동 기록', exact: true })).toHaveCount(0)
   await expect(page.getByRole('heading', { name: '동아리 일정 캘린더' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: '공지', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '공지사항' })).toBeVisible()
   await expect(page.getByRole('heading', { name: '커뮤니티' })).toBeVisible()
   await expect(page.getByRole('heading', { name: '자료실' })).toBeVisible()
 
@@ -4720,7 +4720,7 @@ test('archive highlights repeat-visit search and category controls', async ({ pa
 
   await page.goto('/resources')
 
-  await expect(page.getByText('다시 찾는 자료실')).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: '자료실', exact: true })).toBeVisible()
   await expect(page.getByPlaceholder('세미나, 프로젝트, 작성자 검색')).toBeVisible()
   await expect(page.getByRole('button', { name: /전체/ })).toBeVisible()
   await expect(page.getByRole('button', { name: /React 세미나 자료/ })).toBeVisible()

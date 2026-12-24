@@ -184,7 +184,7 @@ const headers = [
   ['/projects', '프로젝트'],
   ['/apps', '작품'],
   ['/study', '스터디 자료'],
-  ['/study/c', 'C 기초', 'C 기초'],
+  ['/study/c', 'C 기초'],
   ['/signup', "COM's 회원가입"],
   ['/recruit', "COM's 지원하기"],
   ['/recruit-notice', "COM's 모집 공지"],

@@ -149,7 +149,7 @@ test.describe('desktop map', () => {
 
     const k0 = (await viewOf(page)).k
     const box2 = await page.locator('.rm-svg').boundingBox()
-    await page.mouse.move(box2.x + 60, box2.y + Math.min(120, box2.height / 2))
+    await page.mouse.move(box2.x + 60, Math.max(box2.y, 0) + 120)
     await page.keyboard.down('Control')
     await page.mouse.wheel(0, -60)
     await page.keyboard.up('Control')

@@ -96,6 +96,7 @@ for (const mode of ['light', 'dark']) {
     }] }))
     await page.goto('/opportunities?sort=newest')
     await expect(page.getByLabel('일정 상태').getByText('신청 중', { exact: false })).toBeVisible()
+    await page.getByRole('button', { name: /^조건/ }).click()
     await page.getByText('추가 필터', { exact: true }).click()
     await expect(page.getByRole('combobox', { name: '지역' })).toBeVisible()
     await assertNoSeriousViolations(page, 'main')

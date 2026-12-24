@@ -101,8 +101,12 @@ for (const theme of themes) {
           const card = page.locator(`#main-content ${cardSelector}`).first()
           // Retro: the activity and study cards are raised panels (square, four-line bevel, hard 4px drop shadow); the board and auth panels keep the flat 4px card.
           const retroPanel = theme === 'retro' && (route === '/activities' || route === '/study')
+          // the recruit page no longer boxes the whole screen (page standard)
+          if (route === '/recruit') await expect(card).toHaveCSS('box-shadow', 'none')
+          else {
           await expect(card).toHaveCSS('border-top-left-radius', retroPanel ? '0px' : { terminal: '0px', retro: '4px', blueprint: '2px', room403: '2px' }[theme])
           await expect(card).toHaveCSS('box-shadow', retroPanel ? /-1px -1px 0px 0px inset.*4px 4px 0px 0px$/ : theme === 'retro' ? /0px 0px 0px 2px inset.*3px 3px 0px/ : /0px 0px 0px 1px inset/)
+          }
         }
 
         if (theme === 'terminal') {

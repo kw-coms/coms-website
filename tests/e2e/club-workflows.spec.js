@@ -158,6 +158,7 @@ test('an operator reviews a collected notice before it appears in the public sch
   await expect(page.getByRole('heading', { name: '가상 교육 일정' })).toBeVisible()
   await expect(page.getByText('2099-12-20 18:00', { exact: true })).toBeVisible()
   await expect(page.getByLabel('일정 상태').getByText('신청 중 · D-', { exact: false })).toBeVisible()
+  await page.getByRole('button', { name: /^조건/ }).click()
   await page.getByRole('combobox', { name: '신청 상태' }).selectOption('open')
   await expect(page.getByRole('heading', { name: '가상 교육 일정' })).toBeVisible()
   await page.getByRole('combobox', { name: '신청 상태' }).selectOption('planned')

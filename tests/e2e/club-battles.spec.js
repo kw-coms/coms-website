@@ -29,7 +29,7 @@ test('member creates a room, copies a link and sees a timed race after a friend 
     throw Error(`Unexpected battle request ${action}`)
   })
   await page.goto('/study/algorithms/battles')
-  await expect(page.getByRole('heading', { name: '친구와 문제 대결' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '친선 배틀', exact: true })).toBeVisible()
   await page.getByRole('combobox', { name: '문제 번호 또는 제목' }).fill('1100')
   await page.getByRole('button', { name: /방 만들기/ }).click()
   await expect(page.getByRole('heading', { name: '구간 합 질의' })).toBeVisible()
