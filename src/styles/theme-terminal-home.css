@@ -218,7 +218,8 @@
 	/* A finger needs 44px, and scrolls the page rather than a box inside it. */
 	@media (max-width: 1023px), (pointer: coarse) {
 		& .tmh-win { --tmh-row: 44px; }
-		& .tmh-win[data-used] { height: auto; }
+		& .tmh-win,
+		& .tmh-win[data-used] { height: auto; min-height: 0; }
 	}
 
 	/* A phone: the same session, set tight enough for one screen. The entries of a folder are the cells of a ruled table. */
