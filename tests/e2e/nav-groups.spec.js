@@ -100,10 +100,41 @@ test.describe('tabs between the pages of one entry', () => {
   test('a guest sees which tabs are for members', async ({ page }) => {
     await skipIntro(page)
     await mockOptionalApis(page)
+    for (const [path, open, locked] of [
+      ['/about', ['소개', '수상 기록', '협업 제안', '후원'], ['역대 회장단']],
+      ['/activities', ['활동', '사진첩'], ['활동 기록', '월별 일정']],
+      ['/projects', ['프로젝트', '작품', '해커톤'], ['팀 프로젝트']],
+      ['/groups', ['소모임', '조 편성·뽑기'], ['모임 신청', '일정 조율', '출석 체크']],
+    ]) {
+      await page.goto(path)
+      await expect(tabs(page).getByRole('link')).toHaveCount(open.length + locked.length)
+      const lock = (label) => tabs(page).getByRole('link', { name: new RegExp(`^${label}( \\(|$)`) }).locator('[data-member-lock]')
+      for (const label of locked) await expect(lock(label), label).toHaveCount(1)
+      for (const label of open) await expect(lock(label), label).toHaveCount(0)
+    }
+  })
+
+  test('on a narrow phone the open tab is in view, coming from either end of the row', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 })
+    await skipIntro(page)
+    await mockAdminApis(page)
+    const inView = () => tabs(page).locator('[aria-current="page"]').evaluate((tab) => {
+      const [at, view] = [tab.getBoundingClientRect(), tab.parentElement.getBoundingClientRect()]
+      return at.left >= view.left - 1 && at.right <= view.right + 1
+    })
     await page.goto('/groups')
-    const locked = (name) => tabs(page).getByRole('link', { name }).locator('[data-member-lock]')
-    for (const name of [/^모임 신청/, /^일정 조율/, /^출석 체크/]) await expect(locked(name)).toHaveCount(1)
-    for (const name of [/^소모임/, /^조 편성/]) await expect(locked(name)).toHaveCount(0)
+    await expect.poll(inView).toBe(true)
+    await tabs(page).getByRole('link', { name: '조 편성·뽑기' }).click()
+    await expect(page).toHaveURL(/\/draw$/)
+    await expect.poll(inView).toBe(true)
+    await page.goBack()
+    await expect(page).toHaveURL(/\/groups$/)
+    await expect.poll(inView).toBe(true)
+    await page.goForward()
+    await page.getByRole('button', { name: '메뉴 열기' }).click()
+    await entry(page.locator('#mobile-menu'), '소개').click()
+    await expect(page).toHaveURL(/\/about$/)
+    await expect.poll(inView).toBe(true)
   })
 
   for (const theme of ['standard', 'retro', 'blueprint', 'terminal', 'folio', 'room403']) {

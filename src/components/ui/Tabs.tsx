@@ -13,8 +13,9 @@ export default function Tabs({ items, label, className = '', ...rest }: { items:
     const box = row.current
     const open = box?.querySelector<HTMLElement>('[aria-current="page"]')
     if (!box || !open) return
-    const over = open.offsetLeft + open.offsetWidth - (box.scrollLeft + box.clientWidth)
-    if (over > 0) box.scrollLeft += over + 24
+    const [tab, view] = [open.getBoundingClientRect(), box.getBoundingClientRect()]
+    if (tab.right > view.right) box.scrollLeft += tab.right - view.right + 24
+    else if (tab.left < view.left) box.scrollLeft -= view.left - tab.left + 24
     const mark = () => {
       const more = [box.scrollLeft > 1 && 'start', box.scrollLeft + box.clientWidth < box.scrollWidth - 1 && 'end'].filter(Boolean).join(' ')
       if (more) box.dataset.more = more; else delete box.dataset.more
