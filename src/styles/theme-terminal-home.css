@@ -1,0 +1,239 @@
+/* The one-screen home of the terminal theme (TerminalHome). It is the terminal of the scroll home: the page, the glass, the paper of light
+   mode, the window (.tm-main, .tm-pane__title), the name (.tm-mark) and the buttons (.tm-cta) come from theme-terminal-scroll.css. Here is
+   only what this page adds: the cube of characters in three shades of the one green, a box per folder, and the last line of the session. */
+
+:root[data-appearance-theme='terminal'] {
+	& .tm-scroll.tm-home {
+		--tmh-s: #b9f8d3;
+		--tmh-c: #42e88e;
+		--tmh-m: #1f9a5b;
+		--tmh-faint: 0.55;
+		--tmh-row: 36px;
+		--tmh-pad: 28px;
+		--tmh-hit: var(--app-accent);
+		--tmh-hit-ink: var(--app-accent-on, #04120a);
+		display: grid;
+		overflow: clip;
+		box-sizing: border-box;
+		min-height: 100svh;
+		padding: calc(var(--tm-nav) + 12px) 3.1rem 14px;
+		line-height: 1.6;
+	}
+
+	&:not([data-theme-mode='dark']) .tm-scroll.tm-home {
+		--tmh-s: #4f9a72;
+		--tmh-c: #17653e;
+		--tmh-m: #1b2a20;
+		--tmh-faint: 0.7;
+		--tmh-hit: #1b2a20;
+		--tmh-hit-ink: #f2f0e1;
+	}
+
+	/* menus stand in the corners here: the glass must not dim them, or they look switched off */
+	& .tm-scroll.tm-home::after { background: radial-gradient(ellipse at 50% 45%, transparent 72%, rgba(0, 0, 0, 0.3) 100%); }
+
+	& :where(.tm-home) :where(h1, h2, p, ul, dl, dd) { margin: 0; padding: 0; }
+	& .tm-home ul { list-style: none; }
+	& .tmh-win :is(h1, h2, a, p, strong, small, label, input, dt, dd) { font-family: inherit; }
+	& .tmh-body :is(p, small, strong, h1, h2, dd) { word-break: keep-all; overflow-wrap: anywhere; }
+	& .tmh-win a:focus-visible { outline: 2px solid var(--tm-ink); outline-offset: 2px; }
+
+	& .tm-home .tmh-win { grid-area: 1 / 1; box-sizing: border-box; width: 100%; max-width: 1320px; margin-inline: auto; } /* .tm-main names an area of the scroll home's grid */
+
+	& .tmh-body {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		padding: 16px var(--tmh-pad) 18px;
+	}
+
+	/* ------------------------------------------------------------------ neofetch: the logo, and the facts beside it */
+	& .tmh-hero {
+		flex: 1;
+		display: grid;
+		grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+		align-items: center;
+		gap: 24px;
+		min-height: 330px;
+		padding-block: 6px 10px;
+	}
+
+	& .tmh-cube { position: relative; align-self: stretch; min-height: 0; }
+	& .tmh-cube canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+	& .tmh-win h1 { color: var(--tm-ink); font-size: clamp(2rem, 4.4vw, 3.5rem); font-weight: 700; line-height: 1.2; }
+	& .tm-home .tm-mark { width: min(100%, 28rem); margin-block: 0; }
+	& .tmh-copy { margin-top: 20px; color: var(--tm-ink); font-size: 1.25rem; line-height: 1.5; white-space: pre-line; }
+	& .tmh-copy::before { content: '> '; color: var(--app-accent-text); }
+
+	& .tmh-recruit,
+	& .tmh-news { margin-top: 18px; }
+	& .tmh-facts > div { display: flex; gap: 2ch; }
+	& .tmh-facts dt,
+	& .tmh-recruit h2 span { flex: none; width: 5.5rem; color: var(--app-accent-text); font-weight: 400; }
+	& .tmh-win .tmh-recruit h2 { display: flex; gap: 2ch; color: var(--tm-ink); font-size: 1rem; font-weight: 700; line-height: 1.6; }
+	& .tmh-recruit p { margin-top: 2px; color: var(--tm-dim); font-size: 0.875rem; }
+	& .tmh-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+
+	& .tmh-news ul { border: 1px solid var(--tm-edge); }
+	& .tmh-news li + li { border-top: 1px dashed var(--tm-line); }
+
+	/* ------------------------------------------------------------------ ls: a box per folder, its name on the border */
+	& .tmh-dirs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 18px; margin-top: 16px; }
+	& .tmh-dirs section { position: relative; padding: 13px 8px 7px; border: 1px solid var(--tm-edge); }
+
+	& .tmh-win .tmh-dirs h2 {
+		position: absolute;
+		top: 0;
+		left: 8px;
+		padding: 0 8px;
+		background: var(--tm-panel);
+		color: var(--app-accent-text);
+		font-size: 1rem;
+		font-weight: 700;
+		line-height: 1;
+		transform: translateY(-50%);
+	}
+
+	& .tmh-dirs ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	& .tmh-dirs #members { grid-column: 1 / -1; }
+	& .tmh-dirs #members ul { grid-template-columns: repeat(9, auto); justify-content: space-between; }
+
+	& .tmh-win li a {
+		display: flex;
+		flex-wrap: wrap;
+		align-content: center;
+		align-items: center;
+		gap: 0 1.5ch;
+		box-sizing: border-box;
+		height: 100%;
+		min-height: var(--tmh-row);
+		padding: 0 8px;
+		color: var(--tm-ink);
+		text-decoration: none;
+	}
+
+	& .tmh-win li strong { font-size: 1rem; font-weight: 500; line-height: 1.3; }
+	& .tmh-win li small { color: var(--tm-dim); font-size: 0.8125rem; line-height: 1.3; }
+
+	& .tmh-win .tmh-news li a { padding-block: 5px; }
+
+	/* the chosen one is in reverse video */
+	& .tmh-win li a:is(:hover, :focus-visible, [data-hit]) {
+		background: var(--tmh-hit);
+		color: var(--tmh-hit-ink);
+
+		& small { color: inherit; }
+	}
+
+	/* what a page is about is written on the prompt line; only news (what happened when) keeps it beside the name */
+	& .tmh-dirs li:not([data-id='event']) small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+	/* ------------------------------------------------------------------ the prompt and what it printed */
+	& .tmh-log > div { padding-top: 14px; }
+	& .tmh-log ul { display: flex; flex-wrap: wrap; gap: 0 1ch; margin-left: -8px; }
+	& .tmh-help > div { display: flex; gap: 2ch; }
+	& .tmh-help dt { flex: 0 0 16ch; }
+	& .tmh-help dd { color: var(--tm-dim); }
+
+	& .tmh-prompt {
+		flex: none;
+		display: flex;
+		align-items: center;
+		gap: 1ch;
+		padding: 3px var(--tmh-pad);
+		border-top: 1px solid var(--tm-edge);
+		background: color-mix(in srgb, var(--app-accent) 7%, var(--tm-panel));
+	}
+
+	& .tm-home .tmh-prompt label { flex: none; display: flex; align-items: center; font-size: 1rem; }
+	& .tm-home .tmh-prompt label::after { content: none; }
+
+	/* the site draws every input as a box; this one is the last line of the session */
+	& .tm-home .tmh-prompt #tmh-input {
+		order: 2;
+		flex: 1;
+		min-width: 0;
+		min-height: 44px;
+		scroll-margin-block: 80px 20px;
+		padding: 0;
+		border: 0 !important;
+		border-radius: 0;
+		outline: 0;
+		background: transparent !important;
+		box-shadow: none !important;
+		color: var(--tm-ink) !important; /* the light theme sets its own ink on every input */
+		font-size: 1rem;
+		caret-color: var(--app-accent-text);
+	}
+
+	& .tm-home .tmh-prompt #tmh-input::placeholder { color: var(--tm-dim); opacity: 1; }
+
+	/* the block cursor waits at the empty prompt: hollow until the prompt has the focus, as in a real terminal */
+	& .tmh-prompt:has(input:placeholder-shown)::after {
+		content: '';
+		order: 1;
+		flex: none;
+		box-sizing: border-box;
+		width: 1ch;
+		height: 1.35em;
+		border: 1px solid var(--app-accent-text);
+	}
+
+	& .tmh-prompt:has(input:focus)::after { background: var(--app-accent-text); }
+	& .tm-home .tmh-prompt #tmh-input:placeholder-shown { caret-color: transparent; }
+	& .tm-home[data-motion='on'] .tmh-prompt:has(input:focus)::after { animation: tm-blink 1.1s steps(1, end) infinite; }
+
+	/* ------------------------------------------------------------------ smaller screens */
+	@media (min-width: 700px) and (max-height: 830px) {
+		& .tmh-body { padding-block: 10px 12px; }
+		& .tmh-hero { min-height: 230px; padding-block: 0 4px; }
+		& .tm-home .tm-mark { width: min(100%, 21rem); }
+		& .tmh-copy { margin-top: 12px; font-size: 1.0625rem; }
+		& .tmh-recruit,
+		& .tmh-news { margin-top: 10px; }
+		& .tmh-actions { margin-top: 12px; }
+		& .tm-home[data-member] { --tmh-row: 32px; }
+		& .tm-home[data-member] .tmh-dirs { gap: 18px; }
+	}
+
+	@media (max-width: 1199px) {
+		& .tmh-dirs { gap: 24px 12px; }
+		& .tmh-dirs #members ul { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+	}
+
+	/* a finger needs 44px */
+	@media (max-width: 1023px), (pointer: coarse) {
+		& .tm-scroll.tm-home { --tmh-row: 44px; }
+		& .tm-home .tmh-win { align-self: start; }
+		& .tmh-hero { flex: none; min-height: 400px; }
+		& .tmh-actions .tm-cta { padding-inline: 0.8rem; }
+	}
+
+	@media (max-width: 899px) {
+		& .tmh-dirs ul { grid-template-columns: minmax(0, 1fr); }
+		& .tmh-dirs #members ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+	}
+
+	@media (max-width: 699px) {
+		& .tm-scroll.tm-home { --tmh-pad: 14px; padding: calc(var(--tm-nav) + 8px) 8px 76px; }
+		&:not([data-theme-mode='dark']) .tm-scroll.tm-home { padding-inline: 30px; --tmh-pad: 10px; }
+		& .tmh-body { padding-block: 10px 14px; }
+		& .tmh-hero { grid-template-columns: minmax(0, 1fr); gap: 8px; min-height: 0; padding-block: 0 14px; }
+		& .tmh-cube { height: 236px; }
+		& .tm-home .tm-mark { width: min(100%, 17rem); }
+		& .tmh-copy { margin-top: 12px; font-size: 1rem; }
+		& .tmh-recruit,
+		& .tmh-news { margin-top: 10px; }
+		& .tmh-actions { flex-wrap: nowrap; gap: 8px; margin-top: 12px; }
+		& .tmh-actions .tm-cta { flex: 1 1 auto; justify-content: center; padding: 0 6px; white-space: nowrap; }
+		& .tmh-dirs { grid-template-columns: minmax(0, 1fr); gap: 20px; margin-top: 14px; }
+		& .tmh-dirs section { padding: 9px 4px 2px; }
+		& .tmh-dirs ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+		& .tm-home .tmh-prompt #tmh-input { scroll-margin-bottom: 84px; } /* above the round buttons */
+	}
+
+	@media (max-width: 379px) {
+		& .tmh-dirs #members ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	}
+}

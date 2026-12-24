@@ -18,4 +18,5 @@ export const SCROLL_HOMES: Partial<Record<AppearanceTheme, ScrollHome>> = {
 // On top of the props above it takes latestNotice.
 export const COMPACT_HOMES: Partial<Record<AppearanceTheme, ScrollHome>> = {
   retro: lazy(() => import('./retro/RetroHome')),
+  terminal: lazy(() => import('./terminal/TerminalHome')),
 }

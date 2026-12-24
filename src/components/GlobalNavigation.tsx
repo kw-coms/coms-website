@@ -449,7 +449,7 @@ export default function GlobalNavigation() {
               onClick={() => goPageTop('/login')}
               data-tour="login"
               disabled={authLoading}
-              className="inline-flex shrink-0 whitespace-nowrap rounded-full bg-[var(--app-accent)] px-4 py-1 text-xs font-semibold text-white transition hover:bg-[var(--app-accent-hover)] disabled:cursor-wait disabled:opacity-70"
+              className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-[var(--app-accent)] px-4 py-1 text-xs font-semibold text-white transition hover:bg-[var(--app-accent-hover)] disabled:cursor-wait disabled:opacity-70"
             >
               로그인
             </button>

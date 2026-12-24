@@ -45,7 +45,7 @@ test.use({ serviceWorkers: 'block' })
 
 const spoken = (locator) => locator.evaluate((el) => { const walk = (n) => (n.nodeType === 3 ? n.textContent : n.nodeType === 1 && n.getAttribute('aria-hidden') !== 'true' ? [...n.childNodes].map(walk).join('') : ''); return walk(el) })
 
-test('terminal + scenes renders its own scroll home; compact keeps the shared one', async ({ page }) => {
+test('terminal + scenes renders its own scroll home; compact its one-screen home', async ({ page }) => {
   await setup(page)
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
@@ -54,7 +54,8 @@ test('terminal + scenes renders its own scroll home; compact keeps the shared on
   const compact = await page.context().newPage()
   await setup(compact, { layout: 'compact' })
   await compact.goto('/')
-  await expect(compact.locator('.tm-scroll')).toHaveCount(0)
+  await expect(compact.locator('.tm-home h1')).toBeVisible()
+  await expect(compact.locator('#tm-intro')).toHaveCount(0)
 })
 
 test('the intro line and both buttons are there from the first frame, inside the pinned window', async ({ page }) => {

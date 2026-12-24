@@ -1,7 +1,7 @@
 import { Users, type LucideIcon } from 'lucide-react'
 
 // What the one-screen home leads to, and what each entry says about itself. Read by the shared home (CompactHome) and by the
-// themes that draw their own (RetroHome), so an entry added here appears in all of them.
+// themes that draw their own (themes/oneScreen), so an entry added here appears in all of them.
 export type HomeRow = { id: string; label: string; note: string; path?: string; icon?: LucideIcon }
 
 // The directory: three groups a visitor actually looks for, each row saying what is behind it.
