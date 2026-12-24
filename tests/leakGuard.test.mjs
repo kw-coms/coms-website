@@ -233,6 +233,13 @@ for (const v of [phone, phone.replaceAll('-', ''), phone.replaceAll('-', ' '), p
 for (const t of [student, `"${student}"`, `_${student}_`, `홍길동,3,${student},60기`]) assert.deepEqual(rules(scan('a.java', t)), ['personal-data:student-number'])
 for (const v of [email, email.toUpperCase(), 'contest99' + '@' + 'gmail.com', 'minsu' + '@' + 'kw.ac.kr']) assert.deepEqual(rules(scan('a.ts', `mailto:${v}.`)), ['personal-data:email'])
 assert.deepEqual(rules(scan(`docs/제출_${student}.txt`)), ['personal-data:student-number'], 'file name')
+for (const v of ['2026121514', '2026110501']) assert.deepEqual(rules(scan('src/a.ts', v)), [], `${v} is a date`)
+// The log is public: a file name is masked even where its shape hides the value from the rules.
+for (const name of [`${student}.7z`, `01.${student}.pdf`, `1.${phone}.jpg`, `minsu.kim.${student}@naver.com.pdf`]) {
+  const shown = JSON.stringify(scan(`docs/${name}`))
+  for (const v of [student, phone, 'minsu.kim', 'naver']) assert.ok(!shown.includes(v), `${name} is shown as ${shown}`)
+}
+assert.deepEqual(rules(scan('docs/meeting.rtf', 'text')), ['private-file'])
 for (const path of ['tests/a.test.mjs', 'tests/e2e/a.spec.js', 'backend/src/test/java/A.java']) {
   assert.deepEqual(rules(scan(path, student)), [], `${path}: student numbers are allowed in tests`)
   assert.deepEqual(rules(scan(path, phone)), ['personal-data:phone'], `${path}: phone numbers are not`)
@@ -304,6 +311,15 @@ try {
   commit('rename a new file')
   const copies = ['docs/list.md', 'photos/me.png', 'r.csv', 'secrets/db.txt', 'z/member\nlist.csv', 'z/roster.csv']
   assert.deepEqual([...new Set(fresh('').map((f) => f.file))].sort(), copies)
+  git('reset', '-q', '--hard', base)
+
+  // Part of a public address is a new address; a public value next to an underscore is still public.
+  put('public.md', `foo.${email} user_${student}_a\n`)
+  git('update-ref', 'refs/remotes/origin/main', commit('public values'))
+  put('b.md', `user_${student}_b ${email}\n`)
+  commit('part of an address')
+  assert.deepEqual(rules(fresh('')), ['personal-data:email'])
+  git('update-ref', 'refs/remotes/origin/main', base)
   git('reset', '-q', '--hard', base)
 
   // Renaming a public file and moving a public value publish nothing new; a new value next to it does.

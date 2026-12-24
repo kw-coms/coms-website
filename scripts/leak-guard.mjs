@@ -135,7 +135,7 @@ export function scanRepo(files) {
 // ---- Modes `new` and `staged`: content that is not public yet. A push to this public repository publishes every commit
 // in it, so these rules run before the push (.githooks) and again on the pull request. CONTRIBUTING.md explains them to members.
 
-const PRIVATE_FILE = /\.(jpe?g|jfif|png|webp|gif|avif|hei[cf]|bmp|tiff?|mp4|mov|m4v|webm|avi|mp3|m4a|wav|pdf|docx?|pptx?|hwpx?|xlsx?|csv|tsv|key|pages|numbers|zip|7z|rar)$/i
+const PRIVATE_FILE = /\.(jpe?g|jfif|png|webp|gif|avif|hei[cf]|bmp|tiff?|mp4|mov|m4v|webm|avi|mp3|m4a|wav|pdf|docx?|rtf|pptx?|hwpx?|xlsx?|csv|tsv|key|pages|numbers|zip|7z|rar)$/i
 // The only files the guard lets in without reading them as text: each place with the file types it needs. Reviewed list, keep it narrow.
 const ALLOWED_FILES = [
   /^backend\/gradle\/wrapper\/gradle-wrapper\.jar$/,
@@ -185,8 +185,8 @@ export function hasPhotoMetadata(image) {
 const sameDigit = (digits) => /^(\d)\1+$/.test(digits)
 const countingRun = (digits) => '0123456789'.includes(digits) || '9876543210'.includes(digits)
 // The made-up student numbers this repository's tests use: an impossible admission year (2099...), a department block of
-// 0xx, 123 or 99x, four zeros in a row, or one digit repeated.
-const madeUpStudentNumber = (year, rest) => year < 1960 || year > 2039 || /^(?:0|123|99)|0000/.test(rest) || sameDigit(rest)
+// 0xx, 123 or 99x, four zeros in a row, or one digit repeated. A date with an hour or a counter (2026121514) is no student number either.
+const madeUpStudentNumber = (year, rest) => year < 1960 || year > 2039 || /^(?:0|123|99)|0000/.test(rest) || /^1[0-2](?:0[1-9]|[12]\d|3[01])/.test(rest) || sameDigit(rest)
 // [kind, pattern, is it obviously made up?]. Neighbouring letters or digits (hex dumps, hashes, long numbers) and decimals never match.
 const PERSONAL_DATA = [
   // No Korean mobile number has a middle block that starts with 0 or 1. The pattern says so, not the check, so a false start cannot swallow a real number.
@@ -272,14 +272,16 @@ export function scanNew({ files, known }, cwd = repoRoot) {
   }
   let publicLines = ''
   if (personal.length && known.length) {
-    const grep = spawnSync('git', ['grep', '--no-color', '-I', '-h', '-w', '-F', '-f', '-', ...known], { cwd, input: [...new Set(personal.map((p) => p.value))].join('\n'), encoding: 'utf8', maxBuffer: 1 << 30 })
+    const grep = spawnSync('git', ['grep', '--no-color', '-I', '-h', '-F', '-f', '-', ...known], { cwd, input: [...new Set(personal.map((p) => p.value))].join('\n'), encoding: 'utf8', maxBuffer: 1 << 30 })
     if (grep.status !== 0 && grep.status !== 1) throw new Error(`leak-guard: git grep failed: ${grep.stderr}`)
     publicLines = grep.stdout
   }
-  const reported = personal.filter((p) => !publicLines.includes(p.value))
+  // Compared as whole values: bar@… is new even when foo.bar@… is public.
+  const publicValues = new Set(personalData(publicLines).map((p) => p.value))
+  const reported = personal.filter((p) => !publicValues.has(p.value))
   findings.push(...reported.map(({ file, line, kind, value }) => ({ file, line, rule: `personal-data:${kind}`, match: maskPersonal(value) })))
-  // A file name can hold such a value itself: it is masked there too, public already or not.
-  return findings.map((f) => ({ ...f, file: personal.reduce((name, { value }) => name.replaceAll(value, maskPersonal(value)), f.file) }))
+  // A file name can hold such a value itself. The log is public, so anything there that looks like a number or an address is masked, public already or not.
+  return findings.map((f) => ({ ...f, file: f.file.replace(/[\w.%+-]+@[\w.-]+|\d[\d ().-]{6,}\d/g, maskPersonal) }))
 }
 
 // Regular files only: symlinks are skipped, so cycles and dangling links cannot crash the walk.
