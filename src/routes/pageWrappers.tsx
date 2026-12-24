@@ -64,7 +64,7 @@ export function SignupPage() {
   const location = useLocation()
   const returnTo = companionReturnTo(location.search, location.hash)
   return (
-    <PageShell wide full frame={false}>
+    <PageShell wide full>
       <Signup onBack={() => navigate(returnTo ? `/login?returnTo=%2Fcompanion%2Frespond${location.hash}` : '/login')} />
     </PageShell>
   )

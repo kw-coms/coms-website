@@ -472,10 +472,6 @@
 	line-height: 1.6;
 }
 
-.activity-board-shell {
-	background: var(--app-surface);
-}
-
 .activity-board-controls {
 	background: color-mix(in srgb, var(--app-surface-soft) 92%, var(--app-surface));
 }

@@ -5,7 +5,6 @@ import ErrorState from '../components/common/ErrorState'
 import { useAuth } from '../contexts/useAuth'
 import { sendAsk } from '../services/askApi'
 import { getPublicSiteSettings } from '../services/siteSettingsApi'
-import '../styles/site-pages.css'
 
 const field = 'ui-field mt-2 w-full'
 

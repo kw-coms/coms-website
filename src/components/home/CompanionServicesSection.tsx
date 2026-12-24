@@ -10,7 +10,6 @@ import { workViewerKey } from '../../utils/workViewerKey'
 import { useSiteLayout } from '../../utils/siteLayout'
 import WorkEditor from './WorkEditor'
 import { showToast } from '../common/Toast'
-import '../../styles/site-pages.css'
 
 function groupByCategory(projects, categories) {
   const order = categories.length > 0 ? categories : []

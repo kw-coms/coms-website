@@ -2,7 +2,6 @@ import { ArrowRight, ArrowUpRight, Download, FileText } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import WorkMetrics from './WorkMetrics'
 import { buildProjectStatusBadges } from '../../utils/appProjectStatus'
-import '../../styles/site-pages.css'
 import { projectAddressLabel, projectFileHref, projectImageHref, safeProjectLinkUrl } from '../../utils/appProjectUrls'
 
 const STATUS_TONE_CLASS = {

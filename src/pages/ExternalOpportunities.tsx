@@ -23,7 +23,6 @@ import {
   type OpportunityCategory,
 } from '../services/opportunityApi'
 import FilterToggle from '../components/FilterToggle'
-import '../styles/site-pages.css'
 
 const categoryChoices = Object.entries(OPPORTUNITY_CATEGORIES) as [OpportunityCategory, string][]
 const phaseChoices: [OpportunityApplyStatus, string][] = [

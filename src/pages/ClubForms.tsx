@@ -5,7 +5,6 @@ import PageHeading from '../components/PageHeading'
 import ErrorState from '../components/common/ErrorState'
 import { useAuth } from '../contexts/useAuth'
 import { deadlineText, FORM_CATEGORIES, getClubForm, isFormCategory, listClubForms, saveClubFormResponse, type Answers, type ClubForm, type Question } from '../services/clubFormApi'
-import '../styles/site-pages.css'
 
 const action = 'apple-action-secondary inline-flex min-h-11 items-center px-4 text-sm'
 const card = 'rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)] p-4 sm:p-5'

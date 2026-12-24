@@ -122,31 +122,33 @@ test('the study map stays inside the page column in every theme', async ({ page 
 })
 
 // The desktop is teal: page words are readable only on the window painted behind the column.
-test('the retro theme puts a window behind every page', async ({ page }) => {
+test('the retro theme puts one window behind every page', async ({ page }) => {
   test.setTimeout(120_000)
   await page.setViewportSize({ width: 1280, height: 800 })
   await mockOptionalApis(page)
-  await asMember(page)
   await page.addInitScript(() => {
     sessionStorage.setItem('coms.intro.played:v1', '1')
     localStorage.setItem('kwcoms-appearance-theme:v1', 'retro')
     localStorage.setItem('kwcoms-theme-mode:v2', 'light')
   })
   const wrong = []
-  for (const route of [...ROUTES, ...INNER]) {
+  for (const route of ['/signup', ...ROUTES, ...INNER, '/hackathon/1']) {
+    if (route === ROUTES[0]) await asMember(page)
     await open(page, route)
-    const paper = await page.evaluate(() => {
+    const windows = await page.evaluate(() => {
       const probe = document.createElement('i')
       probe.style.color = 'var(--rs-field)'
       document.body.append(probe)
       const field = getComputedStyle(probe).color
       probe.remove()
+      let count = 0
       for (let e = document.querySelector('#main-content h1'); e && e.id !== 'main-content'; e = e.parentElement) {
-        if (e.getBoundingClientRect().width > 800 && getComputedStyle(e).backgroundImage.includes(field)) return true
+        const style = getComputedStyle(e)
+        if (e.getBoundingClientRect().width >= 1180 && (style.backgroundImage.includes(field) || style.backgroundColor !== 'rgba(0, 0, 0, 0)')) count += 1
       }
-      return false
+      return count
     })
-    if (!paper) wrong.push(route)
+    if (windows !== 1) wrong.push(`${route}: ${windows} windows`)
   }
   expect(wrong).toEqual([])
 })

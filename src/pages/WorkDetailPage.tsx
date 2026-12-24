@@ -10,7 +10,6 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { getClubProject, setClubProjectLike } from '../services/clubProjectApi'
 import { projectAddressLabel, projectFileHref, projectImageHref, safeProjectLinkUrl } from '../utils/appProjectUrls'
 import { workViewerKey } from '../utils/workViewerKey'
-import '../styles/site-pages.css'
 
 const WORKS = { to: '/apps', label: '작품' }
 const NOT_FOUND = '작품을 찾을 수 없습니다.'

@@ -5,7 +5,6 @@ import ErrorState from '../components/common/ErrorState'
 import { ListSearch } from '../components/common/ListTools'
 import { generationLabel, groupByDecade, termMatches, type OfficerView, type TermView } from '../features/clubOfficers/clubOfficers'
 import { listClubOfficers } from '../services/clubOfficerApi'
-import '../styles/site-pages.css'
 import '../styles/officers.css'
 
 function Names({ title, officers }: { title: string; officers: OfficerView[] }) {

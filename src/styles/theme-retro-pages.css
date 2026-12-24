@@ -75,7 +75,7 @@
 
 	/* The window of a page on the shared frame. It is only painted, into the outer box around the column: the frame alone decides
 	   where the title and the content stand. From the top: title strip, paper, edge, drop shadow. */
-	& :is(.page-frame, .site-page:not(:has(> .hackathon-detail)), .study-groups-page, .study-hub, .judge-zone > :is(main, .study-page):not(.pj, .judge-problem), .study-page:has(.study-practice-shell), .apple-detail-main, .about-story__main, .page-section:not(main *)):not(:has([data-members-gate])) {
+	& :is(.page-frame, .site-page, .study-groups-page, .study-hub, .judge-zone > :is(main, .study-page):not(.pj, .judge-problem, .not-found-page, .ex-page:not(.judge-catalog, :has(> .ex-container))), .study-page:has(.study-practice-shell), .apple-detail-main, .about-story__main, .page-section:not(main *)):not(:has([data-members-gate])) {
 		--rw-w: min(100% - 12px, var(--page-w) + 2 * var(--page-gutter) - 14px);
 		--rw-top: calc(var(--page-top) - var(--page-gap) + 8px);
 		--rw-h: calc(100% - var(--rw-top) - 2rem);
@@ -103,7 +103,7 @@
 	}
 
 	& .apple-route .coms-page-backdrop,
-	& .apple-route .home-hero-surface {
+	& .coms-inner-page .home-hero-surface {
 		display: none;
 	}
 }
@@ -430,6 +430,12 @@
 
 	& :is(.activities-page, .projects-page, .about-story) :is(.coms-sec, .about-story__hero, section) {
 		background-color: transparent;
+	}
+
+	/* colour and lines as wide as the screen would run past the window's edge */
+	& .about-story :is(.about-story__hero, .about-story__section) {
+		border-bottom-color: transparent;
+		background: none;
 	}
 
 	/* the 404 page is an error dialog on the desktop */
