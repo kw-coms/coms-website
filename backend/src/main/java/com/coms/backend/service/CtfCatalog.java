@@ -76,7 +76,7 @@ public class CtfCatalog {
                 }
             }
         }
-        if (loaded.isEmpty()) throw new IllegalStateException("No CTF challenges were packaged");
+        if (loaded.isEmpty()) throw new IllegalStateException("No CTF challenges were packaged. Run scripts/private-content.sh first (docs/private-content.md)");
         Map<String, String> digests = readDigests(digestsFile);
         long unknown = digests.keySet().stream().filter(id -> !loaded.containsKey(id)).count();
         loaded.replaceAll((id, entry) -> entry.withDigest(digests.get(id)));

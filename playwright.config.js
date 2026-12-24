@@ -1,4 +1,9 @@
+import { existsSync } from 'node:fs'
 import { defineConfig, devices } from '@playwright/test'
+
+if (!existsSync(new URL('./backend/src/main/resources/study-lessons', import.meta.url))) {
+  throw new Error('The members-only material is not here yet. Run: npm run content   (docs/private-content.md)')
+}
 
 const PORT = process.env.PLAYWRIGHT_PORT || 4173
 

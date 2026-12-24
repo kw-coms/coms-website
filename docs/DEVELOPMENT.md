@@ -65,7 +65,15 @@ Copy-Item .env.example .env
 
 새 운영 DB에는 기본 관리자나 실제 회원 명부가 생성되지 않습니다. 첫 관리자는 32자 이상의 무작위 `BOOTSTRAP_SECRET`을 서버의 `.env`에 설정한 뒤 `/api/maintenance/bootstrap`으로 한 번만 등록합니다. 등록 후 이 값을 `.env`에서 제거하고 백엔드를 다시 시작하세요. 기존 운영 DB에는 이 초기 설정이 다시 적용되지 않습니다.
 
-### 3. 백엔드 실행
+### 3. 회원 전용 자료 받기
+
+스터디 자료와 CTF 문제는 비공개 저장소에 있습니다. 백엔드 실행과 테스트에 필요합니다. `kw-coms` 조직의 회원으로 GitHub에 로그인한 뒤 실행합니다(Windows는 Git Bash). 자세한 내용은 [회원 전용 자료](private-content.md)에 있습니다.
+
+```bash
+npm run content
+```
+
+### 4. 백엔드 실행
 
 ```powershell
 cd backend
@@ -82,7 +90,7 @@ JDK 21을 `JAVA_HOME`으로 지정했거나 스크립트가 인식하는 로컬 
 .\scripts\start-backend.ps1
 ```
 
-### 4. 프론트엔드 실행
+### 5. 프론트엔드 실행
 
 새 터미널에서 실행합니다.
 
@@ -93,7 +101,7 @@ npm run dev
 
 프론트엔드는 `http://localhost:3000`에서 실행됩니다. Vite 개발 서버는 `/api` 요청을 `http://localhost:8080`으로 프록시합니다.
 
-### 5. Circuit Lab 실행 (선택)
+### 6. Circuit Lab 실행 (선택)
 
 Circuit Lab(`/lab/`)은 `lab/`에 있는 별도 앱입니다. 자체 `package.json`과 lockfile이 있고, 루트의 `npm test`·ESLint·타입 검사·Playwright는 `lab/`을 보지 않습니다. 사이트 메뉴(Tools → Circuit Lab)는 SPA 라우트가 아니라 `/lab/` 전체 페이지로 이동합니다.
 
@@ -118,7 +126,7 @@ docker compose -f lab/compiler/docker-compose.dev.yml up --build -d   # 127.0.0.
 
 운영 배포(이미지 구성, nginx, 소켓, 한도)는 [lab/docs/DEPLOY.md](../lab/docs/DEPLOY.md)에 있습니다.
 
-### 6. 스터디 "직접 해보기"와 코드 실행기 (선택)
+### 7. 스터디 "직접 해보기"와 코드 실행기 (선택)
 
 `/study/c`, `/study/java`, `/study/python`의 코드 블록은 **직접 해보기**로 편집·실행할 수 있습니다. 화면(CodeMirror 편집기, 결과·진단 패널, 저장, 공유 링크)은 `src/pages/study/playground/`에 있고, C·Java·Python 실행은 `runner/`의 별도 서비스가 맡습니다. HTML/CSS/JS는 기존 `/study-sandbox.html` iframe에서, Arduino는 Circuit Lab에서 실행합니다. API 계약은 [study-runner-api.md](study-runner-api.md)이고, 보안 모델·자원 제한·테스트는 [runner/README.md](../runner/README.md)에 있습니다.
 

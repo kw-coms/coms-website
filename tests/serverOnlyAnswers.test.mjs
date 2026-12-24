@@ -46,7 +46,7 @@ test('docker-compose gives each container only the one answers file it needs, re
   assert.ok(compose.indexOf(mounts[0]) < runner && compose.indexOf(mounts[1]) < runner && compose.indexOf(mounts[2]) > runner)
 })
 
-const tracked = execFileSync('git', ['ls-files', 'runner', 'backend/src/main/resources/ctf'], { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean)
+const tracked = execFileSync('git', ['ls-files', 'runner'], { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean)
 
 test('no tracked reference solution or answers.json anywhere under runner/', () => {
   assert.deepEqual(tracked.filter((file) => file.startsWith('runner/') && /(^|\/)[^/]*\.ref\.[^/]*$/.test(file)), [])
@@ -64,6 +64,9 @@ test('no 64-hex digest value in the CTF challenge files, whatever its key', () =
     else if (Array.isArray(value)) value.forEach((item) => walk(item, key, file))
     else if (value && typeof value === 'object') Object.entries(value).forEach(([k, v]) => walk(v, k, file))
   }
-  for (const file of tracked.filter((name) => name.startsWith('backend/') && name.endsWith('.json'))) walk(JSON.parse(readFileSync(new URL(file, root), 'utf8')), '', file)
+  const directory = new URL('backend/src/main/resources/ctf/', root)
+  const files = readdirSync(directory, { recursive: true }).filter((name) => name.endsWith('.json'))
+  assert.ok(files.length > 0)
+  for (const file of files) walk(JSON.parse(readFileSync(new URL(file, directory), 'utf8')), '', file)
   assert.deepEqual(found, [])
 })

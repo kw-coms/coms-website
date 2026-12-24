@@ -1,1 +1,0 @@
-rows=7 width=204 blocks=1428

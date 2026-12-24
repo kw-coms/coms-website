@@ -260,6 +260,7 @@ COM's 부원들이 함께 만들고 운영합니다.
 git clone https://github.com/kw-coms/coms-website.git
 cd coms-website
 npm ci && npm run dev          # 프론트엔드 → http://localhost:3000
+npm run content                # 스터디 자료와 CTF 문제 받기 (조직 회원, 백엔드와 테스트에 필요)
 # 백엔드는 backend/ 에서 ./gradlew bootRun (dev 프로필, JDK 21)
 ```
 

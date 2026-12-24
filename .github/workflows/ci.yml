@@ -45,6 +45,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Members-only material
+        uses: ./.github/actions/private-content
+        with:
+          key: ${{ secrets.COMS_CONTENT_KEY }}
+
       # The Gradle toolchain pins Java 21 (Spring Boot 4 / Gradle 9.x); 17 will not compile.
       - name: Set up JDK 21
         uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
@@ -151,6 +156,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Members-only material
+        uses: ./.github/actions/private-content
+        with:
+          key: ${{ secrets.COMS_CONTENT_KEY }}
+
       - name: Set up Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -186,6 +196,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Members-only material
+        uses: ./.github/actions/private-content
+        with:
+          key: ${{ secrets.COMS_CONTENT_KEY }}
 
       - name: Set up Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -230,16 +245,8 @@ jobs:
       - name: Smoke test
         run: npx playwright test --project=smoke --shard=${{ matrix.shard }}/4
 
-      # A timeout says only "Test timeout exceeded"; the error context (page snapshot) shows where it waited.
-      # judge-ctf-parity:94 timed out once on CI (#797) and never locally (3.6-4.8 s), with nothing kept to read.
-      - name: Keep the context of failed smoke tests
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: smoke-failures-${{ matrix.shard }}
-          path: test-results/
-          retention-days: 7
-          if-no-files-found: ignore
+      # Nothing of a failed run is uploaded: Playwright's page snapshot holds the whole page, and these pages show members-only
+      # lessons, while anyone can download an artifact here. The error itself is in the log.
 
   frontend-a11y:
     name: Frontend accessibility & study exercises
@@ -248,6 +255,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Members-only material
+        uses: ./.github/actions/private-content
+        with:
+          key: ${{ secrets.COMS_CONTENT_KEY }}
 
       - name: Set up Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -373,6 +385,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Members-only material
+        uses: ./.github/actions/private-content
+        with:
+          key: ${{ secrets.COMS_CONTENT_KEY }}
+
       - name: Set up Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -439,6 +456,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Members-only material
+        uses: ./.github/actions/private-content
+        with:
+          key: ${{ secrets.COMS_CONTENT_KEY }}
 
       - name: Write a throwaway .env
         run: |
@@ -915,6 +937,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Members-only material
+        uses: ./.github/actions/private-content
+        with:
+          key: ${{ secrets.COMS_CONTENT_KEY }}
 
       - name: Set up JDK 21
         uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0

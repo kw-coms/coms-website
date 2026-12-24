@@ -3,6 +3,7 @@
 // See docs/server-only-answers.md.
 //
 //   node scripts/leak-guard.mjs repo            tracked files (git ls-files)
+//   node scripts/leak-guard.mjs content         the members-only material placed by scripts/private-content.sh
 //   node scripts/leak-guard.mjs bundle [dir]    built files in dist/ (default ./dist)
 //   node scripts/leak-guard.mjs digests <file>  server admin: no public flag-shaped text equals a real answer
 //   node scripts/leak-guard.mjs new [base] [tip...]  every file in the commits of tip (default HEAD) that base does not have
@@ -27,6 +28,10 @@ const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 // Downloadable puzzle data: holds intended PEM blocks, so only the private-key-block and key-file rules skip it.
 const PUZZLE_DATA_PREFIX = 'backend/src/main/resources/ctf/files/'
+// Members-only material: it lives in the private repository kw-coms/coms-content and is git-ignored here (docs/private-content.md).
+const MEMBERS_ONLY_FOLDERS = ['backend/src/main/resources/study-lessons', 'backend/src/main/resources/ctf']
+export const isMembersOnly = (path) => MEMBERS_ONLY_FOLDERS.some((folder) => path.toLowerCase().startsWith(`${folder}/`))
+export const membersOnlyFindings = (files) => files.filter(({ path }) => isMembersOnly(path)).map(({ path }) => ({ file: path, line: 0, rule: 'members-only', match: '(members only)' }))
 const BINARY_EXTENSIONS =
   /\.(png|jpe?g|gif|webp|avif|bmp|tiff?|ico|icns|woff2?|ttf|otf|eot|mp[34]|m4a|webm|mov|ogg|wav|flac|zip|gz|tgz|bz2|xz|7z|rar|pcap|pcapng|apk|jar|class|so|dylib|dll|exe|bin|wasm|o|a|pyc|pdf|db|sqlite|iso|img|dat)$/i
 
@@ -93,7 +98,6 @@ export function flagLiterals(text, { escaped = false } = {}) {
   return found
 }
 
-// Later: once the study lessons have moved out of the repository, refuse 'backend/src/main/resources/study-lessons/' here.
 export function forbiddenPathRule(path) {
   const lower = path.toLowerCase()
   const name = basename(lower)
@@ -139,7 +143,6 @@ const PRIVATE_FILE = /\.(jpe?g|jfif|png|webp|gif|avif|hei[cf]|bmp|tiff?|mp4|mov|
 // The only files the guard lets in without reading them as text: each place with the file types it needs. Reviewed list, keep it narrow.
 const ALLOWED_FILES = [
   /^backend\/gradle\/wrapper\/gradle-wrapper\.jar$/,
-  /^backend\/src\/main\/resources\/ctf\/files\//, // puzzle data: evidence files of any type
   /^backend\/src\/test\/resources\/ctf\/files\/web-(other|sample)-record\/(other|sample)\.bin$/,
   /^docs\/images\/[^/]+\.png$/,
   /^lab\/public\/blockly-media\/[^/]+\.(cur|gif)$/,
@@ -258,14 +261,15 @@ export function stagedFiles(cwd = repoRoot) {
 }
 
 // The repo rules, plus the rules for content that is not public yet.
-export function scanNew({ files, known }, cwd = repoRoot) {
-  const findings = scanRepo(files)
+export function scanNew({ files: all, known }, cwd = repoRoot) {
+  const files = all.filter(({ path }) => !isMembersOnly(path))
+  const findings = [...membersOnlyFindings(all), ...scanRepo(files)]
   const personal = []
   for (const { path, content } of files) {
     if (PRIVATE_FILE.test(path) || isUnread(path, content)) {
       const match = (PRIVATE_FILE.exec(path) ?? BINARY_EXTENSIONS.exec(path))?.[0] ?? '(binary)'
       if (!ALLOWED_FILES.some((re) => re.test(path))) findings.push({ file: path, line: 0, rule: 'private-file', match })
-      else if (!path.startsWith(PUZZLE_DATA_PREFIX) && hasPhotoMetadata(content)) findings.push({ file: path, line: 0, rule: 'photo-metadata', match })
+      else if (hasPhotoMetadata(content)) findings.push({ file: path, line: 0, rule: 'photo-metadata', match })
     }
     personal.push(...personalData(path).map((p) => ({ ...p, file: path, line: 0 })))
     // Test code needs many student numbers, and the club does not mind one on its own. Data files (JSON, SQL, text) are still checked: a roster could be one.
@@ -322,6 +326,22 @@ export function trackedFiles(cwd = repoRoot) {
     })
 }
 
+// The members-only material as it lies in this checkout. Not public, but no real answer or key belongs in it either.
+// A missing folder is an error: a check of nothing must not look like a clean one.
+export const contentFiles = (root = repoRoot) =>
+  MEMBERS_ONLY_FOLDERS.flatMap((folder) => {
+    const files = existsSync(join(root, folder)) ? bundleFiles(join(root, folder)) : []
+    if (!files.length) throw new Error(`leak-guard: ${folder} is not here, run scripts/private-content.sh first`)
+    return files.map((file) => ({ path: relative(root, file).split(sep).join('/'), content: readFileSync(file) }))
+  })
+
+// Flags and keys, and personal data too: every member of the organization can read the private repository.
+export const scanContent = (files) => [
+  ...scanRepo(files),
+  ...files.filter(({ path }) => !isBinaryPath(path)).flatMap(({ path, content }) =>
+    personalData(decodeText(content)).map(({ line, kind, value }) => ({ file: path, line, rule: `personal-data:${kind}`, match: maskPersonal(value) }))),
+]
+
 // Server admin check: does any public flag-shaped literal hash to a real answer digest?
 // digests: { id: hex }. Returns matches with the id and a masked literal; digests are never returned.
 export function matchDigests(digests, files) {
@@ -341,6 +361,7 @@ export function matchDigests(digests, files) {
 
 // What the author should do instead, in the members' language.
 const HINTS = {
+  'members-only': '스터디 자료와 CTF 문제는 비공개 저장소(kw-coms/coms-content)에 있습니다. 여기 커밋하지 말고 `scripts/private-content.sh save "바꾼 내용"`으로 저장해 주세요. 안내: docs/private-content.md',
   'private-file': '사진, 영상, 문서, 압축·데이터 파일은 저장소에 커밋하지 않습니다. 사이트의 활동 기록, 사진첩, 자료실, 스터디 모임에 올려 주세요.',
   'photo-metadata': '사진에 촬영 기기나 위치 같은 정보(Exif)가 남아 있습니다. 정보를 지운 파일로 바꿔 주세요.',
   'personal-data': '전화번호, 학번, 개인 이메일로 보입니다. 예시가 필요하면 010-0000-0000, 2099000001, name@example.com처럼 지어낸 값을 써 주세요.',
@@ -362,7 +383,11 @@ function report(findings, what) {
 // The CLI takes no paths: `bundle` always scans this checkout's dist/, `digests` reads the JSON from stdin, and `new`
 // takes git revisions, so no command-line value ever names a file to read.
 function main([mode, base, ...tips]) {
-  if (mode === 'repo') return report(scanRepo(trackedFiles()), 'repo')
+  if (mode === 'repo') {
+    const files = trackedFiles()
+    return report([...membersOnlyFindings(files), ...scanRepo(files)], 'repo')
+  }
+  if (mode === 'content') return report(scanContent(contentFiles()), 'content')
   if (mode === 'new') return report(scanNew(newFiles({ base, tips: tips.length ? tips : ['HEAD'] })), 'new')
   if (mode === 'staged') return report(scanNew(stagedFiles()), 'staged')
   if (mode === 'bundle') {
@@ -386,12 +411,12 @@ function main([mode, base, ...tips]) {
       console.error('leak-guard digests: expected a non-empty JSON object of id -> hex digest')
       return 1
     }
-    const { ids, literals, matches } = matchDigests(digests, trackedFiles())
+    const { ids, literals, matches } = matchDigests(digests, [...trackedFiles(), ...contentFiles()])
     for (const m of matches) console.error(`${m.id}: public text equals the real answer: ${m.match}`)
     console.log(`ids ${ids}, literals ${literals}, matches ${matches.length}`)
     return matches.length ? 1 : 0
   }
-  console.error('usage: leak-guard.mjs repo | bundle | new [base] [tip...] | staged | digests < ctf-digests.json')
+  console.error('usage: leak-guard.mjs repo | content | bundle | new [base] [tip...] | staged | digests < ctf-digests.json')
   return 2
 }
 
