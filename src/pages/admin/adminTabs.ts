@@ -1,9 +1,10 @@
-// The operator panel's tabs and the four headings they sit under. `overview` has no heading:
+// The operator panel's tabs and the headings they sit under. The tabs used through the whole year come first. `overview` has no heading:
 // it is the landing page. Who may see a tab is decided in roleAccess (adminTabsForRole).
 
-export type AdminGroupId = 'people' | 'content' | 'site' | 'system'
+export type AdminGroupId = 'often' | 'people' | 'content' | 'site' | 'system'
 
 export const ADMIN_GROUPS: { id: AdminGroupId; label: string }[] = [
+  { id: 'often', label: '자주 쓰는 메뉴' },
   { id: 'people', label: '사람' },
   { id: 'content', label: '콘텐츠' },
   { id: 'site', label: '사이트' },
@@ -12,20 +13,20 @@ export const ADMIN_GROUPS: { id: AdminGroupId; label: string }[] = [
 
 export const ADMIN_TABS: { id: string; label: string; group: AdminGroupId | null }[] = [
   { id: 'overview', label: '운영 요약', group: null },
-  { id: 'members', label: '회원 관리', group: 'people' },
+  { id: 'members', label: '회원 관리', group: 'often' },
   { id: 'roster', label: '명부 인증', group: 'people' },
   { id: 'permissions', label: '권한 관리', group: 'people' },
   { id: 'ban', label: '차단 관리', group: 'people' },
-  { id: 'recruit', label: '모집 관리', group: 'people' },
+  { id: 'recruit', label: '모집 관리', group: 'often' },
   { id: 'dues', label: '회비 현황', group: 'people' },
-  { id: 'activities', label: '활동 관리', group: 'content' },
+  { id: 'activities', label: '활동 관리', group: 'often' },
   { id: 'external-opportunities', label: '외부 일정', group: 'content' },
   { id: 'club-records', label: '수상·기수', group: 'content' },
-  { id: 'community', label: '커뮤니티 관리', group: 'content' },
+  { id: 'community', label: '커뮤니티 관리', group: 'often' },
   { id: 'deleted-posts', label: '삭제 보관함', group: 'content' },
   { id: 'files', label: '파일 관리', group: 'content' },
   { id: 'projects', label: '작품 관리', group: 'content' },
-  { id: 'club-forms', label: '신청·수요조사', group: 'content' },
+  { id: 'club-forms', label: '신청·수요조사', group: 'often' },
   { id: 'rewards', label: '보상 관리', group: 'content' },
   { id: 'hackathon', label: '해커톤 평가', group: 'content' },
   { id: 'team-projects', label: '팀 프로젝트', group: 'content' },

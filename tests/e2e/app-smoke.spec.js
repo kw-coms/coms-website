@@ -1345,6 +1345,7 @@ test(`admin roster tab can add edit and delete eligible members at ${width}px`, 
   })
 
   await page.goto('/admin')
+  if (width === 390) await page.getByRole('button', { name: '사람', exact: true }).click()
   await page.getByRole('tab', { name: '명부 인증' }).click()
 
   await expect(page.getByText('명부 확인 · 편집')).toBeVisible()

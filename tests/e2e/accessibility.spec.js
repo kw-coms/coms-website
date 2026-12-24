@@ -252,6 +252,7 @@ test('admin panel has no serious or critical accessibility violations', async ({
   await mockAdminApis(page)
   await page.goto('/admin')
   await expect(page.getByRole('navigation', { name: '운영 패널 메뉴' })).toBeVisible()
+  await expect(page.getByRole('tablist', { name: '자주 쓰는 메뉴' })).toBeVisible()
   await expect(page.getByRole('tablist', { name: '사람' })).toBeVisible()
   await assertNoSeriousViolations(page)
 })

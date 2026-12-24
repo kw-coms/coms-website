@@ -46,6 +46,8 @@ for (const width of [1440, 390]) {
     await expect(page.getByText('함께 공부하고 싶습니다.', { exact: true })).toBeVisible()
 
     await page.goto('/admin')
+    // On a phone the roster sits under 사람: the heading, then the tab, still two actions.
+    if (width === 390) await page.getByRole('button', { name: '사람', exact: true }).click()
     await page.getByRole('tab', { name: '명부 인증' }).click()
     await expect(page).toHaveURL(/tab=roster$/)
     await expect(page.getByRole('tabpanel', { name: '명부 인증' })).toBeVisible()
@@ -66,8 +68,8 @@ test('an operator with just one tab permission sees only that group and recovers
   await expect(page).toHaveURL(/\/admin\?tab=activities$/)
   const nav = page.getByRole('navigation', { name: '운영 패널 메뉴' })
   // activity.write also manages STUDY-category forms (스터디 수요조사) and contest rewards, so those tabs are permitted too.
-  await expect(nav.getByRole('tab')).toHaveText(['활동 관리', '외부 일정', '수상·기수', '신청·수요조사', '보상 관리'])
-  await expect(nav.getByRole('tablist', { name: '콘텐츠' })).toBeVisible()
+  await expect(nav.getByRole('tablist', { name: '자주 쓰는 메뉴' }).getByRole('tab')).toHaveText(['활동 관리', '신청·수요조사'])
+  await expect(nav.getByRole('tablist', { name: '콘텐츠' }).getByRole('tab')).toHaveText(['외부 일정', '수상·기수', '보상 관리'])
   for (const group of ['사람', '사이트', '시스템']) {
     await expect(nav.getByRole('tablist', { name: group })).toHaveCount(0)
   }
