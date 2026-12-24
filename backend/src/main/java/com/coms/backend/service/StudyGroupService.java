@@ -17,6 +17,7 @@ import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -70,6 +71,11 @@ public class StudyGroupService {
         this.clock = clock;
     }
 
+    /** The same rule as the room's own next meeting: over two hours after its start, or at the end of its day without one. */
+    static boolean over(LocalDate date, String startTime, LocalDateTime now) {
+        return (startTime == null ? date.plusDays(1).atStartOfDay() : date.atTime(LocalTime.parse(startTime)).plusHours(2)).isBefore(now);
+    }
+
     @Transactional(readOnly = true)
     public List<Card> list(String actorId, String sort, StudyGroup.Kind kind) {
         Member actor = actorId == null ? null : members.findByStudentId(actorId).orElse(null);
@@ -91,7 +97,9 @@ public class StudyGroupService {
         // Below USER the rooms are closed, so an approved row left behind gives nothing here either.
         boolean full = signedIn && actor.getRole().isAtLeast(Member.Role.USER);
         Set<Long> running = visible.stream().filter(g -> full && g.getStatus() != StudyGroup.Status.ENDED && joined.contains(g.getId())).map(StudyGroup::getId).collect(Collectors.toSet());
-        Map<Long, StudySession> next = running.isEmpty() ? Map.of() : sessions.findByGroupIdInAndDateGreaterThanEqual(running, LocalDate.now(clock.withZone(SEOUL))).stream()
+        LocalDateTime now = LocalDateTime.now(clock.withZone(SEOUL));
+        Map<Long, StudySession> next = running.isEmpty() ? Map.of() : sessions.findByGroupIdInAndDateGreaterThanEqual(running, now.toLocalDate()).stream()
+                .filter(round -> !over(round.getDate(), round.getStartTime(), now))
                 .collect(Collectors.toMap(StudySession::getGroupId, round -> round, java.util.function.BinaryOperator.minBy(NEXT_ROUND)));
         Map<Long, Long> openHomework = running.isEmpty() ? Map.of() : counts(sessions.countOpenHomework(running, actorId));
         List<Card> result = visible.stream().map(g -> {

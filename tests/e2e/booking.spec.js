@@ -393,6 +393,7 @@ test('a visitor sees the members gate and the page never asks for booking data',
 })
 
 test('the page fits 390px without sideways scroll and without serious accessibility violations', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' }) // the page fades in; half-faded text is not its colour
   await page.setViewportSize({ width: 390, height: 844 })
   await asMember(page)
   const day = thisMonday()

@@ -11,6 +11,7 @@ import {
 import { Button, CheckInForm, RatesList, Roster } from './groupPanels'
 import { presentCount, useAction, useRoster, useRounds } from './groupHooks'
 import { dayText, isHttps, listOf, newestFirst, nowKst, saveBlob, todayKst } from './roundHelpers'
+import { GROUPS_KEY } from './studyGroupHelpers'
 import RoundForm from './RoundForm'
 
 
@@ -100,17 +101,16 @@ function HomeworkList({ group, sessionId }: { group: GroupView; sessionId: numbe
 function Homework({ group, session }: { group: GroupView; session: StudySession }) {
   const { user } = useAuth()
   const client = useQueryClient()
-  const [note, setNote] = useState(session.myHomework?.note ?? '')
+  const [note, setNote] = useState('')
   const [writing, setWriting] = useState(false)
   const [listOpen, setListOpen] = useState(false)
   const mine = session.myHomework
   const member = group.myMembership?.status === 'APPROVED' && !group.leader
   const open = group.status !== 'ENDED'
-  // A note goes along only when it was written here: 완료 in a second tab must not empty the one sent from the first.
-  const written = writing || note !== (mine?.note ?? '')
+  // A note goes along only while its field is open: 완료 in a second tab must not empty or bring back the one from the first.
   const change = useMutation({
-    mutationFn: (done: boolean) => done ? saveMyHomework(group.id, session.id, written ? note.trim() : undefined) : deleteMyHomework(group.id, session.id),
-    onSuccess: async (_, done) => { setWriting(false); if (!done) setNote(''); await client.invalidateQueries({ queryKey: ['study', group.id, user?.studentId, 'sessions'] }); void client.invalidateQueries({ queryKey: ['study-groups'] }) },
+    mutationFn: (done: boolean) => done ? saveMyHomework(group.id, session.id, writing ? note.trim() : undefined) : deleteMyHomework(group.id, session.id),
+    onSuccess: async () => { setWriting(false); await client.invalidateQueries({ queryKey: ['study', group.id, user?.studentId, 'sessions'] }); void client.invalidateQueries({ queryKey: ['study-groups'] }) },
   })
   const due = session.homeworkDueAt
   return <section className="study-homework" aria-label={`${session.roundNo}회 과제`}>
@@ -122,7 +122,7 @@ function Homework({ group, session }: { group: GroupView; session: StudySession 
     {member && open && writing && <label className="study-group-field">링크나 메모 <textarea rows={2} maxLength={1000} value={note} onChange={event => setNote(event.target.value)} /></label>}
     {member && open && <div className="study-group-actions">
       {(!mine || writing) && <Button disabled={change.isPending} onClick={() => change.mutate(true)}>{mine ? '메모 저장' : '완료'}</Button>}
-      <button type="button" className="apple-action-secondary" aria-expanded={writing} onClick={() => setWriting(value => !value)}>{writing ? '접기' : mine ? '메모 고치기' : '메모 남기기'}</button>
+      <button type="button" className="apple-action-secondary" aria-expanded={writing} onClick={() => { setNote(mine?.note ?? ''); setWriting(!writing) }}>{writing ? '쓰기 취소' : mine ? '메모 고치기' : '메모 남기기'}</button>
       {mine && <Button secondary disabled={change.isPending} onClick={() => change.mutate(false)}>완료 취소</Button>}
     </div>}
     {change.isError && <p role="alert" className="ui-error">{change.error instanceof Error ? change.error.message : '저장하지 못했어요.'}</p>}
@@ -151,6 +151,7 @@ function Card({ group, session, materials, canEdit, focused, onDeleted, onSaved 
   const remove = () => void action.run(async () => {
     await deleteStudySession(group.id, session.id)
     for (const key of ['materials', 'events', 'rates']) void client.invalidateQueries({ queryKey: ['study', group.id, user?.studentId, key] })
+    void client.invalidateQueries({ queryKey: GROUPS_KEY })
     onDeleted()
   })
   const links = (session.links ?? []).filter(link => isHttps(link.url))

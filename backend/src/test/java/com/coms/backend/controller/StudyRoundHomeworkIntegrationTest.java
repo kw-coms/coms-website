@@ -202,6 +202,13 @@ class StudyRoundHomeworkIntegrationTest {
         ObjectNode noTime = round().put("version", after.get("version").asLong()).put("startTime", "");
         send(put(path(id)), LEADER, noTime).andExpect(status().isOk()).andExpect(jsonPath("$.startTime").value("18:00"));
         send(get(base + "/events"), MEMBER, null).andExpect(jsonPath("$[0].startsAt").value(day + "T18:00:00"));
+
+        // A round confirmed by an older server has no place of its own; a page from before the update, which sends none, keeps the meeting's.
+        StudySession old = rounds.findById(id).orElseThrow();
+        old.setPlace(null);
+        long version = rounds.saveAndFlush(old).getVersion();
+        send(put(path(id)), LEADER, round().put("version", version).put("topic", "큐")).andExpect(status().isOk());
+        send(get(base + "/events"), MEMBER, null).andExpect(jsonPath("$[0].place").value("공학관"));
     }
 
     // ---- homework
@@ -221,6 +228,8 @@ class StudyRoundHomeworkIntegrationTest {
         // 완료 pressed in another tab brings no note and leaves this one.
         done(id, MEMBER, null).andExpect(status().isNoContent());
         assertThat(read(id, MEMBER).get("myHomework").get("note").asText()).isEqualTo("https://example.com/풀이");
+        done(id, MEMBER, "https://example.com/\u202Efdp.exe").andExpect(status().isNoContent());
+        assertThat(read(id, MEMBER).get("myHomework").get("note").asText()).isEqualTo("https://example.com/fdp.exe");
         done(id, MEMBER, "").andExpect(status().isNoContent());
         JsonNode again = read(id, MEMBER).get("myHomework");
         assertThat(again.get("note").isNull()).isTrue();

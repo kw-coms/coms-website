@@ -123,7 +123,7 @@ public class StudyAttendanceService {
             // A confirmed meeting always has a time, so clearing it keeps the old one.
             if (session.getStartTime() == null) session.setStartTime(event.getStartsAt().toLocalTime().truncatedTo(ChronoUnit.MINUTES).toString());
             event.setStartsAt(write.date().atTime(LocalTime.parse(session.getStartTime())));
-            event.setPlace(session.getPlace());
+            if (write.place() != null) event.setPlace(session.getPlace());
             String topic = session.getTopic();
             event.setTitle(topic.length() > 160 ? topic.substring(0, 160) : topic);
         }
@@ -308,9 +308,9 @@ public class StudyAttendanceService {
         return new StudySessionLink(label, checked);
     }
 
-    /** Trimmed, blank as null. Control characters other than line breaks and tabs are refused (PostgreSQL cannot store NUL). */
+    /** Trimmed, blank as null. Control characters other than line breaks and tabs are refused (PostgreSQL cannot store NUL); direction marks, which make an address read as another one, are dropped. */
     static String clean(String value) {
-        String text = value == null ? "" : value.strip(); // trim() would silently drop a NUL at either end
+        String text = value == null ? "" : value.replaceAll("[\\u202A-\\u202E\\u2066-\\u2069]", "").strip(); // trim() would silently drop a NUL at either end
         if (text.chars().anyMatch(c -> Character.isISOControl(c) && c != '\n' && c != '\r' && c != '\t')) throw badRequest("쓸 수 없는 문자가 들어 있습니다.");
         return text.isEmpty() ? null : text;
     }

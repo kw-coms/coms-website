@@ -32,6 +32,8 @@ class StudyRoundHomeworkMigrationTest {
         copy("V176__study_round_homework.sql", after);
         Flyway.configure().dataSource(url, "sa", "").locations("filesystem:" + before).load().migrate();
         try (var connection = DriverManager.getConnection(url, "sa", ""); var sql = connection.createStatement()) {
+            sql.execute("CREATE TABLE members (student_id VARCHAR(255) PRIMARY KEY)");
+            sql.execute("INSERT INTO members (student_id) VALUES ('member'),('leaver')");
             seed(sql);
             assertThat(Flyway.configure().dataSource(url, "sa", "").locations("filesystem:" + after).load().migrate().success).isTrue();
             check(sql);
@@ -49,6 +51,7 @@ class StudyRoundHomeworkMigrationTest {
         try (Connection connection = DriverManager.getConnection(url, user, password)) {
             connection.setSchema(schema);
             try (Statement sql = connection.createStatement()) {
+                sql.execute("INSERT INTO members (student_id,name,email,password,profile_id) VALUES ('member','이름','member@example.com','test','p-member'),('leaver','이름','leaver@example.com','test','p-leaver')");
                 seed(sql);
                 assertThat(flyway.target("176").load().migrate().success).isTrue();
                 check(sql);
@@ -86,6 +89,9 @@ class StudyRoundHomeworkMigrationTest {
         sql.execute("INSERT INTO study_session_links (session_id,position,url) VALUES (1,0,'https://example.com')");
         sql.execute("INSERT INTO study_homework_submissions (session_id,student_id,done_at) VALUES (1,'member',CURRENT_TIMESTAMP)");
         assertThatThrownBy(() -> sql.execute("INSERT INTO study_homework_submissions (session_id,student_id,done_at) VALUES (1,'member',CURRENT_TIMESTAMP)")).isInstanceOf(SQLException.class);
+        // An older server deletes the account without knowing this table.
+        sql.execute("INSERT INTO study_homework_submissions (session_id,student_id,note,done_at) VALUES (2,'leaver','메모',CURRENT_TIMESTAMP)");
+        sql.execute("DELETE FROM members WHERE student_id = 'leaver'");
         sql.execute("DELETE FROM study_sessions WHERE id = 1");
         for (String table : new String[]{"study_session_links", "study_homework_submissions"}) {
             try (var rows = sql.executeQuery("SELECT COUNT(*) FROM " + table)) {

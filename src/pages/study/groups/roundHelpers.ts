@@ -1,4 +1,5 @@
 import type { GroupEvent, StudySession } from '../../../services/studyGroupApi'
+import { isHttpsUrl } from '../../../utils/memberProfile'
 
 export const todayKst = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' })
 /** Server times carry no zone and mean Korea time. */
@@ -9,7 +10,7 @@ const days = ['일', '월', '화', '수', '목', '금', '토']
 export const dayText = (date: string) => `${Number(date.slice(5, 7))}월 ${Number(date.slice(8, 10))}일 (${days[new Date(`${date.slice(0, 10)}T00:00:00Z`).getUTCDay()]})`
 
 /** Addresses typed by members become links only when they are https. */
-export const isHttps = (url: string) => /^https:\/\/[^\s/]/.test(url)
+export const isHttps = (url: string) => /^https:/i.test(url) && isHttpsUrl(url)
 
 /** A list the server did not send (or an answer that is not one) is an empty list. */
 export const listOf = <T>(value: T[] | null | undefined): T[] => Array.isArray(value) ? value : []
@@ -32,7 +33,7 @@ export function nextMeeting(rounds: StudySession[], events: GroupEvent[], now: s
   if (open) return { round: open, event: events.find(event => tied(open, event)) }
   const items = [
     ...rounds.map(round => ({ round, event: events.find(event => tied(round, event)) })).map(({ round, event }) => ({ round, event,
-      at: `${round.date}T${round.startTime?.slice(0, 5) || event?.startsAt.slice(11, 16) || '23:59'}`, end: endsAt(round.date, round.startTime) })),
+      at: `${round.date}T${round.startTime?.slice(0, 5) || event?.startsAt.slice(11, 16) || '23:59'}`, end: endsAt(round.date, round.startTime || event?.startsAt.slice(11, 16)) })),
     ...events.filter(event => !rounds.some(round => tied(round, event))).map(event => ({ round: undefined, event,
       at: event.startsAt.slice(0, 16), end: endsAt(event.startsAt.slice(0, 10), event.startsAt.slice(11, 16)) })),
   ]

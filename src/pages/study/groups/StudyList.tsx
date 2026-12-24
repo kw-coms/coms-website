@@ -28,7 +28,7 @@ function Card({ group, mine }: { group: GroupCard; mine: boolean }) {
     finally { setBusy(false) }
   }
   return <article className="study-group-panel study-list-card">
-    <span className="study-group-state">{status === 'PENDING' ? '승인 대기' : statusLabel(group.status)}{group.unreadCount ? ` · 새 메시지 ${group.unreadCount > 99 ? '99+' : group.unreadCount}` : ''}</span>
+    <span className="study-group-state">{status === 'PENDING' && group.status !== 'ENDED' ? '승인 대기' : statusLabel(group.status)}{group.unreadCount ? ` · 새 메시지 ${group.unreadCount > 99 ? '99+' : group.unreadCount}` : ''}</span>
     <h3><Link to={`/study/groups/${group.id}`}>{group.name}</Link></h3>
     {mine ? <>
       {next && <p className="study-list-when">{dayText(next.date)}{next.startTime ? ` ${next.startTime}` : ''}{next.place ? ` · ${next.place}` : ''}</p>}

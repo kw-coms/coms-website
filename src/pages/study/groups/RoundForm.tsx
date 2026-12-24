@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../../../contexts/useAuth'
 import { createStudySession, updateStudySession, uploadStudyMaterial, type GroupView, type SessionWrite, type StudySession } from '../../../services/studyGroupApi'
 import { todayKst } from './roundHelpers'
+import { GROUPS_KEY } from './studyGroupHelpers'
 
 type Saved = { id: number; version: number; json: string; hadDue: boolean }
 type Pending = { key: number; file: File; error?: string }
@@ -62,6 +63,7 @@ export default function RoundForm({ group, session, onClose, onDone }: { group: 
       setFiles(left)
       // A meeting confirmed into this round moves with it, so the schedule looks again too.
       for (const key of ['sessions', 'materials', 'events']) void client.invalidateQueries({ queryKey: ['study', group.id, user?.studentId, key] })
+      void client.invalidateQueries({ queryKey: GROUPS_KEY })
       if (!left.length) onDone(session ? '회차를 고쳤어요.' : '회차를 올렸어요.')
     } catch (cause) { setError(cause instanceof Error ? cause.message : '저장하지 못했어요.') }
     finally { setBusy(false) }
@@ -81,7 +83,7 @@ export default function RoundForm({ group, session, onClose, onDone }: { group: 
       <label>시각 <input type="time" value={value.time} onChange={event => set({ time: event.target.value })} /></label>
       <label>장소 <input maxLength={200} value={value.place} onChange={event => set({ place: event.target.value })} /></label>
     </div>
-    <label>주제 <input required maxLength={120} value={value.topic} onChange={event => set({ topic: event.target.value })} /></label>
+    <label>주제 <input required maxLength={160} value={value.topic} onChange={event => set({ topic: event.target.value })} /></label>
     <label>준비할 것 <textarea rows={2} value={value.notes} onChange={event => set({ notes: event.target.value })} /></label>
 
     {shown.links && <fieldset className="study-round-rows"><legend>링크</legend>
@@ -117,7 +119,7 @@ export default function RoundForm({ group, session, onClose, onDone }: { group: 
     {failed.length > 0 && !busy && <p role="alert" className="ui-error">회차는 저장됐어요. 올리지 못한 파일: {failed.map(item => `${item.file.name} (${item.error})`).join(', ')}</p>}
     <div className="study-group-actions">
       <button className="apple-action-primary" disabled={busy}>{busy ? '저장 중…' : failed.length ? '파일 다시 올리기' : session ? '저장' : '올리기'}</button>
-      <button type="button" className="apple-action-secondary" disabled={busy} onClick={onClose}>{saved && !session ? '닫기' : '취소'}</button>
+      <button type="button" className="apple-action-secondary" disabled={busy} onClick={onClose}>{(saved && !session) || failed.length ? '닫기' : '취소'}</button>
     </div>
   </form>
 }

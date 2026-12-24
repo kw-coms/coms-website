@@ -149,7 +149,10 @@ test('a member finishes homework with a note and undoes it from the round a noti
   await card.getByRole('button', { name: '완료 취소' }).click()
   await expect(card.getByRole('button', { name: '완료', exact: true })).toBeVisible()
   expect(sent.homework).toEqual([['PUT', { note: 'https://example.com/me' }], ['DELETE', null]])
-  // The note that was taken back does not go out again with the next 완료.
+  // The note that was taken back does not go out again with the next 완료, nor one whose field was closed.
+  await card.getByRole('button', { name: '메모 남기기' }).click()
+  await card.getByLabel('링크나 메모').fill('쓰다 만 메모')
+  await card.getByRole('button', { name: '쓰기 취소' }).click()
   await card.getByRole('button', { name: '완료', exact: true }).click()
   await expect(card.getByRole('status')).toBeVisible()
   expect(sent.homework.at(-1)).toEqual(['PUT', {}])

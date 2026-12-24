@@ -115,6 +115,8 @@ export default function StudyGroupPage() {
   const data = query.isError && [403, 404].includes((query.error as { status?: number } | null)?.status ?? 0) ? undefined : query.data
   const onClubPath = useLocation().pathname.startsWith('/groups')
   const club = data?.kind === 'CLUB'
+  // The server closes the rooms below USER, also to an approved member who became an associate.
+  const inRoom = data?.manager || (data?.myMembership?.status === 'APPROVED' && user?.role !== 'ASSOCIATE')
   const visibleTabs = tabs.filter(item => data?.manager || item !== '관리')
   const activeTab = visibleTabs.includes(tab) ? tab : visibleTabs[0]
   const activeIndex = visibleTabs.indexOf(activeTab)
@@ -124,8 +126,8 @@ export default function StudyGroupPage() {
   return <main className="study-groups-page"><div className="study-groups-inner"><Link to={onClubPath ? '/groups' : '/study/groups'} className="study-group-back">{onClubPath ? '← 소모임' : '← 스터디 모임'}</Link>
     {!data && !onClubPath && <header className="study-head"><PageHeading>스터디 모임</PageHeading></header>}
     {query.isPending && <p role="status">스터디를 불러오는 중…</p>}{query.isError && <ErrorState title="스터디를 불러오지 못했습니다." retryLabel="다시 불러오기" onRetry={() => void query.refetch()} />}
-    {data && !club && (data.manager || data.myMembership?.status === 'APPROVED') && <StudyRoom key={id} group={data} invite={invite} refresh={refresh} />}
-    {data && !club && !data.manager && data.myMembership?.status !== 'APPROVED' && <><GroupHead group={data} />
+    {data && !club && inRoom && <StudyRoom key={id} group={data} invite={invite} refresh={refresh} />}
+    {data && !club && !inRoom && <><GroupHead group={data} />
       <IntroTab group={data} refresh={refresh} invite={invite} /></>}
     {data && club && <><GroupHead group={data} />
       <NextMeeting group={data} />

@@ -19,7 +19,7 @@ type Tab = '홈' | '회차' | '대화' | '멤버'
 const tabs: Tab[] = ['홈', '회차', '대화', '멤버']
 const views = { notices: '공지 전체', schedule: '날짜 투표', albums: '사진첩', info: '모임 정보' } as const
 type View = keyof typeof views | ''
-type Picked = { tab: Tab; view: View; round?: number; link: string }
+type Picked = { tab: Tab; view: View; round?: number; creating?: boolean; link: string }
 
 const positive = (value: string | null) => { const number = Number(value); return Number.isSafeInteger(number) && number > 0 ? number : undefined }
 
@@ -85,9 +85,8 @@ export default function StudyRoom({ group, invite, refresh }: { group: GroupView
     ? notice ? { tab: '홈', view: 'notices', link } : { tab: '회차', view: '', round: roundParam, link }
     : picked
   const [managing, setManaging] = useState(false)
-  const [creating, setCreating] = useState(false)
   // Leaving the tab drops the form: a round it already saved is in the list, and an empty form would post it twice.
-  const go = (next: Partial<Picked> & { tab: Tab }) => { if (next.tab !== current.tab) setCreating(false); setPicked({ view: '', ...next, link }) }
+  const go = (next: Partial<Picked> & { tab: Tab }) => setPicked({ view: '', creating: next.tab === current.tab && current.creating, ...next, link })
   const back = useRef<HTMLButtonElement>(null)
   const opener = useRef<string>('')
   useEffect(() => {
@@ -108,7 +107,7 @@ export default function StudyRoom({ group, invite, refresh }: { group: GroupView
     <div id={`${tabsId}-panel`} role="tabpanel" aria-labelledby={`${tabsId}-${activeIndex}`} tabIndex={0}>
       {current.tab === '홈' && !view && <div className="study-group-stack">
         {group.myMembership?.status !== 'APPROVED' && <IntroTab group={group} refresh={refresh} invite={invite} />}
-        <Home group={group} onRound={round => go({ tab: '회차', round })} onNewRound={() => { go({ tab: '회차' }); setCreating(true) }} onMembers={() => go({ tab: '멤버' })} />
+        <Home group={group} onRound={round => go({ tab: '회차', round })} onNewRound={() => go({ tab: '회차', creating: true })} onMembers={() => go({ tab: '멤버' })} />
         <nav className="study-more" aria-label="더 보기">{(Object.keys(views) as (keyof typeof views)[]).map(key =>
           <button type="button" key={key} id={`${tabsId}-open-${key}`} onClick={() => { opener.current = key; go({ tab: '홈', view: key }) }}>{views[key]}<span aria-hidden="true">→</span></button>)}</nav>
       </div>}
@@ -119,7 +118,7 @@ export default function StudyRoom({ group, invite, refresh }: { group: GroupView
         {view === 'albums' && <AlbumsPanel group={group} />}
         {view === 'info' && <IntroTab group={group} refresh={refresh} invite={invite} />}
       </div>}
-      {current.tab === '회차' && <StudyRounds group={group} focusId={current.round} creating={creating} onCreating={setCreating} />}
+      {current.tab === '회차' && <StudyRounds group={group} focusId={current.round} creating={Boolean(current.creating)} onCreating={creating => go({ tab: '회차', round: current.round, creating })} />}
       {current.tab === '대화' && <ChatPanel group={group} onRead={() => { void client.invalidateQueries({ queryKey: ['study-groups'] }); void client.invalidateQueries({ queryKey: ['study', group.id, user?.studentId], exact: true }) }} />}
       {current.tab === '멤버' && <><MembersTab group={group} refresh={refresh} />
         {user && group.leader && <StudyGroupCourseProgress key={`${group.id}:${user.studentId}`} groupId={group.id} managerId={String(user.studentId)} />}
