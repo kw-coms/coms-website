@@ -201,6 +201,17 @@ const email = 'minsu.kim' + '@' + 'naver.com'
 for (const p of ['public/activities/2026/a.webp', 'public/hackathon-2026/x/demo.mp4', 'src/assets/team.jpg', 'public/team.png', 'a.JPG', 'docs/명단.xlsx', 'docs/a.hwp', 'b.HEIC', 'x/c.pdf', 'tests/fixtures/members.csv', 'my/docs/images/a.png']) assert.deepEqual(rules(scan(p)), ['private-file'], `refused: ${p}`)
 for (const p of ['docs/images/home.png', 'public/og-image.jpg', 'public/icon-192.png', 'public/study-media/android/a.webp', 'src/assets/rewards/badges/a.webp', 'lab/public/parts/a.webp', 'tests/e2e/visual.spec.js-snapshots/a.png', PUZZLE + 'x/a.xlsx', 'public/icons.svg', 'src/pages/memberCsv.ts']) assert.deepEqual(scan(p), [], `allowed: ${p}`)
 
+// Fail closed: whatever the guard does not read as text is refused, by name or by content, unless its exact kind of file is allowed there.
+const binary = (path, bytes = [0x53, 0, 0x51]) => scanNew({ files: [{ path, content: Buffer.from(bytes) }], known: [] })
+for (const p of ['backend/members.db', 'dump.gz', 'roster.dat', 'backup.tar', 'members', 'docs/notes.bak', 'a.md', 'lib/x.jar', 'public/font.woff2']) assert.deepEqual(rules(binary(p)), ['private-file'], `unread: ${p}`)
+for (const p of ['backend/members.db', 'dump.gz', 'roster.dat']) assert.deepEqual(rules(scan(p, '')), ['private-file'], `skipped by name: ${p}`)
+assert.deepEqual(rules(binary('members', [0xc8, 0xab, 0xb1, 0xe6])), ['private-file'], 'not UTF-8, without a NUL byte')
+assert.deepEqual(scan('members', '홍길동'), [], 'readable text needs no extension')
+// An artwork folder takes its own image types only.
+for (const p of ['docs/images/roster.xlsx', 'docs/images/a.pdf', 'docs/images/a.zip', 'lab/public/parts/a.mp4', 'public/study-media/android/a.pdf', 'public/og-team.pdf', 'src/assets/rewards/badges/a.csv', 'src/assets/fonts/a.zip', 'tests/e2e/visual.spec.js-snapshots/a.webm']) assert.deepEqual(rules(binary(p)), ['private-file'], `wrong type: ${p}`)
+for (const p of ['docs/images/home.png', 'src/assets/fonts/a.woff2', 'lab/public/blockly-media/handopen.cur', 'backend/gradle/wrapper/gradle-wrapper.jar', PUZZLE + 'x/a.db', PUZZLE + 'x/a.gz', PUZZLE + 'x/evidence']) assert.deepEqual(binary(p), [], `needed: ${p}`)
+assert.equal(binary(`제출.${student}`)[0].match, '(binary)', 'an odd extension is not echoed')
+
 // Exif: camera, location or an unreadable block is refused; the picture's own size and resolution are not.
 const exif = (tag, sub) => {
   const table = (t, value) => Buffer.from([1, 0, t & 255, t >> 8, 4, 0, 1, 0, 0, 0, value, 0, 0, 0])
@@ -210,7 +221,7 @@ const jpeg = (tiff) => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe1, 0, 0]
 const chunk = (name, tiff) => Buffer.concat([Buffer.from(name, 'latin1'), tiff])
 for (const [name, image] of [['camera', jpeg(exif(0x10f))], ['location', jpeg(exif(0x8825))], ['second table', jpeg(exif(0x8769, 0xa431))], ['PNG', chunk('eXIf', exif(0x110))], ['WebP', chunk('EXIF\x20\0\0\0', exif(0x110))], ['cut off', jpeg(Buffer.from('II*\0'))], ['not TIFF', jpeg(Buffer.from('????????'))]]) {
   assert.ok(hasPhotoMetadata(image), `Exif caught: ${name}`)
-  assert.deepEqual(rules(scanNew({ files: [{ path: 'docs/images/a.jpg', content: image }], known: [] })), ['photo-metadata'], name)
+  assert.deepEqual(rules(scanNew({ files: [{ path: 'public/og-image.jpg', content: image }], known: [] })), ['photo-metadata'], name)
   assert.deepEqual(scanNew({ files: [{ path: PUZZLE + 'x/a.jpg', content: image }], known: [] }), [], `puzzle photo: ${name}`)
 }
 for (const image of [jpeg(exif(0x112)), jpeg(exif(0x8769, 0xa002)), Buffer.from([0xff, 0xd8, 0xff, 0xdb])]) assert.ok(!hasPhotoMetadata(image), 'no origin in the picture')
@@ -292,6 +303,13 @@ try {
   git('add', 'a.md')
   put('a.md', email)
   assert.deepEqual(staged(), [])
+  git('reset', '-q', '--hard', base)
+
+  // The same rules hold for what is staged, from the blob in the index.
+  const nul = Buffer.from([0x53, 0, 0x51])
+  for (const p of ['members.db', 'dump.gz', 'members', 'docs/images/roster.xlsx', 'docs/images/a.pdf', 'docs/images/ok.png', 'src/assets/fonts/ok.woff2', PUZZLE + 'x/ok.db']) put(p, nul)
+  git('add', '-A')
+  assert.deepEqual(staged().map((f) => `${f.rule} ${f.file}`), ['docs/images/a.pdf', 'docs/images/roster.xlsx', 'dump.gz', 'members', 'members.db'].map((p) => `private-file ${p}`))
   git('reset', '-q', '--hard', base)
 
   // What a merge brings in from main is public already.

@@ -6,13 +6,14 @@
 //   node scripts/leak-guard.mjs bundle [dir]    built files in dist/ (default ./dist)
 //   node scripts/leak-guard.mjs digests <file>  server admin: no public flag-shaped text equals a real answer
 //   node scripts/leak-guard.mjs new [base] [tip...]  every file in the commits of tip (default HEAD) that base does not have
-//                                               (default: no origin/* branch has); also refuses photos, documents and personal data
+//                                               (default: no origin/* branch has); also refuses photos, documents, other binaries and personal data
 //   node scripts/leak-guard.mjs staged          the same rules for what `git commit` is about to record
 //
 // Findings are masked (flag literals: shape and length only; tokens: 4 characters + an ellipsis; personal data: 1 character
 // and the length) so CI logs never carry a whole secret.
 
 import { execFileSync, spawnSync } from 'node:child_process'
+import { isUtf8 } from 'node:buffer'
 import { createHash } from 'node:crypto'
 import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve, sep } from 'node:path'
@@ -135,17 +136,25 @@ export function scanRepo(files) {
 // in it, so these rules run before the push (.githooks) and again on the pull request. CONTRIBUTING.md explains them to members.
 
 const PRIVATE_FILE = /\.(jpe?g|jfif|png|webp|gif|avif|hei[cf]|bmp|tiff?|mp4|mov|m4v|webm|avi|mp3|m4a|wav|pdf|docx?|pptx?|hwpx?|xlsx?|csv|tsv|key|pages|numbers|zip|7z|rar)$/i
-// The only places such files may be added: site artwork, documentation screenshots and puzzle data. Reviewed list, keep it short.
-const ARTWORK = [
-  /^backend\/src\/main\/resources\/ctf\/files\//,
-  /^docs\/images\//,
-  /^lab\/public\/(blockly-media|parts)\//,
-  /^public\/study-media\//,
-  /^public\/(apple-touch-icon|coms-logo|icon-|og-|site-layout-lab)[^/]*$/,
-  /^src\/assets\/(rewards\/|(circuit-lab-led-example|hero)\.[a-z]+$)/,
-  /^tests\/e2e\/[^/]+-snapshots\//,
+// The only files the guard lets in without reading them as text: each place with the file types it needs. Reviewed list, keep it narrow.
+const ALLOWED_FILES = [
+  /^backend\/gradle\/wrapper\/gradle-wrapper\.jar$/,
+  /^backend\/src\/main\/resources\/ctf\/files\//, // puzzle data: evidence files of any type
+  /^backend\/src\/test\/resources\/ctf\/files\/web-(other|sample)-record\/(other|sample)\.bin$/,
+  /^docs\/images\/[^/]+\.png$/,
+  /^lab\/public\/blockly-media\/[^/]+\.(cur|gif)$/,
+  /^lab\/public\/parts\/[^/]+\.webp$/,
+  /^public\/(apple-touch-icon|coms-logo|icon-[^/]+)\.png$/,
+  /^public\/(og-[^/]+|site-layout-lab)\.(jpg|png)$/,
+  /^public\/study-media\/[^/]+\/[^/]+\.webp$/,
+  /^src\/assets\/(circuit-lab-led-example\.jpg|hero\.png)$/,
+  /^src\/assets\/fonts\/[^/]+\.woff2$/,
+  /^src\/assets\/rewards\/[^/]+\/[^/]+\.webp$/,
+  /^tests\/e2e\/[^/]+-snapshots\/[^/]+\.png$/,
   /^tests\/fixtures\/study-playground-blocks\.tsv$/,
 ]
+// Anything else must be readable text: a name the text rules skip, a NUL byte or bytes that are not UTF-8 mean it is not.
+const isUnread = (path, content) => isBinaryPath(path) || content.includes(0) || !isUtf8(content)
 
 // Exif that only describes the picture itself (orientation, resolution, colour space, pixel size, format versions, the
 // "Screenshot" comment) passes: macOS writes it into every exported icon and screenshot. Any other tag (camera, GPS,
@@ -239,9 +248,9 @@ export function scanNew({ files, known }, cwd = repoRoot) {
   const findings = scanRepo(files)
   const personal = []
   for (const { path, content } of files) {
-    if (PRIVATE_FILE.test(path)) {
-      const match = path.slice(path.lastIndexOf('.'))
-      if (!ARTWORK.some((re) => re.test(path))) findings.push({ file: path, line: 0, rule: 'private-file', match })
+    if (PRIVATE_FILE.test(path) || isUnread(path, content)) {
+      const match = (PRIVATE_FILE.exec(path) ?? BINARY_EXTENSIONS.exec(path))?.[0] ?? '(binary)'
+      if (!ALLOWED_FILES.some((re) => re.test(path))) findings.push({ file: path, line: 0, rule: 'private-file', match })
       else if (!path.startsWith(PUZZLE_DATA_PREFIX) && hasPhotoMetadata(content)) findings.push({ file: path, line: 0, rule: 'photo-metadata', match })
     }
     personal.push(...personalData(path).map((p) => ({ ...p, file: path, line: 0 })))
@@ -314,7 +323,7 @@ export function matchDigests(digests, files) {
 
 // What the author should do instead, in the members' language.
 const HINTS = {
-  'private-file': '사진, 영상, 문서는 저장소에 커밋하지 않습니다. 사이트의 활동 기록, 사진첩, 자료실, 스터디 모임에 올려 주세요.',
+  'private-file': '사진, 영상, 문서, 압축·데이터 파일은 저장소에 커밋하지 않습니다. 사이트의 활동 기록, 사진첩, 자료실, 스터디 모임에 올려 주세요.',
   'photo-metadata': '사진에 촬영 기기나 위치 같은 정보(Exif)가 남아 있습니다. 정보를 지운 파일로 바꿔 주세요.',
   'personal-data': '전화번호, 학번, 개인 이메일로 보입니다. 예시가 필요하면 010-0000-0000, 2099000001, name@example.com처럼 지어낸 값을 써 주세요.',
 }
