@@ -87,7 +87,7 @@ export default function StudyRoom({ group, invite, refresh }: { group: GroupView
   const [managing, setManaging] = useState(false)
   const [creating, setCreating] = useState(false)
   // Leaving the tab drops the form: a round it already saved is in the list, and an empty form would post it twice.
-  const go = (next: Partial<Picked> & { tab: Tab }) => { setCreating(false); setPicked({ view: '', ...next, link }) }
+  const go = (next: Partial<Picked> & { tab: Tab }) => { if (next.tab !== current.tab) setCreating(false); setPicked({ view: '', ...next, link }) }
   const back = useRef<HTMLButtonElement>(null)
   const opener = useRef<string>('')
   useEffect(() => {

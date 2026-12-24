@@ -307,6 +307,8 @@ test('leaving the tab after a failed file drops the form, so the saved round is 
   await form.getByLabel('파일').setInputFiles({ name: 'a.pdf', mimeType: 'application/pdf', buffer: Buffer.from('a') })
   await form.getByRole('button', { name: '올리기', exact: true }).click()
   await expect(form.getByRole('button', { name: '파일 다시 올리기' })).toBeVisible()
+  await page.getByRole('tab', { name: '회차' }).click()
+  await expect(form.getByLabel('주제'), 'the open tab clicked again keeps what was typed').toHaveValue('최단 경로')
   await page.getByRole('tab', { name: '멤버' }).click()
   await page.getByRole('tab', { name: '회차' }).click()
   await expect(form).toHaveCount(0)
