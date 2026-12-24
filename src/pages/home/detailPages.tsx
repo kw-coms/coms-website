@@ -343,7 +343,7 @@ export function ActivitiesDetailPage() {
       lead={<><ActivityTimeline /><section className="coms-sec coms-sec-links"><div className="coms-sec-inner flex flex-wrap gap-3">
         <Link to="/activity-log" className="apple-action-secondary inline-flex min-h-11 items-center px-4 text-sm">회원 활동 기록</Link>
         <Link to="/forms" className="apple-action-secondary inline-flex min-h-11 items-center px-4 text-sm">신청·수요조사</Link>
-        {canManageContent(permissions) && <Link to="/admin?tab=activities" className="apple-action-primary inline-flex min-h-11 items-center px-4 text-sm">활동 추가·관리</Link>}
+        {canManageContent(permissions) && <Link to="/activity-log?write=1" state={{ back: '/activities' }} className="apple-action-primary inline-flex min-h-11 items-center px-4 text-sm">활동 올리기</Link>}
       </div></section></>}
       className="activities-page"
     />

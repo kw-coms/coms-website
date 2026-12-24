@@ -1,6 +1,6 @@
 import { resolveStatus, timelineEvents } from './activityTimeline'
 import type { TimelineEvent, TimelineStatus } from './activityTimeline'
-import { richTextToPlainText } from '../shared/homeUi'
+import { richTextLines } from '../shared/homeUi'
 
 export interface PublicTimelineActivity {
   id: number
@@ -44,7 +44,7 @@ function dateText(item: PublicTimelineActivity) {
 }
 
 function toEvent(item: PublicTimelineActivity): TimelineEvent {
-  const lines = (item.description ?? '').split(/\r?\n/).map(richTextToPlainText).filter(Boolean)
+  const lines = richTextLines(item.description)
   return {
     id: `db-${item.id}`,
     term: item.timelineTerm || '학기 미정',
@@ -58,6 +58,7 @@ function toEvent(item: PublicTimelineActivity): TimelineEvent {
     facts: lines.slice(1),
     memberFacts: item.memberFacts?.split(/\r?\n/).map((line) => line.trim()).filter(Boolean),
     fromDb: true,
+    activityId: item.id,
   }
 }
 

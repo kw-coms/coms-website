@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { createClubActivity, updateClubActivity, previewClubActivityStatus } from '../src/services/clubActivityApi.ts'
-import { selectedTerm, termForDate } from '../src/pages/admin/activityTimelineForm.ts'
+import { selectedTerm, termForDate } from '../src/features/activityLog/activityTimelineForm.ts'
 
 const calls = []
 globalThis.fetch = async (url, init) => {

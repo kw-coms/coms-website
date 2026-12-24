@@ -1,154 +1,348 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useState, type SyntheticEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
-import { ImagePlus, Paperclip } from 'lucide-react'
-import { createClubActivity, uploadClubActivityFile, uploadClubActivityImages } from '../../services/clubActivityApi'
-import { CLUB_ACTIVITIES_QUERY_KEY, normalizeRichTextForSubmit } from '../../shared/homeUi'
-import { activityTemplateOptions } from './activityTemplates'
+import { ImagePlus, Paperclip, X } from 'lucide-react'
+import { createClubActivity, deleteClubActivityFile, deleteClubActivityImage, updateClubActivity } from '../../services/clubActivityApi'
+import { ALBUMS_KEY } from '../../services/albumApi'
+import { CLUB_ACTIVITIES_QUERY_KEY } from '../../shared/homeUi'
 import { RichTextComposer } from '../../shared/RichText'
+import { confirmDialog } from '../../components/common/ConfirmDialog'
 import { showToast } from '../../components/common/Toast'
+import { sortPhotos } from '../albums/photoFiles'
+import { useActivityAlbums } from '../albums/useActivityAlbums'
+import { activityTemplates } from './activityTemplates'
+import { selectedTerm, termForDate } from './activityTimelineForm'
+import {
+  activityPayload, datePatch, draftFor, draftProblem, guessCategory, sendAttachments, undecidedPatch,
+  type ActivityCategoryOption, type ActivityDraft, type ActivityRecord,
+} from './activityForm'
+import './activity-form.css'
 
-function ActivityComposer({
-  categories,
-  activityForm,
-  setActivityForm,
-  activityImages,
-  setActivityImages,
-  activityFiles,
-  setActivityFiles,
-  prependActivity,
-  submitError,
-  setSubmitError,
-  setActivityNotice,
-  setActivityMode,
-}) {
-  const queryClient = useQueryClient()
-  const [savingActivity, setSavingActivity] = useState(false)
+/** An unfinished new post, held by the page so that going back to the list does not lose it. */
+export type KeptPost = { draft: ActivityDraft; photos: File[]; files: File[] }
 
-  const selectedCategory = activityForm.category || categories[0]?.key || ''
+const fileKey = (file: File, index: number) => `${file.name}-${file.size}-${file.lastModified}-${index}`
 
-  const submitActivity = async (event) => {
-    event.preventDefault()
-    if (!activityForm.title.trim() || !activityForm.eventDate || !selectedCategory) return
-    const form = event.currentTarget
-    setSavingActivity(true)
-    setActivityNotice('')
-    setSubmitError('')
-    try {
-      const created = await createClubActivity({
-        kind: 'ACTIVITY',
-        category: selectedCategory,
-        title: activityForm.title.trim(),
-        description: normalizeRichTextForSubmit(activityForm.description),
-        eventDate: activityForm.eventDate,
-      })
-      prependActivity(created)
-      // The post exists from here on, so the form is cleared whatever happens to the attachments.
-      // A failed upload used to read as a failed post: the form stayed filled, and submitting it
-      // again created the same post a second time.
-      let attachmentError = ''
-      if (activityImages.length > 0 || activityFiles.length > 0) {
-        try {
-          if (activityImages.length > 0) {
-            await uploadClubActivityImages(created.id, activityImages)
-          }
-          for (const file of activityFiles) {
-            await uploadClubActivityFile(created.id, file)
-          }
-        } catch (err) {
-          attachmentError = err.message || '첨부를 올리지 못했습니다.'
-        }
-        await queryClient.invalidateQueries({ queryKey: CLUB_ACTIVITIES_QUERY_KEY }, { throwOnError: true }).catch((err) => {
-          showToast({ message: err.message || '활동 목록을 새로고침하지 못했습니다.', tone: 'error' })
-        })
-      }
-      if (attachmentError) {
-        // A notice, not the section's error: that one replaces the whole list with
-        // "불러오지 못했습니다", and the post that was just created is in that list.
-        setActivityNotice(`활동 글은 등록됐지만 사진·파일 첨부를 마치지 못했습니다. (${attachmentError}) 등록된 글을 수정해 다시 첨부해주세요.`)
-      } else {
-        setActivityNotice('활동 글을 등록했습니다.')
-      }
-      setActivityForm((prev) => ({ ...prev, title: '', eventDate: '', description: '' }))
-      setActivityImages([])
-      setActivityFiles([])
-      setActivityMode('list')
-      form.reset()
-    } catch (err) {
-      setSubmitError(err.message || '활동 기록을 추가하지 못했습니다.')
-    } finally {
-      setSavingActivity(false)
-    }
-  }
-
+function PhotoPreview({ file, onRemove, disabled }: { file: File; onRemove: () => void; disabled: boolean }) {
+  const show = useCallback((img: HTMLImageElement | null) => {
+    if (!img) return undefined
+    const url = URL.createObjectURL(file)
+    img.src = url
+    return () => URL.revokeObjectURL(url)
+  }, [file])
   return (
-    <form onSubmit={submitActivity} className="activity-community-compose community-compose-form mt-8 grid gap-4 p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start" aria-label="활동 글쓰기">
-      <div className="community-compose-meta activity-compose-side-card order-3 flex flex-wrap gap-3 lg:col-start-2 lg:row-start-1 lg:row-span-3">
-        <p className="activity-community-board-label w-full">게시 설정</p>
-        <label className="activity-community-side-field">
-          <span>분류</span>
-          <select
-            aria-label="분류"
-            value={selectedCategory}
-            onChange={(event) => setActivityForm((prev) => ({ ...prev, category: event.target.value }))}
-          >
-            {categories.map((category) => (
-              <option key={category.key} value={category.key}>{category.name}</option>
-            ))}
-          </select>
-        </label>
-        <label className="activity-community-side-field">
-          <span>활동 날짜</span>
-          <input
-            aria-label="활동 날짜"
-            type="date"
-            value={activityForm.eventDate}
-            onChange={(event) => setActivityForm((prev) => ({ ...prev, eventDate: event.target.value }))}
-          />
-        </label>
-        <div className="activity-compose-attachment-summary">
-          <span><ImagePlus size={14} aria-hidden="true" /> 이미지 {activityImages.length}개</span>
-          <span><Paperclip size={14} aria-hidden="true" /> 첨부 {activityFiles.length}개</span>
-        </div>
-        {submitError && <p className="community-compose-error text-sm font-semibold text-red-500">{submitError}</p>}
-        <div className="activity-compose-side-actions">
-          <button type="submit" disabled={savingActivity || !activityForm.title.trim() || !activityForm.eventDate || !selectedCategory} className="apple-action-primary min-h-11 px-5 py-2.5 text-sm disabled:opacity-50">
-            {savingActivity ? '저장 중...' : '글 등록'}
-          </button>
-          <button type="button" disabled={savingActivity} onClick={() => setActivityMode('list')} className="apple-action-secondary min-h-11 px-5 py-2.5 text-sm">
-            취소
-          </button>
-        </div>
-      </div>
-
-      <div className="order-1 lg:col-start-1 lg:row-start-1">
-        {!activityForm.description && <div className="mb-3 flex flex-wrap items-center gap-2" aria-label="글쓰기 양식">
-          <span className="text-sm font-semibold">양식으로 시작</span>
-          {activityTemplateOptions(false).map(template => <button key={template.name} type="button" className="apple-action-secondary min-h-10 px-3 text-sm" onClick={() => setActivityForm(prev => ({ ...prev, description: template.sections.map(section => '<p><strong>' + section + '</strong></p><p><br></p>').join('') }))}>{template.name}</button>)}
-        </div>}
-        <input
-          aria-label="제목"
-          value={activityForm.title}
-          onChange={(event) => setActivityForm((prev) => ({ ...prev, title: event.target.value }))}
-          maxLength={120}
-          placeholder="제목"
-          className="community-compose-title w-full rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)] px-4 py-3 text-base text-[var(--app-text)] outline-none focus:ring-2 focus:ring-[var(--app-accent)]/24 sm:text-sm"
-        />
-      </div>
-
-      <div className="order-2 lg:col-start-1 lg:row-start-2">
-        <RichTextComposer
-          value={activityForm.description}
-          onChange={(description) => setActivityForm((prev) => ({ ...prev, description }))}
-          imageFiles={activityImages}
-          onImageFilesChange={setActivityImages}
-          fileFiles={activityFiles}
-          onFileFilesChange={setActivityFiles}
-          minHeight="26rem"
-        />
-      </div>
-
-    </form>
+    <li className="activity-form-photo">
+      <img ref={show} alt={file.name} decoding="async" />
+      <button type="button" onClick={onRemove} disabled={disabled} aria-label={`${file.name} 빼기`}><X size={14} aria-hidden="true" /></button>
+    </li>
   )
 }
 
-export default ActivityComposer
+/** The one form for an activity: new, edited, or a planned one written up after the day. */
+export default function ActivityComposer({ item = null, records = [], categories, kept = null, onKeep, prependActivity, mergeActivity, onDone, onCancel }: {
+  /** The activity to edit; none for a new one. */
+  item?: ActivityRecord | null
+  records?: ActivityRecord[]
+  categories: ActivityCategoryOption[]
+  kept?: KeptPost | null
+  onKeep?: (post: KeptPost | null) => void
+  prependActivity: (created: ActivityRecord) => void
+  mergeActivity: (updated: ActivityRecord) => void
+  onDone: (message: string) => void
+  onCancel: () => void
+}) {
+  const queryClient = useQueryClient()
+  const albums = useActivityAlbums()
+  // What a save writes to. A new post gets one the moment it exists, so saving again never makes a second.
+  const [target, setTarget] = useState<ActivityRecord | null>(item)
+  const [continuing, setContinuing] = useState(false)
+  const [draft, setDraft] = useState<ActivityDraft>(() => (item ? draftFor(item) : kept?.draft ?? draftFor(null)))
+  const [photos, setPhotos] = useState<File[]>(item ? [] : kept?.photos ?? [])
+  const [files, setFiles] = useState<File[]>(item ? [] : kept?.files ?? [])
+  const [notes, setNotes] = useState<string[]>([])
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [sent, setSent] = useState(0)
+
+  const patch = (next: Partial<ActivityDraft>) => setDraft((prev) => ({ ...prev, ...next }))
+  // The list is refreshed after attachments change, so what is already attached is read from there.
+  const live = target ? records.find((record) => record.id === target.id) ?? target : null
+  const oldImages = live?.imageInfos ?? []
+  const oldFiles = live?.fileInfos ?? []
+  const album = target ? albums.get(target.id) : undefined
+  const schedule = target?.kind === 'SCHEDULE'
+  const planned = target || draft.title || draft.description ? [] : records.filter((record) =>
+    record.kind === 'ACTIVITY' && (record.resolvedStatus === 'PLANNED' || record.resolvedStatus === 'CONFIRMED'))
+  const category = draft.category || guessCategory(draft.title, categories)
+  const term = selectedTerm(draft)
+  const termYear = Number(term.slice(0, 4)) || Number(termForDate('').slice(0, 4))
+  const fileCount = files.length + oldFiles.length
+
+  useEffect(() => {
+    if (!item) onKeep?.(target ? null : { draft, photos, files })
+  }, [item, target, draft, photos, files, onKeep])
+
+  const refresh = () => Promise.all([CLUB_ACTIVITIES_QUERY_KEY, ALBUMS_KEY].map((queryKey) =>
+    queryClient.invalidateQueries({ queryKey }, { throwOnError: true }))).catch((err) => {
+    showToast({ message: err.message || '활동 목록을 새로고침하지 못했습니다.', tone: 'error' })
+  })
+
+  const continueWith = (record: ActivityRecord | null) => {
+    setTarget(record)
+    setContinuing(Boolean(record))
+    setDraft(draftFor(record, Boolean(record)))
+    setError('')
+  }
+
+  const addPhotos = (list: FileList | null) => {
+    const { sendable, skipped } = sortPhotos(Array.from(list ?? []))
+    setPhotos((prev) => [...prev, ...sendable])
+    setNotes(skipped)
+  }
+
+  const removeAttached = async (name: string, remove: () => Promise<unknown>) => {
+    if (!(await confirmDialog({ message: `'${name}' 첨부를 지울까요? 저장을 누르지 않아도 바로 지워져요.`, tone: 'danger' }))) return
+    try {
+      await remove()
+      await refresh()
+    } catch (err) {
+      showToast({ message: (err as Error).message || '지우지 못했습니다.', tone: 'error' })
+    }
+  }
+
+  const submit = async (event: SyntheticEvent) => {
+    event.preventDefault()
+    if (busy) return
+    const problem = draftProblem(draft)
+    setError(problem)
+    if (problem) return
+    setBusy(true)
+    setNotes([])
+    setSent(0)
+    let saved: ActivityRecord
+    try {
+      const payload = activityPayload(draft, categories, target?.kind)
+      if (target) {
+        saved = await updateClubActivity(target.id, payload)
+        mergeActivity(saved)
+      } else {
+        saved = await createClubActivity(payload)
+        prependActivity(saved)
+      }
+    } catch (err) {
+      setError((err as Error).message || '활동을 저장하지 못했습니다.')
+      setBusy(false)
+      return
+    }
+    setTarget(saved)
+    setContinuing(false)
+    if (photos.length > 0 || files.length > 0) {
+      const { problems, photosLeft, filesLeft } = await sendAttachments(saved.id, photos, files, setSent)
+      setPhotos(photosLeft)
+      setFiles(filesLeft)
+      await refresh()
+      if (problems.length > 0) {
+        setNotes(problems)
+        setError('글은 저장됐어요. 올리지 못한 첨부만 남겨 뒀으니 버튼을 다시 누르거나 첨부를 빼 주세요.')
+        setBusy(false)
+        return
+      }
+    }
+    setBusy(false)
+    onDone(item ? '활동을 고쳤어요.' : '활동을 올렸어요.')
+  }
+
+  const saveLabel = !busy ? (item ? '수정 저장' : '올리기') : sent < photos.length ? `사진 올리는 중 (${sent}/${photos.length})` : '저장 중...'
+
+  return (
+    <form onSubmit={submit} noValidate className="activity-form" aria-label={item ? '활동 고치기' : '활동 올리기'}>
+      {planned.length > 0 && (
+        <div className="activity-form-planned" role="group" aria-label="예정된 활동에 이어 쓰기">
+          <span>예정해 둔 활동이면 골라 주세요.</span>
+          {planned.map((record) => (
+            <button key={record.id} type="button" onClick={() => continueWith(record)} className="apple-action-secondary min-h-11 px-4 text-sm">{record.title}</button>
+          ))}
+        </div>
+      )}
+      {continuing && (
+        <div className="activity-form-planned">
+          <span>예정된 활동에 이어 쓰고 있어요.</span>
+          <button type="button" onClick={() => continueWith(null)} className="apple-action-secondary min-h-11 px-4 text-sm">새로 쓰기</button>
+        </div>
+      )}
+
+      <label className="activity-form-field">
+        <span>제목</span>
+        <input value={draft.title} onChange={(event) => patch({ title: event.target.value })} maxLength={120} placeholder="예: 2학기 종강총회" />
+      </label>
+
+      <div className="activity-form-row">
+        <label className="activity-form-field">
+          <span>날짜</span>
+          <input type="date" value={draft.eventDate} onChange={(event) => patch(datePatch(draft, event.target.value))} />
+        </label>
+        <label className="activity-form-check">
+          <input type="checkbox" checked={draft.dateUndecided} onChange={(event) => patch(undecidedPatch(event.target.checked))} />
+          아직 미정
+        </label>
+      </div>
+
+      {!schedule && (
+        <div className="activity-form-field">
+          <span>사진</span>
+          {oldImages.length > 0 && (
+            <ul className="activity-form-photos" aria-label="전에 올린 사진">
+              {oldImages.map((image) => (
+                <li key={image.id} className="activity-form-photo">
+                  <img src={image.url} alt={image.originalName || '활동 사진'} loading="lazy" decoding="async" />
+                  <button type="button" disabled={busy} aria-label={`${image.originalName || '사진'} 지우기`}
+                    onClick={() => removeAttached(image.originalName || '사진', () => deleteClubActivityImage(live.id, image.id))}><X size={14} aria-hidden="true" /></button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {photos.length > 0 && (
+            <ul className="activity-form-photos" aria-label="올릴 사진">
+              {photos.map((file, index) => (
+                <PhotoPreview key={fileKey(file, index)} file={file} disabled={busy} onRemove={() => setPhotos((prev) => prev.filter((entry) => entry !== file))} />
+              ))}
+            </ul>
+          )}
+          <label className="activity-form-pick apple-action-secondary">
+            <ImagePlus size={16} aria-hidden="true" />
+            {photos.length > 0 ? '사진 더 고르기' : '사진 고르기'}
+            <input type="file" aria-label="사진" accept="image/jpeg,image/png" multiple disabled={busy} className="sr-only"
+              onChange={(event) => { addPhotos(event.target.files); event.target.value = '' }} />
+          </label>
+          <small>
+            여러 장을 한 번에 고를 수 있어요. 맨 앞 사진이 대표 사진이 돼요.
+            {album && <> 사진첩에 {album.photoCount}장이 있어요. <Link to={`/albums/${album.id}`}>사진첩 보기</Link></>}
+          </small>
+        </div>
+      )}
+
+      <div className="activity-form-field">
+        <span>내용</span>
+        {schedule ? (
+          <textarea aria-label="내용" rows={5} value={draft.description} onChange={(event) => patch({ description: event.target.value })} />
+        ) : (
+          <>
+            {!draft.description && (
+              <div className="activity-form-templates" role="group" aria-label="글쓰기 양식">
+                {activityTemplates.map((template) => (
+                  <button key={template.name} type="button" className="apple-action-secondary min-h-11 px-3 text-sm"
+                    onClick={() => patch({ description: template.sections.map((section) => `<p><strong>${section}</strong></p><p><br></p>`).join('') })}>{template.name} 양식</button>
+                ))}
+              </div>
+            )}
+            <RichTextComposer value={draft.description} onChange={(description) => setDraft((prev) => ({ ...prev, description }))}
+              editorLabel="내용" placeholder="무엇을 했는지 적어 주세요. 첫 문단이 활동 타임라인에 먼저 보여요." minHeight="12rem" />
+          </>
+        )}
+      </div>
+
+      <label className="activity-form-check activity-form-public">
+        <input type="checkbox" role="switch" aria-label="방문자에게도 공개" checked={draft.showOnTimeline} onChange={(event) => patch({ showOnTimeline: event.target.checked })} />
+        <span>
+          <b>방문자에게도 공개</b>
+          <small>{draft.showOnTimeline
+            ? `제목·날짜·내용이 활동 타임라인에 공개돼요.${schedule ? '' : album?.publicAlbum ? ' 사진첩이 공개라서 사진도 보여요.' : ' 사진은 정회원만 볼 수 있어요.'}`
+            : '로그인한 회원만 볼 수 있어요.'}</small>
+        </span>
+      </label>
+
+      <details className="activity-form-more">
+        <summary>자세히 <span>{categories.find((option) => option.key === category)?.name}{fileCount > 0 && ` · 파일 ${fileCount}개`}</span></summary>
+        <div className="activity-form-grid">
+          <label className="activity-form-field">
+            <span>분류</span>
+            <select value={category} onChange={(event) => patch({ category: event.target.value })}>
+              {categories.map((option) => <option key={option.key} value={option.key}>{option.name}</option>)}
+            </select>
+          </label>
+          {draft.dateUndecided ? (
+            <>
+              <label className="activity-form-field">
+                <span>상태</span>
+                <select value={draft.timelineStatus} onChange={(event) => patch({ timelineStatus: event.target.value })}>
+                  <option value="">자동 (예정)</option>
+                  <option value="PLANNED">예정</option>
+                  <option value="CONFIRMED">확정</option>
+                  <option value="LIVE">진행 중</option>
+                  <option value="DONE">완료</option>
+                </select>
+              </label>
+              <label className="activity-form-field">
+                <span>학기</span>
+                <select value={term} onChange={(event) => patch({ timelineTerm: event.target.value })}>
+                  {[termYear - 1, termYear, termYear + 1].flatMap((year) => ['1학기', '여름방학', '2학기', '겨울방학'].map((season) => (
+                    <option key={`${year} ${season}`}>{`${year} ${season}`}</option>
+                  )))}
+                </select>
+              </label>
+            </>
+          ) : (
+            <>
+              <label className="activity-form-field">
+                <span>종료일</span>
+                <input type="date" value={draft.endDate} min={draft.eventDate || undefined} onChange={(event) => patch({ endDate: event.target.value })} />
+              </label>
+              <label className="activity-form-field">
+                <span>시작 시각</span>
+                <input type="time" value={draft.startTime} onChange={(event) => patch({ startTime: event.target.value })} />
+              </label>
+              <label className="activity-form-field">
+                <span>종료 시각</span>
+                <input type="time" value={draft.endTime} onChange={(event) => patch({ endTime: event.target.value })} />
+              </label>
+            </>
+          )}
+          <label className="activity-form-field">
+            <span>날짜 표시 문구</span>
+            <input value={draft.dateLabel} onChange={(event) => patch({ dateLabel: event.target.value })} maxLength={40} placeholder="예: 12월 중" />
+          </label>
+        </div>
+        {!schedule && (
+          <div className="activity-form-field">
+            <span>파일 첨부</span>
+            {fileCount > 0 && (
+              <ul className="activity-form-files">
+                {oldFiles.map((file) => (
+                  <li key={file.id}>
+                    <a href={file.url}>{file.originalName || '첨부파일'}</a>
+                    <button type="button" disabled={busy} aria-label={`${file.originalName || '첨부파일'} 지우기`}
+                      onClick={() => removeAttached(file.originalName || '첨부파일', () => deleteClubActivityFile(live.id, file.id))}><X size={14} aria-hidden="true" /></button>
+                  </li>
+                ))}
+                {files.map((file, index) => (
+                  <li key={fileKey(file, index)}>
+                    <span>{file.name}</span>
+                    <button type="button" disabled={busy} aria-label={`${file.name} 빼기`} onClick={() => setFiles((prev) => prev.filter((entry) => entry !== file))}><X size={14} aria-hidden="true" /></button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <label className="activity-form-pick apple-action-secondary">
+              <Paperclip size={16} aria-hidden="true" />
+              파일 고르기
+              <input type="file" aria-label="파일 첨부" multiple disabled={busy} className="sr-only"
+                onChange={(event) => { const picked = Array.from(event.target.files ?? []); setFiles((prev) => [...prev, ...picked]); event.target.value = '' }} />
+            </label>
+          </div>
+        )}
+      </details>
+
+      {(error || notes.length > 0) && (
+        <div role="alert" className="activity-form-error">
+          {error && <p>{error}</p>}
+          {notes.length > 0 && <ul>{notes.map((line, index) => <li key={`${index}-${line}`}>{line}</li>)}</ul>}
+        </div>
+      )}
+
+      <div className="activity-form-actions">
+        <button type="submit" disabled={busy} className="apple-action-primary min-h-11 px-6 text-sm disabled:opacity-50">{saveLabel}</button>
+        <button type="button" disabled={busy} onClick={onCancel} className="apple-action-secondary min-h-11 px-5 text-sm">취소</button>
+      </div>
+    </form>
+  )
+}

@@ -420,8 +420,7 @@
 	margin-left: auto;
 }
 
-.activity-detail-admin-actions button,
-.activity-detail-editor-actions button {
+.activity-detail-admin-actions button {
 	min-height: 2.35rem;
 	border: 0;
 	border-radius: var(--r-pill);
@@ -438,96 +437,9 @@
 	color: #fff;
 }
 
-.activity-detail-admin-actions button:disabled,
-.activity-detail-editor-actions button:disabled {
+.activity-detail-admin-actions button:disabled {
 	cursor: not-allowed;
 	opacity: 0.55;
-}
-
-.activity-detail-editor {
-	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 0.75rem;
-	padding: 1.2rem;
-}
-
-.activity-detail-editor label {
-	display: grid;
-	gap: 0.35rem;
-	color: var(--app-muted);
-	font-size: 0.76rem;
-	font-weight: 850;
-}
-
-.activity-detail-editor input,
-.activity-detail-editor select,
-.activity-detail-editor textarea {
-	width: 100%;
-	min-height: 2.45rem;
-	border: 1px solid var(--app-hairline);
-	border-radius: 0.45rem;
-	background: var(--app-surface-soft);
-	padding: 0 0.75rem;
-	color: var(--app-text);
-	font-size: 0.9rem;
-	font-weight: 750;
-	outline: none;
-}
-
-.activity-detail-editor input[type="file"] {
-	padding: 0.58rem 0.75rem;
-	font-size: 0.78rem;
-}
-
-.activity-detail-editor textarea {
-	min-height: 9rem;
-	padding-block: 0.7rem;
-	line-height: 1.55;
-	resize: vertical;
-}
-
-.activity-detail-editor .rich-composer-select-label select {
-	min-height: 2rem;
-	width: 7.75rem;
-	border: 0;
-	background: transparent;
-	padding: 0;
-	font-size: 0.82rem;
-}
-
-.activity-detail-editor .rich-composer-color-label input {
-	min-height: auto;
-	width: 1rem;
-	height: 1rem;
-	border: 0;
-	background: transparent;
-	padding: 0;
-}
-
-.activity-detail-editor .rich-composer-upload-button input {
-	display: none;
-}
-
-.activity-detail-editor-wide {
-	display: grid;
-	grid-column: 1 / -1;
-	gap: 0.35rem;
-	color: var(--app-muted);
-	font-size: 0.76rem;
-	font-weight: 850;
-}
-
-.activity-detail-editor-actions {
-	grid-column: 1 / -1;
-	display: flex;
-	justify-content: flex-end;
-	gap: 0.5rem;
-}
-
-.activity-detail-secondary {
-	border: 1px solid var(--app-hairline) !important;
-	background: var(--app-surface-soft) !important;
-	color: var(--app-text) !important;
 }
 
 .activity-empty-state {

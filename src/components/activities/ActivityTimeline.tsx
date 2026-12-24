@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, ChevronLeft, ChevronRight, Maximize2, X } from 'lucide-react'
+import { ArrowRight, ChevronLeft, ChevronRight, Images, Maximize2, X } from 'lucide-react'
 import {
   foundingExtraPhotoIds,
   foundingProgram,
@@ -20,6 +20,8 @@ import { recruitHeading, recruitSummary } from '../../data/recruitFacts'
 import { defaultSiteSettings, getPublicSiteSettings } from '../../services/siteSettingsApi'
 import { useAuth } from '../../contexts/useAuth'
 import { listClubActivityTimeline } from '../../services/clubActivityApi'
+import { photoUrl, type AlbumSummary } from '../../services/albumApi'
+import { useActivityAlbums } from '../../features/albums/useActivityAlbums'
 import './activities.css'
 
 const photoById = new Map(timelinePhotos.map((p) => [p.id, p]))
@@ -77,6 +79,16 @@ function PhotoButton({ photo, onOpen, sizes, className = '' }: { photo: Timeline
       />
       <span className="act-photo-zoom" aria-hidden="true"><Maximize2 size={14} strokeWidth={2.4} /></span>
     </button>
+  )
+}
+
+/** An uploaded activity shows its album's cover and opens the album. */
+function AlbumCover({ album, title }: { album: AlbumSummary; title: string }) {
+  return (
+    <Link to={`/albums/${album.id}`} className="act-photo act-photo-album" aria-label={`${title} 사진 ${album.photoCount}장 보기`}>
+      <img src={photoUrl(album.coverPhotoId, 'thumb')} width={480} height={360} alt="" loading="lazy" decoding="async" />
+      <span className="act-photo-count" aria-hidden="true"><Images size={14} strokeWidth={2.4} /> {album.photoCount}</span>
+    </Link>
   )
 }
 
@@ -227,11 +239,14 @@ function Hackathon({ event, status, now }: { event: TimelineEvent; status: Timel
 
 function FallSpine({ events, now, onOpen }: { events: TimelineEvent[]; now: number; onOpen: OpenPhoto }) {
   const slots = usePhotoSlots()
+  const albums = useActivityAlbums()
   return (
     <ol className="act-spine">
       {events.map((event) => {
         const status = event.fromDb ? event.status : resolveStatus(event, now)
         const photo = slots && event.photoId ? photoById.get(event.photoId) : undefined
+        const album = event.activityId ? albums.get(event.activityId) : undefined
+        const cover = album?.coverPhotoId ? album : undefined
         return (
           <li key={event.id} id={event.fromDb ? `act-${event.id}` : undefined} className="act-row" data-status={status}>
             {/* a short range ("11.08 – 11.15") stays on one line; a full-date range is wider than the date column and may wrap */}
@@ -243,8 +258,9 @@ function FallSpine({ events, now, onOpen }: { events: TimelineEvent[]; now: numb
             ) : event.id === 'fall-hackathon' ? (
               <Hackathon event={event} status={status} now={now} />
             ) : (
-              <article className="act-card act-card-row" data-has-photo={photo ? 'true' : 'false'}>
+              <article className="act-card act-card-row" data-has-photo={photo || cover ? 'true' : 'false'}>
                 {photo && <PhotoButton photo={photo} onOpen={onOpen} sizes="(min-width: 1024px) 300px, (min-width: 640px) 40vw, 92vw" />}
+                {cover && <AlbumCover album={cover} title={event.title} />}
                 <EventBody event={event} status={status} />
               </article>
             )}

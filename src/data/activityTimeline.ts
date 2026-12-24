@@ -38,6 +38,8 @@ export interface TimelineEvent {
   memberFacts?: string[]
   photoId?: string
   fromDb?: true
+  /** The club activity behind a DB event; its photo album is looked up by this. */
+  activityId?: number
 }
 
 const photo = (p: TimelinePhoto): TimelinePhoto => p

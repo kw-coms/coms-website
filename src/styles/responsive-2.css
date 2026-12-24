@@ -687,21 +687,18 @@
 		grid-template-columns: minmax(0, 1fr);
 	}
 
-	.activity-community-compose,
 	.club-event-entry-form.community-compose-form {
 		grid-template-columns: minmax(0, 1fr);
 		max-width: 100%;
 		overflow: hidden;
 	}
 
-	.activity-community-compose > *,
 	.club-event-entry-form.community-compose-form > *,
 	.club-event-detail-head > *,
 	.club-event-entry-card > * {
 		min-width: 0;
 	}
 
-	.activity-community-compose .activity-compose-side-card,
 	.club-event-entry-form .club-event-entry-side {
 		order: 5;
 	}

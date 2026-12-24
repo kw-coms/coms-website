@@ -23,6 +23,7 @@ import { showToast } from '../components/common/Toast'
 import { confirmDialog } from '../components/common/ConfirmDialog'
 import ErrorState from '../components/common/ErrorState'
 import PhotoViewer from '../features/albums/PhotoViewer'
+import { sortPhotos } from '../features/albums/photoFiles'
 import BackLink from '../components/BackLink'
 
 /**
@@ -30,7 +31,6 @@ import BackLink from '../components/BackLink'
  * signed-in members; the staff can make one public. Regular members add photos.
  */
 
-const MAX_FILE_BYTES = 15 * 1024 * 1024
 const detailKey = (id: number | string) => ['albums', String(id)]
 
 export default function Albums() {
@@ -324,12 +324,7 @@ function UploadPanel({ albumId, onDone }: { albumId: number; onDone: () => void 
     const files = Array.from(list ?? [])
     if (input.current) input.current.value = ''
     if (files.length === 0) return
-    const messages: string[] = []
-    const sendable = files.filter((file) => {
-      if (file.size > MAX_FILE_BYTES) { messages.push(`${file.name}: 15MB를 넘어서 건너뛰었어요.`); return false }
-      if (!/^image\/(jpeg|png)$/.test(file.type)) { messages.push(`${file.name}: JPEG와 PNG만 올릴 수 있어요.`); return false }
-      return true
-    })
+    const { sendable, skipped: messages } = sortPhotos(files)
     setNotes(messages)
     if (sendable.length === 0) return
     setBusy(true)

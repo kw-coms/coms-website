@@ -114,6 +114,18 @@ function richTextToPlainText(value) {
   return (div.textContent || '').replace(/\s+/g, ' ').trim()
 }
 
+/** Plain text, one entry per paragraph, list item or line. Read whole: half a tag would show up as text. */
+export function richTextLines(value): string[] {
+  const html = sanitizeRichTextHtml(value).replace(/<br\s*\/?>|<\/(?:p|div|li|h[1-6]|blockquote)>/gi, '$&\n')
+  let text = html.replace(/<[^>]+>/g, ' ')
+  if (typeof document !== 'undefined') {
+    const div = document.createElement('div')
+    div.innerHTML = html
+    text = div.textContent || ''
+  }
+  return text.split('\n').map((line) => line.replace(/\s+/g, ' ').trim()).filter(Boolean)
+}
+
 export function isRichTextBlank(value) {
   return richTextToPlainText(value).length === 0
 }
