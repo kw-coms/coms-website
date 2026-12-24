@@ -1,0 +1,8 @@
+#!/bin/sh
+# Stops photos, documents, personal data and keys before they are committed. CONTRIBUTING.md explains what to do.
+# Runs the guard of the checked-out branch, as npm runs its scripts: the one on main would refuse an exception added in the same commit.
+if ! command -v node >/dev/null 2>&1; then
+  echo 'leak-guard: node가 없어 커밋 검사를 건너뜁니다. push할 때 다시 검사합니다.' >&2
+  exit 0
+fi
+exec node scripts/leak-guard.mjs staged

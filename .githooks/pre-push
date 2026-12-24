@@ -1,0 +1,14 @@
+#!/bin/sh
+# Checks every commit this push would publish: once it is on GitHub it is public for good. CONTRIBUTING.md explains what to do.
+# stdin: "<local ref> <local sha> <remote ref> <remote sha>" per pushed ref. A deleted ref has an all-zero local sha.
+tips=
+while read -r ref sha rest; do
+  case $sha in *[!0]*) tips="$tips $sha" ;; esac
+done
+[ -n "$tips" ] || exit 0
+if ! command -v node >/dev/null 2>&1; then
+  echo 'leak-guard: node가 없어 검사할 수 없으므로 push를 멈춥니다. node를 쓸 수 있는 터미널에서 push해 주세요.' >&2
+  exit 1
+fi
+# The empty argument is the default base: everything no origin/* branch has.
+exec node scripts/leak-guard.mjs new '' $tips

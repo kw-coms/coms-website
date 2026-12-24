@@ -112,6 +112,33 @@ jobs:
           export PR_BODY
           node scripts/check-update-notes.mjs "origin/$BASE_REF"
 
+  # This repository is public, so a photo, a document or a phone number in any commit of a pull request is
+  # published even if a later commit deletes it. .githooks stops it before the push; this is the second line.
+  # The required job "Frontend tests, build & smoke" waits for this one. On a push to main the steps are
+  # skipped and the job passes, because the pull request was already checked.
+  private-data:
+    name: Private data guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        if: github.event_name == 'pull_request'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+
+      - name: New commits hold no photos, documents or personal data
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: node scripts/leak-guard.mjs new "origin/$BASE_REF"
+
   # The frontend checks ran one after another in a single job and took 26 minutes, 18 of them the
   # smoke suite. They are independent, so they run side by side; the job named
   # "Frontend tests, build & smoke" at the end is the one the branch rules require, and it passes
@@ -274,14 +301,14 @@ jobs:
     name: Frontend tests, build & smoke
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    needs: [frontend-unit, frontend-smoke, frontend-a11y]
+    needs: [frontend-unit, frontend-smoke, frontend-a11y, private-data]
     if: always()
     steps:
       - name: Every frontend part passed
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
-          echo "unit, smoke, accessibility: $RESULTS"
+          echo "unit, smoke, accessibility, private data: $RESULTS"
           for result in $RESULTS; do
             [ "$result" = success ] || { echo "::error::a frontend part ended as $result"; exit 1; }
           done

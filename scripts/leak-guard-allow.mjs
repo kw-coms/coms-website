@@ -57,3 +57,6 @@ export const ALLOWED_FLAG_LITERALS = new Set([
   'COMS{wrong}',
   'COMS{x}',
 ])
+
+// Public contact details (a club or office address on a poster) that the personal-data rule would stop. Never a member's own.
+export const ALLOWED_PERSONAL_DATA = new Set([])

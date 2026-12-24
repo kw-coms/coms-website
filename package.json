@@ -5,6 +5,7 @@
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "scripts": {
+    "prepare": "git config --get core.hooksPath || git config core.hooksPath .githooks || exit 0",
     "dev": "vite",
     "build": "vite build",
     "test": "npm run typecheck && npm run lint && npm run test:unit",

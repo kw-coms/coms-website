@@ -5,15 +5,20 @@
 //   node scripts/leak-guard.mjs repo            tracked files (git ls-files)
 //   node scripts/leak-guard.mjs bundle [dir]    built files in dist/ (default ./dist)
 //   node scripts/leak-guard.mjs digests <file>  server admin: no public flag-shaped text equals a real answer
+//   node scripts/leak-guard.mjs new [base] [tip...]  every file in the commits of tip (default HEAD) that base does not have
+//                                               (default: no origin/* branch has); also refuses photos, documents, other binaries and personal data
+//   node scripts/leak-guard.mjs staged          the same rules for what `git commit` is about to record
 //
-// Findings are masked (flag literals: shape and length only; tokens: 4 characters + an ellipsis) so CI logs never carry a whole secret.
+// Findings are masked (flag literals: shape and length only; tokens: 4 characters + an ellipsis; personal data: 1 character
+// and the length) so CI logs never carry a whole secret.
 
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { isUtf8 } from 'node:buffer'
 import { createHash } from 'node:crypto'
 import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { ALLOWED_FLAG_LITERALS } from './leak-guard-allow.mjs'
+import { ALLOWED_FLAG_LITERALS, ALLOWED_PERSONAL_DATA } from './leak-guard-allow.mjs'
 
 // Scope: this guard catches accidental commits, not a determined author. Deliberate obfuscation
 // (string concatenation such as "COMS{"+"x"+"}", base64 or hex encoding) is out of scope.
@@ -88,6 +93,7 @@ export function flagLiterals(text, { escaped = false } = {}) {
   return found
 }
 
+// Later: once the study lessons have moved out of the repository, refuse 'backend/src/main/resources/study-lessons/' here.
 export function forbiddenPathRule(path) {
   const lower = path.toLowerCase()
   const name = basename(lower)
@@ -124,6 +130,160 @@ export function scanRepo(files) {
     findings.push(...scanText(path, decodeText(content), { allowFlags: true, privateKeys: !path.toLowerCase().startsWith(PUZZLE_DATA_PREFIX) }))
   }
   return findings
+}
+
+// ---- Modes `new` and `staged`: content that is not public yet. A push to this public repository publishes every commit
+// in it, so these rules run before the push (.githooks) and again on the pull request. CONTRIBUTING.md explains them to members.
+
+const PRIVATE_FILE = /\.(jpe?g|jfif|png|webp|gif|avif|hei[cf]|bmp|tiff?|mp4|mov|m4v|webm|avi|mp3|m4a|wav|pdf|docx?|rtf|pptx?|hwpx?|xlsx?|csv|tsv|key|pages|numbers|zip|7z|rar)$/i
+// The only files the guard lets in without reading them as text: each place with the file types it needs. Reviewed list, keep it narrow.
+const ALLOWED_FILES = [
+  /^backend\/gradle\/wrapper\/gradle-wrapper\.jar$/,
+  /^backend\/src\/main\/resources\/ctf\/files\//, // puzzle data: evidence files of any type
+  /^backend\/src\/test\/resources\/ctf\/files\/web-(other|sample)-record\/(other|sample)\.bin$/,
+  /^docs\/images\/[^/]+\.png$/,
+  /^lab\/public\/blockly-media\/[^/]+\.(cur|gif)$/,
+  /^lab\/public\/parts\/[^/]+\.webp$/,
+  /^public\/(apple-touch-icon|coms-logo|icon-[^/]+)\.png$/,
+  /^public\/(og-[^/]+|site-layout-lab)\.(jpg|png)$/,
+  /^public\/study-media\/[^/]+\/[^/]+\.webp$/,
+  /^src\/assets\/(circuit-lab-led-example\.jpg|hero\.png)$/,
+  /^src\/assets\/fonts\/[^/]+\.woff2$/,
+  /^src\/assets\/rewards\/[^/]+\/[^/]+\.webp$/,
+  /^tests\/e2e\/[^/]+-snapshots\/[^/]+\.png$/,
+  /^tests\/fixtures\/study-playground-blocks\.tsv$/,
+]
+// Anything else must be readable text: a name the text rules skip, a NUL byte or bytes that are not UTF-8 mean it is not.
+const isUnread = (path, content) => isBinaryPath(path) || content.includes(0) || !isUtf8(content)
+
+// Exif that only describes the picture itself (orientation, resolution, colour space, pixel size, format versions, the
+// "Screenshot" comment) passes: macOS writes it into every exported icon and screenshot. Any other tag (camera, GPS,
+// owner, date) or an unreadable block is refused.
+const HARMLESS_EXIF_TAGS = new Set([0x112, 0x11a, 0x11b, 0x128, 0x213, 0x9000, 0x9101, 0x9286, 0xa000, 0xa001, 0xa002, 0xa003, 0xa406])
+const EXIF_START = /Exif\0\0|(?:eXIf|EXIF[^]{4})(?=II\*\0|MM\0\*)/g
+const OTHER_PHOTO_METADATA = /exif:GPS|tiff:M(?:ake|odel)|Raw profile type (?:exif|APP1)/
+export function hasPhotoMetadata(image) {
+  const text = image.toString('latin1')
+  if (OTHER_PHOTO_METADATA.test(text)) return true
+  for (const m of text.matchAll(EXIF_START)) {
+    const tiff = image.subarray(m.index + m[0].length)
+    const little = tiff[0] === 0x49
+    if (!/^(II\*\0|MM\0\*)/.test(tiff.toString('latin1', 0, 4))) return true
+    const u16 = (at) => (little ? tiff.readUInt16LE(at) : tiff.readUInt16BE(at))
+    const u32 = (at) => (little ? tiff.readUInt32LE(at) : tiff.readUInt32BE(at))
+    // 0x8769 points to the second tag table.
+    const tags = (table) => Array.from({ length: u16(table) }, (_, i) => table + 2 + i * 12).flatMap((at) => (u16(at) === 0x8769 ? tags(u32(at + 8)) : [u16(at)]))
+    try {
+      if (tags(u32(4)).some((tag) => !HARMLESS_EXIF_TAGS.has(tag))) return true
+    } catch {
+      return true
+    }
+  }
+  return false
+}
+
+const sameDigit = (digits) => /^(\d)\1+$/.test(digits)
+const countingRun = (digits) => '0123456789'.includes(digits) || '9876543210'.includes(digits)
+// The made-up student numbers this repository's tests use: an impossible admission year (2099...), a department block of
+// 0xx, 123 or 99x, four zeros in a row, or one digit repeated.
+const madeUpStudentNumber = (year, rest) => year < 1960 || year > 2039 || /^(?:0|123|99)|0000/.test(rest) || sameDigit(rest)
+// 2026121514: a date with an hour or a counter. Only for a bare number, never for the name in an address.
+const recentDate = (year, rest) => year >= 2025 && /^1[0-2](?:0[1-9]|[12]\d|3[01])/.test(rest)
+// [kind, pattern, is it obviously made up?]. Neighbouring letters or digits (hex dumps, hashes, long numbers) and decimals never match.
+const PERSONAL_DATA = [
+  // No Korean mobile number has a middle block that starts with 0 or 1. The pattern says so, not the check, so a false start cannot swallow a real number.
+  ['phone', /(?<![0-9A-Za-z]|\d\.)(?:\+82[-. ]?0?|0)1[016789][-. )\u2013]{0,3}([2-9]\d{2,3})[-. \u2013]{0,3}(\d{4})(?![0-9A-Za-z]|\.\d)/g, ([, middle, last]) => (sameDigit(middle) && sameDigit(last)) || countingRun(middle + last)],
+  // Admission year, 3-digit department, 3-digit serial.
+  ['student-number', /(?<![0-9A-Za-z]|\d\.)((?:19|20)\d\d)(\d{6})(?![0-9A-Za-z]|\.\d)/g, ([, year, rest]) => madeUpStudentNumber(year, rest) || recentDate(year, rest)],
+  ['email', /(?<![\w.%+-])([\w.%+-]{1,64})@(?:gmail\.com|naver\.com|daum\.net|hanmail\.net|kakao\.com|nate\.com|icloud\.com|outlook\.(?:com|kr)|hotmail\.com|kw\.ac\.kr)(?![\w-])/gi, ([, local]) =>
+    /^(?:example|sample|test|tester|user|your|you|me|name|id|email|mail|member|student|sponsor|admin|abc|foo|bar)[\d._-]*$/i.test(local) || (/^\d{10}$/.test(local) && madeUpStudentNumber(local.slice(0, 4), local.slice(4)))],
+]
+const maskPersonal = (value) => `${value[0]}…(len ${value.length})`
+
+function personalData(text) {
+  return text.split('\n').flatMap((line, i) =>
+    PERSONAL_DATA.flatMap(([kind, re, madeUp]) =>
+      [...line.matchAll(re)].filter((m) => !madeUp(m) && !ALLOWED_PERSONAL_DATA.has(m[0])).map((m) => ({ line: i + 1, kind, value: m[0] })),
+    ),
+  )
+}
+
+const git = (cwd, args, input) => execFileSync('git', args, { cwd, input, maxBuffer: 1 << 30 })
+const lines = (out) => out.toString('utf8').split('\n').filter(Boolean)
+
+function readBlobs(cwd, entries) {
+  const out = git(cwd, ['cat-file', '--batch'], entries.map(({ sha }) => `${sha}\n`).join(''))
+  let at = 0
+  return entries.map(({ path }) => {
+    const start = out.indexOf(10, at) + 1
+    const size = Number(out.toString('latin1', at, start).split(' ')[2])
+    if (!(size >= 0)) throw new Error(`leak-guard: git cannot read ${path}`)
+    at = start + size + 1
+    return { path, content: out.subarray(start, start + size) }
+  })
+}
+
+// Every file version the push would publish, so one that was added and deleted again is still listed.
+// known: public commits, the ones the new commits start from and base itself.
+export function newFiles({ cwd = repoRoot, base = '', tips = ['HEAD'] } = {}) {
+  const range = [...tips, '--not', base || '--remotes=origin']
+  const fresh = new Map(lines(git(cwd, ['rev-list', '--objects', '--filter=object:type=blob', '--filter-provided-objects', ...range])).map((line) => [line.split(' ', 1)[0], line.slice(line.indexOf(' ') + 1)]))
+  // rev-list names each content once. The log names every path it was committed under, and the rules depend on the path.
+  const raw = git(cwd, ['log', '--format=', '--root', '--raw', '--no-abbrev', '--no-renames', '--diff-merges=separate', '--diff-filter=d', '-z', ...range]).toString('utf8').split('\0')
+  const entries = new Map()
+  for (let i = 0; i < raw.length; i++) {
+    const sha = /^\s*:\d{6} \d{6} [0-9a-f]+ ([0-9a-f]+) [A-Z]/.exec(raw[i])?.[1]
+    if (!sha) continue
+    const path = raw[++i]
+    if (fresh.has(sha)) entries.set(`${sha} ${path}`, { sha, path })
+  }
+  const named = new Set([...entries.values()].map(({ sha }) => sha))
+  // What is left hangs on a tag, outside every commit.
+  for (const [sha, path] of fresh) if (!named.has(sha)) entries.set(sha, { sha, path })
+  const known = lines(git(cwd, ['rev-list', '--boundary', ...range])).filter((line) => line.startsWith('-')).map((line) => line.slice(1))
+  return { files: readBlobs(cwd, [...entries.values()]), known: base ? [...known, base] : known }
+}
+
+// Staged content comes from the index, not from the working tree. During a merge the other side counts as known too.
+export function stagedFiles(cwd = repoRoot) {
+  const known = ['HEAD', 'MERGE_HEAD'].filter((ref) => spawnSync('git', ['rev-parse', '-q', '--verify', `${ref}^{commit}`], { cwd }).status === 0)
+  const kept = new Set(known.flatMap((ref) => lines(git(cwd, ['ls-tree', '-r', ref])).map((line) => line.split(/\s/, 3)[2])))
+  const raw = git(cwd, ['diff', '--cached', '--raw', '--no-abbrev', '--no-renames', '--diff-filter=d', '-z']).toString('utf8').split('\0')
+  const entries = []
+  for (let i = 0; i + 1 < raw.length; i += 2) {
+    const [, mode, , sha] = raw[i].split(' ')
+    if (mode !== '160000' && !kept.has(sha)) entries.push({ sha, path: raw[i + 1] })
+  }
+  return { files: readBlobs(cwd, entries), known }
+}
+
+// The repo rules, plus the rules for content that is not public yet.
+export function scanNew({ files, known }, cwd = repoRoot) {
+  const findings = scanRepo(files)
+  const personal = []
+  for (const { path, content } of files) {
+    if (PRIVATE_FILE.test(path) || isUnread(path, content)) {
+      const match = (PRIVATE_FILE.exec(path) ?? BINARY_EXTENSIONS.exec(path))?.[0] ?? '(binary)'
+      if (!ALLOWED_FILES.some((re) => re.test(path))) findings.push({ file: path, line: 0, rule: 'private-file', match })
+      else if (!path.startsWith(PUZZLE_DATA_PREFIX) && hasPhotoMetadata(content)) findings.push({ file: path, line: 0, rule: 'photo-metadata', match })
+    }
+    personal.push(...personalData(path).map((p) => ({ ...p, file: path, line: 0 })))
+    // Test code needs many student numbers, and the club does not mind one on its own. Data files (JSON, SQL, text) are still checked: a roster could be one.
+    const inTests = /(?:^|\/)tests?\/.*\.(?:[cm]?js|tsx?|java)$/.test(path)
+    if (!isBinaryPath(path)) personal.push(...personalData(decodeText(content)).filter((p) => !(inTests && p.kind === 'student-number')).map((p) => ({ ...p, file: path })))
+  }
+  let publicLines = ''
+  if (personal.length && known.length) {
+    const grep = spawnSync('git', ['grep', '--no-color', '-I', '-h', '-F', '-f', '-', ...known], { cwd, input: [...new Set(personal.map((p) => p.value))].join('\n'), encoding: 'utf8', maxBuffer: 1 << 30 })
+    if (grep.status !== 0 && grep.status !== 1) throw new Error(`leak-guard: git grep failed: ${grep.stderr}`)
+    publicLines = grep.stdout
+  }
+  // Compared as whole values: bar@… is new even when foo.bar@… is public.
+  const publicValues = new Set(personalData(publicLines).map((p) => p.value))
+  const reported = personal.filter((p) => !publicValues.has(p.value))
+  findings.push(...reported.map(({ file, line, kind, value }) => ({ file, line, rule: `personal-data:${kind}`, match: maskPersonal(value) })))
+  // A file name can hold such a value itself. The log is public, so anything there that looks like a number or an address is masked, public already or not.
+  return findings.map((f) => ({ ...f, file: f.file.replace(/[\w.%+-]+@[\w.-]+|\d[\d ().\u2013-]{6,}\d/g, maskPersonal) }))
 }
 
 // Regular files only: symlinks are skipped, so cycles and dangling links cannot crash the walk.
@@ -179,20 +339,32 @@ export function matchDigests(digests, files) {
   return { ids: Object.keys(digests).length, literals: literals.size, matches }
 }
 
+// What the author should do instead, in the members' language.
+const HINTS = {
+  'private-file': '사진, 영상, 문서, 압축·데이터 파일은 저장소에 커밋하지 않습니다. 사이트의 활동 기록, 사진첩, 자료실, 스터디 모임에 올려 주세요.',
+  'photo-metadata': '사진에 촬영 기기나 위치 같은 정보(Exif)가 남아 있습니다. 정보를 지운 파일로 바꿔 주세요.',
+  'personal-data': '전화번호, 학번, 개인 이메일로 보입니다. 예시가 필요하면 010-0000-0000, 2099000001, name@example.com처럼 지어낸 값을 써 주세요.',
+}
+
 function report(findings, what) {
   for (const f of findings) console.error(`${f.file}:${f.line}: ${f.rule}: ${f.match}`)
   if (findings.length) {
     console.error(`leak-guard ${what}: ${findings.length} finding(s)`)
+    for (const rule of new Set(findings.map((f) => f.rule.split(':')[0]))) if (HINTS[rule]) console.error(`- ${HINTS[rule]}`)
+    if (what === 'new') console.error('- 파일을 지우는 커밋을 더해도 기록에 남습니다. 문제가 든 커밋 자체를 고쳐 주세요. 이미 push했다면 바로 운영진에게 알려 주세요.')
+    if (what === 'new' || what === 'staged') console.error('- 자세한 안내: CONTRIBUTING.md의 "올리면 안 되는 자료"')
     return 1
   }
   console.log(`leak-guard ${what}: 0 findings`)
   return 0
 }
 
-// The CLI takes no paths: `bundle` always scans this checkout's dist/, and `digests` reads the JSON from stdin,
-// so no command-line value ever names a file to read.
-function main([mode]) {
+// The CLI takes no paths: `bundle` always scans this checkout's dist/, `digests` reads the JSON from stdin, and `new`
+// takes git revisions, so no command-line value ever names a file to read.
+function main([mode, base, ...tips]) {
   if (mode === 'repo') return report(scanRepo(trackedFiles()), 'repo')
+  if (mode === 'new') return report(scanNew(newFiles({ base, tips: tips.length ? tips : ['HEAD'] })), 'new')
+  if (mode === 'staged') return report(scanNew(stagedFiles()), 'staged')
   if (mode === 'bundle') {
     const dir = join(repoRoot, 'dist')
     if (!existsSync(dir)) {
@@ -219,7 +391,7 @@ function main([mode]) {
     console.log(`ids ${ids}, literals ${literals}, matches ${matches.length}`)
     return matches.length ? 1 : 0
   }
-  console.error('usage: leak-guard.mjs repo | bundle | digests < ctf-digests.json')
+  console.error('usage: leak-guard.mjs repo | bundle | new [base] [tip...] | staged | digests < ctf-digests.json')
   return 2
 }
 
