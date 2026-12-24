@@ -86,11 +86,6 @@
 		padding-bottom: 5rem !important;
 	}
 
-	.apple-detail-home-button {
-		min-height: 44px;
-		margin-bottom: 1rem;
-	}
-
 	.apple-home-hero {
 		min-height: calc(68svh - var(--apple-nav-height)) !important;
 		padding-top: 1.75rem !important;
@@ -336,20 +331,6 @@
 		display: flex;
 		min-height: 3rem;
 		align-items: center;
-	}
-
-	.apple-board-hero {
-		padding: 1.5rem 1.25rem !important;
-	}
-
-	.apple-board-hero .apple-display {
-		font-size: clamp(2.4rem, 11vw, 3.1rem) !important;
-		line-height: 1.04;
-	}
-
-	/* Eight Korean letters in one word: below ~8vw they no longer fit the padded card and break after the sixth. */
-	.apple-board-hero .apple-display.privacy-title {
-		font-size: clamp(1.6rem, 8vw, 3.1rem) !important;
 	}
 
 	.apple-control-strip {

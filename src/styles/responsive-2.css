@@ -56,13 +56,6 @@
 	color: var(--app-text);
 }
 
-.club-event-hero {
-	border-bottom: 1px solid var(--app-hairline);
-	background:
-		linear-gradient(135deg, color-mix(in srgb, var(--app-accent) 10%, transparent), transparent 46%),
-		var(--app-surface);
-}
-
 .club-event-list {
 	display: grid;
 	gap: 0.875rem;

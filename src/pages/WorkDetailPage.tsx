@@ -78,7 +78,7 @@ function WorkDetail({ workId }: { workId: number }) {
         <BackLink to="/apps">작품 목록으로</BackLink>
         {loadState === 'loading' && <p role="status" className="mt-8 text-[var(--app-muted)]">작품을 불러오는 중...</p>}
         {loadState === 'notfound' && <div role="alert" className="mt-5"><PageHeading>작품을 찾을 수 없습니다.</PageHeading><p className="mt-3 text-base text-[var(--app-muted)]">삭제되었거나 주소가 잘못되었습니다. 목록에서 다른 작품을 열어 보세요.</p></div>}
-        {loadState === 'error' && <ErrorState className="mt-8" title="작품을 불러오지 못했습니다." onRetry={() => { setLoadState('loading'); setAttempt((value) => value + 1) }} retryLabel="다시 불러오기" />}
+        {loadState === 'error' && <ErrorState className="mt-8" title="작품을 불러오지 못했습니다." onRetry={() => { setLoadState('loading'); setAttempt((value) => value + 1) }} />}
         {loadState === 'ready' && work && (
           <>
             <div className="mt-5"><PageHeading>{work.title}</PageHeading></div>

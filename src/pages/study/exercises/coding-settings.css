@@ -1,10 +1,5 @@
 .coding-settings-page { min-height: 100vh; }
 .coding-settings-inner { width: min(100% - 48px, 1320px); margin-inline: auto; padding: 28px 0 84px; }
-.coding-settings-back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--app-muted); font-size: 14px; text-decoration: none; }
-.coding-settings-back:hover { color: var(--app-text); }
-.coding-settings-header { margin: 26px 0 40px; }
-.coding-settings-header h1 { font-size: clamp(38px, 5vw, 64px); line-height: 1.1; letter-spacing: -.045em; }
-.coding-settings-header > p { margin: 14px 0 0; color: var(--app-muted); font-size: 16px; }
 .coding-settings-grid { display: grid; grid-template-columns: minmax(265px, 320px) minmax(0, 1fr); gap: 42px; }
 .coding-settings-controls { display: grid; align-content: start; gap: 20px; }
 .coding-settings-controls h2,
@@ -40,7 +35,6 @@
 }
 @media (max-width: 560px) {
   .coding-settings-inner { width: min(100% - 32px, 1320px); padding-top: 18px; }
-  .coding-settings-header { margin: 18px 0 26px; }
   .coding-settings-controls { grid-template-columns: 1fr; gap: 16px; }
   .coding-settings-template-head { display: grid; gap: 16px; }
   .coding-settings-editor,

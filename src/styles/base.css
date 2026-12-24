@@ -165,30 +165,6 @@ select {
 	}
 }
 
-.apple-detail-home-button {
-	display: inline-flex;
-	min-height: 2.35rem;
-	align-items: center;
-	justify-content: center;
-	gap: 0.4rem;
-	border-radius: var(--r-pill);
-	border: 1px solid var(--app-hairline);
-	background: color-mix(in srgb, var(--app-surface) 72%, transparent);
-	padding: 0 0.9rem;
-	color: var(--app-text);
-	font-size: 0.82rem;
-	font-weight: 700;
-	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-	backdrop-filter: blur(18px);
-	transition: background-color 160ms ease, transform 160ms ease, border-color 160ms ease;
-}
-
-.apple-detail-home-button:hover {
-	background: var(--app-surface);
-	border-color: var(--app-hairline-strong);
-	transform: translateY(-1px);
-}
-
 .apple-eyebrow {
 	color: var(--app-accent-text);
 	font-size: 0.8125rem;
@@ -262,13 +238,6 @@ select {
 .apple-board-shell h1,
 .apple-board-shell h2 {
 	overflow-wrap: anywhere;
-}
-
-.apple-board-hero {
-	background:
-		linear-gradient(180deg, color-mix(in srgb, var(--app-surface) 94%, transparent), color-mix(in srgb, var(--app-surface-soft) 96%, transparent)),
-		radial-gradient(circle at 82% 16%, color-mix(in srgb, var(--app-accent-soft) 72%, transparent), transparent 34%);
-	border-bottom: 1px solid var(--app-hairline);
 }
 
 .apple-board-minibar {

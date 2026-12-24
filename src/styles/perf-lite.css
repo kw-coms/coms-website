@@ -25,9 +25,7 @@
 :root[data-perf='lite'] .coms-quick {
 	background: color-mix(in srgb, var(--app-bg) 82%, transparent);
 }
-:root[data-perf='lite'] .apple-detail-home-button,
-:root[data-perf='lite'] .coms-to-top,
-:root[data-perf='lite'] .coms-toast {
+:root[data-perf='lite'] .coms-to-top, :root[data-perf='lite'] .coms-toast {
 	background: var(--app-surface);
 }
 :root[data-perf='lite'] .nav-panel,

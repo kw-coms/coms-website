@@ -29,7 +29,7 @@ test('recruit pages, activities and FAQ use the public recruit settings', async 
     await expect(facts).not.toContainText('마감 없음')
   }
   await page.goto('/recruit-notice')
-  await expect(page.locator('.apple-board-hero')).toContainText('접수 준비 중')
+  await expect(page.locator('.page-heading')).toContainText('접수 준비 중')
   await expect(page.getByText('다음 모집 일정은 공식 채널에서 안내합니다.', { exact: true })).toHaveCount(1)
   await expect(page.getByRole('heading', { name: '모집 일정' })).toHaveCount(0)
   await page.goto('/activities')

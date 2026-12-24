@@ -55,7 +55,7 @@ export default function RewardsPage() {
   if (query.isPending) {
     return <><PageHeading>보상</PageHeading><SkeletonGroup label="보상을 불러오는 중"><div className="space-y-3"><Skeleton className="h-9 w-40" /><Skeleton className="h-28 w-full" /></div></SkeletonGroup></>
   }
-  if (!data) return <><PageHeading>보상</PageHeading><ErrorState title="보상을 불러오지 못했습니다." message="잠시 후 다시 시도해 주세요." onRetry={() => void query.refetch()} /></>
+  if (!data) return <><PageHeading>보상</PageHeading><ErrorState title="보상을 불러오지 못했습니다." onRetry={() => void query.refetch()} /></>
 
   const badges = data.rewards.filter((reward) => reward.type === 'BADGE')
   const backgrounds = data.rewards.filter((reward) => reward.type === 'BACKGROUND')

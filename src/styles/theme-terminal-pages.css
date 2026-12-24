@@ -70,7 +70,7 @@
 	}
 
 	/* Titles are lines of output: a prompt tick before the crumb, glow on dark, ink on paper. */
-	& :is(h1.page-title, .judge-catalog-title) {
+	& :is(h1.page-title) {
 		letter-spacing: -0.02em;
 	}
 

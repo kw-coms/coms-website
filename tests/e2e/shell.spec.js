@@ -179,23 +179,25 @@ test('/projects shows the works first, through loading, empty and error', async 
 })
 
 const headers = [
-  ['/about', '함께 배우고, 바로 만듭니다.', '동아리 소개'],
-  ['/activities', '2026년, COM’s가 한 일', '활동'],
-  ['/projects', "COM's 프로젝트", '프로젝트'],
-  ['/apps', "COM's 작품", '작품'],
-  ['/study', '스터디 자료', '스터디'],
+  ['/about', '함께 배우고, 바로 만듭니다.'],
+  ['/activities', '활동'],
+  ['/projects', '프로젝트'],
+  ['/apps', '작품'],
+  ['/study', '스터디 자료'],
   ['/study/c', 'C 기초', 'C 기초'],
-  ['/signup', "COM's 회원가입", '회원가입'],
-  ['/recruit', "COM's 지원하기", '지원하기'],
-  ['/recruit-notice', "COM's 신입 부원 모집 공지", '모집 공지'],
+  ['/signup', "COM's 회원가입"],
+  ['/recruit', "COM's 지원하기"],
+  ['/recruit-notice', "COM's 모집 공지"],
 ]
 
-test('inner pages keep one original h1 and a route HUD', async ({ page }) => {
+test('inner pages keep one original h1 and no route label', async ({ page }) => {
   for (const [path, title, crumb] of headers) {
     await page.goto(path)
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
     await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible()
-    await expect(page.locator('.page-crumb')).toHaveText(`COM'S / ${crumb}`)
+    // only lesson files still carry their own crumb
+    if (crumb) await expect(page.locator('.page-crumb')).toHaveText(`COM'S / ${crumb}`)
+    else await expect(page.locator('.page-crumb')).toHaveCount(0)
     await expect(page.locator('h1')).toHaveClass(/cine-lines/)
     await expect(page.locator('h1')).toHaveCSS('font-weight', '700')
   }
@@ -250,13 +252,13 @@ test('a member lesson keeps its original title and the shared reveal', async ({ 
 test('editing a notice preserves the changing h1 and does not reveal it twice', async ({ page }) => {
   await mockAdminApis(page)
   await page.goto('/notices')
-  await expect(page.getByRole('heading', { level: 1, name: '공지사항', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: '공지', exact: true })).toBeVisible()
   await expect(page.locator('h1')).toHaveClass(/is-revealed/)
   await page.getByRole('button', { name: '공지 작성', exact: true }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
   await expect(page.getByRole('heading', { level: 1, name: '공지 작성', exact: true })).toBeVisible()
   await expect(page.locator('h1')).toHaveClass(/is-revealed/)
-  await expect(page.locator('.page-crumb')).toHaveText("COM'S / 공지사항")
+  await expect(page.locator('.page-crumb')).toHaveCount(0)
 })
 
 test('calmer mobile cards retain a visible keyboard focus cue', async ({ page }) => {

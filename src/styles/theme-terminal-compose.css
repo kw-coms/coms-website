@@ -56,10 +56,6 @@
 			max-width: none;
 		}
 
-		& .apple-page-shell-main .apple-board-hero {
-			padding-inline: 2rem;
-		}
-
 		& .site-page-inner {
 			max-width: 1152px;
 			padding-inline: 2rem;
@@ -82,23 +78,10 @@
 		line-height: 1.25;
 	}
 
-	& .coms-board-icon {
-		display: none;
-	}
-
-	& :is(.apple-board-hero, .study-hub-head, .page-heading) :is(.apple-copy, + p)::before,
-	& .page-heading + :is(p, .apple-copy)::before {
+	& :is(.study-hub-head, .page-heading) :is(.apple-copy, + p)::before, & .page-heading + :is(p, .apple-copy)::before {
 		content: '# ';
 		font-family: var(--term-mono);
 		color: var(--app-subtle);
-	}
-
-	& .coms-inner-page .apple-board-hero,
-	& .apple-board-hero {
-		border: 0;
-		border-inline-start: 0;
-		border-bottom: 1px dashed var(--term-rule);
-		background: transparent;
 	}
 
 	/* (b) Lists and tables: one frame, not a box in a box. Dim caps header, an inverse row under the pointer, a count line below. */

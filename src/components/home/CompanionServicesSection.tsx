@@ -131,7 +131,7 @@ function ViewerProjects({ user }) {
                 <ListSearch value={query} onChange={setQuery} placeholder="이름이나 설명으로 찾기" label="프로젝트 검색" />
               </div>
             {groups.length > 1 && (
-              <div className="apps-filter !m-0 !border-0 !p-0" role="group" aria-label="카테고리 필터">
+              <div className="apps-filter page-chips !m-0 !border-0 !p-0" role="group" aria-label="카테고리 필터">
                 <button type="button" className="apps-chip" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>
                   전체 <span>{projects.length}</span>
                 </button>

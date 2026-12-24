@@ -514,7 +514,7 @@ function NoticeBoard() {
   const visibleMode = !urlId && mode === 'edit' ? 'list' : mode
   const isDetail = !!urlId && !!selectedNotice && visibleMode === 'list'
   useDocumentTitle(isDetail ? selectedNotice.title : null)
-  const headerTitle = visibleMode === 'write' ? '공지 작성' : visibleMode === 'edit' ? '공지 수정' : '공지사항'
+  const headerTitle = visibleMode === 'write' ? '공지 작성' : visibleMode === 'edit' ? '공지 수정' : '공지'
   // The list/table wants the full content width; the single-notice reading view
   // and the write/edit forms stay narrower for readability.
   const isListView = !urlId && visibleMode === 'list'
@@ -575,13 +575,13 @@ function NoticeBoard() {
               </>
             )}
             <div className="apple-control-strip flex flex-col gap-3 px-4 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-6 sm:py-3">
-              <div className="grid grid-cols-2 gap-2 text-sm font-bold sm:flex sm:flex-wrap">
+              <div className="page-chips gap-2 text-sm font-bold">
                 {NOTICE_FILTERS.map(({ value, label, icon: Icon }) => (
                   <button
                     key={value}
                     type="button"
                     onClick={() => updateListFilter(value, searchQuery)}
-                    className={`apple-chip inline-flex min-h-11 min-w-0 items-center justify-center gap-2 px-3 py-2 sm:min-h-0 sm:px-4 ${
+                    className={`apple-chip inline-flex min-h-11 items-center justify-center gap-2 px-3 py-2 sm:min-h-0 sm:px-4 ${
                       activeCategory === value
                         ? 'apple-chip-active'
                         : ''

@@ -16,18 +16,6 @@
   font-size: 14px;
   text-decoration: none;
 }
-.club-battles-heading { margin: 38px 0 38px; }
-.club-battles-heading h1 {
-  margin: 0;
-  font-size: clamp(36px, 5.5vw, 62px);
-  line-height: 1.12;
-  letter-spacing: -.04em;
-}
-.club-battles-heading > p {
-  margin: 14px 0 0;
-  color: var(--app-muted);
-  font-size: 17px;
-}
 .club-battles-entry { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 .club-battles-entry > section,
 .club-battle-room {
@@ -107,8 +95,6 @@
 }
 @media (max-width: 520px) {
   .club-battles-inner { width: min(100% - 32px, 1160px); }
-  .club-battles-heading { margin: 22px 0 28px; }
-  .club-battles-heading > p { font-size: 15px; }
   .club-battle-players { grid-template-columns: minmax(0, 1fr); }
   .club-battle-invite { align-items: flex-start; flex-direction: column; }
   .club-battles-history button { flex-wrap: wrap; }

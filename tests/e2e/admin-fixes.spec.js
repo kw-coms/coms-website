@@ -305,7 +305,7 @@ test.describe('participation tools', () => {
     await page.route('**/api/meeting-polls', (route) => route.fulfill({ json: [] }))
     await page.route('**/api/gatherings', (route) => route.fulfill({ json: [] }))
     await page.route('**/api/attendance/sessions', (route) => route.fulfill({ json: [] }))
-    for (const [path, heading] of [['/meet', '일정 조율'], ['/gatherings', '모임 신청'], ['/attendance', '출석 체크'], ['/draw', '뽑기']]) {
+    for (const [path, heading] of [['/meet', '일정 조율'], ['/gatherings', '모임 신청'], ['/attendance', '출석 체크'], ['/draw', '조 편성·뽑기']]) {
       await page.goto(path)
       await expect(page.getByRole('heading', { name: heading, level: 1 })).toBeVisible()
       await expect(page.getByRole('navigation', { name: '다음 단계' })).toHaveCount(0)

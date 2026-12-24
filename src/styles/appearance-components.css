@@ -66,12 +66,7 @@
 
 	/* Member-made judge screens (authoring, battles, problem sets, tournaments, settings): the same frame, radius and
 	   button shape as the problem list, instead of the 9-22px rounding their own stylesheets carry. */
-	& :is(
-		.authoring-sidebar, .authoring-main, .authoring-case, .authoring-return, .authoring-spark,
-		.club-battles-entry > section, .club-battle-room, .club-battle-players > div,
-		.club-sets-list, .club-sets-editor, .club-vote:not(.pj-rail *), .club-report, .club-reviews-locked,
-		.club-tournament-empty, .club-tournament-round-config, .club-tournament-players
-	) {
+	& :is(.authoring-sidebar, .authoring-main, .authoring-case, .authoring-return, .club-battles-entry > section, .club-battle-room, .club-battle-players > div, .club-sets-list, .club-sets-editor, .club-vote:not(.pj-rail *), .club-report, .club-reviews-locked, .club-tournament-empty, .club-tournament-round-config, .club-tournament-players) {
 		border-radius: var(--appearance-card-radius);
 		border-color: transparent;
 		box-shadow: var(--appearance-card-frame);
@@ -136,12 +131,7 @@
 		border-color: transparent;
 	}
 
-	& :is(.apple-action-primary, .apple-action-secondary, .apple-detail-home-button, .apple-chip, .ex-primary,
-		.ex-secondary, .study-overview-resume, .coms-confirm-ok, .coms-confirm-cancel, .coms-tour-btn, .coms-toast-action,
-		.coms-ask-trigger, .coms-ask-close, .coms-ask-submit, .coms-to-top,
-		.club-event-rsvp-button, .appearance-actions > button, [role='tab'],
-		:is(button, a, label, [role='button']):is(.rounded-lg, .rounded-xl, .rounded-2xl, .rounded-full, .shape-cut-sm),
-		.app-card-open) {
+	& :is(.apple-action-primary, .apple-action-secondary, .apple-chip, .ex-primary, .ex-secondary, .study-overview-resume, .coms-confirm-ok, .coms-confirm-cancel, .coms-tour-btn, .coms-toast-action, .coms-ask-trigger, .coms-ask-close, .coms-ask-submit, .coms-to-top, .club-event-rsvp-button, .appearance-actions > button, [role='tab'], :is(button, a, label, [role='button']):is(.rounded-lg, .rounded-xl, .rounded-2xl, .rounded-full, .shape-cut-sm), .app-card-open) {
 		border-radius: var(--appearance-control-radius);
 	}
 
@@ -310,19 +300,14 @@
 
 :root[data-appearance-theme='retro'] {
 	/* Paint the existing heading rows so the window bars reuse their spacing. */
-	& :is(.study-card-head, .act-card-title, .act-founding-title, .apple-board-hero .page-heading,
-		.appearance-auth-panel .page-heading,
-		.coms-confirm-title, .coms-tour-title, .coms-visual-bar, .coms-ask-header, .nav-col-title, .apple-footer-directory h3,
-		.appearance-popover > :first-child,
-		[role='dialog'] > :is(h1, h2, h3, header)) {
+	& :is(.study-card-head, .act-card-title, .act-founding-title, .appearance-auth-panel .page-heading, .coms-confirm-title, .coms-tour-title, .coms-visual-bar, .coms-ask-header, .nav-col-title, .apple-footer-directory h3, .appearance-popover > :first-child, [role='dialog'] > :is(h1, h2, h3, header)) {
 		--appearance-focus: var(--appearance-titlebar-text);
 		background: var(--appearance-titlebar);
 		color: var(--appearance-titlebar-text);
 		box-shadow: inset 0 -1px rgb(255 255 255 / 28%), -6px 0 #18285d, 6px 0 #235eab;
 	}
 
-	& :is(.study-card-head, .apple-board-hero .page-heading, .appearance-auth-panel .page-heading,
-		[role='dialog'] > header) :is(h1, h2, h3, .page-crumb, .study-card-sub) {
+	& :is(.study-card-head, .appearance-auth-panel .page-heading, [role='dialog'] > header) :is(h1, h2, h3, .page-crumb, .study-card-sub) {
 		color: var(--appearance-titlebar-text);
 	}
 

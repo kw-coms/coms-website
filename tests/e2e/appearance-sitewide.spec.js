@@ -139,7 +139,7 @@ for (const theme of themes) {
         if (theme === 'blueprint') {
           expect(styles.backgroundImage, route).toContain('linear-gradient')
           expect(styles.headingFont, route).toMatch(/Arial Narrow|Aptos Narrow|Roboto Condensed/i)
-          if (route !== '/') await expect(page.locator('.page-crumb').first()).toHaveCSS('text-transform', 'uppercase')
+          if (route !== '/') await expect(page.locator('#main-content .page-crumb:not(.study-page .page-crumb)')).toHaveCount(0)
           if (route === '/recruit') {
             const buttonBackground = await page.locator('.apple-action-primary').first().evaluate((element) => getComputedStyle(element).backgroundColor)
             const surfaceBackground = await page.evaluate(() => {
@@ -220,7 +220,6 @@ test('dark presets keep their own board backdrop', async ({ page }) => {
     await expect(page.locator('.apple-board-shell').first()).toBeVisible()
     return page.evaluate(() => ({
       shell: getComputedStyle(document.querySelector('.coms-page-backdrop')).backgroundImage,
-      hero: getComputedStyle(document.querySelector('.apple-board-hero')).backgroundImage,
     }))
   }
   const standard = await paint('standard')

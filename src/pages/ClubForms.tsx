@@ -75,7 +75,7 @@ function FormDetail({ id, studentId }: { id: number; studentId: string }) {
   return <>
     <PageHeading back={{ to: '/forms', label: '신청·수요조사' }}>{result?.form.title ?? '신청·수요조사'}</PageHeading>
     {query.isPending && <p role="status" className="mt-5">양식을 불러오는 중…</p>}
-    {query.isError && <ErrorState className="mt-5" title={query.error.message} onRetry={() => void query.refetch()} retryLabel="다시 불러오기" />}
+    {query.isError && <ErrorState className="mt-5" title={query.error.message} onRetry={() => void query.refetch()} />}
     {result && <>
       <p className="mt-4 text-sm font-semibold">{FORM_CATEGORIES[result.form.category]} · {result.form.open ? '접수 중' : '접수 마감'} · {deadlineText(result.form.closesAt)}</p>
       {result.form.description && <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7 text-[var(--app-muted)]">{result.form.description}</p>}
@@ -97,7 +97,7 @@ function FormsList({ studentId }: { studentId: string }) {
     <label className="mt-5 block max-w-60 text-sm font-semibold">접수 종류<select className={input} value={category ?? ''} onChange={e => setParams(e.target.value ? { category: e.target.value } : {})}><option value="">전체</option>{Object.entries(FORM_CATEGORIES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
     {event && <Link to="/forms?category=HACKATHON" className="mt-2 inline-block text-sm underline">해커톤 양식 전체 보기</Link>}
     {query.isPending && <p role="status" className="mt-5">양식을 불러오는 중…</p>}
-    {query.isError && <ErrorState className="mt-5" title="양식을 불러오지 못했습니다." onRetry={() => void query.refetch()} retryLabel="다시 불러오기" />}
+    {query.isError && <ErrorState className="mt-5" title="양식을 불러오지 못했습니다." onRetry={() => void query.refetch()} />}
     {visible?.length === 0 && <p className="ui-empty mt-6">이 범위에 접수 중인 양식이나 제출한 응답이 없습니다.</p>}
     <ul className="mt-6 grid list-none gap-3 p-0 sm:grid-cols-2">{visible?.map(form => <li key={form.id} className={card + ' flex flex-col'}>
       <p className="text-xs font-semibold text-[var(--app-accent-text)]">{FORM_CATEGORIES[form.category]} · {form.open ? '접수 중' : '접수 마감'}{form.submitted ? ' · 응답 제출함' : ''}</p>

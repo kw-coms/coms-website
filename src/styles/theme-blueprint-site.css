@@ -94,7 +94,7 @@
 		font-weight: 600;
 	}
 
-	& :is(.apple-board-hero, .study-hub-head, .coms-inner-page .apple-board-hero) {
+	& :is(.study-hub-head) {
 		border-block-end: 2px solid var(--bp-line);
 		background: var(--app-surface);
 	}
@@ -415,11 +415,6 @@
 		}
 	}
 
-	/* The icon tile and the oversized title block make way for the sheet's own title block (an icon inside the title text stays). */
-	& .apple-board-hero :is(div, span):not(:has(h1, h2, p), h1 *):has(> svg:only-child) {
-		display: none;
-	}
-
 	/* No boxed table inside a boxed panel: the panel is the frame, the table is a schedule inside it. */
 	& .apple-board-shell > :is(div, section).overflow-x-auto {
 		margin-inline: 0;
@@ -610,7 +605,7 @@
 	}
 
 	/* Empty rows and lists: an unfilled detail frame with a dashed outline. */
-	& .apple-board-shell :is(p, td, div):is([class*='py-10'], [class*='py-12'], [class*='py-16'])[class*='text-center']:not(.apple-board-hero *) {
+	& .apple-board-shell :is(p, td, div):is([class*='py-10'], [class*='py-12'], [class*='py-16'])[class*='text-center'] {
 		margin: 1.25rem;
 		border: 1px dashed var(--bp-line);
 		border-radius: 0;
@@ -828,12 +823,6 @@
 			repeating-linear-gradient(135deg, var(--bp-fine) 0 1px, transparent 1px 8px),
 			var(--app-surface) !important;
 		border-bottom: 2px solid var(--bp-line);
-	}
-
-	/* Community: header and filters are one ruled title strip, not panels stacked on panels. */
-	& .apple-board-shell > .apple-board-hero {
-		background: transparent;
-		border-block-end: 2px solid var(--bp-line);
 	}
 
 	& .apple-board-shell .apple-control-strip .coms-scroll-x {

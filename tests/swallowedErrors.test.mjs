@@ -132,7 +132,7 @@ fetchResponse = (url) => {
 {
   const page = await mount(h(CompanionServicesSection), { user: { id: 7, studentId: '2026000007', role: 'USER' } })
   assert.match(toastText(), /공개 링크 상태 오류/)
-  assert.match(page.host.textContent, /COM's 작품/)
+  assert.equal(page.host.querySelector('h1').textContent, '작품')
   await page.unmount()
 }
 

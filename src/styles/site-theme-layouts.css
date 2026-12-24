@@ -102,8 +102,7 @@
 	--site-theme-card-areas: 'head open' 'desc desc' 'foot foot' 'images images' 'more more' 'engagement engagement';
 	--site-theme-card-rows: auto 1fr auto auto auto auto;
 
-	& :is(.apple-topbar, .nav-panel, .nav-m-overlay, .apple-board-hero),
-	& .apps-directory :is(.site-head, .apps-group-head, .app-card-title, .app-card-host, .app-work-metrics) {
+	& :is(.apple-topbar, .nav-panel, .nav-m-overlay), & .apps-directory :is(.site-head, .apps-group-head, .app-card-title, .app-card-host, .app-work-metrics) {
 		font-family: var(--site-theme-mono);
 	}
 
@@ -129,7 +128,7 @@
 		border-radius: 0;
 	}
 
-	& :is(.apple-board-hero, .apps-directory .site-head) {
+	& :is(.apps-directory .site-head) {
 		border-inline-start: 0.25rem solid var(--preset-ink);
 		background: var(--app-surface-soft);
 	}
@@ -254,7 +253,7 @@
 		box-shadow: var(--retro-bevel);
 	}
 
-	& :is(.nav-m-top, .apple-board-hero) {
+	& :is(.nav-m-top) {
 		background: linear-gradient(90deg, var(--app-surface-elevated), var(--app-surface-soft));
 		border-top: 0.27rem solid var(--preset-ink);
 		border-bottom-color: var(--site-theme-rule);
@@ -397,7 +396,7 @@
 		border-color: var(--site-theme-rule);
 	}
 
-	& :is(.apple-board-hero, .apps-directory .site-head) {
+	& :is(.apps-directory .site-head) {
 		border-block-end: 3px double var(--site-theme-rule);
 		background: linear-gradient(90deg, var(--app-surface) 20%, transparent), var(--preset-pattern), var(--app-surface);
 	}
@@ -458,7 +457,7 @@
 
 /* Interior routes use the same three visual grammars as the home and directory. */
 :root[data-appearance-theme='terminal'] {
-	& .coms-inner-page :is(.apple-board-hero, .study-hub-head) {
+	& .coms-inner-page :is(.study-hub-head) {
 		border-inline-start: 4px solid var(--preset-ink);
 		background: var(--app-surface-soft);
 	}
@@ -524,7 +523,7 @@
 }
 
 :root:is([data-appearance-theme='blueprint'], [data-appearance-theme='room403']) {
-	& .coms-inner-page :is(.apple-board-hero, .study-hub-head) {
+	& .coms-inner-page :is(.study-hub-head) {
 		border-block-end: 3px double var(--site-theme-rule);
 		background: linear-gradient(90deg, var(--app-surface) 20%, transparent), var(--preset-pattern), var(--app-surface);
 	}

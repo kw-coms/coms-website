@@ -50,7 +50,7 @@ export default function Officers() {
       {terms.data && <p role="status" className="of-count">{searching ? `${filtered.length}개 임기가 검색되었습니다.` : `총 ${terms.data.length}개 임기`}</p>}
     </div>
     {terms.isPending && <p role="status" className="mt-8">불러오는 중…</p>}
-    {terms.isError && <ErrorState className="mt-8" title="회장단 기록을 불러오지 못했습니다." onRetry={() => void terms.refetch()} retryLabel="다시 불러오기" />}
+    {terms.isError && <ErrorState className="mt-8" title="회장단 기록을 불러오지 못했습니다." onRetry={() => void terms.refetch()} />}
     {terms.data?.length === 0 && <p className="ui-empty mt-8">아직 등록된 회장단 기록이 없습니다.</p>}
     {terms.data && terms.data.length > 0 && filtered.length === 0 && <p className="ui-empty mt-8">‘{query.trim()}’에 해당하는 임기가 없습니다.</p>}
     {groups.length > 1 && <nav className="of-jump" aria-label="연대 바로가기">

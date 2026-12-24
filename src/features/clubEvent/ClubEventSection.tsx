@@ -234,7 +234,7 @@ function ClubEventSection() {
                 <button type="button" onClick={() => { setWriting(true); setError(''); setNotice('') }} className="apple-action-primary inline-flex min-h-11 items-center px-4 text-sm">
                   이벤트 열기
                 </button>
-              )}>이벤트</PageHeading>
+              )}>회지·인기투표</PageHeading>
               {authLoading || loading ? (
                 <div className="activity-empty-state m-4 sm:m-8">
                   <Sparkles size={22} aria-hidden="true" />

@@ -67,8 +67,8 @@ export function ArchiveListView({
           items={ARCHIVE_CATEGORIES}
           counts={categoryCounts}
         />
-        <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="relative flex min-w-0 items-center">
+        <div className="flex min-w-0 items-center gap-2">
+          <div className="relative flex min-w-0 flex-1 items-center">
             <Search size={14} className="pointer-events-none absolute left-3 text-[var(--app-subtle)]" />
             <input
               type="text"

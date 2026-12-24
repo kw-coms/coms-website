@@ -133,7 +133,7 @@ export default function Dues() {
           {isLoading && <p role="status" className="text-sm text-[var(--app-muted)]">불러오는 중입니다.</p>}
           {isError && (
             <p role="alert" className="text-sm">회비 현황을 불러오지 못했습니다.{' '}
-              <button type="button" className="min-h-11 font-semibold underline" onClick={() => refetch()}>다시 시도</button></p>
+              <button type="button" className="min-h-11 font-semibold underline" onClick={() => refetch()}>다시 불러오기</button></p>
           )}
           {data && data.length === 0 && <p className="text-sm text-[var(--app-muted)]">등록된 회비가 없습니다. 새 학기 회비가 열리면 여기에 나타납니다.</p>}
           {shown.map((item, index) => <PeriodCard key={item.periodId} item={item} open={index === 0} collapsible={shown.length > 1} />)}

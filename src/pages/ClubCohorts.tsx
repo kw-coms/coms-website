@@ -112,7 +112,7 @@ function CohortView({ generation }: { generation: string }) {
           {query.isLoading && <p role="status" className="py-10 text-center text-sm text-[var(--app-muted)]">불러오는 중...</p>}
           {query.isError && (Number((query.error as { status?: number } | null)?.status) === 404
             ? <ErrorState message="이 기수를 찾을 수 없어요." />
-            : <ErrorState message="이 기수를 불러오지 못했어요." onRetry={() => query.refetch()} />)}
+            : <ErrorState title="이 기수를 불러오지 못했습니다." onRetry={() => query.refetch()} />)}
           {detail && (
             <>
               {detail.card.hasCover && (

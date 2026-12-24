@@ -19,13 +19,11 @@ globalThis.IntersectionObserver = class {
 // The reveal hook also watches for elements that mount later; the fake DOM has no MutationObserver.
 globalThis.MutationObserver ??= class { observe() {} disconnect() {} }
 
-for (const [path, title, crumb] of [
-  ['/activities', '2026년, COM’s가 한 일', '활동'],
-  ['/notices/3', '공지 수정', '공지사항'],
-  ['/gatherings/7', '알고리즘 스터디', '모임 신청'],
-  ['/monthly-calendar', '동아리 일정 캘린더', '일정 캘린더'],
-  ['/sponsors', '함께해 주시는 분들', '후원자'],
-  ['/unknown', '페이지를 찾을 수 없어요', '페이지를 찾을 수 없음'],
+for (const [path, title] of [
+  ['/activities', '활동'],
+  ['/notices/3', '공지 수정'],
+  ['/gatherings/7', '알고리즘 스터디'],
+  ['/unknown', '페이지를 찾을 수 없어요'],
 ]) {
   const host = document.createElement('div')
   document.body.append(host)
@@ -36,7 +34,7 @@ for (const [path, title, crumb] of [
   assert.equal(host.querySelectorAll('h1').length, 1)
   assert.equal(heading.textContent, title, 'the existing accessible title stays real text')
   assert.equal(heading.id, 'title', 'label references survive the shared wrapper')
-  assert.equal(host.querySelector('.cine-hud').textContent, `COM'S / ${crumb}`)
+  assert.equal(host.querySelector('.cine-hud'), null, 'no route label above the title')
   const observer = observers.at(-1)
   assert.deepEqual(observer.targets, [heading])
   observer.callback([{ target: heading, isIntersecting: false }])

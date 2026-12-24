@@ -172,7 +172,7 @@ function MemberDraw({ memberId }: { memberId?: number | string }) {
   return (
     <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4">
       <section className="apple-board-shell">
-        <PageHeading>뽑기</PageHeading>
+        <PageHeading>조 편성·뽑기</PageHeading>
 
         <div className="grid gap-6 p-4 sm:p-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
           <div>

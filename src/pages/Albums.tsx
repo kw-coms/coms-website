@@ -61,8 +61,8 @@ function AlbumList() {
   // Associates are signed in but still do not get members-only albums; telling them to log in would mislead.
   const associate = user?.role === 'ASSOCIATE'
   const copy = associate
-    ? '행사 사진을 한곳에 모았어요. 정회원만 볼 수 있는 사진첩은 보이지 않아요.'
-    : '행사 사진을 한곳에 모았어요. 회원 전용 사진첩은 로그인하면 볼 수 있어요.'
+    ? '정회원만 볼 수 있는 사진첩은 보이지 않아요.'
+    : user ? null : '회원 전용 사진첩은 로그인하면 볼 수 있어요.'
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4">
@@ -224,7 +224,7 @@ function AlbumView({ id }: { id: string }) {
       <div className="mx-auto w-full max-w-3xl space-y-4">
         <PageHeading back={{ to: '/albums', label: '사진첩' }}>사진첩</PageHeading>
         <p role="alert" className="ui-empty">
-          {hidden ? '없거나 정회원만 볼 수 있는 사진첩이에요.' : '사진첩을 불러오지 못했어요.'}
+          {hidden ? '없거나 정회원만 볼 수 있는 사진첩이에요.' : '사진첩을 불러오지 못했습니다.'}
         </p>
         <div className="flex gap-2">
           {hidden && !user && <Link to="/login" state={{ from: { pathname: `/albums/${id}` } }} className="apple-action-primary inline-flex min-h-11 items-center px-5 text-sm">로그인</Link>}

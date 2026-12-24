@@ -101,7 +101,7 @@ export default function ClubRecords() {
           )}
 
           <div className="record-toolbar">
-            <div className="record-filters" role="group" aria-label="분류">
+            <div className="record-filters page-chips" role="group" aria-label="분류">
               {[{ value: 'ALL' as const, label: '전체' }, ...RECORD_CATEGORIES].map((item) => (
                 <button key={item.value} type="button" onClick={() => setCategory(item.value)} aria-pressed={category === item.value}
                   className={`record-filter${category === item.value ? ' is-active' : ''}`}>{item.label}</button>

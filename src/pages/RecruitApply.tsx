@@ -384,7 +384,7 @@ export default function RecruitApply({ onBack }: { onBack: () => void }) {
       <section className="apple-board-shell">
         <PageHeading note="로그인 없이 지원할 수 있고, 지원서는 COM's 공식 메일로 전달됩니다.">COM&apos;s 지원하기</PageHeading>
 
-        <div className="grid gap-4 bg-[var(--app-surface)] px-6 pt-6 sm:px-8">
+        <div className="grid gap-4 pt-2">
           <RecruitFacts settings={settings} />
           <RecruitFaq />
         </div>

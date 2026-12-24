@@ -57,7 +57,7 @@
 :root .apple-board-shell::before {
 	display: none;
 }
-:root .apple-board-shell > :not(.coms-error-state, .page-heading) {
+:root .apple-board-shell > :not(.coms-error-state, .page-heading, .activity-empty-state, .ui-empty, .ui-error) {
 	margin-inline: 0;
 	padding-inline: 0 !important;
 }
@@ -126,4 +126,46 @@
 	line-height: 1.55;
 	color: var(--app-muted);
 	word-break: keep-all;
+}
+
+/* ---- Filters: one line on a phone ---- */
+.page-chips {
+	display: flex;
+	flex-wrap: nowrap !important;
+	max-width: 100%;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+.page-chips > * {
+	flex: none;
+	white-space: nowrap;
+}
+:root .page-cond-toggle {
+	display: none;
+}
+@media (max-width: 767px) {
+	:root .page-cond-toggle {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.35rem;
+		min-height: 44px;
+		white-space: nowrap;
+	}
+	:root [data-conds='closed'] .page-cond {
+		display: none !important;
+	}
+}
+
+/* Filter strips sit on the page, on the same edge as the title. */
+:root .apple-board-shell > .apple-control-strip {
+	background: none;
+}
+
+/* The study hub's title block carries no padding of its own in any theme. */
+:root .study-hub .study-hub-inner .study-hub-head {
+	min-height: 0;
+	align-items: start;
+	margin-top: 0 !important;
+	padding: 0 !important;
 }

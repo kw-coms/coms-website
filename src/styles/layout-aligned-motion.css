@@ -52,14 +52,7 @@
 	}
 
 	/* The controls the map lists as instant, on purpose and in one timing. */
-	& :is(
-		.ui-btn, .ui-tabs a, .ui-field, .favorite-button,
-		.apple-action-primary, .apple-action-secondary, .apple-chip,
-		.compact-home__primary, .compact-home__secondary, .club-work-feature,
-		.judge-table-row, .judge-table .judge-row-star, .judge-pagination button,
-		.judge-catalog-filters :is(input, select), .judge-filter-reset, .judge-fav-filter,
-		.judge-tools a, .judge-catalog-back a, .page-back
-	) {
+	& :is(.ui-btn, .ui-tabs a, .ui-field, .favorite-button, .apple-action-primary, .apple-action-secondary, .apple-chip, .compact-home__primary, .compact-home__secondary, .club-work-feature, .judge-table-row, .judge-table .judge-row-star, .judge-pagination button, .judge-catalog-filters :is(input, select), .judge-filter-reset, .judge-fav-filter, .judge-tools a, .page-back) {
 		transition-property: color, background-color, border-color, box-shadow, opacity, transform;
 		transition-duration: var(--al-dur-2);
 		transition-timing-function: var(--al-ease-out);

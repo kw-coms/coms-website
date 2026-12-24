@@ -144,30 +144,6 @@
 		}
 	}
 
-	/* ---- One left edge: three widths, all anchored on the same x -------------------- */
-	/* PageShell routes. The shell itself carries the box; the inner wrapper and the page's own
-	   max-w-* wrapper give way, so the page's content starts exactly where the header logo does. */
-	& .apple-page-shell-main {
-		width: 100%;
-		max-width: var(--al-box);
-		padding-inline: var(--al-gutter) !important;
-		box-sizing: border-box;
-		align-items: flex-start;
-		justify-content: flex-start;
-		padding-top: var(--al-top);
-		padding-bottom: var(--al-gap);
-	}
-
-	& .apple-page-shell-main > div {
-		max-width: none;
-		margin-inline: 0;
-	}
-
-	& .apple-page-shell-main :is(.max-w-3xl, .max-w-4xl, .max-w-5xl, .max-w-6xl, .max-w-7xl, .max-w-240):where(.mx-auto) {
-		max-width: none;
-		margin-inline: 0;
-	}
-
 	/* Everything else, one rule each: a padded box, centred, with the gutter inside. */
 	& :is(
 		.about-story__inner,
@@ -189,13 +165,6 @@
 		margin-inline: auto;
 		padding-inline: var(--al-gutter);
 		box-sizing: border-box;
-	}
-
-	& :is(.site-page, .study-hub, .study-groups-page) {
-		padding-inline: 0;
-		padding-top: var(--al-top);
-		padding-bottom: var(--al-gap);
-		background: var(--app-bg);
 	}
 
 	/* Reading width: forms and long text. Left-aligned on the same edge, not centred. */
@@ -260,10 +229,6 @@
 
 	& .appearance-auth-panel > div:first-child > img {
 		display: none;
-	}
-
-	& .site-page-inner:has(.contact-page, .hackathon-page) {
-		max-width: var(--al-box);
 	}
 
 	/* Wide width: workspaces and calendars start on the shared left edge and take more room to the right,
@@ -346,57 +311,13 @@
 		padding-inline: 0 !important;
 	}
 
-	/* ---- One page head --------------------------------------------------------------- */
-	& .page-heading {
-		margin: 0;
-		padding: 0;
-		border: 0;
-		background: none;
-	}
-
-	& .page-crumb {
-		margin: 0 0 0.75rem;
-		font-family: var(--al-font-mono);
-		font-size: var(--al-label);
-		font-weight: 500;
-		letter-spacing: 0.12em;
-		line-height: 1.2;
-		text-transform: uppercase;
-		color: var(--app-muted);
-	}
-
-	& .page-heading > h1.page-title,
-	& .study-page .hero h1.page-title,
-	& :is(.ex-head, .study-hub, .study-groups-head, .site-head) h1,
-	& .judge-catalog-title {
-		margin: 0;
-		font-size: var(--al-title);
-		font-weight: 700;
-		line-height: 1.12;
-		letter-spacing: -0.035em;
-		color: var(--app-text);
-		text-wrap: balance;
-		word-break: keep-all;
-	}
-
 	& .judge-problem .ex-head h1,
 	& .pj-head h1 {
 		font-size: var(--al-title-detail);
 	}
 
-	& .about-story__intro .page-heading > h1.about-story__title,
-	& .about-story__title {
-		font-size: var(--al-title);
-		letter-spacing: -0.035em;
-	}
-
 	/* The head's frame: the old card, the icon tile and the ring art are gone; a rule closes it. */
-	& .apple-board-hero,
-	& .site-head,
-	& .ex-head,
-	& .study-hub-head,
-	& .study-groups-head,
-	& .pj-head {
+	& .site-head, & .ex-head, & .study-hub-head, & .study-groups-head, & .pj-head {
 		padding: 0 0 1.25rem;
 		margin: 0 0 var(--al-head-gap);
 		border: 0;
@@ -413,19 +334,7 @@
 		border-bottom: 0;
 	}
 
-	& .apple-board-hero {
-		padding: 0 0 1.25rem !important;
-	}
-
-	& .coms-board-icon {
-		display: none;
-	}
-
-	& .apple-board-hero .page-heading + p,
-	& .site-head-lead,
-	& .ex-head-copy > p,
-	& .page-heading + .apple-copy,
-	& .apple-board-hero .apple-copy {
+	& .site-head-lead, & .ex-head-copy > p, & .page-heading + .apple-copy {
 		margin: 0.75rem 0 0;
 		max-width: var(--al-measure);
 		font-size: 1rem;
@@ -433,15 +342,8 @@
 		color: var(--app-muted);
 	}
 
-	/* A bare PageHeading (no frame around it) closes itself. */
-	& .page-heading:not(:where(.apple-board-hero, .site-head, .ex-head, .study-hub-head, .study-groups-head, .pj-head, .about-story__hero) *) {
-		padding-bottom: 1.25rem;
-		margin-bottom: var(--al-head-gap);
-		border-bottom: var(--al-rule) solid var(--al-rule-color);
-	}
-
 	/* The "back" link: plain text above the head, in one place, never a pill button. */
-	& :is(.page-back, .judge-catalog-back a, .judge-sub-back a, .club-battles-back, .study-group-back, .pj-back, .ex-back a, .apple-detail-home-button) {
+	& :is(.study-group-back, .pj-back, .ex-back a) {
 		display: inline-flex;
 		align-items: center;
 		justify-content: flex-start;
@@ -459,16 +361,11 @@
 		width: auto;
 	}
 
-	& :is(.page-back, .judge-catalog-back a, .judge-sub-back a, .club-battles-back, .study-group-back, .pj-back, .ex-back a, .apple-detail-home-button):hover {
+	& :is(.study-group-back, .pj-back, .ex-back a):hover {
 		color: var(--app-text);
 		background: none;
 		text-decoration: underline;
 		text-underline-offset: 0.25em;
-	}
-
-	& .page-back + *,
-	& .page-back {
-		margin-inline: 0;
 	}
 
 	/* ---- Surfaces: a visible step from the page, a rule between sections, no dot grid ---- */
@@ -668,16 +565,6 @@
 		text-align: left;
 	}
 
-	& .judge-catalog-title {
-		margin: 0.5rem 0 var(--al-head-gap);
-		padding-bottom: 1.25rem;
-		border-bottom: var(--al-rule) solid var(--al-rule-color);
-	}
-
-	& :where(.flex):has(> .page-back) {
-		justify-content: flex-start;
-	}
-
 	& .apple-board-shell > .grid:not(:has(form, aside)) {
 		background: none;
 		padding: 0 0 var(--al-head-gap);
@@ -741,14 +628,6 @@
 		border-radius: 0;
 		background: none;
 		box-shadow: none !important;
-	}
-
-	/* The gate's own heading is not a page head: the gate's top rule is the only rule, so the bare-heading rule
-	   (a second, differently long line under the title) goes. */
-	& [data-members-gate] .page-heading {
-		padding-bottom: 0;
-		margin-bottom: 0;
-		border-bottom: 0;
 	}
 
 	/* ---- Pages that carried their own wrapper width: onto the one measure ---- */
@@ -857,19 +736,6 @@
 
 	& :is(.rm-quick a, .ex-hub-count) {
 		border-radius: var(--al-radius-sm);
-	}
-
-	/* The page already clears the nav with its own padding-top; --al-top would count the nav twice. */
-	& .coding-settings-inner {
-		width: 100%;
-		max-width: var(--al-box);
-		padding: 24px var(--al-gutter) var(--al-gap);
-		box-sizing: border-box;
-	}
-
-	& .coding-settings-header h1 {
-		font-size: var(--al-title);
-		letter-spacing: -0.035em;
 	}
 
 	& .coding-settings-page :is(select, button, .coding-settings-editor) {

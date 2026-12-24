@@ -12,7 +12,7 @@
 		background: var(--app-bg) !important;
 	}
 
-	& :is(.apple-board-hero, .apps-directory .site-head, .coms-inner-page :is(.apple-board-hero, .study-hub-head)) {
+	& :is(.apps-directory .site-head, .coms-inner-page :is(.study-hub-head)) {
 		border-block-end: 1px solid var(--app-hairline-strong);
 		background: var(--app-surface);
 	}
@@ -64,7 +64,7 @@
 		background: var(--app-bg);
 	}
 
-	& :is(.apple-board-hero, .apps-directory-toolbar, .apps-directory .apps-group) {
+	& :is(.apps-directory-toolbar, .apps-directory .apps-group) {
 		background-image: none;
 	}
 
@@ -325,7 +325,7 @@
 	--rm-art-corner: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%20120%20110%27%20fill=%27none%27%20stroke=%27black%27%20stroke-width=%272%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M4%204v100M4%20100h112M4%20100L44%2070M4%204l40%2030M44%2034v36M44%2034h72M44%2070h72%27/%3E%3Cpath%20d=%27M96%204v14M84%2018h24l-6%2014H90z%27/%3E%3C/svg%3E");
 	--rm-art-cal: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%20320%20110%27%20fill=%27none%27%20stroke=%27black%27%20stroke-width=%272%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M4%208h312%27/%3E%3C/svg%3E");
 
-	& :is(.apple-board-hero, .site-head, .study-hub-head, .ex-head, .pj-head) {
+	& :is(.site-head, .study-hub-head, .ex-head, .pj-head) {
 		--rm-wall: var(--rm-art-club);
 		position: relative;
 	}
@@ -378,7 +378,7 @@
 	& .apps-directory { --rm-wall: var(--rm-art-tools); }
 
 	@media (min-width: 900px) {
-		& :is(.apple-board-hero, .site-head, .study-hub-head, .ex-head, .pj-head)::after {
+		& :is(.site-head, .study-hub-head, .ex-head, .pj-head)::after {
 			content: '';
 			position: absolute;
 			inset: auto 3% 0 auto;
@@ -645,7 +645,7 @@
 
 	/* Header: the strip is a taller piece of the section's wall, with a wood skirting under it. */
 	@media (min-width: 900px) {
-		& :is(.apple-board-hero, .site-head, .study-hub-head, .ex-head, .pj-head)::after {
+		& :is(.site-head, .study-hub-head, .ex-head, .pj-head)::after {
 			width: 360px;
 			height: 120px;
 			opacity: 1;
@@ -662,7 +662,7 @@
 		}
 	}
 
-	& :is(.apple-board-hero, .site-head, .study-hub-head, .ex-head, .pj-head) {
+	& :is(.site-head, .study-hub-head, .ex-head, .pj-head) {
 		background-image: linear-gradient(to top, var(--rm-wood) 0 10px, color-mix(in srgb, var(--rm-wood) 40%, transparent) 10px 12px, transparent 12px);
 	}
 
@@ -676,8 +676,6 @@
 		border-radius: 6px;
 		box-shadow: inset 0 0 0 2px color-mix(in srgb, #000 35%, transparent), 0 24px 40px -26px #000;
 	}
-
-	& .apple-board-shell > .apple-board-hero { background-color: color-mix(in srgb, var(--app-bg) 82%, var(--rm-cork)); }
 
 	& .apple-board-shell .apple-table tbody tr {
 		background: var(--rm-sheet);
@@ -859,9 +857,7 @@
 }
 
 :root[data-appearance-theme='room403'] {
-	& .apple-board-shell { padding: 16px; }
-	& .apple-board-shell > p { margin: 8px 0 0; padding: 2.5rem 1rem; background: var(--rm-sheet); box-shadow: 0 8px 14px -6px rgb(0 0 0 / 0.55); }
-	& .apple-board-shell > .apple-control-strip, & .apple-board-shell > .apple-board-hero { margin-bottom: 8px; box-shadow: 0 8px 14px -6px rgb(0 0 0 / 0.55); }
+	& .apple-board-shell > .apple-control-strip { margin-bottom: 8px; box-shadow: 0 8px 14px -6px rgb(0 0 0 / 0.55); }
 }
 
 /* Notes and panels on the wall: a wooden rail along the top edge and a tone lifted off the page, so a panel reads as a sheet on a board. */
@@ -962,37 +958,6 @@
 		background: color-mix(in srgb, #e0b25c 88%, transparent);
 		box-shadow: 0 3px 5px rgb(0 0 0 / 0.4);
 	}
-
-	/* Settings and other form sheets: the wooden clipboard board around them. */
-	& .page-transition > div > section:has(> header .page-heading) {
-		position: relative;
-		margin-top: 28px;
-		padding: 16px;
-		border-radius: 10px;
-		background: linear-gradient(var(--rm-wood-hi), var(--rm-wood));
-		box-shadow: 0 30px 50px -26px #000, inset 0 0 0 2px color-mix(in srgb, #000 30%, transparent);
-	}
-
-	& .page-transition > div > section:has(> header .page-heading)::before {
-		content: '';
-		position: absolute;
-		top: -22px;
-		left: 50%;
-		width: 120px;
-		height: 40px;
-		translate: -50% 0;
-		border-radius: 8px 8px 4px 4px;
-		background: radial-gradient(circle at 50% 68%, #1a1d1f 0 5px, transparent 5.5px), linear-gradient(#e2e7e9, var(--rm-steel));
-		box-shadow: 0 6px 8px rgb(0 0 0 / 0.5);
-		z-index: 2;
-	}
-
-	& .page-transition > div > section:has(> header .page-heading) > :is(header, div) {
-		padding: 1.25rem;
-		background-color: var(--rm-sheet);
-	}
-
-	& .page-transition > div > section:has(> header .page-heading) > header { margin-bottom: 8px; }
 
 	/* Workstation: the problem body is the monitor screen, in a heavy bezel on a stand. */
 	& .pj-body {
@@ -1167,27 +1132,6 @@
 
 	& :is(.apps-grid, .study-hub-grid) { row-gap: 4.2rem !important; column-gap: 1.5rem !important; padding-bottom: 2rem; }
 
-	/* Booking: a wall timetable, paper with grid lines and a binder strip. */
-	& .apple-board-shell:has(.bk-tabs) {
-		margin-top: 28px !important;
-		background-color: var(--rm-sheet) !important;
-		background-image: linear-gradient(color-mix(in srgb, var(--app-text) 12%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--app-text) 12%, transparent) 1px, transparent 1px) !important;
-		background-size: 28px 28px !important;
-		border: 0 !important;
-		border-top: 16px solid var(--rm-wood) !important;
-		border-radius: 4px !important;
-		position: relative;
-	}
-
-	& .apple-board-shell:has(.bk-tabs)::before {
-		content: '';
-		position: absolute;
-		inset: -34px 0 auto;
-		height: 34px;
-		background: radial-gradient(ellipse 7px 14px at 50% 50%, #12151a 0 4px, var(--rm-steel) 4.5px 8px, transparent 8.5px) 0 0 / 64px 34px repeat-x;
-		pointer-events: none;
-	}
-
 	/* About and activities: the wall strip on their opening panel, the lamp pool on the main panel. */
 	@media (min-width: 900px) {
 		& :is(.about-story__hero, .apple-detail-hero) { position: relative; }
@@ -1249,12 +1193,12 @@
    a stats card or a right-aligned link used to run under it, and on /sponsors the pendant lamp hung over the bare title. */
 :root[data-appearance-theme='room403'] {
 	@media (min-width: 900px) and (max-width: 1179px) {
-		& :is(.apple-board-hero, .site-head)::after { display: none; }
+		& :is(.site-head)::after { display: none; }
 	}
 
 	@media (min-width: 1180px) {
 		/* Reserve the drawing's footprint (360px + its 2% inset + a gap) so every child wraps before it. */
-		& .apple-board-hero, & .site-head:not(:has(.site-stats)) { padding-right: 410px; }
+		& .site-head:not(:has(.site-stats)) { padding-right: 410px; }
 	}
 
 	/* A stats card takes the corner the drawing would sit in. */
