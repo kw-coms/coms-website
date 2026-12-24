@@ -893,7 +893,7 @@
 
 	/* A page with a title block starts its tabs, title and filters right where the lamp / window hangs: the light stays, the
 	   drawing goes, so it never crosses the words. */
-	& .apple-route:has(.page-heading) {
+	& .apple-route:has(.page-heading):not(:has([data-members-gate])) {
 		background-size: 0 0, 100% 760px !important;
 	}
 

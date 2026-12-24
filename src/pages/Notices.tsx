@@ -520,7 +520,7 @@ function NoticeBoard() {
   const isListView = !urlId && visibleMode === 'list'
 
   return (
-    <div className={`w-full min-w-0 space-y-4 ${isListView ? '' : 'max-w-5xl'}`}>
+    <div className={`w-full min-w-0 space-y-4 ${isListView ? '' : 'max-w-3xl'}`}>
 
       <section className="apple-board-shell">
         <PageHeading
