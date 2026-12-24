@@ -126,6 +126,7 @@ test('the retro theme puts one window behind every page', async ({ page }) => {
   test.setTimeout(120_000)
   await page.setViewportSize({ width: 1280, height: 800 })
   await mockOptionalApis(page)
+  await page.route('**/api/hackathon/events/1', (route) => route.fulfill({ status: 404, json: { message: '해커톤을 찾을 수 없습니다.' } }))
   await page.addInitScript(() => {
     sessionStorage.setItem('coms.intro.played:v1', '1')
     localStorage.setItem('kwcoms-appearance-theme:v1', 'retro')
