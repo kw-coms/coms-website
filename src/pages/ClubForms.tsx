@@ -6,7 +6,6 @@ import ErrorState from '../components/common/ErrorState'
 import { useAuth } from '../contexts/useAuth'
 import { deadlineText, FORM_CATEGORIES, getClubForm, isFormCategory, listClubForms, saveClubFormResponse, type Answers, type ClubForm, type Question } from '../services/clubFormApi'
 import '../styles/site-pages.css'
-import BackLink from '../components/BackLink'
 
 const action = 'apple-action-secondary inline-flex min-h-11 items-center px-4 text-sm'
 const card = 'rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)] p-4 sm:p-5'
@@ -74,8 +73,7 @@ function FormDetail({ id, studentId }: { id: number; studentId: string }) {
   const query = useQuery({ queryKey: ['club-forms', 'view', studentId, id], queryFn: () => getClubForm(id), retry: 1 })
   const result = query.data
   return <>
-    <BackLink to="/forms" className="mb-4">신청·수요조사 목록</BackLink>
-    <PageHeading>{result?.form.title ?? '신청·수요조사'}</PageHeading>
+    <PageHeading back={{ to: '/forms', label: '신청·수요조사' }}>{result?.form.title ?? '신청·수요조사'}</PageHeading>
     {query.isPending && <p role="status" className="mt-5">양식을 불러오는 중…</p>}
     {query.isError && <ErrorState className="mt-5" title={query.error.message} onRetry={() => void query.refetch()} retryLabel="다시 불러오기" />}
     {result && <>
@@ -96,7 +94,6 @@ function FormsList({ studentId }: { studentId: string }) {
     && (!event || item.hackathonEventId === null || item.hackathonEventId === event))
   return <>
     <PageHeading>신청·수요조사</PageHeading>
-    <p className="mt-3 max-w-xl text-[var(--app-muted)]">해커톤 참가 신청, 팀 프로젝트·스터디 수요조사, 동아리 활동 접수를 모았습니다.</p>
     <label className="mt-5 block max-w-60 text-sm font-semibold">접수 종류<select className={input} value={category ?? ''} onChange={e => setParams(e.target.value ? { category: e.target.value } : {})}><option value="">전체</option>{Object.entries(FORM_CATEGORIES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
     {event && <Link to="/forms?category=HACKATHON" className="mt-2 inline-block text-sm underline">해커톤 양식 전체 보기</Link>}
     {query.isPending && <p role="status" className="mt-5">양식을 불러오는 중…</p>}

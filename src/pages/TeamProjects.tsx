@@ -179,7 +179,6 @@ function ProgramList() {
   const programs = useQuery({ queryKey: ['team-projects', 'list'], queryFn: listTeamProjects, retry: 1 })
   return <div className="site-page"><main className="site-page-inner tp-page">
     <PageHeading>팀 프로젝트</PageHeading>
-    <p className="mt-4 max-w-2xl text-base leading-7 text-[var(--app-muted)]">팀별 일정과 제출 현황을 확인하고, 내 팀의 결과물을 제출하세요.</p>
     <Link to="/forms?category=TEAM_PROJECT" className="tp-text-button mt-4">팀 프로젝트 신청·수요조사</Link>
     {programs.isPending && <p role="status" className="mt-6">불러오는 중…</p>}
     {programs.isError && <ErrorState className="mt-6" title="목록을 불러오지 못했습니다." onRetry={() => void programs.refetch()} retryLabel="다시 불러오기" />}

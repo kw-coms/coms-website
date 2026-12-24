@@ -1,0 +1,129 @@
+/* One frame for every inner page (docs/superpowers/specs/2026-12-24-page-standard-design.md).
+   Every theme paints on top of it; order, size and position come from here only, hence the !important. */
+:root {
+	--page-w: 1180px;
+	--page-w-read: 760px;
+	--page-gutter: 20px;
+	--page-gap: 16px;
+	--page-top: calc(var(--apple-nav-height, 44px) + env(safe-area-inset-top) + var(--page-gap));
+	--page-title: 1.75rem;
+}
+@media (min-width: 768px) {
+	:root { --page-gutter: 32px; --page-gap: 24px; --page-title: 2.25rem; }
+}
+
+/* ---- The outer boxes: same left edge, same top, two widths ---- */
+:root :is(.apple-page-shell-main, .site-page) {
+	padding: var(--page-top) 0 4rem !important;
+}
+:root .apple-page-shell-main {
+	display: block !important;
+	width: 100%;
+	max-width: none !important;
+}
+:root :is(.apple-page-shell-main > div, .site-page-inner, .study-hub-inner, .judge-zone .ex-container:not(.pj *), .club-battles-inner, .club-tournaments-inner, .club-sets-inner, .authoring-inner, .coding-settings-inner, .study-practice-shell, .page-column) {
+	box-sizing: border-box;
+	width: 100% !important;
+	max-width: calc(var(--page-w) + 2 * var(--page-gutter)) !important;
+	margin-inline: auto !important;
+	margin-block-start: 0 !important;
+	padding-inline: var(--page-gutter) !important;
+	padding-block-start: 0 !important;
+}
+:root .apple-page-shell-main > div > * {
+	margin-inline: 0 !important;
+}
+:root :is(.study-hub, .judge-zone > main, .judge-zone > .study-page, .study-page:has(.study-practice-shell), .page-section) {
+	padding: var(--page-top) 0 4rem !important;
+}
+
+/* Story pages: their outer main already cleared the bar; the head is left-aligned on top like any other. */
+:root :is(.apple-detail-main, .about-story__main) {
+	padding-top: 0 !important;
+}
+:root .act-head {
+	align-items: start !important;
+}
+
+/* The board is no card around the screen. */
+:root .apple-board-shell {
+	overflow: visible;
+	border: 0 !important;
+	border-radius: 0 !important;
+	background: none !important;
+	box-shadow: none !important;
+	backdrop-filter: none;
+}
+:root .apple-board-shell::before {
+	display: none;
+}
+:root .apple-board-shell > :not(.coms-error-state, .page-heading) {
+	margin-inline: 0;
+	padding-inline: 0 !important;
+}
+
+/* ---- The title block ---- */
+:root .page-heading {
+	min-width: 0;
+	margin: 0 0 1rem !important;
+	padding: 0 !important;
+	border: 0 !important;
+	background: none;
+	box-shadow: none;
+}
+/* The upper line: a back link takes the place, and the height, of the section tabs. */
+:root .page-heading > .page-back {
+	display: flex;
+	justify-content: flex-start;
+	width: max-content !important;
+	min-height: 44px;
+	height: 44px;
+	margin: calc(8px - var(--page-gap)) 0 var(--page-gap) !important;
+	padding: 0 !important;
+	border: 0 !important;
+	background: none !important;
+	box-shadow: none !important;
+	font-size: 0.875rem;
+}
+:root .page-title-row {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 0.75rem;
+	min-height: 44px;
+}
+:root .page-heading h1.page-title.page-title {
+	min-width: 0;
+	margin: 0 !important;
+	/* a one-line title sits in the middle of the 44px button line; a longer one keeps the same start */
+	padding: max(0px, (44px - 1.25em) / 2) 0 !important;
+	font-size: var(--page-title) !important;
+	font-weight: 700;
+	line-height: 1.25 !important;
+	letter-spacing: -0.03em;
+	text-align: left;
+	overflow-wrap: anywhere;
+	word-break: keep-all;
+}
+:root .page-action {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 0.5rem;
+	white-space: nowrap;
+}
+:root .page-action > * {
+	min-height: 44px;
+	margin: 0;
+}
+:root .page-action:empty {
+	display: none;
+}
+:root .page-heading p.page-note {
+	max-width: 62ch !important;
+	margin: 0.25rem 0 0 !important;
+	font-size: 0.9375rem;
+	line-height: 1.55;
+	color: var(--app-muted);
+	word-break: keep-all;
+}

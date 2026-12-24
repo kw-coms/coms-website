@@ -68,19 +68,8 @@ export default function MeetingPolls() {
   return id ? <PollView key={id} id={id} /> : <PollList />
 }
 
-function PageHead({ title, copy, children }: { title: string; copy: string; children?: React.ReactNode }) {
-  return (
-    <div className="apple-board-hero px-5 py-6 sm:px-8 sm:py-8">
-      <div className="flex flex-wrap items-end justify-between gap-5">
-        <div className="min-w-0">
-          <span className="coms-icon coms-board-icon" aria-hidden="true"><CalendarClock size={22} strokeWidth={2} /></span>
-          <PageHeading className="apple-display mt-2 break-words text-4xl sm:text-5xl">{title}</PageHeading>
-          <p className="apple-copy mt-3 max-w-2xl text-base sm:text-lg">{copy}</p>
-        </div>
-        {children}
-      </div>
-    </div>
-  )
+function PageHead({ title, copy, back, children }: { title: string; copy?: string | null; back?: { to: string; label: string }; children?: React.ReactNode }) {
+  return <PageHeading back={back} action={children} note={copy}>{title}</PageHeading>
 }
 
 // ---- list ---------------------------------------------------------------------
@@ -94,16 +83,13 @@ function PollList() {
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4">
-      <div className="flex justify-center sm:justify-start">
-        <button type="button" onClick={() => navigate('/')} className="page-back apple-action-secondary px-4 py-2 text-sm">메인으로 돌아가기</button>
-      </div>
       <section className="apple-board-shell">
-        <PageHead title="일정 조율" copy="여러 날짜와 시간 가운데 모두가 되는 때를 찾습니다. 각자 가능한 시간을 칠하면 겹치는 시간이 보입니다.">
+        <PageHead title="일정 조율">
           <button
             type="button"
             onClick={() => setCreating((open) => !open)}
             aria-expanded={creating}
-            className="apple-action-primary inline-flex min-h-11 items-center justify-center gap-2 px-5 text-sm max-md:w-full sm:min-h-10"
+            className="apple-action-primary inline-flex min-h-11 items-center justify-center gap-2 px-4 text-sm sm:min-h-10"
           >
             <Plus size={15} aria-hidden="true" />
             새 일정 조율

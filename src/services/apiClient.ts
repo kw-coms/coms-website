@@ -189,9 +189,9 @@ function errorMessageForStatus(status, fallbackMessage = '') {
     return fallbackMessage || '입력값을 확인한 뒤 다시 시도해주세요.'
   }
   if (status >= 500) {
-    return `서버 오류가 발생했습니다. 잠시 후 다시 시도해주세요. (HTTP ${status})`
+    return `서버 오류가 발생했습니다. 잠시 후 다시 시도해주세요.`
   }
-  return fallbackMessage || `요청 처리 중 오류가 발생했습니다. (HTTP ${status})`
+  return fallbackMessage || '요청 처리 중 오류가 발생했습니다.'
 }
 
 export interface ApiError extends Error {

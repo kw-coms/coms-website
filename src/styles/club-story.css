@@ -207,9 +207,8 @@
 
 .about-story__hero-grid {
 	display: grid;
-	align-items: center;
+	align-items: start;
 	gap: clamp(1.8rem, 5vw, 5rem);
-	padding-block: clamp(2.5rem, 7vw, 6rem);
 }
 
 .about-story__intro .page-crumb {

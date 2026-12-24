@@ -226,9 +226,8 @@ function TournamentList({ canManage }: { canManage: boolean }) {
 
   return <main className="study-page club-tournaments">
     <div className="club-tournaments-inner">
-      <Link to="/study/algorithms" className="club-tournament-back"><ArrowLeft size={17} aria-hidden="true" />알고리즘 문제</Link>
-      <header className="club-tournaments-heading"><div><PageHeading>알고리즘 대회</PageHeading><p>회원들과 같은 문제를 풀고 다음 라운드로 올라가세요.</p></div><Trophy size={38} aria-hidden="true" /></header>
-      {canManage && <div className="club-tournament-toolbar"><button type="button" className="club-tournament-primary" onClick={() => { setNewEvent(!newEvent); setError('') }}><Plus size={17} aria-hidden="true" />대회 만들기</button></div>}
+      <PageHeading back={{ to: '/study/algorithms', label: '알고리즘 문제' }}
+        action={canManage && <button type="button" className="club-tournament-primary" onClick={() => { setNewEvent(!newEvent); setError('') }}><Plus size={17} aria-hidden="true" />대회 만들기</button>}>알고리즘 대회</PageHeading>
       {newEvent && canManage && <TournamentForm event={null} busy={busy} onSave={save} />}
       {createdId && <p role="status" className="club-tournament-notice">초안을 저장했습니다. <Link to={`${basePath}/${createdId}`}>대회 설정 열기</Link></p>}
       {error && <p role="alert" className="club-tournament-error">{error}</p>}

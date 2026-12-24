@@ -42,9 +42,8 @@ export default function ExternalAlgorithmPage() {
   const rows = filtered.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE)
 
   return <main className="study-page ex-page external-algorithm"><div className="ex-container">
-    <Link className="external-algorithm-back" to="/study/algorithms"><ArrowLeft size={15} aria-hidden="true" /> 알고리즘 문제</Link>
-    <header className="external-algorithm-head"><PageHeading>외부 알고리즘 문제</PageHeading>
-      <p>Codeforces의 공개 문제를 공식 페이지에서 풀어 보세요.</p>
+    <PageHeading back={{ to: '/study/algorithms', label: '알고리즘 문제' }}>외부 알고리즘 문제</PageHeading>
+    <header className="external-algorithm-head">
       {data.data && <p className="external-algorithm-source">
         출처 {data.data.source} · {data.data.updatedAt ? `마지막 수집 ${displayTime.format(new Date(data.data.updatedAt))}` : '기본 문제 목록'}
         {data.data.snapshot && ' · 새 목록 수집 전'}

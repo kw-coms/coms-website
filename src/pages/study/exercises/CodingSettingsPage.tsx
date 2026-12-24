@@ -85,11 +85,7 @@ function CodingSettingsForm({ studentId }: { studentId: string }) {
 
   return <main className="study-page coding-settings-page">
     <div className="coding-settings-inner">
-      <Link className="coding-settings-back" to={returnTo}><ArrowLeft size={17} aria-hidden="true" />문제로 돌아가기</Link>
-      <header className="coding-settings-header">
-        <PageHeading>코딩 설정</PageHeading>
-        <p>문제를 열 때 사용할 언어와 내 코드 템플릿을 정하세요.</p>
-      </header>
+      <PageHeading back={{ to: returnTo, label: returnTo.startsWith('/study/algorithms/') ? '문제로 돌아가기' : '알고리즘 문제' }}>코딩 설정</PageHeading>
       <div className="coding-settings-grid">
         <section className="coding-settings-controls" aria-label="기본 설정">
           <div className="coding-settings-field">

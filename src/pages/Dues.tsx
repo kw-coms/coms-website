@@ -128,11 +128,7 @@ export default function Dues() {
   return (
     <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4">
       <section className="apple-board-shell">
-        <div className="apple-board-hero px-5 py-6 sm:px-8 sm:py-8">
-          <span className="coms-icon coms-board-icon" aria-hidden="true"><Wallet size={22} strokeWidth={2} /></span>
-          <PageHeading className="apple-display mt-2 text-4xl sm:text-5xl">회비 현황</PageHeading>
-          <p className="apple-copy mt-3 max-w-2xl text-base sm:text-lg">이번 학기 회비와 납부 안내, 내 납부 내역을 확인합니다. 다른 회원의 정보는 보이지 않습니다.</p>
-        </div>
+        <PageHeading note="다른 회원의 정보는 보이지 않습니다.">회비 현황</PageHeading>
         <div className="space-y-4 p-4 sm:p-6">
           {isLoading && <p role="status" className="text-sm text-[var(--app-muted)]">불러오는 중입니다.</p>}
           {isError && (

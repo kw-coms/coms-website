@@ -105,15 +105,7 @@ function ViewerProjects({ user }) {
   return (
     <div className="site-page apps-directory">
       <div className="site-page-inner">
-        <div className="site-head">
-          <div>
-            <PageHeading>COM&apos;s 작품</PageHeading>
-            <p className="site-head-lead">
-              동아리 부원들이 직접 만든 웹사이트·앱·게임 프로젝트를 한곳에 모았습니다. 링크로 바로 열거나 배포 파일을 내려받아 사용해 보세요.
-            </p>
-            {user && <button type="button" className="apps-chip mt-5" onClick={() => { setEditing(null); setShowEditor(true) }}>작품 올리기</button>}
-          </div>
-        </div>
+        <PageHeading action={user && <button type="button" className="apps-chip" onClick={() => { setEditing(null); setShowEditor(true) }}>작품 올리기</button>}>작품</PageHeading>
         {siteLayout === 'works' && <section className="apps-layout-feature" aria-label="회로 Lab 미리보기">
           <img src="/site-layout-lab.jpg" width="1152" height="591" decoding="async" alt="COM’s 회로 Lab에서 아두이노와 LED 회로를 연결한 화면" />
           <div><p>COM's Lab</p><h2>직접 만들고, 보여주세요.</h2>

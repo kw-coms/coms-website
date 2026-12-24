@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Printer, QrCode } from 'lucide-react'
+import { Printer } from 'lucide-react'
 import PageHeading from '../components/PageHeading'
 import ErrorState from '../components/common/ErrorState'
 import { confirmDialog } from '../components/common/ConfirmDialog'
@@ -65,8 +65,7 @@ export default function RoomQr() {
   return (
     <div className="room-qr mx-auto w-full max-w-xl space-y-4">
       <section className="apple-board-shell p-5 sm:p-8">
-        <span className="coms-icon coms-board-icon print:hidden" aria-hidden="true"><QrCode size={22} strokeWidth={2} /></span>
-        <PageHeading className="apple-display mt-2 text-3xl sm:text-4xl">403호 체크인 QR</PageHeading>
+        <PageHeading>403호 체크인 QR</PageHeading>
         <p className="apple-copy mt-3 text-base print:hidden">인쇄해서 동아리방에 붙이면, 정회원이 찍어서 &ldquo;지금 403호&rdquo;에 이름이 올라갑니다.</p>
         {status.isError && <ErrorState message="코드 상태를 불러오지 못했습니다." onRetry={() => status.refetch()} />}
         {status.data && (

@@ -300,23 +300,13 @@
 	z-index: 2;
 	box-sizing: border-box;
 	width: 100%;
-	max-width: 74rem;
+	max-width: calc(var(--page-w) + 2 * var(--page-gutter));
 	margin: 0 auto calc(-1 * var(--section-tabs-bar));
-	padding: calc(var(--section-tabs-bar) + 0.5rem) 1rem 0;
-}
-
-/* The drawing sheet prints its column letters right under the bar. */
-:root[data-appearance-theme='blueprint'] .section-tabs {
-	padding-top: calc(var(--section-tabs-bar) + 1.5rem);
+	padding: calc(var(--section-tabs-bar) + 8px) var(--page-gutter) 0;
 }
 
 .section-tabs [data-member-lock] {
 	margin-left: 0.3rem;
-}
-
-:root[data-appearance-layout='aligned'] .section-tabs {
-	max-width: var(--al-box);
-	padding-inline: var(--al-gutter);
 }
 
 /* ---- Phone: full-screen menu --------------------------------------------------------------- */

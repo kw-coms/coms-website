@@ -521,28 +521,13 @@ function NoticeBoard() {
 
   return (
     <div className={`mx-auto w-full min-w-0 space-y-4 ${isListView ? 'max-w-7xl' : 'max-w-5xl'}`}>
-      {!urlId && visibleMode === 'list' && (
-        <div className="flex justify-center sm:justify-start">
-          <BackLink onClick={() => navigate('/')}>메인으로 돌아가기</BackLink>
-        </div>
-      )}
 
       <section className="apple-board-shell">
-        <div className="apple-board-hero px-5 py-6 sm:px-7 sm:py-7" data-reveal>
-          <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
-            <div className="min-w-0">
-              <span className="coms-icon coms-board-icon" aria-hidden="true"><Megaphone size={22} strokeWidth={2} /></span>
-              <PageHeading className="apple-display mt-2 text-4xl sm:text-5xl">{headerTitle}</PageHeading>
-              <p className="apple-copy mt-3 max-w-xl text-base sm:text-lg">공지와 스터디, 소모임, 홍보, 취업공고를 한 화면에서 빠르게 확인하고 검색합니다.</p>
-              {!user && <p className="apple-copy mt-2 text-sm">공개된 공지만 표시됩니다. <Link to="/login" state={{ from: location }} className="font-bold underline">로그인</Link>하면 회원 전용 공지도 볼 수 있습니다.</p>}
-            </div>
-            {(!urlId && visibleMode === 'list') ? (
-              isAdmin && <button type="button" onClick={() => setMode('write')} className="apple-action-primary justify-self-start px-5 py-2.5 text-sm md:justify-self-end">공지 작성</button>
-            ) : (
-              <BackLink onClick={backToList} className="justify-self-start md:justify-self-end">목록</BackLink>
-            )}
-          </div>
-        </div>
+        <PageHeading
+          back={!urlId && visibleMode === 'list' ? undefined : { onClick: backToList, label: '공지' }}
+          action={!urlId && visibleMode === 'list' && isAdmin && <button type="button" onClick={() => setMode('write')} className="apple-action-primary inline-flex min-h-11 items-center px-4 text-sm">공지 작성</button>}
+          note={!user && <>공개된 공지만 보여요. <Link to="/login" state={{ from: location }} className="font-bold underline">로그인</Link>하면 회원 공지도 볼 수 있어요.</>}
+        >{headerTitle}</PageHeading>
 
         {!urlId && visibleMode === 'list' && (
           <>

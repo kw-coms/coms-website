@@ -1,10 +1,9 @@
 import PageHeading from '../../components/PageHeading'
 import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, Bookmark } from 'lucide-react'
+import { Bookmark } from 'lucide-react'
 import { listBookmarkedPosts } from '../../services/communityApi'
 import { queryKeys } from '../../services/queryKeys'
-import { BoardComposeBar } from './CommunityChrome'
 import CommunityPostRow from './CommunityPostRow'
 import { useBookmarkMutation } from './useBookmarkMutation'
 import { Skeleton, SkeletonGroup } from '../../components/common/Skeleton'
@@ -32,27 +31,8 @@ export default function CommunityBookmarks({ onBack }: { onBack: () => void }) {
 
   return (
     <div className="min-w-0 space-y-4">
-      <div data-reveal className="flex justify-center sm:justify-start">
-        <button type="button" onClick={onBack} className="apple-action-secondary w-full px-4 py-2.5 text-sm sm:w-auto">
-          커뮤니티로 돌아가기
-        </button>
-      </div>
-
       <section data-reveal className="apple-board-shell">
-        <BoardComposeBar>
-          <button type="button" data-duplicate-back onClick={onBack} className="apple-action-secondary inline-flex w-full items-center justify-center gap-1 px-4 py-3 text-sm sm:w-auto sm:py-2">
-            <ArrowLeft size={14} />
-            목록
-          </button>
-        </BoardComposeBar>
-
-        <div className="apple-board-hero px-4 py-6 sm:px-8 sm:py-8">
-          <PageHeading className="apple-display mt-2 flex items-center gap-3 break-words text-3xl sm:text-4xl">
-            <Bookmark size={26} className="text-[var(--app-accent-text)]" />
-            내 스크랩
-          </PageHeading>
-          <p className="apple-copy mt-3 max-w-2xl text-sm sm:text-base">스크랩한 글을 한곳에서 모아봅니다.</p>
-        </div>
+        <PageHeading back={{ onClick: onBack, label: '커뮤니티' }}>내 스크랩</PageHeading>
 
         {error && (
           <p className="mx-4 mt-4 ui-error ui-error--box sm:mx-8">

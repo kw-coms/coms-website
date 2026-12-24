@@ -1,19 +1,32 @@
-import type { ComponentProps } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useCineReveal } from '../hooks/useSceneProgress'
-import { NOT_FOUND_LABEL, routeLabel } from '../routes/pageTitles'
+import BackLink from './BackLink'
 
-/** Keeps the page's own title, including titles that change while editing. */
-export default function PageHeading({ children, className = '', ...props }: ComponentProps<'h1'>) {
+type Props = Omit<ComponentProps<'h1'>, 'action'> & {
+  /** The one main button of the page, on the title line. */
+  action?: ReactNode
+  /** Only what changes what the visitor does: who can see it, until when, what is needed. */
+  note?: ReactNode
+  /** The upper line of a page that has no section tabs: one link to where it really goes. */
+  back?: { to?: string; onClick?: () => void; label: ReactNode }
+}
+
+/** The one title block of the inner pages: back line, title with its button, condition line (styles/page-frame.css). */
+export default function PageHeading({ children, className = '', action, note, back, ...props }: Props) {
   const { pathname } = useLocation()
   // Keyed by route, not by children (a new object every render), so the observer is not rebuilt on each render.
   useCineReveal(pathname)
   return (
     <div className="page-heading cine-root">
-      <p className="cine-hud page-crumb" data-path={pathname === '/' ? '' : pathname.replace(/\/[0-9]+$/, '/<id>')}>COM'S / {routeLabel(pathname) ?? NOT_FOUND_LABEL}</p>
-      <h1 {...props} className={`page-title cine-lines ${className}`}>
-        <span className="cine-m"><span>{children}</span></span>
-      </h1>
+      {back && <BackLink to={back.to} onClick={back.onClick}>{back.label}</BackLink>}
+      <div className="page-title-row">
+        <h1 {...props} className={`page-title cine-lines ${className}`}>
+          <span className="cine-m"><span>{children}</span></span>
+        </h1>
+        {action && <div className="page-action">{action}</div>}
+      </div>
+      {note && <p className="page-note">{note}</p>}
     </div>
   )
 }

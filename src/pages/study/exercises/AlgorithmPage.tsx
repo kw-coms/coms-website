@@ -1,7 +1,8 @@
+import PageHeading from '../../../components/PageHeading'
 import Chip from '../../../components/ui/Chip'
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { useIsFetching, useQuery } from '@tanstack/react-query'
-import { ArrowLeft, Check, ExternalLink, FilePlus2, FolderOpen, History, RotateCcw, Settings2, Share2, Swords, Trophy } from 'lucide-react'
+import { Check, ExternalLink, FilePlus2, FolderOpen, History, RotateCcw, Settings2, Share2, Swords, Trophy } from 'lucide-react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import MemberLock from '../../../components/MemberLock'
 import { useAuth } from '../../../contexts/useAuth'
@@ -121,10 +122,7 @@ export default function AlgorithmPage() {
 
   return <main className="study-page ex-page judge-catalog">
     <div className="ex-container">
-      <nav className="judge-catalog-back" aria-label="알고리즘 메뉴">
-        <Link to="/study"><ArrowLeft size={16} aria-hidden="true" />스터디 자료</Link>
-      </nav>
-      <div className="judge-titlebar"><h1 className="judge-catalog-title">알고리즘 문제</h1></div>
+      <PageHeading back={{ to: '/study', label: '스터디 자료' }}>알고리즘 문제</PageHeading>
 
       {user && !progressLoading && <TierProgress items={familyCounts} summary={progressSummary}>
         {verified && <button type="button" onClick={() => void share()}><Share2 size={16} aria-hidden="true" />기록 공유</button>}

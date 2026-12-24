@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { HeartHandshake } from 'lucide-react'
 import PageHeading from '../components/PageHeading'
 import ErrorState from '../components/common/ErrorState'
 import { useAuth } from '../contexts/useAuth'
@@ -39,9 +38,7 @@ export default function Contact() {
   }
 
   return <div className="site-page"><main className="site-page-inner max-w-3xl">
-    <HeartHandshake size={30} aria-hidden="true" className="mb-3 text-[var(--app-accent-text)]" />
-    <PageHeading>협업 제안</PageHeading>
-    <p className="mt-4 max-w-xl text-base leading-7 text-[var(--app-muted)]">세미나, 공동 행사, 팀 프로젝트를 함께하고 싶다면 COM’s에 제안해 주세요. 운영진이 확인하고 남겨 주신 이메일로 답변합니다.</p>
+    <PageHeading note="운영진이 확인하고 남겨 주신 이메일로 답변합니다.">협업 제안</PageHeading>
     {settings.isPending && <p role="status" className="mt-5 text-sm">제안 접수 상태를 확인하는 중…</p>}
     {settings.isError && <ErrorState className="mt-5" title="접수 상태를 확인하지 못했습니다." onRetry={() => void settings.refetch()} retryLabel="다시 확인" />}
     {settings.isSuccess && !enabled && <p role="status" className="ui-empty mt-5">지금은 협업 제안을 받지 않고 있습니다.</p>}

@@ -134,12 +134,7 @@ export default function ExternalOpportunities() {
   else visible.sort((a, b) => compareOpportunitiesSoon(a, b, now))
 
   return <div className="site-page"><main className="site-page-inner">
-    <div className="site-head">
-      <div>
-        <PageHeading>외부 일정</PageHeading>
-        <p className="site-head-lead">표시된 시간은 한국 기준입니다. 최신 일정은 공식 공고를 확인하세요.</p>
-      </div>
-    </div>
+    <PageHeading note="시간은 한국 기준이에요. 신청 전에 공식 공고를 확인하세요.">외부 일정</PageHeading>
     <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label="일정 종류">
       <button type="button" aria-pressed={!category} onClick={() => changeFilter('category', '')} className="apps-chip">전체</button>
       {categoryChoices.map(([value, label]) => <button key={value} type="button" aria-pressed={category === value}

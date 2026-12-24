@@ -58,24 +58,15 @@ export default function ClubRecords() {
   return (
     <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4">
       <section className="apple-board-shell">
-        <div className="apple-board-hero px-5 py-6 sm:px-8 sm:py-8">
-          <div className="flex flex-wrap items-end justify-between gap-5">
-            <div className="min-w-0">
-              <span className="coms-icon coms-board-icon" aria-hidden="true"><Trophy size={22} strokeWidth={2} /></span>
-              <PageHeading className="apple-display mt-2 break-words text-4xl sm:text-5xl">수상 기록</PageHeading>
-              <p className="apple-copy mt-3 max-w-2xl break-words text-base sm:text-lg">대회와 공모전에서 우리가 남긴 결과를 해마다 모았어요.</p>
-            </div>
-            <div className="flex flex-wrap gap-2 max-md:w-full">
-              <Link to="/cohorts" className="apple-action-secondary inline-flex min-h-11 items-center justify-center px-5 text-sm max-md:flex-1">기수 아카이브</Link>
-              {staff && <Link to="/admin?tab=club-records" className="apple-action-secondary inline-flex min-h-11 items-center justify-center px-5 text-sm max-md:flex-1">운영 화면</Link>}
-              {canSubmit && (
-                <button type="button" onClick={() => setSubmitting((open) => !open)} aria-expanded={submitting}
-                  className="apple-action-primary inline-flex min-h-11 items-center justify-center gap-2 px-5 text-sm max-md:flex-1">
-                  <Plus size={15} aria-hidden="true" /> 기록 올리기
-                </button>
-              )}
-            </div>
-          </div>
+        <PageHeading action={canSubmit && (
+          <button type="button" onClick={() => setSubmitting((open) => !open)} aria-expanded={submitting}
+            className="apple-action-primary inline-flex min-h-11 items-center justify-center gap-2 px-4 text-sm">
+            <Plus size={15} aria-hidden="true" /> 기록 올리기
+          </button>
+        )}>수상 기록</PageHeading>
+        <div className="flex flex-wrap gap-2">
+          <Link to="/cohorts" className="apple-action-secondary inline-flex min-h-11 items-center justify-center px-5 text-sm">기수 아카이브</Link>
+          {staff && <Link to="/admin?tab=club-records" className="apple-action-secondary inline-flex min-h-11 items-center justify-center px-5 text-sm">운영 화면</Link>}
         </div>
 
         {submitting && (

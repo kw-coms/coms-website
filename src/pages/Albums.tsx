@@ -24,7 +24,6 @@ import { confirmDialog } from '../components/common/ConfirmDialog'
 import ErrorState from '../components/common/ErrorState'
 import PhotoViewer from '../features/albums/PhotoViewer'
 import { sortPhotos } from '../features/albums/photoFiles'
-import BackLink from '../components/BackLink'
 
 /**
  * Event photo albums ("사진첩"). `/albums` lists them, `/albums/:id` is one. Private albums are for
@@ -38,19 +37,8 @@ export default function Albums() {
   return id ? <AlbumView key={id} id={id} /> : <AlbumList />
 }
 
-function PageHead({ title, copy, children }: { title: string; copy?: string | null; children?: ReactNode }) {
-  return (
-    <div className="apple-board-hero px-5 py-6 sm:px-8 sm:py-8">
-      <div className="flex flex-wrap items-end justify-between gap-5">
-        <div className="min-w-0">
-          <span className="coms-icon coms-board-icon" aria-hidden="true"><Images size={22} strokeWidth={2} /></span>
-          <PageHeading className="apple-display mt-2 break-words text-4xl sm:text-5xl">{title}</PageHeading>
-          {copy && <p className="apple-copy mt-3 max-w-2xl whitespace-pre-line break-words text-base sm:text-lg">{copy}</p>}
-        </div>
-        {children}
-      </div>
-    </div>
-  )
+function PageHead({ title, copy, back, children }: { title: string; copy?: string | null; back?: { to: string; label: string }; children?: React.ReactNode }) {
+  return <PageHeading back={back} action={children} note={copy}>{title}</PageHeading>
 }
 
 function Visibility({ album }: { album: Pick<AlbumSummary, 'publicAlbum'> }) {
@@ -226,7 +214,7 @@ function AlbumView({ id }: { id: string }) {
   useEffect(() => {
     if (refused) queryClient.removeQueries({ queryKey: detailKey(id) })
   }, [refused, queryClient, id])
-  if (query.isLoading) return <p role="status" className="py-10 text-center text-sm text-[var(--app-muted)]">사진첩을 불러오는 중...</p>
+  if (query.isLoading) return <><PageHeading back={{ to: '/albums', label: '사진첩' }}>사진첩</PageHeading><p role="status" className="ui-empty">사진첩을 불러오는 중...</p></>
   const groupAlbum = detail?.album.groupId != null
   if (query.isError || !detail) {
     const status = Number((query.error as { status?: number } | null)?.status)
@@ -234,12 +222,12 @@ function AlbumView({ id }: { id: string }) {
     const hidden = status === 404 || status === 401 || status === 403
     return (
       <div className="mx-auto w-full max-w-3xl space-y-4">
+        <PageHeading back={{ to: '/albums', label: '사진첩' }}>사진첩</PageHeading>
         <p role="alert" className="ui-empty">
           {hidden ? '없거나 정회원만 볼 수 있는 사진첩이에요.' : '사진첩을 불러오지 못했어요.'}
         </p>
         <div className="flex gap-2">
           {hidden && !user && <Link to="/login" state={{ from: { pathname: `/albums/${id}` } }} className="apple-action-primary inline-flex min-h-11 items-center px-5 text-sm">로그인</Link>}
-          <BackLink to="/albums">사진첩 목록</BackLink>
         </div>
       </div>
     )
@@ -247,13 +235,8 @@ function AlbumView({ id }: { id: string }) {
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4">
-      <div className="flex justify-center sm:justify-start">
-        {groupAlbum
-          ? <BackLink to={`/groups/${detail.album.groupId}`}>{detail.album.groupName} 모임으로 돌아가기</BackLink>
-          : <BackLink to="/albums">사진첩 목록</BackLink>}
-      </div>
       <section className="apple-board-shell">
-        <PageHead title={detail.album.title} copy={groupAlbum ? [`${detail.album.groupName} 사진첩 · 모임 회원만 볼 수 있어요`, detail.album.description].filter(Boolean).join('\n') : detail.album.description}>
+        <PageHead title={detail.album.title} back={groupAlbum ? { to: `/groups/${detail.album.groupId}`, label: `${detail.album.groupName} 모임` } : { to: '/albums', label: '사진첩' }} copy={groupAlbum ? [`${detail.album.groupName} 사진첩 · 모임 회원만 볼 수 있어요`, detail.album.description].filter(Boolean).join('\n') : detail.album.description}>
           <div className="flex flex-wrap items-center gap-2">
             {!groupAlbum && <Visibility album={detail.album} />}
             {detail.canManage && (

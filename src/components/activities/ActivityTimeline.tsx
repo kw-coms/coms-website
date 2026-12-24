@@ -357,12 +357,11 @@ export default function ActivityTimeline({ actions }: { actions?: ReactNode }) {
   }, [showUpcoming, location.hash])
 
   return (
-    <section className="coms-sec coms-sec-top act-timeline" id="timeline" aria-labelledby="act-timeline-title">
-      <div className="coms-sec-inner">
+    <section className="coms-sec coms-sec-top act-timeline page-section" id="timeline" aria-labelledby="act-timeline-title">
+      <div className="coms-sec-inner page-column">
         <header className="act-head">
           <div>
-            <PageHeading id="act-timeline-title" className="act-title">2026년, COM’s가 한 일</PageHeading>
-            {actions && <div className="mt-5 flex flex-wrap gap-3">{actions}</div>}
+            <PageHeading id="act-timeline-title" className="act-title" action={actions}>활동</PageHeading>
           </div>
           <nav className="act-jump" aria-label="타임라인 구간 바로가기">
             {sections.map((section) => <a key={section.id} href={`#${section.id}`}>

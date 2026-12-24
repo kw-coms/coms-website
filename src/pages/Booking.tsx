@@ -24,11 +24,7 @@ export default function Booking() {
   return (
     <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4">
       <section className="apple-board-shell">
-        <div className="apple-board-hero px-5 py-6 sm:px-8 sm:py-8">
-          <span className="coms-icon coms-board-icon" aria-hidden="true"><CalendarClock size={22} strokeWidth={2} /></span>
-          <PageHeading className="apple-display mt-2 text-4xl sm:text-5xl">예약·대여</PageHeading>
-          <p className="apple-copy mt-3 max-w-2xl text-base sm:text-lg">동아리방(복지관 403호)을 예약하고, 동아리 장비를 빌립니다.</p>
-        </div>
+        <PageHeading>예약·대여</PageHeading>
         <div role="tablist" aria-label="예약·대여" className="bk-tabs">
           {TABS.map((item) => (
             <button key={item.key} type="button" role="tab" id={`bk-tab-${item.key}`} aria-selected={tab === item.key} aria-controls={`bk-panel-${item.key}`}

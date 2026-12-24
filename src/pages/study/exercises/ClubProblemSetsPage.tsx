@@ -127,8 +127,7 @@ function ProblemSetsBody() {
 
   return <main className="study-page club-sets-page">
     <div className="club-sets-inner">
-      <Link to="/study/algorithms" className="club-sets-back"><ArrowLeft size={16} aria-hidden="true" />알고리즘 문제</Link>
-      <header className="club-sets-heading"><PageHeading>내 문제집</PageHeading><p>번호로 문제를 모아 풀고, 링크로 동아리원에게 공유하세요.</p></header>
+      <PageHeading back={{ to: '/study/algorithms', label: '알고리즘 문제' }}>문제집</PageHeading>
       <div className="club-sets-grid">
         <aside className="club-sets-list" aria-label="내 문제집 목록">
           <div className="club-sets-list-title"><h2>내 문제집 목록</h2><button type="button" onClick={() => { setOpened(null); setDraft(empty()); setError(''); setMessage('') }}><Plus size={15} aria-hidden="true" />새 문제집</button></div>

@@ -121,10 +121,10 @@ function ActivityLogSection({ compact = false }: { compact?: boolean }) {
 
   return (
     <>
-      <section id="activity-log" className={`activity-proof-section ${compact ? 'activity-proof-section-compact' : ''} scroll-mt-24 bg-[var(--app-surface)] px-5 py-12 sm:py-16`}>
-        <div className={`mx-auto ${formOpen ? 'max-w-3xl' : 'max-w-7xl'}`}>
+      <section id="activity-log" className={`activity-proof-section ${compact ? 'activity-proof-section-compact' : ''} scroll-mt-24 bg-[var(--app-surface)] ${compact ? 'px-5 py-12 sm:py-16' : 'page-section'}`}>
+        <div className={compact ? 'mx-auto max-w-7xl' : 'page-column'}>
           {formOpen ? (
-            <PageHeading className="apple-display mt-3 text-3xl sm:text-4xl">{editId ? '활동 고치기' : '활동 올리기'}</PageHeading>
+            <PageHeading>{editId ? '활동 고치기' : '활동 올리기'}</PageHeading>
           ) : (
             <div className="flex flex-wrap items-end justify-between gap-5">
               <div>

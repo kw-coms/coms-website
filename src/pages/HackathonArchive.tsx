@@ -33,8 +33,7 @@ export default function HackathonArchive() {
   const archived = list.filter(event => !evaluating.includes(event) && !planned.includes(event))
   const years = [...new Set(archived.map(event => event.year))].sort((a, b) => b - a)
   return <div className="site-page"><main className="site-page-inner hackathon-page">
-    <PageHeading>해커톤 아카이브</PageHeading>
-    <p className="mt-3 max-w-2xl text-base leading-7 text-[var(--app-muted)]">COM’s 해커톤의 기록입니다. 지난 행사의 작품과 자료, 공개된 결과를 언제든 다시 볼 수 있습니다.</p>
+    <PageHeading>해커톤</PageHeading>
     <div className="mt-5 flex flex-wrap gap-2">
       <Link to="/forms?category=HACKATHON" className="apple-action-secondary inline-flex min-h-11 items-center px-4 text-sm">해커톤 신청·수요조사</Link>
       <Link to="/opportunities?category=HACKATHON" className="apple-action-secondary inline-flex min-h-11 items-center px-4 text-sm">외부 해커톤 일정</Link>

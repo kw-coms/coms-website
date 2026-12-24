@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Archive, ChevronLeft } from 'lucide-react'
+import { ChevronLeft } from 'lucide-react'
 import { useAuth } from '../contexts/useAuth'
 import PageHeading from '../components/PageHeading'
 import ErrorState from '../components/common/ErrorState'
@@ -19,16 +19,6 @@ import {
 export default function ClubCohorts() {
   const { generation } = useParams()
   return generation ? <CohortView generation={generation} /> : <CohortList />
-}
-
-function Head({ title, copy }: { title: string; copy: string }) {
-  return (
-    <div className="apple-board-hero px-5 py-6 sm:px-8 sm:py-8">
-      <span className="coms-icon coms-board-icon" aria-hidden="true"><Archive size={22} strokeWidth={2} /></span>
-      <PageHeading className="apple-display mt-2 break-words text-4xl sm:text-5xl">{title}</PageHeading>
-      <p className="apple-copy mt-3 max-w-2xl break-words text-base sm:text-lg">{copy}</p>
-    </div>
-  )
 }
 
 /** Numbers that could not be worked out are left out, not shown as zero. */
@@ -58,7 +48,7 @@ function CohortList() {
   return (
     <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4">
       <section className="apple-board-shell">
-        <Head title="기수 아카이브" copy="기수마다 함께한 사람과 해낸 일을 숫자로 모았어요." />
+        <PageHeading back={{ to: '/records', label: '수상 기록' }}>기수 아카이브</PageHeading>
         <div className="p-4 sm:p-6">
           {query.isLoading && <p role="status" className="py-10 text-center text-sm text-[var(--app-muted)]">기수를 불러오는 중...</p>}
           {query.isError && <ErrorState message={(query.error as Error)?.message || '기수를 불러오지 못했습니다.'} onRetry={() => query.refetch()} />}
@@ -117,9 +107,8 @@ function CohortView({ generation }: { generation: string }) {
   return (
     <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4">
       <section className="apple-board-shell">
-        <Head title={`${generation}기`} copy={detail?.card.summary || '이 기수가 함께한 일을 모았어요.'} />
+        <PageHeading back={{ to: '/cohorts', label: '기수 아카이브' }} note={detail?.card.summary}>{`${generation}기`}</PageHeading>
         <div className="space-y-5 p-4 sm:p-6">
-          <Link to="/cohorts" className="record-back"><ChevronLeft size={15} aria-hidden="true" /> 기수 목록</Link>
           {query.isLoading && <p role="status" className="py-10 text-center text-sm text-[var(--app-muted)]">불러오는 중...</p>}
           {query.isError && (Number((query.error as { status?: number } | null)?.status) === 404
             ? <ErrorState message="이 기수를 찾을 수 없어요." />

@@ -99,8 +99,8 @@ export function AboutPage() {
   return (
     <div className="about-story apple-detail-page theme-home">
       <main className="about-story__main apple-detail-main">
-        <section className="about-story__hero">
-          <div className="about-story__inner about-story__hero-grid">
+        <section className="about-story__hero page-section">
+          <div className="about-story__inner about-story__hero-grid page-column">
             <div className="about-story__intro">
               <PageHeading className="about-story__title"><span>함께 배우고,</span>{' '}<span>바로 만듭니다.</span></PageHeading>
               <p>COM’s는 광운대학교 중앙 컴퓨터 학술동아리입니다. 스터디에서 배운 것을 팀 프로젝트와 해커톤에서 직접 만들어 봅니다.</p>
@@ -224,10 +224,10 @@ function RecentWorks() {
   const { user } = useAuth()
   const works = useQuery({ queryKey: ['projects-page', 'works', workViewerKey(user)], queryFn: listClubProjects })
   return (
-    <section className="coms-sec coms-sec-top apps-directory">
-      <div className="coms-sec-inner">
+    <section className="coms-sec coms-sec-top apps-directory page-section">
+      <div className="coms-sec-inner page-column">
         <div className="flex flex-col items-start gap-5">
-          <PageHeading className="apple-display text-4xl sm:text-5xl">COM&apos;s 프로젝트</PageHeading>
+          <PageHeading>프로젝트</PageHeading>
           <Link to="/apps" className="apple-action-secondary inline-flex min-h-11 items-center gap-2 px-4 text-sm">작품 모두 보기 <ArrowRight size={14} aria-hidden="true" /></Link>
         </div>
         {works.isError && (

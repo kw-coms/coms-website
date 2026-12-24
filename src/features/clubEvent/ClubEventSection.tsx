@@ -225,25 +225,16 @@ function ClubEventSection() {
   }
 
   return (
-    <section id="activity-events" className="club-event-section scroll-mt-24 bg-[var(--app-surface-soft)] px-5 py-12 sm:py-16">
-      <div className="mx-auto max-w-7xl">
+    <section id="activity-events" className="club-event-section page-section scroll-mt-24 bg-[var(--app-surface-soft)]">
+      <div className="page-column">
         <div className="activity-board-shell apple-board-shell">
           {mode === 'list' && (
             <>
-              <div className="club-event-hero px-4 py-7 sm:px-8 sm:py-10">
-                <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-                  <div className="min-w-0">
-                    <span className="coms-icon coms-board-icon" aria-hidden="true"><Trophy size={22} strokeWidth={2} /></span>
-                    <PageHeading className="apple-display mt-3 break-words text-4xl sm:text-6xl">이벤트</PageHeading>
-                    <p className="apple-copy mt-4 max-w-2xl text-base sm:text-lg">동아리 이벤트와 일정을 모아 봅니다. 회지·작품 이벤트는 투표와 랭킹도 확인할 수 있습니다.</p>
-                  </div>
-                  {isAdmin && !isLocked && (
-                    <button type="button" onClick={() => { setWriting(true); setError(''); setNotice('') }} className="apple-action-primary inline-flex w-full items-center justify-center px-5 py-3 text-sm sm:w-auto sm:py-2.5">
-                      이벤트 열기
-                    </button>
-                  )}
-                </div>
-              </div>
+              <PageHeading action={isAdmin && !isLocked && (
+                <button type="button" onClick={() => { setWriting(true); setError(''); setNotice('') }} className="apple-action-primary inline-flex min-h-11 items-center px-4 text-sm">
+                  이벤트 열기
+                </button>
+              )}>이벤트</PageHeading>
               {authLoading || loading ? (
                 <div className="activity-empty-state m-4 sm:m-8">
                   <Sparkles size={22} aria-hidden="true" />

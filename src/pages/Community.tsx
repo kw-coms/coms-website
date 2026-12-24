@@ -1,3 +1,4 @@
+import PageHeading from '../components/PageHeading'
 import { useEffect, useMemo, useState } from 'react'
 import { useScrollReveal } from '../hooks/useScrollReveal'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
@@ -415,16 +416,10 @@ export default function Community({ onBack }: { onBack: () => void }) {
 
   return (
     <div className="min-w-0 space-y-4">
-      {mode === 'list' && (
-        <div data-reveal className="flex justify-center sm:justify-start">
-          <button type="button" onClick={onBack} className="page-back apple-action-secondary w-full px-4 py-2.5 text-sm sm:w-auto">
-            메인으로 돌아가기
-          </button>
-        </div>
-      )}
 
       <section data-reveal className="apple-board-shell">
         {mode === 'list' && loading && posts.length === 0 && (
+          <><PageHeading>커뮤니티</PageHeading>
           <SkeletonGroup>
             <div className="space-y-0">
               {/* Skeleton header bar */}
@@ -491,7 +486,7 @@ export default function Community({ onBack }: { onBack: () => void }) {
                 </table>
               </div>
             </div>
-          </SkeletonGroup>
+          </SkeletonGroup></>
         )}
 
         {/* Gate the full-view error on posts.length (nothing loaded), not filteredPosts.length —

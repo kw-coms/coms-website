@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Check, ChevronRight, FilePlus2, FlaskConical, Plus, Send, Trash2 } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import PageHeading from '../../../components/PageHeading'
 import MembersGate, { AuthCheckFailed } from '../../../components/MembersGate'
@@ -114,6 +114,7 @@ function ReferenceCodeEditor({ lang, value, readOnly, onChange }: {
 }
 
 function AuthoringWorkspace({ canManage }: { canManage: boolean }) {
+  const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [list, setList] = useState<ProblemSummary[]>([])
   const [selected, setSelected] = useState<ProblemProposal | null>(null)
@@ -205,8 +206,7 @@ function AuthoringWorkspace({ canManage }: { canManage: boolean }) {
 
   return <main className="study-page authoring-page">
     <div className="authoring-inner">
-      <Link to="/study/algorithms" className="authoring-back" onClick={(event) => { if (!mayLeaveDraft()) event.preventDefault() }}><ArrowLeft size={16} aria-hidden="true" />알고리즘 문제</Link>
-      <header className="authoring-heading"><div><PageHeading>새 문제 만들기</PageHeading><p>문제를 작성하고 정답 코드를 검증해 동아리 문제로 제안하세요.</p></div><span className="authoring-spark" aria-hidden="true"><FilePlus2 size={30} /></span></header>
+      <PageHeading back={{ onClick: () => { if (mayLeaveDraft()) navigate('/study/algorithms') }, label: '알고리즘 문제' }}>문제 출제</PageHeading>
 
       <div className="authoring-layout">
         <aside className="authoring-sidebar" aria-label="문제 제안 목록">
