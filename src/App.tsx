@@ -8,6 +8,7 @@ import PageFallback from './components/home/PageFallback'
 import { showToast, ToastHost } from './components/common/Toast'
 import { ConfirmHost } from './components/common/ConfirmDialog'
 import RouteErrorBoundary from './components/common/RouteErrorBoundary'
+import { chunkRecovery } from './pwaAutoUpdate'
 import {
   ACCENT_STRENGTH_KEY,
   APPEARANCE_THEME_KEY,
@@ -145,6 +146,9 @@ function App() {
   const { user } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
+  const page = pageKey(location.pathname)
+  // A new version waits for this moment (chunkRecovery).
+  useEffect(() => { chunkRecovery.pageChanged() }, [page])
   const [themeMode, setThemeMode] = useState(getStoredThemeMode)
   const [appearanceTheme, setAppearanceThemeNow] = useState(() => startupTheme.theme)
   // Load the preset's CSS first, then switch; only the latest pick wins if picks overlap.
@@ -283,7 +287,7 @@ function App() {
       <ScrollToTop />
       <GlobalNavigation />
       <SectionTabs />
-      <div key={pageKey(location.pathname)} id="main-content" tabIndex={-1} className={`coms-page-enter${location.pathname === '/' ? '' : ' coms-inner-page'}`} style={appearanceTheme === 'retro' ? { '--rs-page-title': JSON.stringify(retroWindowTitle(location.pathname)) } as React.CSSProperties : undefined}>
+      <div key={page} id="main-content" tabIndex={-1} className={`coms-page-enter${location.pathname === '/' ? '' : ' coms-inner-page'}`} style={appearanceTheme === 'retro' ? { '--rs-page-title': JSON.stringify(retroWindowTitle(location.pathname)) } as React.CSSProperties : undefined}>
       <RouteErrorBoundary>
       <Routes location={location}>
         <Route path="/" element={<HomeView />} />

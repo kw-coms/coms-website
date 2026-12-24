@@ -4,6 +4,7 @@ import { setImmediate } from 'node:timers/promises'
 import { test } from 'node:test'
 import { runInNewContext } from 'node:vm'
 import ts from 'typescript'
+import { hasPendingWrites, trackWrite } from '../src/utils/pendingWrites.ts'
 import { createChunkRecovery, isChunkLoadError } from '../src/chunkRecovery.ts'
 
 const scope = 'https://coms.kw.ac.kr/'
@@ -175,6 +176,73 @@ test('only chunk errors start recovery, and a missing or failed worker still per
   }
 })
 
+function deploy(page) {
+  page.worker.controller = {}
+  page.worker.dispatchEvent(new Event('controllerchange'))
+}
+
+test('a new version reloads an untouched page at once, and a page in use when the visitor leaves it', () => {
+  let notices = 0
+  const idle = openPage()
+  idle.recovery.followWorker(() => notices++, () => false)
+  idle.recovery.pageChanged()
+  assert.deepEqual(idle.events, [], 'opening pages reloads nothing while the version is current')
+  deploy(idle)
+  assert.deepEqual([idle.events, notices], [['reload'], 0])
+
+  const used = openPage()
+  used.recovery.followWorker(() => notices++, () => false)
+  used.recovery.markTouched()
+  used.recovery.markEdited()
+  deploy(used)
+  assert.deepEqual([used.events, notices], [[], 1], 'work in progress is never thrown away')
+  used.recovery.pageChanged()
+  assert.deepEqual(used.events, ['reload'], 'no question: what was typed there is saved or left behind')
+})
+
+test('an upload or an open question box holds the reload back until a page change after it', async () => {
+  const page = openPage()
+  let finish
+  const upload = trackWrite(new Promise((resolve) => { finish = resolve }))
+  let notices = 0
+  page.recovery.followWorker(() => notices++, hasPendingWrites)
+  deploy(page)
+  page.recovery.pageChanged()
+  assert.deepEqual([page.events, notices], [[], 1], 'an untouched page waits as well')
+  finish()
+  await upload
+  page.recovery.pageChanged()
+  assert.deepEqual(page.events, ['reload'])
+  await assert.rejects(trackWrite(Promise.reject(new Error('offline'))))
+  assert.equal(hasPendingWrites(), false, 'a failed request does not hold it back forever')
+})
+
+test('the first worker, a running recovery, a second deploy within a minute and blocked storage reload nothing', async () => {
+  const first = openPage()
+  first.worker.controller = null
+  const recovery = createChunkRecovery('old', scope, first.window, first.worker, 12)
+  recovery.followWorker(assert.fail, () => false)
+  deploy(first)
+  assert.deepEqual(first.events, [], 'the first visit installs a worker; its page is current')
+  deploy(first)
+  assert.deepEqual(first.events, ['reload'])
+  deploy(first)
+  assert.deepEqual(first.events, ['reload'], 'one a minute')
+
+  const broken = openPage({ workerOptions: { installing: true } })
+  broken.recovery.followWorker(assert.fail, () => false)
+  const pending = broken.recovery.recover(failure)
+  await setImmediate()
+  deploy(broken)
+  await pending
+  assert.deepEqual(broken.events, ['update', 'reload'], 'the recovery does its own single reload')
+
+  const blocked = openPage({ storageError: 'write' })
+  blocked.recovery.followWorker(assert.fail, () => false)
+  deploy(blocked)
+  assert.deepEqual(blocked.events, [])
+})
+
 // Exercise the integration module with Vite's compile-time values and a fake browser.
 const source = readFileSync(new URL('../src/pwaAutoUpdate.ts', import.meta.url), 'utf8')
 const { outputText } = ts.transpileModule(source.replaceAll('import.meta', '__vite_import_meta__'), {
@@ -186,6 +254,7 @@ for (const dev of [false, true]) {
     const exports = {}
     const { events, recovery, window, navigator } = openPage({ workerOptions: { controls: true } })
     const registered = []
+    const toasts = []
     const document = Object.assign(new EventTarget(), { querySelector: () => null, visibilityState: 'visible', readyState: 'loading' })
     const target = new EventTarget()
     window.addEventListener = target.addEventListener.bind(target)
@@ -197,7 +266,8 @@ for (const dev of [false, true]) {
       __vite_import_meta__: { env: { DEV: dev, BASE_URL: '/' }, url: `${scope}assets/index-old.js` },
       require(id) {
         if (id === './chunkRecovery') return { createChunkRecovery: () => recovery, isChunkLoadError }
-        if (id === './components/common/Toast') return { showToast() {} }
+        if (id === './components/common/Toast') return { showToast: (toast) => toasts.push(toast.message) }
+        if (id === './utils/pendingWrites') return { hasPendingWrites: () => false }
         assert.equal(id, 'virtual:pwa-register')
         return { registerSW(options) { registered.push(options); options.onRegisteredSW('/sw.js', {}) } }
       },
@@ -211,11 +281,15 @@ for (const dev of [false, true]) {
     if (!dev) {
       assert.equal(registered[0].immediate, true)
       registered[0].onNeedReload()
-      assert.deepEqual(events, [], 'activation cannot reload the page')
+      assert.deepEqual(events, [], 'the plug-in itself cannot reload the page')
+      // This visitor is using the page, so the new worker that each check brings waits.
+      document.dispatchEvent(new Event('pointerdown'))
       document.dispatchEvent(new Event('visibilitychange'))
       registered[1]()
       await setImmediate()
       assert.deepEqual(events.splice(0), ['update', 'update'])
+      assert.equal(toasts.length, 2)
+      assert.match(toasts[0], /새 버전/)
     } else {
       assert.deepEqual(registered, [])
     }

@@ -1,5 +1,6 @@
 import { createChunkRecovery, isChunkLoadError } from './chunkRecovery'
 import { showToast } from './components/common/Toast'
+import { hasPendingWrites } from './utils/pendingWrites'
 
 const UPDATE_INTERVAL_MS = 5 * 60_000
 const build = document.querySelector<HTMLScriptElement>('script[type="module"][src]')?.src ?? import.meta.url
@@ -29,6 +30,17 @@ export function setupPwaAutoUpdate() {
       })
     }
   })
+  chunkRecovery.followWorker(() => {
+    showToast({
+      message: '새 버전이 나왔어요. 다른 화면으로 가면 바뀌어요.',
+      duration: 12_000,
+      action: { label: '새로고침', onClick: chunkRecovery.reloadManually },
+    })
+    // The question box stays open across pages with its text.
+  }, () => hasPendingWrites() || Boolean(document.querySelector('.coms-ask-panel[role="dialog"], [data-coms-intro]')))
+  // A click inside a frame (a video) reaches this document only as a loss of focus.
+  window.addEventListener('blur', () => { if (document.activeElement?.tagName === 'IFRAME') chunkRecovery.markTouched() })
+  for (const type of ['pointerdown', 'keydown', 'wheel', 'input', 'dragenter']) document.addEventListener(type, chunkRecovery.markTouched, { capture: true, passive: true })
   document.addEventListener('input', chunkRecovery.markEdited, true)
   document.addEventListener('change', chunkRecovery.markEdited, true)
 
@@ -37,7 +49,7 @@ export function setupPwaAutoUpdate() {
       .then(({ registerSW }) => {
         registerSW({
           immediate: true,
-          // The plug-in otherwise reloads on activation, even during editing.
+          // The plug-in otherwise reloads on activation, even during editing. followWorker picks the moment instead.
           onNeedReload: () => {},
           onRegisteredSW(_url, registration) {
             if (!registration) return
