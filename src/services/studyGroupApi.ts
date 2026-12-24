@@ -49,7 +49,7 @@ export const getStudySession = (groupId: number, id: number): Promise<StudySessi
 export const createStudySession = (groupId: number, data: SessionWrite): Promise<StudySession> => request(`${groupPath(groupId)}/sessions`, { method: 'POST', body: JSON.stringify(data) })
 export const updateStudySession = (groupId: number, id: number, data: SessionWrite & { version: number }): Promise<StudySession> => request(sessionPath(groupId, id), { method: 'PUT', body: JSON.stringify(data) })
 export const deleteStudySession = (groupId: number, id: number): Promise<void> => requestNoContent(sessionPath(groupId, id), { method: 'DELETE' })
-export const saveMyHomework = (groupId: number, id: number, note: string): Promise<void> => requestNoContent(`${sessionPath(groupId, id)}/homework/me`, { method: 'PUT', body: JSON.stringify({ note }) })
+export const saveMyHomework = (groupId: number, id: number, note?: string): Promise<void> => requestNoContent(`${sessionPath(groupId, id)}/homework/me`, { method: 'PUT', body: JSON.stringify({ note }) })
 export const deleteMyHomework = (groupId: number, id: number): Promise<void> => requestNoContent(`${sessionPath(groupId, id)}/homework/me`, { method: 'DELETE' })
 export const listHomework = (groupId: number, id: number): Promise<HomeworkRow[]> => request(`${sessionPath(groupId, id)}/homework`)
 export const openStudyAttendance = (groupId: number, id: number, minutes: number): Promise<StudySession> => request(`${sessionPath(groupId, id)}/attendance/open`, { method: 'POST', body: JSON.stringify({ minutes }) })

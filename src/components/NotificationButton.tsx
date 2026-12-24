@@ -73,7 +73,7 @@ export default function NotificationButton({ alignLeft = false, variant = 'icon'
       btnRef.current?.focus()
     } else if (item.type === 'STUDY_ACTIVITY' && item.acceptUrl === '/records') {
       navigate('/records')
-    } else if (item.type === 'STUDY_ACTIVITY' && /^\/(study\/)?groups\/[1-9]\d*(\?notice=[1-9]\d*)?$/.test(item.acceptUrl || '')) {
+    } else if (item.type === 'STUDY_ACTIVITY' && /^\/(study\/)?groups\/[1-9]\d*(\?(notice|round)=[1-9]\d*)?$/.test(item.acceptUrl || '')) {
       navigate(item.acceptUrl)
     } else if (item.type === 'STUDY_ACTIVITY' && item.acceptUrl === '/booking') {
       navigate('/booking')

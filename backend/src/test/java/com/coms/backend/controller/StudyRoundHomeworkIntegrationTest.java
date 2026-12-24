@@ -218,6 +218,9 @@ class StudyRoundHomeworkIntegrationTest {
         StudyHomeworkSubmission row = submissions.findBySessionIdAndStudentId(id, MEMBER).orElseThrow();
         LocalDateTime firstTime = row.getDoneAt();
         rounds.findById(id).orElseThrow().setHomework(HOMEWORK, firstTime);
+        // 완료 pressed in another tab brings no note and leaves this one.
+        done(id, MEMBER, null).andExpect(status().isNoContent());
+        assertThat(read(id, MEMBER).get("myHomework").get("note").asText()).isEqualTo("https://example.com/풀이");
         done(id, MEMBER, "").andExpect(status().isNoContent());
         JsonNode again = read(id, MEMBER).get("myHomework");
         assertThat(again.get("note").isNull()).isTrue();

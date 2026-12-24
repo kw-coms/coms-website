@@ -86,7 +86,8 @@ export default function StudyRoom({ group, invite, refresh }: { group: GroupView
     : picked
   const [managing, setManaging] = useState(false)
   const [creating, setCreating] = useState(false)
-  const go = (next: Partial<Picked> & { tab: Tab }) => setPicked({ view: '', ...next, link })
+  // Leaving the tab drops the form: a round it already saved is in the list, and an empty form would post it twice.
+  const go = (next: Partial<Picked> & { tab: Tab }) => { setCreating(false); setPicked({ view: '', ...next, link }) }
   const back = useRef<HTMLButtonElement>(null)
   const opener = useRef<string>('')
   useEffect(() => {
@@ -107,7 +108,7 @@ export default function StudyRoom({ group, invite, refresh }: { group: GroupView
     <div id={`${tabsId}-panel`} role="tabpanel" aria-labelledby={`${tabsId}-${activeIndex}`} tabIndex={0}>
       {current.tab === '홈' && !view && <div className="study-group-stack">
         {group.myMembership?.status !== 'APPROVED' && <IntroTab group={group} refresh={refresh} invite={invite} />}
-        <Home group={group} onRound={round => go({ tab: '회차', round })} onNewRound={() => { setCreating(true); go({ tab: '회차' }) }} onMembers={() => go({ tab: '멤버' })} />
+        <Home group={group} onRound={round => go({ tab: '회차', round })} onNewRound={() => { go({ tab: '회차' }); setCreating(true) }} onMembers={() => go({ tab: '멤버' })} />
         <nav className="study-more" aria-label="더 보기">{(Object.keys(views) as (keyof typeof views)[]).map(key =>
           <button type="button" key={key} id={`${tabsId}-open-${key}`} onClick={() => { opener.current = key; go({ tab: '홈', view: key }) }}>{views[key]}<span aria-hidden="true">→</span></button>)}</nav>
       </div>}

@@ -43,14 +43,13 @@ public class StudyHomeworkService {
         this.clock = clock;
     }
 
-    /** Marks the homework done. Sending it again changes the note only; the first completion time stays. */
+    /** Marks the homework done. Sending it again changes the note only; the first completion time stays. No note (null) keeps the one there is. */
     public void save(Long groupId, Long sessionId, String note, String actor) {
         StudySession round = requireOpenRound(groupId, sessionId, actor);
         if (round.getHomework() == null) throw new ResponseStatusException(HttpStatus.CONFLICT, "과제가 없는 회차입니다.");
-        String text = StudyAttendanceService.clean(note);
         StudyHomeworkSubmission row = submissions.findBySessionIdAndStudentId(sessionId, actor)
                 .orElseGet(() -> new StudyHomeworkSubmission(sessionId, actor, LocalDateTime.now(clock)));
-        row.setNote(text);
+        if (note != null) row.setNote(StudyAttendanceService.clean(note));
         submissions.save(row);
     }
 

@@ -106,9 +106,11 @@ function Homework({ group, session }: { group: GroupView; session: StudySession 
   const mine = session.myHomework
   const member = group.myMembership?.status === 'APPROVED' && !group.leader
   const open = group.status !== 'ENDED'
+  // A note goes along only when it was written here: 완료 in a second tab must not empty the one sent from the first.
+  const written = writing || note !== (mine?.note ?? '')
   const change = useMutation({
-    mutationFn: (done: boolean) => done ? saveMyHomework(group.id, session.id, note.trim()) : deleteMyHomework(group.id, session.id),
-    onSuccess: async () => { setWriting(false); await client.invalidateQueries({ queryKey: ['study', group.id, user?.studentId, 'sessions'] }); void client.invalidateQueries({ queryKey: ['study-groups'] }) },
+    mutationFn: (done: boolean) => done ? saveMyHomework(group.id, session.id, written ? note.trim() : undefined) : deleteMyHomework(group.id, session.id),
+    onSuccess: async (_, done) => { setWriting(false); if (!done) setNote(''); await client.invalidateQueries({ queryKey: ['study', group.id, user?.studentId, 'sessions'] }); void client.invalidateQueries({ queryKey: ['study-groups'] }) },
   })
   const due = session.homeworkDueAt
   return <section className="study-homework" aria-label={`${session.roundNo}회 과제`}>
@@ -176,7 +178,7 @@ function Card({ group, session, materials, canEdit, focused, onDeleted, onSaved 
       {canEdit && !confirming && <Button secondary onClick={() => setConfirming(true)}>회차 삭제</Button>}
     </div>
     {confirming && <div className="study-round-confirm" role="group" aria-label="회차 삭제 확인">
-      <p>{session.roundNo}회를 삭제할까요? 자료는 남아요.</p>
+      <p>{session.roundNo}회를 삭제할까요? {session.homework ? '자료는 남고, 과제 제출 기록은 지워져요.' : '자료는 남아요.'}</p>
       <div className="study-group-actions"><Button disabled={action.busy} onClick={remove}>삭제하기</Button><button type="button" autoFocus className="apple-action-secondary" onClick={() => { setConfirming(false); action.clear() }}>남겨 두기</button></div>
     </div>}
     {action.error && <p role="alert" className="ui-error">{action.error}</p>}
@@ -193,6 +195,10 @@ export default function StudyRounds({ group, focusId, creating, onCreating }: { 
   const [rates, setRates] = useState(false)
   const status = useRef<HTMLParagraphElement>(null)
   const canEdit = group.manager && (group.status === 'RECRUITING' || group.status === 'ACTIVE')
+  // The list may have been read just before the round this address opens was posted.
+  const missing = focusId !== undefined && rounds.isSuccess && !listOf(rounds.data).some(item => item.id === focusId)
+  const { refetch } = rounds
+  useEffect(() => { if (missing) void refetch() }, [missing, focusId, refetch])
   if (!allowed) return <section className="study-group-panel">참여가 승인되면 회차와 출석 명단을 볼 수 있습니다.</section>
   const list = newestFirst(listOf(rounds.data))
   const ids = new Set(list.map(item => item.id))
@@ -205,7 +211,7 @@ export default function StudyRounds({ group, focusId, creating, onCreating }: { 
     {rounds.isPending && <p role="status">회차를 불러오는 중…</p>}
     {rounds.isError && <ErrorState title="회차를 불러오지 못했습니다." retryLabel="다시 불러오기" onRetry={() => void rounds.refetch()} />}
     {materials.isError && <ErrorState title="자료를 불러오지 못했습니다." retryLabel="다시 불러오기" onRetry={() => void materials.refetch()} />}
-    {focusId !== undefined && rounds.isSuccess && !ids.has(focusId) && <p role="status" className="study-group-panel">삭제된 회차예요.</p>}
+    {missing && !rounds.isFetching && <p role="status" className="study-group-panel">삭제된 회차예요.</p>}
     {rounds.isSuccess && list.length === 0 && <section className="study-group-panel">아직 등록된 회차가 없습니다.</section>}
     {list.map(session => <Card key={session.id} group={group} session={session} canEdit={canEdit} focused={session.id === focusId}
       materials={files.filter(item => item.studySessionId === session.id)} onSaved={setMessage}
