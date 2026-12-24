@@ -22,10 +22,12 @@ test.describe('lock icons', () => {
     for (const label of ['커뮤니티', '회지·인기투표', '롤링 페이퍼', '신청·수요조사']) {
       await expect(column('멤버').getByRole('button', { name: new RegExp(`^${label}`) }).locator(LOCK), label).toHaveCount(1)
     }
-    await expect(column('멤버').getByRole('button')).toHaveCount(7)
+    await expect(column('멤버').getByRole('button')).toHaveCount(8)
     await expect(column('멤버').locator(LOCK)).toHaveCount(4)
     await expect(column('멤버').getByRole('button', { name: /^공지/ }).locator(LOCK)).toHaveCount(0)
     await expect(column('멤버').getByRole('button', { name: '자료실' }).locator(LOCK)).toHaveCount(0)
+    // A guest may play too: an invited friend has no account.
+    await expect(column('멤버').getByRole('button', { name: '파티 게임' }).locator(LOCK)).toHaveCount(0)
     // 모임 opens 소모임, which a guest may read; the locks of its other pages are on the tabs (nav-groups.spec.js).
     await expect(column('멤버').getByRole('button', { name: '모임', exact: true }).locator(LOCK)).toHaveCount(0)
     await expect(panel.getByRole('button', { name: '공지' })).toBeVisible()
