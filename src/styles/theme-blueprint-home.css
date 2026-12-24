@@ -1,0 +1,162 @@
+/* The one-screen home of the blueprint theme (BlueprintHome): one sheet of the scroll home's drawing set. Colours, line weights, the sheet
+   with its border and references, the title block and the buttons come from theme-blueprint-scroll.css. Here is only the drawing: the three
+   views of the logo cube in third-angle projection, so S stands exactly above C and M exactly beside it (--bph-d is the side of a view). */
+
+:root[data-appearance-theme='blueprint'] {
+	& .bp-scroll.bp-home {
+		--bph-d: 236px;
+		--bph-gap: 64px;
+		--bph-row: 40px;
+		--bph-list: minmax(168px, 1fr);
+		display: flex;
+		flex-direction: column;
+		box-sizing: border-box;
+		min-height: 100svh;
+	}
+
+	& :where(.bp-home) :where(h1, h2, p, ul, dl, dd) { margin: 0; padding: 0; }
+	& .bp-home ul { list-style: none; }
+	& .bp-home :is(p, strong, small, h2, dd) { word-break: keep-all; overflow-wrap: anywhere; }
+	& .bp-home a:focus-visible { outline: 2px solid var(--bp-acc); outline-offset: 2px; }
+
+	& .bp-home .bph-sheet { flex: 1; display: flex; max-width: 1440px; margin-block: 12px 14px; padding-inline: 18px; }
+	& .bph-sheet .bp-sheet__paper { flex: 1; display: flex; min-width: 0; }
+
+	& .bph-sheet .bp-sheet__in {
+		flex: 1;
+		display: grid;
+		grid-template: minmax(0, 1fr) auto / minmax(250px, 0.92fr) minmax(0, 3fr);
+		gap: 16px 44px;
+		min-width: 0;
+		padding: 20px 26px 0;
+	}
+
+	/* ------------------------------------------------------------------ the name, its age as a dimension, and recruiting */
+	& .bph-lead { display: flex; flex-direction: column; gap: 30px; }
+	& .bp-home h1 { color: var(--bp-ink); font-size: clamp(2.5rem, 5vw, 4rem); font-weight: 800; line-height: 1.1; }
+
+	& .bph-mark { display: block; width: min(100%, 19rem); height: auto; overflow: visible; }
+
+	& .bph-mark path {
+		fill: color-mix(in srgb, var(--bp-acc) 16%, transparent);
+		stroke: var(--bp-ink);
+		stroke-width: 2;
+		vector-effect: non-scaling-stroke;
+	}
+
+	& .bph-years {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		max-width: 19rem;
+		margin-top: 14px;
+		padding-inline: 7px;
+		border-inline: 1px solid var(--bp-ink);
+		color: var(--bp-ink-2);
+		font-family: var(--bp-font-label);
+		font-size: 0.8125rem;
+		white-space: nowrap;
+	}
+
+	& .bph-years b { flex: 1; display: flex; align-items: center; gap: 8px; color: var(--bp-ink); font-weight: 700; }
+	& .bph-years b::before,
+	& .bph-years b::after { content: ''; flex: 1; border-top: 1px solid var(--bp-ink); }
+
+	& .bph-copy { margin-top: 22px; font-size: 1.375rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.45; white-space: pre-line; }
+
+	& .bph-recruit h2 { font-size: 1.125rem; font-weight: 700; line-height: 1.5; }
+	& .bph-recruit p { margin-top: 12px; color: var(--bp-ink-2); font-size: 0.875rem; line-height: 1.6; }
+	& .bp-home .bp-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+
+	& .bph-news ul { border: 1px solid var(--bp-ink); }
+	& .bph-news li + li { border-top: 1px solid var(--bp-fine); }
+	& .bp-home .bph-news a { padding: 9px 12px; }
+
+	/* ------------------------------------------------------------------ the drawing */
+	& .bph-views {
+		display: grid;
+		grid-template-columns: var(--bph-list) var(--bph-d) var(--bph-gap) var(--bph-d) var(--bph-list);
+		grid-template-rows: auto minmax(40px, 1fr) auto auto;
+		min-width: 0;
+	}
+
+	& .bph-view { display: flex; align-items: flex-start; gap: 18px; min-width: 0; }
+	& .bph-view > div { flex: 1; min-width: 0; }
+	& .bph-view[data-face='S'] { grid-area: 1 / 1 / 2 / 3; }
+	& .bph-view[data-face='C'] { grid-area: 3 / 1 / 4 / 3; }
+	& .bph-view[data-face='M'] { grid-area: 3 / 4 / 4 / 6; }
+	& .bph-view:is([data-face='S'], [data-face='C']) { flex-direction: row-reverse; }
+
+	& .bph-view svg { flex: none; width: var(--bph-d); height: var(--bph-d); overflow: visible; }
+	& .bph-view rect { fill: var(--bp-paper); }
+	& .bph-view :is(rect, polygon) { stroke: var(--bp-ink); stroke-width: 2; vector-effect: non-scaling-stroke; }
+	& .bph-view polygon { fill: color-mix(in srgb, var(--bp-acc) 14%, transparent); transition: fill 0.2s; }
+	& .bph-view[data-on] polygon { fill: color-mix(in srgb, var(--bp-acc) 62%, transparent); }
+
+	/* projection lines: from the corners of one view to the corners of the next */
+	& .bph-proj { box-sizing: border-box; border: 0 dashed color-mix(in srgb, var(--bp-ink) 45%, transparent); }
+	& .bph-proj--v { grid-area: 2 / 2; border-inline-width: 1px; }
+	& .bph-proj--h { grid-area: 3 / 3; height: var(--bph-d); border-block-width: 1px; }
+
+	& .bph-cube { grid-area: 1 / 4 / 3 / 6; position: relative; min-height: 0; margin-left: -20px; }
+	& .bph-cube canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+	& .bph-view h2,
+	& .bph-parts h2 { color: var(--bp-ink); font-size: 1.25rem; font-weight: 800; line-height: 1.3; }
+
+	& .bph-view h2 {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0 8px;
+		padding-bottom: 6px;
+		border-bottom: 2px solid var(--bp-ink);
+	}
+
+	& .bph-view h2 small { color: var(--bp-ink-2); font-family: var(--bp-font-label); font-size: 0.75rem; font-weight: 500; }
+
+	& .bp-home li a {
+		display: flex;
+		flex-wrap: wrap;
+		align-content: center;
+		align-items: baseline;
+		gap: 0 8px;
+		box-sizing: border-box;
+		min-height: var(--bph-row);
+		padding: 2px 0;
+		color: var(--bp-ink);
+		text-decoration: none;
+	}
+
+	& .bp-home li strong { font-size: 1rem; font-weight: 600; line-height: 1.35; }
+	& .bp-home li small { color: var(--bp-ink-2); font-size: 0.8125rem; line-height: 1.35; }
+	& .bph-view li + li { border-top: 1px solid var(--bp-fine); }
+	& .bp-home li a:is(:hover, :focus-visible) strong { color: var(--bp-acc); text-decoration: underline; text-underline-offset: 4px; }
+
+	/* the name says it; only news (what happened when) keeps its note beside it */
+	& .bph-view li:not([data-id='event']) small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+	/* members: the list of parts */
+	& .bph-parts { grid-area: 4 / 1 / 5 / 6; display: flex; align-items: center; gap: 20px; margin-top: 16px; padding: 0 14px; border: 1px solid var(--bp-ink); }
+	& .bph-parts ul { flex: 1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 14px; }
+	& .bp-home .bph-parts strong { font-size: 0.9375rem; }
+
+	/* the title block stands in the corner of the frame, as on every sheet */
+	& .bp-home .bp-tb { grid-column: 1 / -1; width: min(100%, 46rem); margin: 0 -26px 0 auto; border-width: 2px 0 0 2px; }
+
+	/* ------------------------------------------------------------------ drafted once, on arrival */
+	& .bp-home[data-motion='on'] :is(.bph-mark path, .bph-view rect, .bph-view polygon) { animation: bph-ink 0.9s ease-out both; }
+	& .bp-home[data-motion='on'] .bph-proj--v { animation: bph-down 0.7s 0.5s ease-out both; }
+	& .bp-home[data-motion='on'] .bph-proj--h { animation: bph-right 0.7s 0.5s ease-out both; }
+
+	/* ------------------------------------------------------------------ smaller screens */
+	@media (max-width: 1399px) {
+		& .bp-scroll.bp-home { --bph-d: 204px; --bph-gap: 48px; }
+		& .bph-sheet .bp-sheet__in { column-gap: 32px; }
+	}
+}
+
+@keyframes bph-ink { from { stroke-opacity: 0; fill-opacity: 0; } }
+@keyframes bph-down { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+@keyframes bph-right { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }

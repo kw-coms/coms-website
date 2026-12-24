@@ -6,7 +6,8 @@ import { isFullPageLink } from '../../../../utils/fullPageLink'
 import RoomNowCard from '../../RoomNowCard'
 import { useOneScreen, type HomeEntry, type OneScreenProps } from '../oneScreen'
 import { FOUNDED_YEAR } from '../../kit/summaries'
-import LogoCube, { type Face } from './LogoCube'
+import { FACE } from '../logoCube'
+import LogoCube from './LogoCube'
 import { Wordmark } from './Wordmark'
 
 // The one-screen home of the terminal theme: the terminal of the scroll home (same window, colours and paper) with one short session.
@@ -25,9 +26,6 @@ const HELP: [string, string][] = [
   ['clear', '화면 지우기'],
 ]
 const COMMANDS = ['help', 'ls', 'tree', 'cd', 'open', 'cat', 'neofetch', 'clear']
-
-// C is the club, S the study, M what members make.
-const FACE: Record<string, Face> = { about: 'C', activities: 'S', projects: 'M' }
 
 // The shown name comes first; only that one is searched in the middle, so that `ps` does not open /apps.
 const plain = (text: string) => text.replace(/[\s/]+/g, '').toLowerCase()

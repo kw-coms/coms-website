@@ -19,4 +19,5 @@ export const SCROLL_HOMES: Partial<Record<AppearanceTheme, ScrollHome>> = {
 export const COMPACT_HOMES: Partial<Record<AppearanceTheme, ScrollHome>> = {
   retro: lazy(() => import('./retro/RetroHome')),
   terminal: lazy(() => import('./terminal/TerminalHome')),
+  blueprint: lazy(() => import('./blueprint/BlueprintHome')),
 }

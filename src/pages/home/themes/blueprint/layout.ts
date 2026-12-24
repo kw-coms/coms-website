@@ -50,3 +50,6 @@ export function refOf(r: Rect, g: Geo) {
 export function fit(r: Rect, vw: number, vh: number) {
   return { cx: r.x + r.w / 2, cy: r.y + r.h / 2, s: Math.min((vw * 0.92) / r.w, (vh * 0.9) / r.h, 1.4) }
 }
+
+/** The date a drawing is made: today in Seoul, as printed in a title block. */
+export const todayText = () => new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Asia/Seoul' }).format(new Date()).replace(/\.\s*/g, '.').replace(/\.$/, '')

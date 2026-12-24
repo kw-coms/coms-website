@@ -19,7 +19,7 @@ import Assembly from './Assembly'
 import KeyPlan from './KeyPlan'
 import Notes, { Approved } from './Notes'
 import { hasNotes } from './hasNotes'
-import { NOMINAL, regionsFor, fit, type Region, refOf, type Geo } from './layout'
+import { NOMINAL, regionsFor, fit, todayText, type Region, refOf, type Geo } from './layout'
 
 // The scroll home of the blueprint theme: the club as a set of engineering drawings. Everything is drafted and scrolling draws it.
 // Each sheet shows only real data (site settings, the public timeline, projects, notices, the roadmap data) and one working piece,
@@ -43,7 +43,6 @@ const NODE_H = 34
 const MAP_W = 1000
 const MAP_H = 700 // = MAP_ASPECT[1] in kit/summaries.ts
 
-const todayText = () => new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Asia/Seoul' }).format(new Date()).replace(/\.\s*/g, '.').replace(/\.$/, '')
 const ISO = /^\d{4}-\d{2}-\d{2}$/
 const clamp = (v: number) => Math.min(1, Math.max(0, v))
 
