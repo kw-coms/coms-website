@@ -993,18 +993,10 @@
 	display: flow-root;
 }
 
-:root[data-appearance-theme='retro'] .calendar-source-badge {
-	background: rgb(0 0 0 / 0.42) !important;
-	color: #fff !important;
-}
-
 /* continuation segments are a bare bar; a segment that carries the title (the start, or the first cell of a week or month) keeps it */
 :root[data-appearance-theme='retro'] :is(.cal-event-range-middle, .cal-event-range-end):not(.cal-event-labeled) {
 	color: transparent !important;
 	font-size: 0;
-	& .calendar-source-badge {
-		display: none;
-	}
 }
 
 /* Club pages: the default theme's rounded tiles, cards and pills are square parts on the desktop (the radius tokens drive the cards and fields). */

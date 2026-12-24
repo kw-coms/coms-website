@@ -133,6 +133,12 @@ test('a server without the school endpoint: the calendar works and says nothing 
   await expect(page.locator('#monthly-calendar')).not.toContainText(/불러오지 못했|서버 오류/)
 })
 
+test('a failed school fetch says so, with a way to try again', async ({ page }) => {
+  await open(page, { schoolStatus: 500 })
+  await expect(day(page, '2026-12-24')).toContainText('종강 파티')
+  await expect(page.locator('#monthly-calendar')).toContainText('학교 일정을 불러오지 못했')
+})
+
 test('switching keeps the date and the choice survives a reload', async ({ page }) => {
   await open(page, { width: 1280, height: 900 })
   await expect(page.locator('.cal-grid')).toBeVisible()

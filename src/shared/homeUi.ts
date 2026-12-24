@@ -213,10 +213,6 @@ export function useClubActivityCategories() {
 }
 
 // Expanded recurring-schedule occurrences for the visible month (year/month).
-export function useScheduleOccurrences(year, month) {
-  return useScheduleOccurrencesQuery(year, month).data ?? []
-}
-
 export function useScheduleOccurrencesQuery(year, month) {
   const { user, loading: authLoading } = useAuth()
   const query = useQuery({

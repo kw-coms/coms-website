@@ -114,7 +114,7 @@ export function CalendarSubscribePanel({ loggedIn, children }: { loggedIn: boole
 
       <label className="mt-3 flex min-h-11 items-center gap-2 text-sm">
         <input type="checkbox" checked={school} onChange={(event) => setSchool(event.target.checked)} className="size-4 accent-[var(--app-accent)]" />
-        학교 일정
+        학교 일정도 함께 구독
       </label>
       <label className="flex min-h-11 items-center gap-2 text-sm">
         <input type="checkbox" checked={external} onChange={(event) => setExternal(event.target.checked)} className="size-4 accent-[var(--app-accent)]" />

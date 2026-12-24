@@ -98,7 +98,7 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
 
   const scheduleItems = (user ? records || [] : []).filter((item) => item.kind === 'SCHEDULE' && item.eventDate)
   const sources = { member: Boolean(user), scheduleItems, showSchool, showExternal, category: externalCategory }
-  const { calendarMonth, eventsByDay, contestCount, contests: contestsQuery } = useCalendarMonth(selectedYear, selectedMonth, { ...sources, countContests: true })
+  const { calendarMonth, eventsByDay, contestCount, contests: contestsQuery, schoolFailed, retrySchool } = useCalendarMonth(selectedYear, selectedMonth, { ...sources, countContests: true })
   const actions = useScheduleActions({ scheduleItems, removeActivity })
   const { composerRef, editingDateSchedule, setEditingDateSchedule, calendarNotice, calendarActionError, clearDayMessages } = actions
   const hasAnyEvent = Object.values(eventsByDay).some((list: any) => list.some((event) => !event.external))
@@ -411,7 +411,7 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
   const inList = view === 'list' && !isLocked
   const subscribe = (
     <CalendarSubscribePanel loggedIn={Boolean(user)}>
-      <button type="button" onClick={exportCalendarIcs} disabled={isLocked || !hasAnyEvent} className="apple-action-secondary inline-flex min-h-10 items-center gap-2 px-4 text-sm disabled:opacity-50">
+      <button type="button" onClick={exportCalendarIcs} disabled={isLocked || !hasAnyEvent} className="apple-action-secondary inline-flex min-h-11 items-center gap-2 px-4 text-sm disabled:opacity-50">
         <Download size={15} aria-hidden="true" />
         캘린더 내보내기 (.ics)
       </button>
@@ -508,6 +508,9 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
           )}
         </div>
 
+        {view === 'grid' && user && showSchool && schoolFailed && (
+          <LoadFailure what="학교 일정을" onRetry={() => retrySchool()} />
+        )}
         {view === 'grid' && user && showExternal && contestsQuery.isError && (
           <LoadFailure what="외부 대회를" onRetry={() => contestsQuery.refetch()} />
         )}

@@ -32,7 +32,7 @@ function ListMonth({ anchor, offset, includePast, includeForward, oldest, source
   const first = new Date(anchor.year, anchor.month + offset, 1)
   const year = first.getFullYear()
   const month = first.getMonth()
-  const { eventsByDay, calendarMonth, occurrences, contests } = useCalendarMonth(year, month, sources)
+  const { eventsByDay, calendarMonth, occurrences, contests, schoolFailed, retrySchool } = useCalendarMonth(year, month, sources)
   const today = seoulMinute().slice(0, 10)
   const length = calendarMonth.days.length
   const anchorKey = toLocalDateString(new Date(anchor.year, anchor.month, anchor.day))
@@ -57,6 +57,7 @@ function ListMonth({ anchor, offset, includePast, includeForward, oldest, source
       {!busy && failed && (
         <LoadFailure what="일정을" onRetry={() => { onRetry(); occurrences.refetch() }} />
       )}
+      {!busy && sources.showSchool && schoolFailed && <LoadFailure what="학교 일정을" onRetry={() => retrySchool()} />}
       {!busy && sources.showExternal && contests.isError && (
         <LoadFailure what="외부 대회를" onRetry={() => contests.refetch()} />
       )}

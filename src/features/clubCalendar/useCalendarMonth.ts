@@ -29,7 +29,7 @@ export function useCalendarMonth(year: number, month: number, { member, schedule
   })
   const firstDay = toLocalDateString(new Date(year, month, 1))
   const lastDay = toLocalDateString(new Date(year, month + 1, 0))
-  // An older server answers 404 (or slowly): the calendar never waits for this and shows no error.
+  // The calendar never waits for this. A server without the endpoint (404) is not a failure to show.
   const school = useQuery({
     queryKey: ['school-events', firstDay],
     queryFn: () => listSchoolEvents(firstDay, lastDay),
@@ -48,5 +48,6 @@ export function useCalendarMonth(year: number, month: number, { member, schedule
     schoolEvents: member && showSchool && Array.isArray(school.data) ? school.data : [],
     externalContests,
   })
-  return { calendarMonth, eventsByDay, contestCount: matching.length, contests, occurrences }
+  const schoolFailed = school.isError && (school.error as { status?: number }).status !== 404
+  return { calendarMonth, eventsByDay, contestCount: matching.length, contests, occurrences, schoolFailed, retrySchool: school.refetch }
 }
