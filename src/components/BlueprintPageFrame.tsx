@@ -2,14 +2,14 @@ import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { getPublicSiteSettings } from '../services/siteSettingsApi'
-import { navGroups } from '../data/homeContent'
+import { navGroups, navItemPages, navPages } from '../data/homeContent'
 import { useAppearanceTheme } from '../utils/useAppearanceTheme'
 
 // Blueprint theme: every inner page is a drawing sheet. A frame with grid references (A-H across, 1-8 down) runs around the window and
 // the page ends with a title block: page name, sheet number by section (M-02 = members, second entry), date, scale and revision.
 // It only prints facts the app already has (the route, the page title, today's date, the club's semester label).
 
-const LETTER: Record<string, string> = { club: 'C', study: 'S', members: 'M', tools: 'T' }
+const LETTER: Record<string, string> = { club: 'C', study: 'S', members: 'M' }
 const COLS = 'ABCDEFGH'.split('')
 const ROWS = ['1', '2', '3', '4', '5', '6', '7', '8']
 
@@ -17,7 +17,7 @@ function sheetNo(pathname: string) {
   let best = ''
   let hit = 'G-00'
   for (const g of navGroups) {
-    g.items.forEach((item, k) => {
+    g.items.flatMap(navItemPages).forEach((item, k) => {
       const path = (item as { path?: string }).path
       if (path && path !== '/' && (pathname === path || pathname.startsWith(`${path}/`)) && path.length > best.length) { best = path; hit = `${LETTER[g.id] ?? 'G'}-${String(k + 1).padStart(2, '0')}` }
     })
@@ -28,7 +28,7 @@ function sheetNo(pathname: string) {
 function routeName(pathname: string) {
   let best = ''
   let label = ''
-  for (const g of navGroups) for (const item of g.items) {
+  for (const item of navPages) {
     const path = (item as { path?: string }).path
     if (path && path !== '/' && (pathname === path || pathname.startsWith(`${path}/`)) && path.length > best.length) { best = path; label = (item as { label?: string }).label ?? '' }
   }

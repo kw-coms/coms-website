@@ -348,14 +348,8 @@
 		box-shadow: 0 0 0 4px var(--preset-line);
 	}
 
-	& .apple-topbar,
-	& .apple-mobile-tabs {
+	& .apple-topbar {
 		backdrop-filter: none;
-	}
-
-	/* 각진 테마의 고정 탭 막대는 불투명: 반투명이면 스크롤된 본문 글자가 탭 글자와 겹쳐 읽힌다. */
-	& .apple-mobile-tabs {
-		background: var(--app-surface);
 	}
 
 	& .apple-topbar {

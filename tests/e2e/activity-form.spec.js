@@ -270,6 +270,14 @@ test('a schedule opened from the panel keeps its kind and its plain text', async
   expect(sent.description.replaceAll('\r', '')).toBe('첫 줄\n둘째 줄\n셋째 줄')
 })
 
+test('the list keeps a space between the paragraphs of a post', async ({ page }) => {
+  await mockAdminApis(page)
+  const state = await fakeServer(page)
+  state.activities = [{ ...planned, description: '<p>종강총회를 열었어요.</p><p>305호에 <strong>모였</strong>어요.</p>' }]
+  await page.goto('/activity-log')
+  await expect(page.getByText('종강총회를 열었어요. 305호에 모였어요.', { exact: true })).toBeVisible()
+})
+
 test('a member without the permission gets the list, not the form', async ({ page }) => {
   await mockOptionalApis(page)
   await asMember(page)

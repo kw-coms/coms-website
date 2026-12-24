@@ -1,4 +1,4 @@
-/* Navigation: four groups in the 44px bar, one panel with the whole sitemap, a full-screen phone menu.
+/* Navigation: three groups in the 44px bar, one panel with the whole sitemap, a full-screen phone menu.
    Colours come from tokens only, so light, dark and the accent colour follow the theme. */
 
 /* ---- Bar --------------------------------------------------------------------------------- */
@@ -210,7 +210,7 @@
 
 .nav-cols {
 	display: grid;
-	grid-template-columns: repeat(4, minmax(0, 1fr));
+	grid-template-columns: repeat(3, minmax(0, 1fr));
 	gap: 0.5rem;
 }
 
@@ -244,21 +244,6 @@
 
 .nav-col[data-open='true'] .nav-col-title {
 	color: var(--app-accent-text);
-}
-
-.nav-subsection-title {
-	margin: 0.65rem 0.75rem 0.2rem;
-	padding-top: 0.55rem;
-	border-top: 1px solid var(--app-hairline);
-	color: var(--app-muted);
-	font-size: 0.6875rem;
-	font-weight: 700;
-}
-
-.nav-col li:first-child .nav-subsection-title {
-	margin-top: 0;
-	padding-top: 0;
-	border: 0;
 }
 
 .nav-item {
@@ -305,6 +290,33 @@
 	color: var(--app-subtle);
 	font-size: 0.75rem;
 	font-weight: 500;
+}
+
+/* ---- Tabs between the pages of one menu entry ----------------------------------------------- */
+/* In the flow under the fixed bar. Every page starts with room for that bar, so the page is pulled up by the same amount. */
+.section-tabs {
+	--section-tabs-bar: calc(var(--apple-nav-height) + env(safe-area-inset-top));
+	position: relative;
+	z-index: 2;
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 74rem;
+	margin: 0 auto calc(-1 * var(--section-tabs-bar));
+	padding: calc(var(--section-tabs-bar) + 0.5rem) 1rem 0;
+}
+
+/* The drawing sheet prints its column letters right under the bar. */
+:root[data-appearance-theme='blueprint'] .section-tabs {
+	padding-top: calc(var(--section-tabs-bar) + 1.5rem);
+}
+
+.section-tabs [data-member-lock] {
+	margin-left: 0.3rem;
+}
+
+:root[data-appearance-layout='aligned'] .section-tabs {
+	max-width: var(--al-box);
+	padding-inline: var(--al-gutter);
 }
 
 /* ---- Phone: full-screen menu --------------------------------------------------------------- */
@@ -395,28 +407,6 @@
 	font-weight: 600;
 	letter-spacing: 0.06em;
 	text-transform: uppercase;
-}
-
-.nav-m-subsection-title {
-	margin: 0.75rem 1.25rem 0.25rem;
-	padding-top: 0.75rem;
-	border-top: 1px solid var(--app-hairline);
-	color: var(--app-muted);
-	font-size: 0.75rem;
-	font-weight: 700;
-}
-
-.nav-m-section li:first-child .nav-m-subsection-title {
-	margin-top: 0.25rem;
-	padding-top: 0;
-	border: 0;
-}
-
-.nav-footer-subsection {
-	margin-top: 0.75rem;
-	color: var(--app-muted);
-	font-size: 0.75rem;
-	font-weight: 700;
 }
 
 .nav-m-item {

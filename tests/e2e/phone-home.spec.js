@@ -19,7 +19,7 @@ test('footer sitemap groups are closed rows of at least 48px on a phone and open
   const footer = page.locator('footer.appearance-control')
   const sitemap = footer.getByRole('navigation', { name: '사이트맵' })
   const rows = sitemap.locator('summary')
-  await expect(rows).toHaveCount(4)
+  await expect(rows).toHaveCount(3)
   for (const row of await rows.all()) {
     expect((await row.boundingBox()).height).toBeGreaterThanOrEqual(48)
   }

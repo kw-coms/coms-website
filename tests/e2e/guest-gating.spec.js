@@ -14,32 +14,26 @@ test.describe('lock icons', () => {
     await skipIntro(page)
     await mockOptionalApis(page)
     await page.goto('/about')
-    // The bar itself shows four group names, no lock: the locks are on the entries in the panel.
+    // The bar itself shows the group names, no lock: the locks are on the entries in the panel.
     await expect(nav(page).locator(LOCK)).toHaveCount(0)
     await nav(page).getByRole('button', { name: '멤버', exact: true }).click()
     const panel = page.locator('#nav-panel')
     const column = (name) => panel.getByRole('region', { name })
-    for (const label of ['커뮤니티', '활동 기록', '월별 일정', '회지·인기투표', '롤링 페이퍼', '신청·수요조사', '팀 프로젝트']) {
+    for (const label of ['커뮤니티', '회지·인기투표', '롤링 페이퍼', '신청·수요조사']) {
       await expect(column('멤버').getByRole('button', { name: new RegExp(`^${label}`) }).locator(LOCK), label).toHaveCount(1)
     }
-    await expect(column('멤버').getByRole('button')).toHaveCount(11)
-    await expect(column('멤버').locator(LOCK)).toHaveCount(7)
+    await expect(column('멤버').getByRole('button')).toHaveCount(7)
+    await expect(column('멤버').locator(LOCK)).toHaveCount(4)
     await expect(column('멤버').getByRole('button', { name: /^공지/ }).locator(LOCK)).toHaveCount(0)
     await expect(column('멤버').getByRole('button', { name: '자료실' }).locator(LOCK)).toHaveCount(0)
-    await expect(column('멤버').getByRole('button', { name: '해커톤' }).locator(LOCK)).toHaveCount(0)
+    // 모임 opens 소모임, which a guest may read; the locks of its other pages are on the tabs (nav-groups.spec.js).
+    await expect(column('멤버').getByRole('button', { name: '모임', exact: true }).locator(LOCK)).toHaveCount(0)
     await expect(panel.getByRole('button', { name: '공지' })).toBeVisible()
     // Public entries have none.
     await expect(column('배움').locator(LOCK)).toHaveCount(0)
-    // 동아리 is public except 역대 회장단.
-    await expect(column('동아리').getByRole('button', { name: /^역대 회장단/ }).locator(LOCK)).toHaveCount(1)
-    // ...and 예약·대여.
+    // 동아리 is public except 예약·대여.
     await expect(column('동아리').getByRole('button', { name: /^예약·대여/ }).locator(LOCK)).toHaveCount(1)
-    await expect(column('동아리').locator(LOCK)).toHaveCount(2)
-    const tools = column('도구')
-    for (const label of ['모임 신청', '일정 조율', '출석 체크']) await expect(tools.getByRole('button', { name: new RegExp(`^${label}`) }).locator(LOCK)).toHaveCount(1)
-    await expect(tools.getByRole('button', { name: /^조 편성/ }).locator(LOCK)).toHaveCount(0)
-    await expect(tools.getByRole('button', { name: /^앱/ }).locator(LOCK)).toHaveCount(0)
-    await expect(tools.locator(LOCK)).toHaveCount(3)
+    await expect(column('동아리').locator(LOCK)).toHaveCount(1)
   })
 
   test('mobile menu: locks on member-only entries', async ({ page }) => {
@@ -53,17 +47,11 @@ test.describe('lock icons', () => {
     for (const label of ['커뮤니티']) {
       await expect(menu.getByRole('button', { name: new RegExp(`^${label}`) }).locator(LOCK), label).toHaveCount(1)
     }
-    await expect(menu.getByRole('button', { name: /^후원/ }).locator(LOCK)).toHaveCount(0)
-    await expect(section('멤버').locator(LOCK)).toHaveCount(7)
+    await expect(section('멤버').locator(LOCK)).toHaveCount(4)
     await expect(section('멤버').getByRole('button', { name: /^공지/ }).locator(LOCK)).toHaveCount(0)
     await expect(section('멤버').getByRole('button', { name: '자료실' }).locator(LOCK)).toHaveCount(0)
-    await expect(section('멤버').getByRole('button', { name: '해커톤' }).locator(LOCK)).toHaveCount(0)
-    const tools = section('도구')
-    await expect(tools.locator(LOCK)).toHaveCount(3)
-    await expect(tools.getByRole('button', { name: /^조 편성/ }).locator(LOCK)).toHaveCount(0)
-    await expect(section('동아리').getByRole('button', { name: /^역대 회장단/ }).locator(LOCK)).toHaveCount(1)
     await expect(section('동아리').getByRole('button', { name: /^예약·대여/ }).locator(LOCK)).toHaveCount(1)
-    await expect(section('동아리').locator(LOCK)).toHaveCount(2)
+    await expect(section('동아리').locator(LOCK)).toHaveCount(1)
     await expect(section('배움').locator(LOCK)).toHaveCount(0)
   })
 

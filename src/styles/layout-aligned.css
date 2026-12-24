@@ -126,10 +126,6 @@
 		margin: 0;
 	}
 
-	& .apple-footer-directory .nav-footer-subsection {
-		display: none;
-	}
-
 	& .apple-footer-bottom {
 		padding-top: 0.75rem;
 		/* the floating ask button rests over the last row of the page: keep the legal links clear of it */

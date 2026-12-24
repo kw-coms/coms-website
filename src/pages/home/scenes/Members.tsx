@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { ArrowRight, FolderOpen, Megaphone, MessagesSquare } from 'lucide-react'
-import { activityHubItems, activitySectionNavItems, navGroups } from '../../../data/homeContent'
+import { activityHubItems, activitySectionNavItems, navPages } from '../../../data/homeContent'
 import MemberLock from '../../../components/MemberLock'
 import WeeklyHomeCard from '../../../features/weekly/WeeklyHomeCard'
 import ClubCalendarSection from '../../../features/clubCalendar/ClubCalendarSection'
@@ -9,7 +9,7 @@ import { cssVars } from './cssVars'
 import Shelf from './Shelf'
 
 const HUB_ICONS = [Megaphone, MessagesSquare, FolderOpen]
-const MEMBER_PATHS = new Set(navGroups.flatMap(group => group.items).filter(item => item.auth).map(item => item.path))
+const MEMBER_PATHS = new Set(navPages.filter(item => item.auth).map(item => item.path))
 
 type Props = {
   index: number

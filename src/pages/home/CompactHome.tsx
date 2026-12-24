@@ -3,7 +3,7 @@ import { useEffect, type ReactNode } from 'react'
 import WeeklyHomeCard from '../../features/weekly/WeeklyHomeCard'
 import { Link, useLocation } from 'react-router-dom'
 import { ArrowRight, CalendarDays, Megaphone, Users, type LucideIcon } from 'lucide-react'
-import { navGroups } from '../../data/homeContent'
+import { navPages } from '../../data/homeContent'
 import type { SiteSettings } from '../../services/siteSettingsApi'
 import { isFullPageLink } from '../../utils/fullPageLink'
 import { useSiteLayout } from '../../utils/siteLayout'
@@ -11,8 +11,7 @@ import { useRecruitClock } from '../../hooks/useRecruitClock'
 import { recruitState } from '../../utils/recruitState'
 import './compact-home.css'
 
-const navItems = navGroups.flatMap((group) => group.items)
-const navItem = (id: string) => navItems.find((item) => item.id === id)
+const navItem = (id: string) => navPages.find((item) => item.id === id)
 const activityDate = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeZone: 'UTC' })
 
 type Row = { id: string; label: string; note: string; path?: string; icon?: LucideIcon }

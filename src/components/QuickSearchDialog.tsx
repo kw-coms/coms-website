@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { BookOpen, CalendarClock, Compass, CornerDownLeft, FolderOpen, Megaphone, MessagesSquare, Search, type LucideIcon } from 'lucide-react'
-import { navGroups } from '../data/homeContent'
+import { navPages } from '../data/homeContent'
 import { studyQuickItems } from '../data/studyQuickItems'
 import { routeLabel } from '../routes/pageTitles'
 import { listNotices } from '../services/noticeApi'
@@ -28,8 +28,7 @@ import MemberLock from './MemberLock'
 type PageItem = QuickItem & { icon?: LucideIcon }
 
 /** Page ids whose route needs a login: they get the lock mark for a guest. */
-const navItems = navGroups.flatMap((group) => group.items)
-const memberPaths = new Set(navItems.filter((item) => item.auth).map((item) => `page:${item.path}`))
+const memberPaths = new Set(navPages.filter((item) => item.auth).map((item) => `page:${item.path}`))
 
 /** A command, not a page: it has no path and starts the site tour. */
 const TOUR_COMMAND_ID = 'command:tour'
@@ -52,12 +51,12 @@ function page(path: string, menuLabel: string, keywords = '', icon?: LucideIcon)
   return { id: `page:${path}`, group: 'page', title, hint: menuLabel === title ? '' : menuLabel, path, keywords, icon }
 }
 
-/** Every place the menu leads to (navGroups), in its order, then the few that only have a button somewhere. */
+/** Every page of the menu (navPages, tabs included), in its order, then the few that only have a button somewhere. */
 function buildPages(signedIn: boolean, operations: boolean): PageItem[] {
   const pages: PageItem[] = [
     { id: 'page:/', group: 'page', title: '홈', hint: 'Home', path: '/', keywords: 'main 메인 처음' },
     // Lab carries its own path (a separate app at /lab/); it is the only entry for Circuit Lab.
-    ...navItems.map((item) => page(item.path, item.sub, `${item.label} ${item.keywords ?? ''}`, item.icon)),
+    ...navPages.map((item) => page(item.path, item.sub, `${item.label} ${item.keywords ?? ''}`, item.icon)),
     page('/recruit-notice', '', 'recruit notice 모집 안내'),
   ]
   if (signedIn) {

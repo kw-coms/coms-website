@@ -2346,7 +2346,7 @@
 
 	@media (max-width: 699px) {
 		& .tm-scroll {
-			--tm-nav: calc(var(--apple-nav-height, 58px) + var(--apple-mobile-tabs-height, 45px) + env(safe-area-inset-top, 0px));
+			--tm-nav: calc(var(--apple-nav-height, 58px) + env(safe-area-inset-top, 0px));
 		}
 
 		& .tm-win {

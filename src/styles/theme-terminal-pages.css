@@ -109,7 +109,7 @@
 	}
 
 	/* Frame: the top bar and the section navigation carry the status-line colour for the page you are on. */
-	& :is(.nav-group-btn[data-active='true'], .apple-mobile-tab[aria-current='page'], .nav-m-item[aria-current='page']) {
+	& :is(.nav-group-btn[data-active='true'], .nav-m-item[aria-current='page']) {
 		background: var(--app-accent);
 		color: var(--app-accent-on, #04120a);
 	}
@@ -119,7 +119,7 @@
 		color: inherit;
 	}
 
-	&:not([data-theme-mode='dark']) :is(.nav-group-btn[data-active='true'], .apple-mobile-tab[aria-current='page']) {
+	&:not([data-theme-mode='dark']) .nav-group-btn[data-active='true'] {
 		background: var(--app-text);
 		color: var(--app-bg);
 	}

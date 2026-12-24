@@ -102,7 +102,7 @@ for (const mode of ['light', 'dark']) {
   })
 }
 
-for (const button of ['동아리', '배움', '멤버', '도구']) {
+for (const button of ['동아리', '배움', '멤버']) {
   test(`desktop ${button} group opens the sitemap panel with navigation semantics and closes with Escape`, async ({ page }) => {
     await mockAdminApis(page)
     await page.goto('/')

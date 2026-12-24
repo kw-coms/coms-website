@@ -119,7 +119,7 @@
 @media (max-width: 767px) {
 	.act-term,
 	.act-row[id] {
-		scroll-margin-top: calc(var(--apple-nav-height) + var(--apple-mobile-tabs-height) + env(safe-area-inset-top) + 1rem);
+		scroll-margin-top: calc(var(--apple-nav-height) + env(safe-area-inset-top) + 1rem);
 	}
 }
 

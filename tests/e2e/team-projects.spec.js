@@ -223,8 +223,9 @@ test('admin builds a program with every kind of schedule item, a member submits,
   // ---- 회원: 메뉴로 들어가기, 일정·D-day, 제출 전/미제출
   db.me = 'hana'
   await page.goto('/about')
-  await page.locator('header nav.nav-groups').getByRole('button', { name: '멤버', exact: true }).click()
-  await page.locator('#nav-panel').getByRole('button', { name: /^팀 프로젝트/ }).click()
+  await page.locator('header nav.nav-groups').getByRole('button', { name: '동아리', exact: true }).click()
+  await page.locator('#nav-panel').getByRole('button', { name: /^프로젝트/ }).click()
+  await page.locator('.section-tabs').getByRole('link', { name: '팀 프로젝트' }).click()
   await expect(page).toHaveURL(/\/team-projects$/)
   await page.getByRole('link', { name: /2026-2 팀 프로젝트/ }).click()
   await expect(page).toHaveURL(/\/team-projects\/1$/)

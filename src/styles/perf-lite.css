@@ -26,7 +26,6 @@
 	background: color-mix(in srgb, var(--app-bg) 82%, transparent);
 }
 :root[data-perf='lite'] .apple-detail-home-button,
-:root[data-perf='lite'] .apple-mobile-tabs,
 :root[data-perf='lite'] .coms-to-top,
 :root[data-perf='lite'] .coms-toast {
 	background: var(--app-surface);

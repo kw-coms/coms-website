@@ -3,7 +3,7 @@ import { useNavigate, useLocation, type NavigateOptions, type To } from 'react-r
 import { ChevronDown, LogOut, Menu, Search, UserRound } from 'lucide-react'
 import { getLogoAsset } from '../utils/logoAssets'
 import { useAuth } from '../contexts/useAuth'
-import { navGroups, type NavItem } from '../data/homeContent'
+import { navGroups, navItemPages, navPages, type NavItem } from '../data/homeContent'
 import { scrollToTopInstant } from '../utils/themeColors'
 import { isFullPageLink } from '../utils/fullPageLink'
 import { countNavVisit, frequentNavPaths, navPathFor, readNavVisits } from '../utils/navVisits'
@@ -20,12 +20,7 @@ import { TOUR_SURFACE_EVENT, type TourSurface } from './tour/tourState'
 
 const floatingBarBaseClass = 'apple-topbar border-b border-[var(--app-hairline)]'
 
-const ITEMS: NavItem[] = navGroups.flatMap((group) => group.items)
-const ITEM_PATHS = ITEMS.map((item) => item.path)
-
-// The bottom tab bar has room for three; everything else is in the menu.
-const MOBILE_TAB_IDS = ['about', 'activities', 'projects']
-const MOBILE_TABS = ITEMS.filter((item) => MOBILE_TAB_IDS.includes(item.id))
+const PAGE_PATHS = navPages.map((page) => page.path)
 
 // Wait a moment before a hover opens or closes the panel, so a pointer crossing the bar does not flash it.
 const HOVER_OPEN_MS = 120
@@ -37,7 +32,7 @@ const SHORTCUT_LABEL = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.te
 let lastCountedKey = ''
 
 function frequentItems(): NavItem[] {
-  return frequentNavPaths(readNavVisits(), ITEM_PATHS).flatMap((path) => ITEMS.filter((item) => item.path === path))
+  return frequentNavPaths(readNavVisits(), PAGE_PATHS).flatMap((path) => navPages.filter((page) => page.path === path))
 }
 
 function QuickSearchPill() {
@@ -89,11 +84,9 @@ export default function GlobalNavigation() {
       setOpenGroup(null)
     }
   }
-  const activePath = navPathFor(location.pathname, ITEM_PATHS)
-  const activeGroupId = navGroups.find((group) => group.items.some((item) => item.path === activePath))?.id ?? null
-  const showMobileTabs = MOBILE_TABS.some((item) => item.path === activePath)
-  // The "질문하기" button keeps clear of the tab bar and sits above the back-to-top button.
-  useAskObstacle(showMobileTabs)
+  const activePath = navPathFor(location.pathname, PAGE_PATHS)
+  const activeGroupId = navGroups.find((group) => group.items.some((item) => navItemPages(item).some((page) => page.path === activePath)))?.id ?? null
+  // The "질문하기" button sits above the back-to-top button.
   useAskObstacle(showTop)
 
   // Count the visit to a menu page for "자주 가는 곳".
@@ -304,8 +297,7 @@ export default function GlobalNavigation() {
       type="button"
       className={className}
       data-tour-path={item.path}
-      data-nav-activity={item.activityGroup}
-      aria-current={activePath === item.path ? 'page' : undefined}
+      aria-current={navItemPages(item).some((page) => page.path === activePath) ? 'page' : undefined}
       disabled={item.auth && authLoading}
       onClick={() => goMenuPath(item.path, { auth: item.auth })}
     >
@@ -332,7 +324,7 @@ export default function GlobalNavigation() {
       <ChevronDown size={20} className="rotate-180" />
     </button>
     <header className={`apple-global-nav fixed inset-x-0 top-0 z-[80] ${scrolled ? 'is-scrolled' : ''} ${openGroup ? 'is-panel-open' : ''}`}>
-      {/* From lg up the bar is a 1fr / auto / 1fr grid: the four groups stay optically centred
+      {/* From lg up the bar is a 1fr / auto / 1fr grid: the groups stay optically centred
           while there is room and are pushed aside, never painted over, when the account cluster
           needs more width. Below lg the hamburger menu takes over. The bar is not positioned, so the
           panel (a child of it, for tab order) is placed against the header instead. */}
@@ -407,10 +399,7 @@ export default function GlobalNavigation() {
                   >
                     <p id={`nav-col-${group.id}`} className="nav-col-title">{group.label}<span>{group.sub}</span></p>
                     <ul>
-                      {group.items.map((item) => <li key={item.id}>
-                        {item.section && <h3 className="nav-subsection-title">{item.section}</h3>}
-                        {itemButton(item, 'nav-item')}
-                      </li>)}
+                      {group.items.map((item) => <li key={item.id}>{itemButton(item, 'nav-item')}</li>)}
                     </ul>
                   </section>
                 ))}
@@ -494,25 +483,6 @@ export default function GlobalNavigation() {
           onLogout={handleLogout}
           onClose={() => setMobileMenuOpen(false)}
         />
-      )}
-
-      {showMobileTabs && (
-        <nav className="apple-mobile-tabs md:hidden" aria-label="상세 화면 이동">
-          {MOBILE_TABS.map((tab) => {
-            const active = activePath === tab.path
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => closeAndGo(tab.path)}
-                className={`apple-mobile-tab ${active ? 'apple-mobile-tab-active' : ''}`}
-              >
-                {tab.label}
-                <span aria-hidden="true" />
-              </button>
-            )
-          })}
-        </nav>
       )}
     </header>
     </>

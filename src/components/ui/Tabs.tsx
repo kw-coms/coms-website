@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 
-export type TabItem = { to: string; label: string; current: boolean }
+export type TabItem = { to: string; label: string; current: boolean; mark?: React.ReactNode }
 
 /** Underline tabs made of links; the open one is marked with aria-current and the accent bar. */
 export default function Tabs({ items, label, className = '', ...rest }: { items: TabItem[]; label: string; className?: string } & React.HTMLAttributes<HTMLElement>) {
@@ -25,6 +25,6 @@ export default function Tabs({ items, label, className = '', ...rest }: { items:
     return () => { box.removeEventListener('scroll', mark); window.removeEventListener('resize', mark) }
   }, [shown])
   return <nav {...rest} className={`ui-tabs ${className}`.trim()} aria-label={label}>
-    <div ref={row}>{items.map((tab) => <Link key={tab.label} to={tab.to} aria-current={tab.current ? 'page' : undefined}>{tab.label}</Link>)}</div>
+    <div ref={row}>{items.map((tab) => <Link key={tab.label} to={tab.to} aria-current={tab.current ? 'page' : undefined}>{tab.label}{tab.mark}</Link>)}</div>
   </nav>
 }

@@ -5,7 +5,7 @@ export type TourKind = 'guest' | 'member'
 
 export const START_TOUR_EVENT = 'coms:start-tour'
 
-export type TourSurface = 'menu' | 'club' | 'learn' | 'members' | 'tools' | 'account' | 'ask' | null
+export type TourSurface = 'menu' | 'club' | 'learn' | 'members' | 'account' | 'ask' | null
 export const TOUR_SURFACE_EVENT = 'coms:tour-surface'
 
 /** Show real controls during guidance; null releases any surface the tour opened. */

@@ -137,60 +137,6 @@ select {
 	opacity: 0.72;
 }
 
-.apple-mobile-tabs {
-	position: fixed;
-	left: 0;
-	right: auto;
-	top: calc(var(--apple-nav-height) + env(safe-area-inset-top));
-	z-index: 79;
-	display: grid;
-	box-sizing: border-box;
-	width: 100%;
-	max-width: 430px;
-	height: var(--apple-mobile-tabs-height);
-	grid-template-columns: repeat(3, minmax(0, 1fr));
-	overflow: hidden;
-	border-bottom: 1px solid var(--app-hairline);
-	/* 뒤 글자가 비쳐 읽히지 않을 만큼 진하게 + 흐림. */
-	background: color-mix(in srgb, var(--app-surface) 96%, transparent);
-	backdrop-filter: saturate(180%) blur(20px);
-}
-
-.apple-mobile-tab {
-	position: relative;
-	display: inline-flex;
-	min-width: 0;
-	align-items: center;
-	justify-content: center;
-	color: var(--app-muted);
-	font-size: 0.84rem;
-	font-weight: 700;
-	letter-spacing: 0;
-	transition: color 160ms ease;
-}
-
-.apple-mobile-tab:hover,
-.apple-mobile-tab-active {
-	color: var(--app-text);
-}
-
-.apple-mobile-tab > span {
-	position: absolute;
-	inset-inline-start: 50%;
-	bottom: 0;
-	width: 1.6rem;
-	height: 2px;
-	border-radius: 9999px 9999px 0 0;
-	background: var(--app-accent);
-	opacity: 0;
-	transform: translateX(-50%);
-	transition: opacity 160ms ease;
-}
-
-.apple-mobile-tab-active > span {
-	opacity: 1;
-}
-
 .apple-detail-main {
 	padding-top: calc(var(--apple-nav-height) + env(safe-area-inset-top));
 }

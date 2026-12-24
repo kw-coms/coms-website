@@ -1,66 +1,133 @@
 import { expect, test } from '@playwright/test'
 import { mockAdminApis, mockOptionalApis } from './visualSupport.js'
 
-// The four-group navigation: the panel (keyboard, hover, outside click), every route of the old
-// 13-item bar still reachable from the new menu on desktop and on phone, and "자주 가는 곳".
+// The three-group navigation: the panel (keyboard, hover, outside click), "자주 가는 곳", and every page of the
+// old 31-entry menu still reachable on desktop and on phone, from its own entry or from a tab of the entry it joined.
 
 const skipIntro = (page) => page.addInitScript(() => window.sessionStorage.setItem('coms.intro.played:v1', '1'))
 const group = (page, name) => page.locator('header nav.nav-groups').getByRole('button', { name, exact: true })
 const panel = (page) => page.locator('#nav-panel')
 
-// [group that is opened, entry label, path]: the old bar's routes, then the old Records and Tools menus.
+// [group that is opened, entry label, path, tab on the entry's page (when the page shares an entry)]
 const ROUTES = [
   ['동아리', '소개', '/about'],
+  ['동아리', '소개', '/officers', '역대 회장단'],
+  ['동아리', '소개', '/records', '수상 기록'],
+  ['동아리', '소개', '/contact', '협업 제안'],
+  ['동아리', '소개', '/sponsors', '후원'],
   ['동아리', '활동', '/activities'],
-  ['동아리', '사진첩', '/albums'],
-  ['동아리', '수상 기록', '/records'],
+  ['동아리', '활동', '/activity-log', '활동 기록'],
+  ['동아리', '활동', '/albums', '사진첩'],
+  ['동아리', '활동', '/monthly-calendar', '월별 일정'],
+  ['동아리', '프로젝트', '/projects'],
+  ['동아리', '프로젝트', '/apps', '작품'],
+  ['동아리', '프로젝트', '/team-projects', '팀 프로젝트'],
+  ['동아리', '프로젝트', '/hackathon', '해커톤'],
+  ['동아리', '예약·대여', '/booking'],
+  ['동아리', '지원하기', '/recruit'],
   ['배움', '스터디 자료', '/study'],
   ['배움', '알고리즘 문제', '/study/algorithms'],
   ['배움', 'CTF 문제실', '/study/ctf'],
   ['배움', '외부 일정', '/opportunities'],
-  ['동아리', '프로젝트', '/projects'],
-  ['동아리', '지원하기', '/recruit'],
   ['멤버', '공지', '/notices'],
-  ['동아리', '후원', '/sponsors'],
-  ['동아리', '예약·대여', '/booking'],
-  ['멤버', '자료실', '/resources'],
   ['멤버', '커뮤니티', '/community'],
-  ['도구', '작품', '/apps'],
-  ['멤버', '활동 기록', '/activity-log'],
-  ['멤버', '소모임', '/groups'],
-  ['멤버', '월별 일정', '/monthly-calendar'],
+  ['멤버', '자료실', '/resources'],
+  ['멤버', '모임', '/groups'],
+  ['멤버', '모임', '/gatherings', '모임 신청'],
+  ['멤버', '모임', '/meet', '일정 조율'],
+  ['멤버', '모임', '/attendance', '출석 체크'],
+  ['멤버', '모임', '/draw', '조 편성·뽑기'],
   ['멤버', '회지·인기투표', '/activity-events'],
-  ['도구', '모임 신청', '/gatherings'],
-  ['도구', '일정 조율', '/meet'],
-  ['도구', '출석 체크', '/attendance'],
-  ['도구', '조 편성·뽑기', '/draw'],
+  ['멤버', '신청·수요조사', '/forms'],
 ]
+const tabs = (page) => page.locator('.section-tabs').getByRole('navigation')
+const openTab = async (page, label, path) => {
+  await tabs(page).getByRole('link', { name: new RegExp(`^${label}( \\(회원 전용\\))?$`) }).click()
+  await expect(page).toHaveURL(new RegExp(`${path}$`))
+  // The tab row is still there on the page it opened (the member guide included), with that tab marked.
+  await expect(tabs(page).locator('[aria-current="page"]')).toHaveText(new RegExp(`^${label}`))
+}
 const entry = (scope, label) => scope.getByRole('button', { name: new RegExp(`^${label}( \\(회원 전용\\))?$`) })
 
-test('member and tool destinations keep their order under task headings across menus and footer', async ({ page }) => {
+test('the menu has 17 entries in three groups, the same in the panel, the footer and on a phone', async ({ page }) => {
   await mockOptionalApis(page)
   await page.goto('/about')
+  const expected = {
+    club: ['소개', '활동', '프로젝트', '예약·대여', '지원하기'],
+    learn: ['스터디 자료', '알고리즘 문제', 'CTF 문제실', '회로 Lab', '외부 일정'],
+    members: ['공지', '커뮤니티', '자료실', '모임', '회지·인기투표', '롤링 페이퍼', '신청·수요조사'],
+  }
   await group(page, '멤버').click()
-  const desktop = panel(page).locator('[data-nav-col="members"]')
-  await expect(desktop.locator('.nav-subsection-title')).toHaveText(['소식·자료', '동아리 활동'])
-  await expect(desktop.getByRole('button')).toHaveCount(11)
-  const desktopTools = panel(page).locator('[data-nav-col="tools"]')
-  await expect(desktopTools.locator('.nav-subsection-title')).toHaveText(['모임 준비', '활동 운영', '부원 작품'])
-  await expect(desktopTools.getByRole('button')).toHaveCount(5)
+  await expect(panel(page).locator('[data-nav-col]')).toHaveCount(3)
+  for (const [id, labels] of Object.entries(expected)) await expect(panel(page).locator(`[data-nav-col="${id}"] .nav-item-label`)).toHaveText(labels)
+  // A shared entry names the pages behind it.
+  await expect(panel(page).getByRole('button', { name: '활동', exact: true })).toContainText('기록 · 사진첩 · 월별 일정')
 
   const footer = page.getByRole('navigation', { name: '사이트맵' })
-  await expect(footer.locator('.nav-footer-subsection')).toHaveText(['소식·자료', '동아리 활동', '모임 준비', '활동 운영', '부원 작품'])
-  await expect(footer.getByRole('link')).toHaveCount(31)
+  await expect(footer.getByRole('link')).toHaveCount(17)
 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.getByRole('button', { name: '메뉴 열기' }).click()
-  const mobile = page.locator('#mobile-menu [data-tour-group="members"]')
-  await expect(mobile.locator('.nav-m-subsection-title')).toHaveText(['소식·자료', '동아리 활동'])
-  await expect(mobile.getByRole('button')).toHaveCount(11)
-  const mobileTools = page.locator('#mobile-menu [data-tour-group="tools"]')
-  await expect(mobileTools.locator('.nav-m-subsection-title')).toHaveText(['모임 준비', '활동 운영', '부원 작품'])
-  await expect(mobileTools.getByRole('button')).toHaveCount(5)
+  for (const [id, labels] of Object.entries(expected)) await expect(page.locator(`#mobile-menu [data-tour-group="${id}"] .nav-m-label`)).toHaveText(labels)
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
+})
+
+test.describe('tabs between the pages of one entry', () => {
+  test('are on those pages only, mark the open one, and keep the menu entry marked', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await skipIntro(page)
+    await mockAdminApis(page)
+    await page.goto('/albums')
+    await expect(tabs(page).getByRole('link')).toHaveText(['활동', '활동 기록', '사진첩', '월별 일정'])
+    await expect(tabs(page)).toHaveAccessibleName('활동 화면')
+    await expect(tabs(page).locator('[aria-current="page"]')).toHaveText('사진첩')
+    await expect(group(page, '동아리')).toHaveAttribute('data-active', 'true')
+    await group(page, '동아리').click()
+    await expect(panel(page).locator('[aria-current="page"] .nav-item-label')).toHaveText(['활동'])
+    await page.keyboard.press('Escape')
+    // Keyboard: the tab keeps focus on the page it opened.
+    await tabs(page).getByRole('link', { name: '월별 일정' }).focus()
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(/\/monthly-calendar$/)
+    await expect(tabs(page).getByRole('link', { name: '월별 일정' })).toBeFocused()
+    for (const path of ['/', '/study', '/groups/1', '/notices']) {
+      await page.goto(path)
+      await expect(page.locator('#main-content').getByRole('heading').first()).toBeVisible()
+      await expect(page.locator('.section-tabs'), path).toHaveCount(0)
+    }
+  })
+
+  test('a guest sees which tabs are for members', async ({ page }) => {
+    await skipIntro(page)
+    await mockOptionalApis(page)
+    await page.goto('/groups')
+    const locked = (name) => tabs(page).getByRole('link', { name }).locator('[data-member-lock]')
+    for (const name of [/^모임 신청/, /^일정 조율/, /^출석 체크/]) await expect(locked(name)).toHaveCount(1)
+    for (const name of [/^소모임/, /^조 편성/]) await expect(locked(name)).toHaveCount(0)
+  })
+
+  for (const theme of ['standard', 'retro', 'blueprint', 'terminal', 'folio', 'room403']) {
+    test(`${theme}: the row sits between the bar and the page, at 390 and 1280`, async ({ page }) => {
+      await page.addInitScript((value) => localStorage.setItem('kwcoms-appearance-theme:v1', value), theme)
+      await skipIntro(page)
+      await mockAdminApis(page)
+      for (const width of [390, 1280]) {
+        await page.setViewportSize({ width, height: 844 })
+        for (const path of ['/activities', '/officers', '/draw']) {
+          await page.goto(path)
+          const title = page.locator('#main-content h1').first()
+          await expect(title).toBeVisible()
+          const [bar, row, head] = await Promise.all([page.locator('header .apple-topbar').boundingBox(), tabs(page).boundingBox(), title.boundingBox()])
+          const where = `${path} at ${width}px`
+          expect(row.y, `${where}: under the bar`).toBeGreaterThanOrEqual(bar.y + bar.height)
+          expect(head.y, `${where}: above the page title`).toBeGreaterThanOrEqual(row.y + row.height)
+          expect(row.x + row.width, `${where}: inside the screen`).toBeLessThanOrEqual(width)
+          for (const link of await tabs(page).getByRole('link').all()) expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44)
+          expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), where).toBeLessThanOrEqual(0)
+        }
+      }
+    })
+  }
 })
 
 test.describe('desktop panel', () => {
@@ -104,11 +171,11 @@ test.describe('desktop panel', () => {
 
   test('Tab out of the panel closes it', async ({ page }) => {
     await page.goto('/about')
-    await group(page, '도구').focus()
+    await group(page, '멤버').focus()
     await page.keyboard.press('Enter')
     await expect(panel(page)).toBeVisible()
     // Past the last entry the focus leaves the panel for the search button.
-    for (let i = 0; i < 5; i += 1) await page.keyboard.press('Tab')
+    for (let i = 0; i < 7; i += 1) await page.keyboard.press('Tab')
     await expect(page.getByRole('button', { name: '빠른 이동 열기' }).first()).toBeFocused()
     await expect(panel(page)).toHaveCount(0)
   })
@@ -119,10 +186,10 @@ test.describe('desktop panel', () => {
     await expect(panel(page)).toBeVisible()
     await expect(panel(page).getByRole('region', { name: '멤버' })).toHaveAttribute('data-open', 'true')
     // Moving across the bar to another group switches the emphasised column.
-    await group(page, '도구').hover()
-    await expect(panel(page).getByRole('region', { name: '도구' })).toHaveAttribute('data-open', 'true')
+    await group(page, '배움').hover()
+    await expect(panel(page).getByRole('region', { name: '배움' })).toHaveAttribute('data-open', 'true')
     // Into the panel: it stays open.
-    await panel(page).getByRole('region', { name: '배움' }).hover()
+    await panel(page).getByRole('region', { name: '동아리' }).hover()
     await page.waitForTimeout(450)
     await expect(panel(page)).toBeVisible()
     await page.mouse.move(700, 800)
@@ -137,8 +204,8 @@ test.describe('desktop panel', () => {
     await page.waitForTimeout(500)
     await expect(panel(page)).toBeVisible()
     // Hovering on to another group does not turn it into a hover panel.
-    await group(page, '도구').hover()
-    await expect(panel(page).getByRole('region', { name: '도구' })).toHaveAttribute('data-open', 'true')
+    await group(page, '배움').hover()
+    await expect(panel(page).getByRole('region', { name: '배움' })).toHaveAttribute('data-open', 'true')
     await page.mouse.move(700, 850)
     await page.waitForTimeout(500)
     await expect(panel(page)).toBeVisible()
@@ -175,16 +242,16 @@ test.describe('desktop panel', () => {
     await group(page, '멤버').click()
     await expect(panel(page).getByRole('region', { name: '멤버' })).toHaveAttribute('data-open', 'true')
     // With the panel open, moving on to another group switches the emphasis at once.
-    await group(page, '도구').hover()
-    await expect(panel(page).getByRole('region', { name: '도구' })).toHaveAttribute('data-open', 'true')
+    await group(page, '배움').hover()
+    await expect(panel(page).getByRole('region', { name: '배움' })).toHaveAttribute('data-open', 'true')
     // Clicking it now chooses it: the panel must not close.
-    await group(page, '도구').click()
-    await expect(panel(page).getByRole('region', { name: '도구' })).toHaveAttribute('data-open', 'true')
+    await group(page, '배움').click()
+    await expect(panel(page).getByRole('region', { name: '배움' })).toHaveAttribute('data-open', 'true')
     // It still stays when the pointer leaves, and the second click on it closes the panel.
     await page.mouse.move(700, 880)
     await page.waitForTimeout(500)
     await expect(panel(page)).toBeVisible()
-    await group(page, '도구').click()
+    await group(page, '배움').click()
     await expect(panel(page)).toHaveCount(0)
   })
 
@@ -199,13 +266,14 @@ test.describe('desktop panel', () => {
     expect((await animation())[0]).toBe('none')
   })
 
-  for (const [button, label, path] of ROUTES) {
-    test(`${label} is reachable from the ${button} group (${path})`, async ({ page }) => {
+  for (const [button, label, path, tab] of ROUTES) {
+    test(`${tab ?? label} is reachable from the ${button} group (${path})`, async ({ page }) => {
       await page.goto('/')
       await group(page, button).click()
       await entry(panel(page), label).click()
-      await expect(page).toHaveURL(new RegExp(`${path}$`))
       await expect(panel(page)).toHaveCount(0)
+      if (tab) await openTab(page, tab, path)
+      else await expect(page).toHaveURL(new RegExp(`${path}$`))
     })
   }
 
@@ -315,13 +383,14 @@ test.describe('phone menu', () => {
     await expect(page.getByRole('dialog', { name: '메뉴' })).toHaveCount(0)
   })
 
-  for (const [, label, path] of ROUTES) {
-    test(`${label} is reachable from the phone menu (${path})`, async ({ page }) => {
+  for (const [, label, path, tab] of ROUTES) {
+    test(`${tab ?? label} is reachable from the phone menu (${path})`, async ({ page }) => {
       await page.goto('/')
       await page.getByRole('button', { name: '메뉴 열기' }).click()
       await entry(page.locator('#mobile-menu'), label).click()
-      await expect(page).toHaveURL(new RegExp(`${path}$`))
       await expect(page.getByRole('dialog', { name: '메뉴' })).toHaveCount(0)
+      if (tab) await openTab(page, tab, path)
+      else await expect(page).toHaveURL(new RegExp(`${path}$`))
     })
   }
 
