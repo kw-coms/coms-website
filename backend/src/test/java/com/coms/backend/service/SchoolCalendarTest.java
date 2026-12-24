@@ -73,7 +73,8 @@ class SchoolCalendarTest {
         assertThat(first).extracting("externalId").doesNotHaveDuplicates();
 
         var service = service(UnaryOperator.identity());
-        assertThat(service.refreshSchool()).containsEntry(2026, 39).containsEntry(2027, 38);
+        // 1월의 계절수업은 작년 학사일정에만 있어서 작년도 묻는다.
+        assertThat(service.refreshSchool()).containsOnlyKeys(2025, 2026, 2027).containsEntry(2026, 39).containsEntry(2027, 38);
         assertThat(service.school(day("2027-01-14"), day("2027-01-14"))).singleElement().satisfies(e -> {
             assertThat(e.title()).isEqualTo("동계 계절수업");
             assertThat(e.startDate()).isEqualTo(day("2026-12-22"));
