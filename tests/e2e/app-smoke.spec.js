@@ -4808,7 +4808,7 @@ test('sponsors page renders tiers, anonymises, and hides the amount note from gu
   await expect(page.getByText('광운 후원사')).toBeVisible()
   await expect(page.getByText('익명 후원자')).toBeVisible()
   await expect(page.getByRole('link', { name: /바로가기/ })).toHaveAttribute('rel', /noreferrer/)
-  await expect(page.getByText('총 후원자 수')).toBeVisible()
+  await expect(page.getByText(/^모두 \d+명$/)).toBeVisible()
   await expect(page.getByText('광운은행 000-000-000')).toBeVisible()
   // 금액 메모는 공개 응답에 없으므로 어떤 형태로도 화면에 나타나지 않는다.
   await expect(page.locator('body')).not.toContainText('금액 메모')

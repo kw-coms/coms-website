@@ -92,7 +92,7 @@ export const PUBLIC_PAGE_META: PublicPageMeta[] = [
   },
   {
     path: '/sponsors',
-    title: "후원자 | KW COM's",
+    title: "후원 | KW COM's",
     description: 'COM\'s의 활동을 함께 만들어 주신 후원자분들을 소개합니다.',
   },
   {

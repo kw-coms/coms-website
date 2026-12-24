@@ -202,11 +202,11 @@ test('내 캘린더에 추가 holds the subscribe links and the .ics file with s
   const box = page.getByTestId('calendar-subscribe')
   await box.locator('summary').click()
   await expect(box.getByRole('textbox', { name: '공개 일정 주소' })).toBeVisible()
-  // School days are in the feed by default; unticking says so in the address.
+  // A new address asks for school days; one without it (every address already subscribed to) has none.
   const address = box.getByRole('textbox', { name: '공개 일정 주소' })
-  await expect(address).toHaveValue(/public\.ics$/)
+  await expect(address).toHaveValue(/public\.ics\?school=1$/)
   await box.getByRole('checkbox', { name: '학교 일정' }).uncheck()
-  await expect(address).toHaveValue(/public\.ics\?school=0$/)
+  await expect(address).toHaveValue(/public\.ics$/)
   const [download] = await Promise.all([page.waitForEvent('download'), box.getByRole('button', { name: '캘린더 내보내기 (.ics)' }).click()])
   const text = (await (await download.createReadStream()).toArray()).join('')
   expect(text).toContain('SUMMARY:동계 계절수업')

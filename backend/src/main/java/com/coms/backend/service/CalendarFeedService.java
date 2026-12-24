@@ -88,7 +88,7 @@ public class CalendarFeedService {
 
     @Transactional(readOnly = true)
     public String publicFeed() {
-        return publicFeed(false, true);
+        return publicFeed(false, false);
     }
 
     /**
@@ -109,7 +109,7 @@ public class CalendarFeedService {
     /** Empty when the token is unknown, revoked, or its owner left or is banned. */
     @Transactional(readOnly = true)
     public Optional<String> memberFeed(String token) {
-        return memberFeed(token, false, true);
+        return memberFeed(token, false, false);
     }
 
     @Transactional(readOnly = true)

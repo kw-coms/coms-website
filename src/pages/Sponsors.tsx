@@ -60,8 +60,8 @@ export default function Sponsors() {
 
   if (authLoading || listQuery.isLoading || pageQuery.isLoading) {
     return (
-      <div className="space-y-6 pt-2">
-        <SponsorHero title={title} subtitle="" bannerUrl="" count={null} />
+      <div className="space-y-6">
+        <SponsorHero title={title} subtitle="" bannerUrl="" />
         <SkeletonGroup label="후원자 정보를 불러오는 중">
           <div className="space-y-4">
             <Skeleton className="h-40 w-full" />
@@ -73,8 +73,8 @@ export default function Sponsors() {
 
   if (listQuery.isError || pageQuery.isError) {
     return (
-      <div className="space-y-6 pt-2">
-        <SponsorHero title={title} subtitle="" bannerUrl="" count={null} />
+      <div className="space-y-6">
+        <SponsorHero title={title} subtitle="" bannerUrl="" />
         <ErrorState
           title="후원자 정보를 불러오지 못했습니다."
           retryLabel="다시 불러오기"
@@ -85,20 +85,23 @@ export default function Sponsors() {
   }
 
   return (
-    <div className="space-y-10 pb-10 pt-2" style={accentStyle}>
+    <div className="space-y-6 pb-10" style={accentStyle}>
       <SponsorHero
         title={title}
         subtitle={custom('heroSubtitle')}
         bannerUrl={bannerUrl}
-        count={settings.showCounts ? sponsors.length : null}
       />
 
       {settings.introHtml && (
-        <section className="apple-soft-panel px-5 py-6 text-[15px] leading-7 text-[var(--app-text)] sm:px-7">
+        <section className="apple-soft-panel max-w-3xl px-5 py-6 text-[15px] leading-7 text-[var(--app-text)] sm:px-7">
           {renderRichBody(settings.introHtml, (plain) => (
             <p className="whitespace-pre-line">{plain}</p>
           ))}
         </section>
+      )}
+
+      {settings.showCounts && sponsors.length > 0 && (
+        <p className="text-sm font-semibold text-[var(--app-muted)]">모두 {sponsors.length.toLocaleString('ko-KR')}명</p>
       )}
 
       {sponsors.length === 0 ? (
@@ -112,7 +115,7 @@ export default function Sponsors() {
       <HowToSection howTo={settings.howToSection} />
 
       {settings.thankYouMessage && (
-        <p className="mx-auto flex max-w-xl items-center justify-center gap-3 rounded-lg border border-[var(--app-hairline)] bg-[color-mix(in_srgb,var(--sponsor-accent)_8%,var(--app-surface))] px-5 py-4 text-center text-[15px] font-semibold leading-7 text-[var(--app-text)]">
+        <p className="flex max-w-3xl items-center gap-3 rounded-lg border border-[var(--app-hairline)] bg-[color-mix(in_srgb,var(--sponsor-accent)_8%,var(--app-surface))] px-5 py-4 text-[15px] font-semibold leading-7 text-[var(--app-text)]">
           <HeartHandshake size={18} className="shrink-0 text-[var(--sponsor-accent-text)]" aria-hidden="true" />
           {settings.thankYouMessage}
         </p>
@@ -121,27 +124,16 @@ export default function Sponsors() {
   )
 }
 
-function SponsorHero({ title, subtitle, bannerUrl, count }: {
+function SponsorHero({ title, subtitle, bannerUrl }: {
   title: string
   subtitle: string
   bannerUrl: string
-  count: number | null
 }) {
   return (
     <header>
-      <div className="site-head">
-        <div>
-          <PageHeading>{title}</PageHeading>
-          {subtitle && <p className="site-head-lead">{subtitle}</p>}
-        </div>
-        {count !== null && (
-          <dl className="site-stats">
-            <div><dt>총 후원자 수</dt><dd>{count.toLocaleString('ko-KR')}명</dd></div>
-          </dl>
-        )}
-      </div>
+      <PageHeading note={subtitle}>{title}</PageHeading>
       {bannerUrl && (
-        <img src={bannerUrl} alt="" aria-hidden="true" className="mt-8 aspect-[16/5] w-full rounded-lg border border-[var(--app-hairline)] object-cover" />
+        <img src={bannerUrl} alt="" aria-hidden="true" className="aspect-[16/5] w-full rounded-lg border border-[var(--app-hairline)] object-cover" />
       )}
     </header>
   )
@@ -151,14 +143,10 @@ function SponsorList({ sponsors, layout }: {
   sponsors: SponsorSummary[]
   layout: 'grid' | 'list'
 }) {
-  // One or two sponsors would sit alone in a wide empty grid: keep the admin's layout, but size the
-  // columns to the count and centre them.
-  const sparse = layout === 'grid' && sponsors.length < 3
   return (
     <ul
       aria-label="후원자 목록"
-      className={layout === 'list' ? 'flex flex-col gap-3' : sparse ? 'grid gap-3 sm:justify-center sm:[grid-template-columns:repeat(var(--n),minmax(0,22rem))]' : 'grid gap-3 sm:grid-cols-2 lg:grid-cols-3'}
-      style={sparse ? ({ '--n': sponsors.length } as CSSProperties) : undefined}
+      className={layout === 'list' ? 'flex max-w-3xl flex-col gap-3' : 'grid gap-3 sm:grid-cols-2 lg:grid-cols-3'}
     >
       {sponsors.map((sponsor, index) => (
         <li key={sponsor.anonymous ? `anon-${index}` : sponsor.id}>
@@ -221,7 +209,7 @@ function HowToSection({ howTo }: { howTo: { title: string; bodyHtml: string; con
   const contactHref = howTo.contactLink && isSafeUrl(howTo.contactLink) ? howTo.contactLink : ''
 
   return (
-    <section className="rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface-soft)] px-5 py-6 sm:px-7">
+    <section className="max-w-3xl rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface-soft)] px-5 py-6 sm:px-7">
       <h2 className="text-lg font-bold text-[var(--app-text)]">{howTo.title}</h2>
       {howTo.bodyHtml && (
         <div className="mt-3 text-[14px] font-medium leading-7 text-[var(--app-muted)]">

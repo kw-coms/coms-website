@@ -21,23 +21,9 @@
 	}
 }
 
-/* The tab above already says where this is. */
-.cal-head.cal-head .page-crumb {
-	display: none !important;
-}
-
-.cal-head .page-heading,
-.cal-head .page-title {
-	margin-block: 0;
-}
-
-.club-calendar-section:not(.club-calendar-section-compact).club-calendar-section {
-	padding-top: calc(var(--apple-nav-height) + env(safe-area-inset-top) + 0.25rem);
-}
-
-/* The retro window starts under the tabs like every other theme, not below a band of wallpaper. */
-:root[data-appearance-theme='retro'] #main-content > section.club-calendar-section:not(.club-calendar-section-compact) {
-	margin-top: calc(var(--rp-bar) + 44px) !important;
+/* On its own page the panel opens under the shared title block. */
+.club-calendar-section > .page-column > .page-heading {
+	position: relative;
 }
 
 .cal-filters,

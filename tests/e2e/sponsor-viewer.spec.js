@@ -42,7 +42,7 @@ test('sponsors are one list: no tier names, colours or tier count, even from an 
   }))
   await page.goto('/sponsors')
   await expect(page.getByRole('list', { name: '후원자 목록' }).getByRole('listitem')).toHaveCount(2)
-  await expect(page.getByText('총 후원자 수')).toBeVisible()
+  await expect(page.getByText(/^모두 \d+명$/)).toBeVisible()
   await expect(page.getByRole('main')).not.toContainText(/Gold|Silver|골드 설명|후원 등급/)
 })
 

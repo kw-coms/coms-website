@@ -53,7 +53,7 @@ public class CalendarFeedController {
     @GetMapping("/public.ics")
     public ResponseEntity<String> publicFeed(@RequestParam(required = false) String external,
                                              @RequestParam(required = false) String school) {
-        return ics(feeds.publicFeed(isExternal(external), withSchool(school)), false);
+        return ics(feeds.publicFeed(isOn(external), isOn(school)), false);
     }
 
     @GetMapping("/feed/{token}.ics")
@@ -63,7 +63,7 @@ public class CalendarFeedController {
             return tooMany();
         }
         // Unknown, revoked, banned and withdrawn all look the same.
-        return feeds.memberFeed(token, isExternal(external), withSchool(school)).map(body -> ics(body, true))
+        return feeds.memberFeed(token, isOn(external), isOn(school)).map(body -> ics(body, true))
                 .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND).header("Referrer-Policy", "no-referrer").build());
     }
 
@@ -84,14 +84,9 @@ public class CalendarFeedController {
         return ResponseEntity.noContent().build();
     }
 
-    /** {@code ?external=1}(또는 true)이면 외부 대회를 넣는다. */
-    private static boolean isExternal(String value) {
+    /** {@code ?external=1}이면 외부 대회를, {@code ?school=1}이면 학교 일정을 넣는다. 없으면 뺀다: 이미 구독 중인 주소의 내용이 바뀌지 않는다. */
+    private static boolean isOn(String value) {
         return "1".equals(value) || "true".equalsIgnoreCase(value);
-    }
-
-    /** 학교 일정은 기본으로 넣는다. {@code ?school=0}(또는 false)이면 뺀다. */
-    private static boolean withSchool(String value) {
-        return !"0".equals(value) && !"false".equalsIgnoreCase(value);
     }
 
     private static ResponseEntity<String> ics(String body, boolean personal) {

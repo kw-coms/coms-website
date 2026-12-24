@@ -1008,7 +1008,6 @@
 	& .club-calendar-section:not(.club-calendar-section-compact) {
 		margin-top: 0;
 		border-top: 0;
-		padding-top: calc(var(--apple-nav-height) + env(safe-area-inset-top) + 0.25rem);
 		background: none;
 		box-shadow: none;
 

@@ -153,11 +153,6 @@
 	overflow: hidden;
 }
 
-/* On its own page the section starts under the fixed bar (the home section is placed by the home). */
-.club-calendar-section:not(.club-calendar-section-compact) {
-	padding-top: calc(var(--apple-nav-height) + env(safe-area-inset-top) + 1.5rem);
-}
-
 /* The grid ------------------------------------------------------------------------ */
 
 .cal-weekdays,

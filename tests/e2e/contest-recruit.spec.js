@@ -101,7 +101,7 @@ test.describe('external contests on the calendar', () => {
     const panel = page.getByTestId('calendar-subscribe')
     await panel.locator('summary').click()
     await panel.getByLabel(/외부 대회\(Codeforces·CTFtime\)도 함께 구독/).check()
-    await expect(panel.getByRole('textbox', { name: '공개 일정 주소' })).toHaveValue(/public\.ics\?external=1$/)
+    await expect(panel.getByRole('textbox', { name: '공개 일정 주소' })).toHaveValue(/public\.ics\?external=1&school=1$/)
   })
 
   test('the algorithm external page lists the next contests without duplicating the problem list', async ({ page }) => {

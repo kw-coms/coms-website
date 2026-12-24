@@ -104,9 +104,6 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
   const hasAnyEvent = Object.values(eventsByDay).some((list: any) => list.some((event) => !event.external))
   const isLocked = !authLoading && !user
   const isAdmin = canManageContent(permissions)
-  // On its own page (/monthly-calendar) this is the only page-level heading, so it is the
-  // <h1>; embedded in the home page (compact), which has its own <h1>, it stays an <h2>.
-  const Heading = compact ? 'h2' : PageHeading
   const MonthHeading = compact ? 'h3' : 'h2'
   // The club runs on Seoul time: "today" and "진행 중" must not follow the browser's own time zone.
   const [seoulDay, nowHhmm] = seoulMinute().split('T')
@@ -412,23 +409,28 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
     />
   )
   const inList = view === 'list' && !isLocked
+  const subscribe = (
+    <CalendarSubscribePanel loggedIn={Boolean(user)}>
+      <button type="button" onClick={exportCalendarIcs} disabled={isLocked || !hasAnyEvent} className="apple-action-secondary inline-flex min-h-10 items-center gap-2 px-4 text-sm disabled:opacity-50">
+        <Download size={15} aria-hidden="true" />
+        캘린더 내보내기 (.ics)
+      </button>
+    </CalendarSubscribePanel>
+  )
 
   return (
-    <section id="monthly-calendar" className={`club-calendar-section ${compact ? 'club-calendar-section-compact' : ''} ${inList ? 'club-calendar-section-list' : ''} scroll-mt-24 bg-[var(--app-surface-soft)] px-4 py-10 sm:px-5 sm:py-16`}>
-      <div className="mx-auto max-w-7xl">
-        <div className="cal-head">
-          <div>
-            {compact && <p className="apple-eyebrow">Monthly calendar</p>}
-            {/* On its own page the title is the tab's name; on the home page it says whose calendar. */}
-            <Heading className="apple-display cal-title">{compact ? '동아리 일정' : '월별 일정'}</Heading>
+    <section id="monthly-calendar" className={`club-calendar-section ${compact ? 'club-calendar-section-compact bg-[var(--app-surface-soft)] px-4 py-10 sm:px-5 sm:py-16' : 'page-section'} ${inList ? 'club-calendar-section-list' : ''} scroll-mt-24`}>
+      <div className={compact ? 'mx-auto max-w-7xl' : 'page-column'}>
+        {/* On its own page the title is the tab's name and the page's <h1>; the home page has its own, and says whose calendar this is. */}
+        {compact ? (
+          <div className="cal-head">
+            <div>
+              <p className="apple-eyebrow">Monthly calendar</p>
+              <h2 className="apple-display cal-title">동아리 일정</h2>
+            </div>
+            {subscribe}
           </div>
-          <CalendarSubscribePanel loggedIn={Boolean(user)}>
-            <button type="button" onClick={exportCalendarIcs} disabled={isLocked || !hasAnyEvent} className="apple-action-secondary inline-flex min-h-10 items-center gap-2 px-4 text-sm disabled:opacity-50">
-              <Download size={15} aria-hidden="true" />
-              캘린더 내보내기 (.ics)
-            </button>
-          </CalendarSubscribePanel>
-        </div>
+        ) : <PageHeading action={subscribe}>월별 일정</PageHeading>}
         <div className="club-calendar-toolbar">
           <div className="club-calendar-nav" role="group" aria-label="달 이동">
             <button type="button" onClick={() => goToMonth(-1)} aria-label="이전 달"><ChevronLeft size={18} aria-hidden="true" /></button>
