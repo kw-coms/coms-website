@@ -38,6 +38,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
@@ -107,45 +108,23 @@ public class SponsorService {
     // ---- Public reads --------------------------------------------------------------------
 
     /**
-     * Tiers in {@code sortOrder} order, each carrying its publicly visible sponsors ordered by
-     * {@code sortOrder} then name. Tiers with no visible sponsor are dropped, and sponsors with
-     * no tier are collected into a trailing tier-less group (id {@code null}). Only members see
+     * Publicly visible sponsors in one tier-less group (tiers are not shown to anyone): earliest
+     * {@code sinceDate} first, undated last, then the admin's {@code sortOrder}. Only members see
      * identified sponsors; guests get the anonymous placeholder for every sponsor.
      */
     @Transactional(readOnly = true)
     public List<SponsorTierResponse> publicList(boolean member) {
         LocalDate today = today();
-        Map<Long, List<Sponsor>> byTier = sponsorRepository.findAllByOrderBySortOrderAscNameAscIdAsc().stream()
+        // The sort is stable over the repository order (sortOrder, name, id), so members keep that for ties.
+        // Guests only see placeholders: ties go by sortOrder then id, so the name order cannot leak.
+        Comparator<Sponsor> order = Comparator.comparing(Sponsor::getSinceDate, Comparator.nullsLast(Comparator.naturalOrder()));
+        if (!member) order = order.thenComparingInt(Sponsor::getSortOrder).thenComparing(Sponsor::getId);
+        List<SponsorResponse> sponsors = sponsorRepository.findAllByOrderBySortOrderAscNameAscIdAsc().stream()
                 .filter(sponsor -> sponsor.isPubliclyVisible(today))
-                // Guests only see placeholders, so the name order must not leak through the ranking.
-                .sorted(member ? (a, b) -> 0 : java.util.Comparator.comparingInt(Sponsor::getSortOrder)
-                        .thenComparing(Sponsor::getId))
-                .collect(Collectors.groupingBy(
-                        sponsor -> sponsor.getTierId() == null ? 0L : sponsor.getTierId(),
-                        java.util.LinkedHashMap::new,
-                        Collectors.toList()));
-
-        List<SponsorTierResponse> groups = new ArrayList<>();
-        for (SponsorTier tier : tierRepository.findAllByOrderBySortOrderAscIdAsc()) {
-            List<Sponsor> sponsors = byTier.getOrDefault(tier.getId(), List.of());
-            if (sponsors.isEmpty()) continue;
-            groups.add(new SponsorTierResponse(
-                    tier.getId(),
-                    tier.getName(),
-                    tier.getColor(),
-                    tier.getDescription(),
-                    tier.getSortOrder(),
-                    sponsors.stream().map(sponsor -> toPublic(sponsor, member)).toList()
-            ));
-        }
-        List<Sponsor> untiered = byTier.getOrDefault(0L, List.of());
-        if (!untiered.isEmpty()) {
-            groups.add(new SponsorTierResponse(
-                    null, "", null, null, Integer.MAX_VALUE,
-                    untiered.stream().map(sponsor -> toPublic(sponsor, member)).toList()
-            ));
-        }
-        return groups;
+                .sorted(order)
+                .map(sponsor -> toPublic(sponsor, member))
+                .toList();
+        return sponsors.isEmpty() ? List.of() : List.of(new SponsorTierResponse(null, "", null, null, 0, sponsors));
     }
 
     @Transactional(readOnly = true)
@@ -159,7 +138,7 @@ public class SponsorService {
                 settings,
                 settings.bannerImageId() == null ? null : imageUrl(settings.bannerImageId()),
                 (int) visible,
-                (int) tierRepository.count()
+                0 // tiers are no longer public; the field stays for older screens
         );
     }
 
@@ -511,15 +490,15 @@ public class SponsorService {
     private SponsorResponse toPublic(Sponsor sponsor, boolean member) {
         if (!member || sponsor.isAnonymous()) {
             // No name, no logo, no outbound link — guests (and everyone, for a sponsor who asked
-            // to be anonymous) only ever get a placeholder card; tier/period are all that survive.
+            // to be anonymous) only ever get a placeholder card; the period is all that survives.
             return new SponsorResponse(
-                    null, ANONYMOUS_NAME, sponsor.getTierId(), null, null,
+                    null, ANONYMOUS_NAME, null, null, null,
                     null, sponsor.getSinceDate(), sponsor.getUntilDate(), true);
         }
         return new SponsorResponse(
                 sponsor.getId(),
                 sponsor.getName(),
-                sponsor.getTierId(),
+                null,
                 sponsor.getLogoImageId() == null ? null : imageUrl(sponsor.getLogoImageId()),
                 sponsor.getLinkUrl(),
                 sponsor.getDescription(),

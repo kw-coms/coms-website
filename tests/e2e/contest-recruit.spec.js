@@ -41,15 +41,20 @@ test.describe('external contests on the calendar', () => {
     await page.route('**/api/contests/external**', (route) => { requests += 1; return route.fulfill({ json: [contest()] }) })
     await page.goto('/monthly-calendar')
 
+    // Off until asked for.
     const chip = page.getByTestId('calendar-external-toggle')
+    await expect(chip).toHaveAttribute('aria-pressed', 'false')
+    // Off, it still says how many there are.
+    await expect(chip).toHaveText('대회1')
+    await expect(page.locator('.cal-day-contests')).toHaveCount(0)
+    await chip.click()
     await expect(chip).toHaveAttribute('aria-pressed', 'true')
-    const event = page.locator('.cal-event-external').first()
-    await expect(event).toContainText('Codeforces Round 9999')
-    await expect(event.locator('.calendar-source-badge')).toHaveText('CF')
-    // Outlined, not filled.
-    expect(await event.evaluate((el) => getComputedStyle(el).backgroundColor)).toMatch(/rgba\(0, 0, 0, 0\)|transparent/)
+    // The grid draws no contest bar, only a count where a line is free.
+    const count = page.locator('.cal-day-contests')
+    await expect(count).toHaveText('대회 1')
 
-    // Today is the open day, so its agenda lists the contest with Seoul time, length and the link.
+    // Today is the open day: its agenda folds the contest, then lists Seoul time, length and the link.
+    await page.getByTestId('calendar-agenda').getByRole('button', { name: '대회 1건' }).click()
     const row = page.getByTestId('calendar-agenda').locator('.cal-row-external').first()
     await expect(row).toContainText('Codeforces Round 9999')
     await expect(row).toContainText('KST')
@@ -63,16 +68,19 @@ test.describe('external contests on the calendar', () => {
 
     // The category filter narrows the overlay.
     await page.getByTestId('calendar-external-category').selectOption('CTF')
-    await expect(page.locator('.cal-event-external')).toHaveCount(0)
+    await expect(count).toHaveCount(0)
     await page.getByTestId('calendar-external-category').selectOption('ALGORITHM')
-    await expect(page.locator('.cal-event-external')).toHaveCount(1)
+    await expect(count).toHaveCount(1)
 
+    await page.reload()
+    await expect(page.getByTestId('calendar-external-toggle')).toHaveAttribute('aria-pressed', 'true')
+    await expect(count).toHaveCount(1)
     await chip.click()
     await expect(chip).toHaveAttribute('aria-pressed', 'false')
-    await expect(page.locator('.cal-event-external')).toHaveCount(0)
+    await expect(count).toHaveCount(0)
     await page.reload()
     await expect(page.getByTestId('calendar-external-toggle')).toHaveAttribute('aria-pressed', 'false')
-    await expect(page.locator('.cal-event-external')).toHaveCount(0)
+    await expect(count).toHaveCount(0)
     expect(requests).toBeGreaterThan(0)
   })
 
@@ -80,7 +88,8 @@ test.describe('external contests on the calendar', () => {
     await mockAdminApis(page)
     await page.route('**/api/contests/external**', (route) => route.fulfill({ status: 500, json: { message: 'x' } }))
     await page.goto('/monthly-calendar')
-    await expect(page.getByText('외부 대회 일정을 불러오지 못했습니다')).toBeVisible()
+    await page.getByTestId('calendar-external-toggle').click()
+    await expect(page.getByText('외부 대회를 불러오지 못했습니다.')).toBeVisible()
     await expect(page.locator('.cal-grid')).toBeVisible()
   })
 
@@ -90,9 +99,9 @@ test.describe('external contests on the calendar', () => {
     await page.route('**/api/contests/external**', (route) => route.fulfill({ json: [] }))
     await page.goto('/monthly-calendar')
     const panel = page.getByTestId('calendar-subscribe')
-    await panel.getByText('폰 캘린더에 구독').click()
+    await panel.locator('summary').click()
     await panel.getByLabel(/외부 대회\(Codeforces·CTFtime\)도 함께 구독/).check()
-    await expect(panel.getByRole('textbox', { name: '공개 일정 주소' })).toHaveValue(/public\.ics\?external=1$/)
+    await expect(panel.getByRole('textbox', { name: '공개 일정 주소' })).toHaveValue(/public\.ics\?external=1&school=1$/)
   })
 
   test('the algorithm external page lists the next contests without duplicating the problem list', async ({ page }) => {
@@ -348,7 +357,10 @@ test.describe('phone width', () => {
     await mockAdminApis(page)
     await page.route('**/api/contests/external**', (route) => route.fulfill({ json: [{ source: 'CTFTIME', title: '아주 긴 이름의 국제 CTF 대회 2026 Finals Qualifier Round', startAt: new Date().toISOString(), endAt: new Date(Date.now() + 50 * 3_600_000).toISOString(), url: 'https://ctftime.org/event/1/', category: 'CTF' }] }))
     await page.goto('/monthly-calendar')
-    await expect(page.locator('.cal-event-external').first()).toBeVisible()
+    // Phones open on the list, contests off: turn them on and unfold today's.
+    await page.getByTestId('calendar-external-toggle').click()
+    await page.getByRole('button', { name: '대회 1건' }).first().click()
+    await expect(page.locator('.cal-row-external').first()).toBeVisible()
     await expectNoHorizontalScroll(page)
     await expect(page.getByTestId('calendar-external-toggle')).toBeVisible()
     const chipBox = await page.getByTestId('calendar-external-toggle').boundingBox()

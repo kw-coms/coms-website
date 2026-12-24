@@ -1,3 +1,6 @@
+export const WEEKDAY_SHORT = ['일', '월', '화', '수', '목', '금', '토']
+export const WEEKDAY_LONG = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일']
+
 export function parseLocalDate(value) {
   if (typeof value !== 'string') return null
   const [year, month, day] = value.split('-').map(Number)
@@ -59,9 +62,14 @@ function pushDay(acc, date, event) {
   acc[day] = [...(acc[day] || []), event]
 }
 
+// The one order everywhere (cells, day panel, list): club, then school, then outside contests.
+const groupRank = (event) => (event.external ? 2 : event.sourceType === 'school' ? 1 : 0)
+
 function sortDayEvents(eventsByDay) {
   for (const key of Object.keys(eventsByDay)) {
     eventsByDay[key].sort((a, b) => {
+      const byGroup = groupRank(a) - groupRank(b)
+      if (byGroup !== 0) return byGroup
       const byTime = (a.startTime || '').localeCompare(b.startTime || '')
       if (byTime !== 0) return byTime
       return (a.title || '').localeCompare(b.title || '')
@@ -179,10 +187,94 @@ function addExternalContests(eventsByDay, contests: ExternalContestInput[], cale
   })
 }
 
-export function buildCalendarDayEvents({ calendarMonth, scheduleItems = [], recurringOccurrences = [], externalContests = [] }: {
+/** A school event up to this many days is a band across the grid; a longer one marks only its first and last day. */
+export const SCHOOL_BAND_MAX_DAYS = 7
+
+export interface SchoolEventInput {
+  title: string
+  startDate: string
+  /** Inclusive. */
+  endDate: string
+  url?: string
+}
+
+function addSchoolEvents(eventsByDay, schoolEvents: SchoolEventInput[], calendarMonth: CalendarMonth) {
+  schoolEvents.forEach((item) => {
+    const startDate = parseLocalDate(item.startDate)
+    if (!startDate) return
+    const endDate = parseLocalDate(item.endDate) || startDate
+    const clamped = clampRange(startDate, endDate, calendarMonth)
+    if (!clamped) return
+    const long = Math.round((endDate.getTime() - startDate.getTime()) / 86_400_000) + 1 > SCHOOL_BAND_MAX_DAYS
+    const first = toLocalDateString(startDate)
+    const last = toLocalDateString(endDate)
+    const activityId = `school:${first}:${last}:${item.title}`
+    for (let date = new Date(clamped.visibleStart); date <= clamped.visibleEnd; date.setDate(date.getDate() + 1)) {
+      const current = new Date(date)
+      const dateKey = toLocalDateString(current)
+      pushDay(eventsByDay, current, {
+        sourceType: 'school',
+        activityId,
+        id: `${activityId}-${dateKey}`,
+        title: item.title,
+        date: dateKey,
+        startDate: first,
+        endDate: last,
+        startTime: '',
+        endTime: '',
+        url: item.url || '',
+        colorHex: '',
+        recurring: false,
+        range: first !== last,
+        segment: segmentFor(current, startDate, endDate),
+        showTitle: current.getTime() === clamped.visibleStart.getTime(),
+        // What the grid cell prints instead of the band: null keeps the day out of the cell.
+        ...(long ? { cellTitle: dateKey === first ? `${item.title} 시작` : dateKey === last ? `${item.title} 끝` : null } : {}),
+      })
+    }
+  })
+}
+
+/**
+ * What one grid cell draws. Contests are never a bar: they are a count, and only when a line is left over,
+ * so a club event is never pushed out by them (or, being first, by a school event).
+ */
+export function cellEvents(events, limit = 2) {
+  const list = Array.isArray(events) ? events : []
+  const drawable = list.filter((event) => !event.external && event.cellTitle !== null)
+  const { visible, overflowCount } = visibleDayEvents(drawable, limit)
+  const contestCount = list.filter((event) => event.external).length
+  return { visible, overflowCount, count: drawable.length, contestCount, showContests: contestCount > 0 && visible.length < limit }
+}
+
+/**
+ * The list view's days of one month, between `from` and `to`. A span appears once, on the day it starts.
+ * `carry` marks the first section of the list: what started earlier and is still going sits under `from`.
+ * `endBefore` (past days) leaves out what is still going, which is already listed there.
+ */
+export function listDays(eventsByDay, { from, to, carry = false, endBefore = '', keepDay = null }: {
+  from: number
+  to: number
+  carry?: boolean
+  endBefore?: string
+  keepDay?: number | null
+}) {
+  const days: { day: number; events: any[] }[] = []
+  for (let day = from; day <= to; day += 1) {
+    const events = (eventsByDay[day] || []).filter((event) => (
+      (!event.range || event.date === event.startDate || (carry && day === from))
+      && (!endBefore || event.endDate < endBefore)
+    ))
+    if (events.length > 0 || day === keepDay) days.push({ day, events })
+  }
+  return days
+}
+
+export function buildCalendarDayEvents({ calendarMonth, scheduleItems = [], recurringOccurrences = [], schoolEvents = [], externalContests = [] }: {
   calendarMonth: CalendarMonth
   scheduleItems?: ScheduleItem[]
   recurringOccurrences?: RecurringOccurrence[]
+  schoolEvents?: SchoolEventInput[]
   externalContests?: ExternalContestInput[]
 }) {
   const eventsByDay = {}
@@ -249,6 +341,7 @@ export function buildCalendarDayEvents({ calendarMonth, scheduleItems = [], recu
     })
   })
 
+  addSchoolEvents(eventsByDay, schoolEvents, calendarMonth)
   addExternalContests(eventsByDay, externalContests, calendarMonth)
 
   return sortDayEvents(eventsByDay)

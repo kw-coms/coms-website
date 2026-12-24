@@ -24,6 +24,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.LocalDate;
@@ -85,19 +86,22 @@ public class CalendarFeedService {
         this.siteUrl = publicBaseUrl == null ? "" : publicBaseUrl.trim().replaceAll("/+$", "");
     }
 
-    /** Only what logged-out visitors already see: activities published on the public timeline. */
     @Transactional(readOnly = true)
     public String publicFeed() {
-        return publicFeed(false);
+        return publicFeed(false, false);
     }
 
-    /** {@code external} 이 참이면 예정된 외부 대회(Codeforces·CTFtime)도 넣는다. */
+    /**
+     * Only what logged-out visitors already see: activities published on the public timeline.
+     * {@code external} 이 참이면 예정된 외부 대회(Codeforces·CTFtime)도, {@code school} 이 참이면 학교 학사일정도 넣는다.
+     */
     @Transactional(readOnly = true)
-    public String publicFeed(boolean external) {
+    public String publicFeed(boolean external, boolean school) {
         List<IcsBuilder.Event> events = activities.findByShowOnTimelineTrue().stream()
                 .filter(a -> a.getEventDate() != null)
                 .map(a -> activityEvent(a, a.getDescription()))
                 .collect(Collectors.toCollection(ArrayList::new));
+        if (school) events.addAll(schoolEvents());
         if (external) events.addAll(externalEvents());
         return IcsBuilder.build("COM's 동아리 공개 일정", events, nowUtc());
     }
@@ -105,11 +109,11 @@ public class CalendarFeedService {
     /** Empty when the token is unknown, revoked, or its owner left or is banned. */
     @Transactional(readOnly = true)
     public Optional<String> memberFeed(String token) {
-        return memberFeed(token, false);
+        return memberFeed(token, false, false);
     }
 
     @Transactional(readOnly = true)
-    public Optional<String> memberFeed(String token, boolean external) {
+    public Optional<String> memberFeed(String token, boolean external, boolean school) {
         Optional<CalendarFeedToken> tokenRow = tokens.findByTokenHash(hash(token));
         Optional<Long> owner = tokenRow.map(CalendarFeedToken::getMemberId);
         if (owner.isEmpty()) return Optional.empty();
@@ -132,6 +136,7 @@ public class CalendarFeedService {
             }
         }
         events.addAll(studyEvents(studentId, from, to));
+        if (school) events.addAll(schoolEvents());
         if (external) events.addAll(externalEvents());
         return Optional.of(IcsBuilder.build("COM's 내 일정", events, nowUtc()));
     }
@@ -198,7 +203,7 @@ public class CalendarFeedService {
     private List<IcsBuilder.Event> externalEvents() {
         ZoneId kst = ZoneId.of("Asia/Seoul");
         List<IcsBuilder.Event> events = new ArrayList<>();
-        for (var c : contests.findByEndAtAfterOrderByStartAtAsc(Instant.now(clock))) {
+        for (var c : contests.findByCategoryNotAndEndAtAfterOrderByStartAtAsc(ExternalContestService.SCHOOL_CATEGORY, Instant.now(clock))) {
             var start = c.getStartAt().atZone(kst);
             var end = c.getEndAt().atZone(kst);
             events.add(new IcsBuilder.Event("external-" + c.getSource().toLowerCase() + "-" + c.getExternalId() + UID_DOMAIN,
@@ -206,6 +211,16 @@ public class CalendarFeedService {
                     start.toLocalDate(), end.toLocalDate(), start.toLocalTime(), end.toLocalTime()));
         }
         return events;
+    }
+
+    /** 학교 일정은 하루 종일 일정이다. 저장된 끝(다음 날 00:00)을 포함 마지막 날로 바꾸면 IcsBuilder 가 DTEND 를 만든다. */
+    private List<IcsBuilder.Event> schoolEvents() {
+        Instant since = Instant.now(clock).minus(Duration.ofDays(PAST_DAYS));
+        return contests.findByCategoryAndEndAtAfterOrderByStartAtAsc(ExternalContestService.SCHOOL_CATEGORY, since).stream()
+                .map(c -> new IcsBuilder.Event("school-" + c.getExternalId() + UID_DOMAIN, c.getTitle(), "학교 일정", null, c.getUrl(),
+                        c.getStartAt().atZone(ExternalContestService.SEOUL).toLocalDate(),
+                        c.getEndAt().atZone(ExternalContestService.SEOUL).toLocalDate().minusDays(1), null, null))
+                .toList();
     }
 
     private IcsBuilder.Event activityEvent(ClubActivity a, String description) {

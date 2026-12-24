@@ -30,20 +30,20 @@ test('a member creates, rotates and stops a personal calendar address', async ({
   })
   await page.goto('/monthly-calendar')
   const panel = page.getByTestId('calendar-subscribe')
-  await panel.getByText('폰 캘린더에 구독').click()
+  await panel.locator('summary').click()
 
   await expect(panel.getByRole('button', { name: '내 구독 주소 만들기' })).toBeVisible()
-  await expect(panel.getByRole('textbox', { name: '공개 일정 주소' })).toHaveValue(/\/api\/calendar\/public\.ics$/)
+  await expect(panel.getByRole('textbox', { name: '공개 일정 주소' })).toHaveValue(/\/api\/calendar\/public\.ics\?school=1$/)
   await expect(panel.getByRole('textbox', { name: '내 일정 주소' })).toHaveCount(0)
 
   await panel.getByRole('button', { name: '내 구독 주소 만들기' }).click()
   const personal = panel.getByRole('textbox', { name: '내 일정 주소' })
-  await expect(personal).toHaveValue(/\/api\/calendar\/feed\/token-1\.ics$/)
-  await expect(panel.getByRole('link', { name: '내 일정 캘린더 앱에서 열기' })).toHaveAttribute('href', /^webcal:\/\/.*\/api\/calendar\/feed\/token-1\.ics$/)
+  await expect(personal).toHaveValue(/\/api\/calendar\/feed\/token-1\.ics\?school=1$/)
+  await expect(panel.getByRole('link', { name: '내 일정 캘린더 앱에서 열기' })).toHaveAttribute('href', /^webcal:\/\/.*\/api\/calendar\/feed\/token-1\.ics\?school=1$/)
   await expect(panel.getByRole('link', { name: '내 일정 구글 캘린더에 추가' })).toHaveAttribute('href', /^https:\/\/calendar\.google\.com\/calendar\/r\?cid=webcal/)
 
   await panel.getByRole('button', { name: '새 주소 만들기' }).click()
-  await expect(personal).toHaveValue(/token-2\.ics$/)
+  await expect(personal).toHaveValue(/token-2\.ics\?school=1$/)
 
   await panel.getByRole('button', { name: '구독 끊기' }).click()
   await expect(personal).toHaveCount(0)

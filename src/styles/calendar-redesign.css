@@ -153,11 +153,6 @@
 	overflow: hidden;
 }
 
-/* On its own page the section starts under the fixed bar (the home section is placed by the home). */
-.club-calendar-section:not(.club-calendar-section-compact) {
-	padding-top: calc(var(--apple-nav-height) + env(safe-area-inset-top) + 1.5rem);
-}
-
 /* The grid ------------------------------------------------------------------------ */
 
 .cal-weekdays,
@@ -285,22 +280,6 @@ button.cal-day-number::after {
 .cal-event-recurring {
 	border-left-style: dashed;
 	background: transparent;
-}
-
-.cal-event-external {
-	background: transparent;
-	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--app-accent) 50%, var(--app-hairline));
-	border-left-color: var(--app-accent);
-}
-
-.calendar-source-badge {
-	margin-right: 0.3rem;
-	border-radius: 0.25rem;
-	background: color-mix(in srgb, var(--app-accent) 14%, var(--app-surface));
-	padding: 0 0.28rem;
-	font-size: 0.62rem;
-	font-weight: 900;
-	letter-spacing: 0.02em;
 }
 
 .cal-row-external .cal-row-title strong {
@@ -625,19 +604,7 @@ button.cal-day-number::after {
 	}
 }
 
-.cal-export-short {
-	display: none;
-}
-
 @media (max-width: 759px) {
-	.cal-export-long {
-		display: none;
-	}
-
-	.cal-export-short {
-		display: inline;
-	}
-
 	.cal-weekdays span {
 		justify-self: center;
 		margin-left: 0;

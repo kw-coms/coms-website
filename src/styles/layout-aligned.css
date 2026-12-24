@@ -296,14 +296,6 @@
 		max-width: none;
 	}
 
-	/* The calendar page sits on the same box as every other page (the home section keeps the wide one above). */
-	& .club-calendar-section:not(.club-calendar-section-compact) > div {
-		max-width: var(--al-box);
-		margin-inline: auto;
-		padding-inline: var(--al-gutter);
-		box-sizing: border-box;
-	}
-
 	/* The code workspace is a panel on the page edge; its tabs, editor and buttons keep a small inset from the card border. */
 	& .judge-problem .ex-workspace {
 		padding-inline: clamp(12px, 1.6vw, 20px);

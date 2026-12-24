@@ -191,7 +191,7 @@ export function useClubActivities(loadErrorMessage, { fresh = false } = {}) {
     )
   }
 
-  return { user, authLoading, records, loading, loadError, refreshed: query.isFetchedAfterMount, prependActivity, mergeActivity, removeActivity }
+  return { user, authLoading, records, loading, loadError, refreshed: query.isFetchedAfterMount, retry: query.refetch, prependActivity, mergeActivity, removeActivity }
 }
 
 // Admin-managed club-activity categories. Falls back to the static list so the
@@ -213,7 +213,7 @@ export function useClubActivityCategories() {
 }
 
 // Expanded recurring-schedule occurrences for the visible month (year/month).
-export function useScheduleOccurrences(year, month) {
+export function useScheduleOccurrencesQuery(year, month) {
   const { user, loading: authLoading } = useAuth()
   const query = useQuery({
     queryKey: [...SCHEDULE_OCCURRENCES_QUERY_KEY, year, month],
@@ -223,5 +223,5 @@ export function useScheduleOccurrences(year, month) {
     },
     enabled: Boolean(user) && !authLoading,
   })
-  return query.data ?? []
+  return query
 }

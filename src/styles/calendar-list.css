@@ -1,0 +1,403 @@
+/* The calendar's top bar and the list view. Loaded after calendar-redesign.css. */
+
+/* The title line: the page's name and its one main button. */
+.cal-head {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	margin-bottom: 0.5rem;
+}
+
+.cal-head .cal-title {
+	margin: 0;
+	font-size: 1.75rem;
+}
+
+@media (min-width: 768px) {
+	.cal-head .cal-title {
+		font-size: 2.25rem;
+	}
+}
+
+/* On its own page the panel opens under the shared title block. */
+.club-calendar-section > .page-column > .page-heading {
+	position: relative;
+}
+
+.cal-filters,
+.cal-filters .calendar-external-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+	margin: 0;
+}
+
+.cal-chip-button {
+	display: inline-flex;
+	min-height: 2.75rem;
+	align-items: center;
+	gap: 0.35rem;
+	border: 1px solid var(--app-hairline);
+	border-radius: var(--r-pill);
+	background: var(--app-surface);
+	padding: 0 0.85rem;
+	color: var(--app-text);
+	font-size: 0.875rem;
+	font-weight: 700;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+/* On/off is shown by the edge and fill, not the accent: that colour belongs to club events. */
+.cal-chip-button.is-on {
+	border-color: var(--app-text);
+	background: color-mix(in srgb, var(--app-text) 10%, var(--app-surface));
+}
+
+select.cal-chip-button {
+	padding-right: 0.5rem;
+}
+
+.cal-add > summary {
+	list-style: none;
+}
+
+.cal-add > summary::-webkit-details-marker {
+	display: none;
+}
+
+.cal-add-short {
+	display: none;
+}
+
+@media (max-width: 480px) {
+	.cal-add-long {
+		display: none;
+	}
+
+	.cal-add-short {
+		display: inline;
+	}
+}
+
+/* Opens under the title line, over the page: the button and the calendar stay where they are. */
+.cal-add-box {
+	position: absolute;
+	top: calc(100% + 0.25rem);
+	right: 0;
+	z-index: 30;
+	width: min(36rem, 100%);
+	max-height: 70vh;
+	overflow-y: auto;
+	border: 1px solid var(--app-muted);
+	border-radius: var(--r-md);
+	background: var(--app-surface);
+	padding: 1rem;
+}
+
+.club-calendar-toolbar .club-calendar-controls {
+	flex-basis: 100%;
+}
+
+.club-calendar-nav .club-calendar-title .cal-month-button {
+	display: inline-flex;
+	width: 100%;
+	min-height: 2.75rem;
+	align-items: center;
+	justify-content: center;
+	gap: 0.3rem;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	letter-spacing: inherit;
+	white-space: nowrap;
+}
+
+/* School events are quieter than the club's: no accent, no bar. */
+.cal-event.cal-event-school,
+:root[data-theme-mode='dark'] .cal-event.cal-event-school {
+	border-left: 0;
+	background: color-mix(in srgb, var(--app-text) 9%, var(--cal-cell));
+	box-shadow: none;
+	color: var(--cal-sub);
+	font-weight: 500;
+	padding-left: 0.4rem;
+}
+
+.cal-day-contests {
+	color: var(--cal-sub);
+	font-size: 0.75rem;
+	font-weight: 600;
+	line-height: 1rem;
+}
+
+.cal-row-school .cal-row-title strong {
+	font-weight: 600;
+}
+
+.cal-row-title a {
+	text-decoration: none;
+}
+
+.cal-row-title a:hover {
+	text-decoration: underline;
+}
+
+.cal-row-school-mark {
+	font-weight: 600;
+}
+
+.cal-row-manage {
+	min-height: 2.75rem;
+	margin: -0.25rem 0 -0.75rem;
+	border: 0;
+	background: transparent;
+	padding: 0;
+	color: var(--app-accent-text);
+	font-size: 0.8125rem;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.cal-row-composer {
+	grid-column: 1 / -1;
+	min-width: 0;
+}
+
+.cal-contests-toggle {
+	display: inline-flex;
+	min-height: 2.75rem;
+	align-items: center;
+	gap: 0.3rem;
+	border: 0;
+	background: transparent;
+	padding: 0;
+	color: var(--cal-sub);
+	font-size: 0.875rem;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.cal-contests-toggle[aria-expanded='true'] svg {
+	transform: rotate(180deg);
+}
+
+/* The list ------------------------------------------------------------------------ */
+
+/* Earlier and later months are inserted next to what is being read: the page must not re-anchor itself. */
+:root:has(.cal-list) {
+	overflow-anchor: none;
+}
+
+.cal-list {
+	margin-top: 0.5rem;
+}
+
+.cal-list-more {
+	display: flex;
+	width: 100%;
+	min-height: 2.75rem;
+	align-items: center;
+	justify-content: center;
+	border: 0;
+	background: transparent;
+	color: var(--app-accent-text);
+	font-size: 0.875rem;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.cal-list-heading {
+	margin: 1.25rem 0 0.5rem;
+	color: var(--app-text);
+	font-size: 1.25rem;
+	font-weight: 800;
+}
+
+.cal-list-state {
+	margin: 0.5rem 0;
+	min-height: 2.75rem;
+	color: var(--app-muted);
+	font-size: 0.9375rem;
+}
+
+.cal-list-state button {
+	min-height: 2.75rem;
+	margin-left: 0.5rem;
+	border: 0;
+	background: transparent;
+	color: var(--app-accent-text);
+	font-weight: 700;
+}
+
+.cal-list-day {
+	scroll-margin-top: calc(var(--apple-nav-height) + 0.5rem);
+	border: 1px solid var(--cal-line);
+	border-radius: var(--r-md);
+	background: var(--cal-cell);
+	padding: 0.6rem 0.9rem 0.1rem;
+}
+
+.cal-list-day + .cal-list-day {
+	margin-top: 0.5rem;
+}
+
+.cal-list-day.is-today {
+	border-color: var(--app-accent-text);
+	box-shadow: inset 0 0 0 1px var(--app-accent-text);
+}
+
+.cal-list-day h3 {
+	display: flex;
+	align-items: baseline;
+	gap: 0.4rem;
+	margin: 0;
+	color: var(--cal-sub);
+	font-size: 0.875rem;
+	font-weight: 600;
+}
+
+.cal-list-date {
+	color: var(--app-text);
+	font-size: 1.5rem;
+	font-weight: 800;
+	font-variant-numeric: tabular-nums;
+	line-height: 1.2;
+}
+
+.cal-list-day h3 em {
+	color: var(--app-accent-text);
+	font-style: normal;
+	font-weight: 800;
+}
+
+.cal-list-day .cal-row {
+	padding: 0.6rem 0;
+}
+
+.cal-list-rows > .cal-rows:not(:last-child) {
+	border-bottom: 1px solid var(--cal-line);
+}
+
+.cal-list-none {
+	margin: 0;
+	padding: 0.4rem 0 0.6rem;
+	color: var(--app-muted);
+	font-size: 0.875rem;
+}
+
+@media (min-width: 760px) {
+	.cal-list-day {
+		display: grid;
+		grid-template-columns: 8rem minmax(0, 1fr);
+		gap: 1rem;
+		padding-top: 0.25rem;
+	}
+
+	.cal-list-day h3 {
+		align-self: start;
+		padding-top: 0.6rem;
+	}
+
+	.cal-list-none {
+		padding-top: 0.85rem;
+	}
+}
+
+/* Phones */
+@media (max-width: 767px) {
+	.club-calendar-toolbar .cal-filters {
+		gap: 0.4rem;
+	}
+
+	.cal-filters .cal-chip-button {
+		padding: 0 0.7rem;
+	}
+}
+
+@media (max-width: 759px) {
+	.cal-day-contests {
+		display: none;
+	}
+}
+
+@media (max-width: 767px) {
+	.club-calendar-toolbar .club-calendar-controls {
+		grid-template-columns: 1fr 1fr;
+	}
+}
+
+/* A school band keeps the second line on days without a club event, so it does not jump up and down. */
+@media (min-width: 760px) {
+	.cal-events > .cal-event-school:first-child {
+		margin-top: calc(1.25rem + 2px);
+	}
+}
+
+/* Phones: the school dot must be seen, still quieter than the club's. */
+@media (max-width: 759px) {
+	.cal-event.cal-event-school,
+	:root[data-theme-mode='dark'] .cal-event.cal-event-school {
+		background: color-mix(in srgb, var(--app-text) 38%, var(--cal-cell));
+		margin: 0;
+		padding: 0;
+	}
+}
+
+.cal-head .page-heading,
+.cal-head .page-title {
+	margin-block: 0;
+}
+
+/* School and contests stay quiet in every theme, so the club's own events are what stands out. */
+:root:root[data-appearance-theme] .club-calendar-section .cal-event.cal-event-school {
+	color: var(--cal-sub) !important;
+}
+
+:root:root[data-appearance-theme] .club-calendar-section .cal-event.cal-event-school::before {
+	color: var(--cal-sub);
+}
+
+@media (min-width: 760px) {
+	:root:root[data-appearance-theme] .club-calendar-section .cal-event.cal-event-school {
+		border-color: color-mix(in srgb, var(--app-text) 18%, transparent) !important;
+	}
+}
+
+.calendar-external-chip-count {
+	background: color-mix(in srgb, var(--app-text) 10%, var(--app-surface)) !important;
+	color: var(--app-text) !important;
+	padding: 0 0.35rem;
+}
+
+.cal-row-external .calendar-external-link {
+	color: var(--cal-sub);
+}
+
+/* Phones: the view switch and the two chips stay on one line in every theme, category box included. */
+@media (max-width: 480px) {
+	.club-calendar-toolbar .cal-filters,
+	.club-calendar-toolbar .calendar-external-bar {
+		flex-wrap: nowrap;
+		gap: 0.25rem;
+	}
+
+	.club-calendar-toolbar .cal-filters .cal-chip-button {
+		gap: 0.25rem;
+		padding: 0 0.45rem;
+	}
+
+	.club-calendar-toolbar .cal-filters select.cal-chip-button {
+		min-width: 0;
+		max-width: 5.5rem;
+		padding-right: 0.1rem;
+	}
+
+	.club-calendar-toolbar .cal-filters .calendar-external-bar {
+		min-width: 0;
+	}
+}

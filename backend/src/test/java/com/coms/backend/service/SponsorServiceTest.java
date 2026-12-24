@@ -115,7 +115,7 @@ class SponsorServiceTest {
             assertThat(sponsor.logoUrl()).isNull();
             assertThat(sponsor.linkUrl()).isNull();
             assertThat(sponsor.description()).isNull();
-            assertThat(sponsor.tierId()).isEqualTo(tierId);
+            assertThat(sponsor.tierId()).isNull();
         });
         assertThat(objectMapper.writeValueAsString(sponsorService.publicList(false))).doesNotContain("공개 스폰서", "example.com");
 
@@ -130,15 +130,41 @@ class SponsorServiceTest {
     @Test
     void guestOrderFollowsIdWhileMemberOrderFollowsName() {
         Long tierId = tier("골드");
-        // Lower id has the later name; sinceDate survives masking, so it identifies each placeholder.
-        sponsorService.create(sponsor("나", tierId, b -> b.sinceDate(LocalDate.of(2020, 1, 1))));
-        sponsorService.create(sponsor("가", tierId, b -> b.sinceDate(LocalDate.of(2021, 1, 1))));
+        // Lower id has the later name; untilDate survives masking, so it identifies each placeholder.
+        sponsorService.create(sponsor("나", tierId, b -> b.untilDate(LocalDate.of(2098, 1, 1))));
+        sponsorService.create(sponsor("가", tierId, b -> b.untilDate(LocalDate.of(2099, 1, 1))));
         jdbc.update("UPDATE sponsors SET sort_order = 0");
 
-        assertThat(sponsorService.publicList(true).get(0).sponsors()).extracting("sinceDate")
-                .containsExactly(LocalDate.of(2021, 1, 1), LocalDate.of(2020, 1, 1));
-        assertThat(sponsorService.publicList(false).get(0).sponsors()).extracting("sinceDate")
-                .containsExactly(LocalDate.of(2020, 1, 1), LocalDate.of(2021, 1, 1));
+        assertThat(sponsorService.publicList(true).get(0).sponsors()).extracting("untilDate")
+                .containsExactly(LocalDate.of(2099, 1, 1), LocalDate.of(2098, 1, 1));
+        assertThat(sponsorService.publicList(false).get(0).sponsors()).extracting("untilDate")
+                .containsExactly(LocalDate.of(2098, 1, 1), LocalDate.of(2099, 1, 1));
+    }
+
+    @Test
+    void publicListIsOneTierlessGroupOrderedBySinceDateThenAdminOrder() {
+        Long gold = tier("골드");
+        Long silver = tier("실버");
+        sponsorService.create(sponsor("날짜 없음", gold, b -> b));
+        sponsorService.create(sponsor("늦게", gold, b -> b.sinceDate(LocalDate.of(2022, 1, 1))));
+        sponsorService.create(sponsor("같은 날 둘째", gold, b -> b.sinceDate(LocalDate.of(2020, 1, 1))));
+        sponsorService.create(sponsor("같은 날 첫째", silver, b -> b.sinceDate(LocalDate.of(2020, 1, 1))));
+        jdbc.update("UPDATE sponsors SET sort_order = 5");
+        jdbc.update("UPDATE sponsors SET sort_order = 1 WHERE name = '같은 날 첫째'");
+
+        assertThat(sponsorService.publicList(true)).singleElement().satisfies(group -> {
+            assertThat(group.id()).isNull();
+            assertThat(group.name()).isEmpty();
+            assertThat(group.color()).isNull();
+            assertThat(group.description()).isNull();
+            assertThat(group.sponsors()).extracting("name").containsExactly("같은 날 첫째", "같은 날 둘째", "늦게", "날짜 없음");
+            assertThat(group.sponsors()).extracting("tierId").containsOnlyNulls();
+        });
+        assertThat(sponsorService.publicList(false)).singleElement().satisfies(group -> {
+            assertThat(group.name()).isEmpty();
+            assertThat(group.sponsors()).extracting("tierId").containsOnlyNulls();
+        });
+        assertThat(sponsorService.page().tierCount()).isZero();
     }
 
     @Test

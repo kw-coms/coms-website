@@ -12,7 +12,6 @@ import {
   sponsorPeriodLabel,
   visibleSponsorGroups,
   type SponsorSummary,
-  type SponsorTierGroup,
 } from '../utils/sponsors'
 import { renderRichBody } from '../components/richEditor/renderRichBody'
 import { Skeleton, SkeletonGroup } from '../components/common/Skeleton'
@@ -45,8 +44,8 @@ export default function Sponsors() {
   const pageQuery = useQuery({ queryKey: queryKeys.sponsors.page(), queryFn: getSponsorPage })
 
   const settings = pageQuery.data?.settings ?? defaultSponsorPageSettings
-  const groups = visibleSponsorGroups(listQuery.data)
-  const sponsorCount = groups.reduce((total, group) => total + group.sponsors.length, 0)
+  // One list, one size. An older server still groups by tier: the groups are simply joined.
+  const sponsors = visibleSponsorGroups(listQuery.data).flatMap((group) => group.sponsors)
   const bannerUrl = sponsorImageSrc(pageQuery.data?.bannerImageUrl)
   const accent = settings.accentColor === DEFAULT_SPONSOR_ACCENT ? 'var(--app-accent)' : settings.accentColor
   const accentStyle = {
@@ -54,65 +53,69 @@ export default function Sponsors() {
     '--sponsor-accent-text': accent === 'var(--app-accent)' ? 'var(--app-accent-text)' : readable(accent),
   } as CSSProperties
 
+  // The page is named after its menu entry until an admin writes another title; the stored default
+  // title and lead only repeat that name.
+  const custom = (key: 'heroTitle' | 'heroSubtitle') => (settings[key] === defaultSponsorPageSettings[key] ? '' : settings[key])
+  const title = custom('heroTitle') || '후원'
+
   if (authLoading || listQuery.isLoading || pageQuery.isLoading) {
     return (
-      <SkeletonGroup label="후원자 정보를 불러오는 중">
-        <div className="space-y-4">
-          <Skeleton className="h-56 w-full" />
-          <Skeleton className="h-40 w-full" />
-        </div>
-      </SkeletonGroup>
+      <div className="space-y-6">
+        <SponsorHero title={title} subtitle="" bannerUrl="" />
+        <SkeletonGroup label="후원자 정보를 불러오는 중">
+          <div className="space-y-4">
+            <Skeleton className="h-40 w-full" />
+          </div>
+        </SkeletonGroup>
+      </div>
     )
   }
 
   if (listQuery.isError || pageQuery.isError) {
     return (
-      <ErrorState
-        title="후원자 정보를 불러오지 못했습니다."
-        message="잠시 후 다시 시도해주세요."
-        onRetry={() => { listQuery.refetch(); pageQuery.refetch() }}
-      />
+      <div className="space-y-6">
+        <SponsorHero title={title} subtitle="" bannerUrl="" />
+        <ErrorState
+          title="후원자 정보를 불러오지 못했습니다."
+          retryLabel="다시 불러오기"
+          onRetry={() => { listQuery.refetch(); pageQuery.refetch() }}
+        />
+      </div>
     )
   }
 
   return (
-    <div className="space-y-10 pb-10 pt-2" style={accentStyle}>
+    <div className="space-y-6 pb-10" style={accentStyle}>
       <SponsorHero
-        title={settings.heroTitle}
-        subtitle={settings.heroSubtitle}
+        title={title}
+        subtitle={custom('heroSubtitle')}
         bannerUrl={bannerUrl}
-        counts={settings.showCounts ? { sponsors: sponsorCount, tiers: groups.length } : null}
       />
 
       {settings.introHtml && (
-        <section className="apple-soft-panel px-5 py-6 text-[15px] leading-7 text-[var(--app-text)] sm:px-7">
+        <section className="apple-soft-panel max-w-3xl px-5 py-6 text-[15px] leading-7 text-[var(--app-text)] sm:px-7">
           {renderRichBody(settings.introHtml, (plain) => (
             <p className="whitespace-pre-line">{plain}</p>
           ))}
         </section>
       )}
 
-      {groups.length === 0 ? (
+      {settings.showCounts && sponsors.length > 0 && (
+        <p className="text-sm font-semibold text-[var(--app-muted)]">모두 {sponsors.length.toLocaleString('ko-KR')}명</p>
+      )}
+
+      {sponsors.length === 0 ? (
         <p className="ui-empty py-12 text-center font-semibold">
           아직 등록된 후원자가 없습니다.
         </p>
       ) : (
-        <div className="space-y-10">
-          {groups.map((group) => (
-            <TierSection
-              key={group.id ?? 'untiered'}
-              group={group}
-              layout={settings.layout}
-              showTierLabels={settings.showTierLabels}
-            />
-          ))}
-        </div>
+        <SponsorList sponsors={sponsors} layout={settings.layout} />
       )}
 
       <HowToSection howTo={settings.howToSection} />
 
       {settings.thankYouMessage && (
-        <p className="mx-auto flex max-w-xl items-center justify-center gap-3 rounded-lg border border-[var(--app-hairline)] bg-[color-mix(in_srgb,var(--sponsor-accent)_8%,var(--app-surface))] px-5 py-4 text-center text-[15px] font-semibold leading-7 text-[var(--app-text)]">
+        <p className="flex max-w-3xl items-center gap-3 rounded-lg border border-[var(--app-hairline)] bg-[color-mix(in_srgb,var(--sponsor-accent)_8%,var(--app-surface))] px-5 py-4 text-[15px] font-semibold leading-7 text-[var(--app-text)]">
           <HeartHandshake size={18} className="shrink-0 text-[var(--sponsor-accent-text)]" aria-hidden="true" />
           {settings.thankYouMessage}
         </p>
@@ -121,73 +124,36 @@ export default function Sponsors() {
   )
 }
 
-function SponsorHero({ title, subtitle, bannerUrl, counts }: {
+function SponsorHero({ title, subtitle, bannerUrl }: {
   title: string
   subtitle: string
   bannerUrl: string
-  counts: { sponsors: number; tiers: number } | null
 }) {
   return (
     <header>
-      <div className="site-head">
-        <div>
-          <PageHeading>{title}</PageHeading>
-          <p className="site-head-lead">{subtitle}</p>
-        </div>
-        {counts && (
-          <dl className="site-stats">
-            <div><dt>총 후원자 수</dt><dd>{counts.sponsors.toLocaleString('ko-KR')}명</dd></div>
-            <div><dt>후원 등급</dt><dd>{counts.tiers}개</dd></div>
-          </dl>
-        )}
-      </div>
+      <PageHeading note={subtitle}>{title}</PageHeading>
       {bannerUrl && (
-        <img src={bannerUrl} alt="" aria-hidden="true" className="mt-8 aspect-[16/5] w-full rounded-lg border border-[var(--app-hairline)] object-cover" />
+        <img src={bannerUrl} alt="" aria-hidden="true" className="aspect-[16/5] w-full rounded-lg border border-[var(--app-hairline)] object-cover" />
       )}
     </header>
   )
 }
 
-function TierSection({ group, layout, showTierLabels }: {
-  group: SponsorTierGroup
+function SponsorList({ sponsors, layout }: {
+  sponsors: SponsorSummary[]
   layout: 'grid' | 'list'
-  showTierLabels: boolean
 }) {
-  const tierColor = group.color || 'var(--sponsor-accent)'
-  // One or two sponsors would sit alone in a wide empty grid: keep the admin's layout, but size the
-  // columns to the count and centre them.
-  const sparse = layout === 'grid' && group.sponsors.length < 3
   return (
-    <section>
-      {showTierLabels && group.name && (
-        <div className={`mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 ${sparse ? 'justify-center text-center' : ''}`}>
-          <span
-            className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-black"
-            style={{
-              color: readable(tierColor),
-              borderColor: `color-mix(in srgb, ${tierColor} 45%, transparent)`,
-              backgroundColor: `color-mix(in srgb, ${tierColor} 12%, transparent)`,
-            }}
-          >
-            <span className="size-2 rounded-full" style={{ backgroundColor: tierColor }} aria-hidden="true" />
-            {group.name}
-          </span>
-          {group.description && (
-            <p className="text-[13px] font-semibold text-[var(--app-muted)]">{group.description}</p>
-          )}
-        </div>
-      )}
-      <ul
-        className={layout === 'list' ? 'flex flex-col gap-3' : sparse ? 'grid gap-3 sm:justify-center sm:[grid-template-columns:repeat(var(--n),minmax(0,22rem))]' : 'grid gap-3 sm:grid-cols-2 lg:grid-cols-3'}
-        style={sparse ? ({ '--n': group.sponsors.length } as CSSProperties) : undefined}
-      >
-        {group.sponsors.map((sponsor, index) => (
-          <li key={sponsor.anonymous ? `anon-${index}` : sponsor.id}>
-            <SponsorCard sponsor={sponsor} layout={layout} />
-          </li>
-        ))}
-      </ul>
-    </section>
+    <ul
+      aria-label="후원자 목록"
+      className={layout === 'list' ? 'flex max-w-3xl flex-col gap-3' : 'grid gap-3 sm:grid-cols-2 lg:grid-cols-3'}
+    >
+      {sponsors.map((sponsor, index) => (
+        <li key={sponsor.anonymous ? `anon-${index}` : sponsor.id}>
+          <SponsorCard sponsor={sponsor} layout={layout} />
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -212,7 +178,7 @@ function SponsorCard({ sponsor, layout }: {
         />
       )}
       <div className="min-w-0 flex-1">
-        <h3 className="text-base font-bold text-[var(--app-text)]">{name}</h3>
+        <h2 className="text-base font-bold text-[var(--app-text)]">{name}</h2>
         {sponsor.description && (
           <p className="mt-1.5 whitespace-pre-line text-[13px] font-medium leading-6 text-[var(--app-muted)]">
             {sponsor.description}
@@ -243,7 +209,7 @@ function HowToSection({ howTo }: { howTo: { title: string; bodyHtml: string; con
   const contactHref = howTo.contactLink && isSafeUrl(howTo.contactLink) ? howTo.contactLink : ''
 
   return (
-    <section className="rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface-soft)] px-5 py-6 sm:px-7">
+    <section className="max-w-3xl rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface-soft)] px-5 py-6 sm:px-7">
       <h2 className="text-lg font-bold text-[var(--app-text)]">{howTo.title}</h2>
       {howTo.bodyHtml && (
         <div className="mt-3 text-[14px] font-medium leading-7 text-[var(--app-muted)]">

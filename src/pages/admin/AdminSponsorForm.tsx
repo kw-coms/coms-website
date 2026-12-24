@@ -1,16 +1,15 @@
 import { useRef, useState } from 'react'
 import { ImagePlus, X } from 'lucide-react'
 import { showToast } from '../../components/common/Toast'
-import { deleteSponsorImage, sponsorImageSrc, uploadSponsorImage, type SponsorTier } from '../../services/sponsorApi'
+import { deleteSponsorImage, sponsorImageSrc, uploadSponsorImage } from '../../services/sponsorApi'
 import type { SponsorFormValue } from './sponsorFormUtils'
 
 const fieldClass = 'mt-1 w-full rounded-lg border border-[var(--app-hairline)] bg-white px-3 py-2 text-sm text-[var(--theme-body-dark)] outline-none'
 const labelClass = 'text-sm font-semibold text-[var(--theme-body-dark)]'
 
 /** 후원자 추가/수정 폼. 저장은 부모가 담당하고, 로고 업로드만 여기서 직접 처리한다. */
-export default function AdminSponsorForm({ value, tiers, saving, onChange, onSubmit, onCancel }: {
+export default function AdminSponsorForm({ value, saving, onChange, onSubmit, onCancel }: {
   value: SponsorFormValue
-  tiers: SponsorTier[]
   saving: boolean
   onChange: (next: SponsorFormValue) => void
   onSubmit: () => void
@@ -55,7 +54,7 @@ export default function AdminSponsorForm({ value, tiers, saving, onChange, onSub
       className="rounded-lg border border-[var(--app-hairline)] bg-white/60 p-4"
     >
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <label className={labelClass}>
+        <label className={`${labelClass} sm:col-span-2`}>
           이름
           <input
             value={value.name}
@@ -66,16 +65,6 @@ export default function AdminSponsorForm({ value, tiers, saving, onChange, onSub
             className={fieldClass}
           />
         </label>
-        <label className={labelClass}>
-          등급
-          <select value={value.tierId} onChange={(event) => update({ tierId: event.target.value })} className={fieldClass}>
-            <option value="">등급 없음</option>
-            {tiers.map((tier) => (
-              <option key={tier.id} value={tier.id}>{tier.name}</option>
-            ))}
-          </select>
-        </label>
-
         <div className="sm:col-span-2">
           <p className={labelClass}>로고</p>
           <div className="mt-1 flex flex-wrap items-center gap-3">

@@ -116,6 +116,21 @@ class CalendarFeedIntegrationTest {
     }
 
     @Test
+    void schoolDaysAreInTheFeedsOnlyWhenTheAddressAsks() throws Exception {
+        var start = java.time.LocalDate.now().plusDays(3).atStartOfDay(java.time.ZoneId.of("Asia/Seoul")).toInstant();
+        var exam = new com.coms.backend.domain.ExternalContest("KWU", "2099-test");
+        exam.update("기말시험 테스트", start, start.plus(java.time.Duration.ofDays(1)), "https://www.kw.ac.kr/", "SCHOOL", java.time.Instant.now());
+        contests.save(exam);
+
+        String token = create(ME);
+        for (String address : java.util.List.of("/api/calendar/public.ics", "/api/calendar/feed/" + token + ".ics")) {
+            assertThat(mvc.perform(get(address)).andReturn().getResponse().getContentAsString()).doesNotContain("기말시험 테스트");
+            assertThat(mvc.perform(get(address + "?school=1")).andReturn().getResponse().getContentAsString()).contains("SUMMARY:기말시험 테스트");
+            assertThat(mvc.perform(get(address + "?external=1")).andReturn().getResponse().getContentAsString()).doesNotContain("기말시험 테스트");
+        }
+    }
+
+    @Test
     void onlyTheHashIsStoredAndRotateRevokesTheOldAddress() throws Exception {
         String first = create(ME);
         String stored = tokenRepository.findById(members.findByStudentId(ME).orElseThrow().getId()).orElseThrow().getTokenHash();

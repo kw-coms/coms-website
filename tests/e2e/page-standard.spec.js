@@ -2,15 +2,14 @@ import { expect, test } from '@playwright/test'
 import { asMember, mockOptionalApis } from './visualSupport.js'
 
 // The shared page frame (docs/superpowers/specs/2026-12-24-page-standard-design.md). One context, one page, many addresses.
-// Not here: home, sign-in, lesson, solving and workspace screens, the operations panel; /monthly-calendar and
-// /sponsors are changed on another branch.
-const ROUTES = '/about /activities /activity-events /activity-log /albums /apps /attendance /booking /cohorts /community /community/bookmarks /contact /draw /dues /forms /gatherings /groups /hackathon /meet /notices /officers /opportunities /privacy /projects /records /recruit /recruit-notice /resources /rewards /settings /study /study/algorithms /study/algorithms/battles /study/algorithms/external /study/algorithms/problem-sets /study/algorithms/status /study/certifications /study/ctf /study/groups /team-projects /weekly'.split(' ')
+// Not here: home, sign-in, lesson, solving and workspace screens, the operations panel.
+const ROUTES = '/about /activities /activity-events /activity-log /albums /apps /attendance /booking /cohorts /community /community/bookmarks /contact /draw /dues /forms /gatherings /groups /hackathon /meet /monthly-calendar /notices /officers /opportunities /privacy /projects /records /recruit /recruit-notice /resources /rewards /settings /sponsors /study /study/algorithms /study/algorithms/battles /study/algorithms/external /study/algorithms/problem-sets /study/algorithms/status /study/certifications /study/ctf /study/groups /team-projects /weekly'.split(' ')
 
 // Pages under those, opened while their data is missing: the title and the way back must already stand.
 const INNER = '/activity-log?write=1 /albums/1 /apps/3 /cohorts/60 /forms/1 /gatherings/1 /groups/1 /meet/1 /study/algorithms/settings /study/groups/1'.split(' ')
 const THEMES = ['retro', 'blueprint', 'terminal', 'folio', 'room403']
 // One of each kind: board, records, reading text, form, works, study list, problem list, groups.
-const THEMED = '/activities /activity-log /apps /attendance /booking /community /contact /groups /notices /privacy /records /study/algorithms /weekly'.split(' ')
+const THEMED = '/activities /activity-log /apps /attendance /booking /community /contact /groups /monthly-calendar /notices /privacy /records /sponsors /study/algorithms /weekly'.split(' ')
 
 export async function measure(page) {
   return page.evaluate(() => {

@@ -13,6 +13,7 @@ import {
   sponsorPeriodLabel,
   visibleSponsorGroups,
 } from '../src/utils/sponsors.ts'
+import { sponsorFormPayload, sponsorFormValue } from '../src/pages/admin/sponsorFormUtils.ts'
 
 const TODAY = new Date('2026-09-04T12:00:00')
 
@@ -96,7 +97,7 @@ const settings = normalizeSponsorPageSettings({ heroTitle: '  ', layout: 'carous
 assert.equal(settings.heroTitle, '후원자')
 assert.equal(settings.layout, 'grid', '알 수 없는 레이아웃은 grid 로 되돌린다')
 assert.equal(settings.showCounts, false)
-assert.equal(settings.showTierLabels, true)
+assert.equal('showTierLabels' in normalizeSponsorPageSettings({ showTierLabels: false }), false, '예전 설정의 등급 라벨 값은 읽고 버린다')
 assert.equal(settings.accentColor, DEFAULT_SPONSOR_ACCENT)
 assert.equal(settings.howToSection.title, '후원 안내')
 assert.equal(normalizeSponsorPageSettings({ layout: 'list' }).layout, 'list')
@@ -105,5 +106,9 @@ assert.equal(normalizeSponsorPageSettings(null).thankYouMessage.length > 0, true
 // --- 목록 캐시 키는 보는 사람마다 다르다(로그인/로그아웃 시 다시 가져온다) ------------------
 assert.notDeepEqual(queryKeys.sponsors.list('guest'), queryKeys.sponsors.list('2023000002'))
 assert.deepEqual(queryKeys.sponsors.list('guest'), queryKeys.sponsors.list('guest'))
+
+// --- 관리 폼에는 등급 칸이 없지만, 저장된 tierId 는 그대로 돌려보낸다 -------------------
+assert.equal(sponsorFormPayload(sponsorFormValue({ name: '후원사', tierId: 4 })).tierId, 4)
+assert.equal(sponsorFormPayload(sponsorFormValue({ name: '후원사', tierId: null })).tierId, null)
 
 console.log('sponsorsPage tests passed')

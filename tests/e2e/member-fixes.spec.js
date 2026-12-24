@@ -727,6 +727,7 @@ test.describe('phone layouts', () => {
       const here = url.searchParams.get('year') === '2026' && url.searchParams.get('month') === '7'
       return route.fulfill({ json: here ? [{ recurringScheduleId: 3, date: '2026-07-06', title: '정기 회의', category: 'MEETING', startTime: '18:00', endTime: '19:00', location: '동아리방' }] : [] })
     })
+    await page.addInitScript(() => localStorage.setItem('coms:calendar:view', 'grid')) // phones default to the list
     await page.goto('/monthly-calendar')
     await page.getByRole('button', { name: '6일 일정 보기', exact: true }).click()
     await expect(page.getByTestId('calendar-agenda')).toBeVisible()
