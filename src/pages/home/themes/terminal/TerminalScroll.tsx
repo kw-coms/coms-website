@@ -18,6 +18,7 @@ import { studyPanes } from '../../kit/studyPanes'
 import { useAskObstacle } from '../../../../components/ask/askObstacles'
 import RoomNowCard from '../../RoomNowCard'
 import TerminalField from './TerminalField'
+import { Wordmark } from './Wordmark'
 
 // The scroll home of the terminal theme: ONE terminal that stays on screen. On a wide screen the viewport is the terminal, split
 // into tmux-like panes (a file tree, the main pane where the session runs, a monitor with the real numbers) and scrolling does not
@@ -80,35 +81,6 @@ const OPEN: Record<string, number> = {
   'tree study': LEARN, 'tree study/': LEARN,
   './judge': TRY, './judge solution.js': TRY, judge: TRY,
   './join': JOIN, join: JOIN,
-}
-
-// 5x7 dot-matrix wordmark. Pure SVG: scales exactly, needs no font, and every lit dot can glow like a phosphor.
-const GLYPH: Record<string, string[]> = {
-  C: ['.###.', '#...#', '#....', '#....', '#....', '#...#', '.###.'],
-  O: ['.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'],
-  M: ['#...#', '##.##', '#.#.#', '#...#', '#...#', '#...#', '#...#'],
-  "'": ['.#', '.#', '#.', '..', '..', '..', '..'],
-  s: ['.....', '.....', '.####', '#....', '.###.', '....#', '####.'],
-}
-const WORD = ['C', 'O', 'M', "'", 's']
-const DOTS = (() => {
-  const dots: { x: number; y: number }[] = []
-  let x = 0
-  for (const ch of WORD) {
-    const g = GLYPH[ch]
-    g.forEach((row, y) => [...row].forEach((c, i) => { if (c === '#') dots.push({ x: x + i, y }) }))
-    x += g[0].length + 1
-  }
-  return { dots, cols: x - 1 }
-})()
-
-function Wordmark({ outline = false }: { outline?: boolean }) {
-  const { dots, cols } = DOTS
-  return (
-    <svg className={`tm-mark${outline ? ' tm-mark--outline' : ''}`} viewBox={`-0.5 -0.5 ${cols + 1} 8`} aria-hidden="true" focusable="false">
-      {dots.map((d, k) => <rect key={k} x={d.x + 0.07} y={d.y + 0.07} width={0.86} height={0.86} rx={0.1} style={{ '--c': d.x } as CSSProperties} />)}
-    </svg>
-  )
 }
 
 function Prompt({ user, cmd }: { user: string; cmd: string }) {

@@ -4,7 +4,7 @@ import { useEffect } from 'react'
 // (see AskWidget). The widget does not watch the whole document for them: each component that
 // renders one tells the widget when it appears or goes away.
 export const ASK_OBSTACLES_EVENT = 'coms:ask-obstacles'
-export const ASK_OBSTACLE_SELECTOR = '.appearance-actions, .scene-opening__ticker, .scene-rail, .coms-toast, .coms-perf-notice, .rs-taskbar, .tm-status'
+export const ASK_OBSTACLE_SELECTOR = '.appearance-actions, .scene-opening__ticker, .scene-rail, .coms-toast, .coms-perf-notice, .rs-taskbar, .tm-status, .tmh-prompt'
 
 export function useAskObstacle(present = true) {
   useEffect(() => {
