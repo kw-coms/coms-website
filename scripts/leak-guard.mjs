@@ -254,7 +254,9 @@ export function scanNew({ files, known }, cwd = repoRoot) {
       else if (!path.startsWith(PUZZLE_DATA_PREFIX) && hasPhotoMetadata(content)) findings.push({ file: path, line: 0, rule: 'photo-metadata', match })
     }
     personal.push(...personalData(path).map((p) => ({ ...p, file: path, line: 0 })))
-    if (!isBinaryPath(path)) personal.push(...personalData(decodeText(content)).map((p) => ({ ...p, file: path })))
+    // Tests need many student numbers, and the club does not mind one on its own. A real roster is a sheet, which is refused above.
+    const inTests = /(?:^|\/)tests?\//.test(path)
+    if (!isBinaryPath(path)) personal.push(...personalData(decodeText(content)).filter((p) => !(inTests && p.kind === 'student-number')).map((p) => ({ ...p, file: path })))
   }
   let publicLines = ''
   if (personal.length && known.length) {

@@ -231,6 +231,11 @@ for (const v of [phone, phone.replaceAll('-', ''), phone.replaceAll('-', ' '), p
 for (const t of [student, `"${student}"`, `_${student}_`, `홍길동,3,${student},60기`]) assert.deepEqual(rules(scan('a.java', t)), ['personal-data:student-number'])
 for (const v of [email, email.toUpperCase(), 'contest99' + '@' + 'gmail.com', 'minsu' + '@' + 'kw.ac.kr']) assert.deepEqual(rules(scan('a.ts', `mailto:${v}.`)), ['personal-data:email'])
 assert.deepEqual(rules(scan(`docs/제출_${student}.txt`)), ['personal-data:student-number'], 'file name')
+for (const path of ['tests/a.test.mjs', 'tests/e2e/a.spec.js', 'backend/src/test/java/A.java']) {
+  assert.deepEqual(rules(scan(path, student)), [], `${path}: student numbers are allowed in tests`)
+  assert.deepEqual(rules(scan(path, phone)), ['personal-data:phone'], `${path}: phone numbers are not`)
+}
+assert.deepEqual(rules(scan('src/latest/a.ts', student)), ['personal-data:student-number'], 'only a real test folder counts')
 
 // Made-up values and long numbers pass.
 const madeUp = ['010-0000-0000', '010-1234-5678', '01012345678', '010-1111-2222', '010-9999-8888', '010-2345-6789', '011-123-4567', '2026000001', '2099100001', '2026123456', '2026999999', '2026990101', '2020100001', 'user1' + '@' + 'gmail.com', '2026000001' + '@' + 'kw.ac.kr', 'kim' + '@' + 'example.com']
