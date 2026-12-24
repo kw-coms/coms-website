@@ -6,6 +6,8 @@ import {
   buildCalendarDayEvents,
   parseCalendarYear,
   visibleDayEvents,
+  cellEvents,
+  listDays,
 } from '../src/utils/monthlyCalendar.ts'
 
 const calendarMonth = {
@@ -139,8 +141,59 @@ assert.match(
 )
 assert.match(
   calendarSection,
-  /const Heading = compact \? 'h2' : PageHeading[\s\S]*?<Heading [^>]*>동아리 일정 캘린더<\/Heading>/,
+  /const Heading = compact \? 'h2' : PageHeading[\s\S]*?<Heading [^>]*>동아리 일정<\/Heading>/,
   '/monthly-calendar needs an <h1>; the compact block on the home page stays an <h2>',
 )
+
+// Order is always club, school, contest, and contests never take a cell line, even when every day of
+// the month has several of them.
+const crowdedMonth = buildCalendarDayEvents({
+  calendarMonth,
+  scheduleItems: [
+    { id: 1, title: '늦은 회의', kind: 'SCHEDULE', eventDate: '2026-06-10', startTime: '23:00' },
+    { id: 2, title: '세미나', kind: 'SCHEDULE', eventDate: '2026-06-10', startTime: '18:00' },
+  ],
+  schoolEvents: [
+    { title: '기말시험', startDate: '2026-06-09', endDate: '2026-06-15' },
+    { title: '여름 계절수업', startDate: '2026-06-09', endDate: '2026-07-02' },
+  ],
+  externalContests: Array.from({ length: 30 * 3 }, (_, i) => {
+    const day = String((i % 30) + 1).padStart(2, '0')
+    return { source: 'CODEFORCES', title: `Round ${i}`, startAt: `2026-06-${day}T00:00:00Z`, endAt: `2026-06-${day}T02:00:00Z`, url: `https://codeforces.com/contest/${i}` }
+  }),
+})
+assert.deepEqual(crowdedMonth[10].map((event) => event.title).slice(0, 4), ['세미나', '늦은 회의', '기말시험', '여름 계절수업'])
+assert.ok(crowdedMonth[10].slice(4).every((event) => event.external))
+for (const day of calendarMonth.days) {
+  const cell = cellEvents(crowdedMonth[day])
+  assert.equal(cell.contestCount, 3, `day ${day}`)
+  assert.ok(cell.visible.every((event) => !event.external), `day ${day}: no contest bar`)
+}
+assert.deepEqual(cellEvents(crowdedMonth[10]).visible.map((event) => event.title), ['세미나', '늦은 회의'])
+assert.equal(cellEvents(crowdedMonth[10]).showContests, false, 'no room left for the count')
+assert.equal(cellEvents(crowdedMonth[1]).showContests, true)
+
+// A school span of 7 days or less is a band; a longer one is printed on its first and last day only,
+// and the day panel still has it on every day.
+assert.equal(crowdedMonth[12].find((event) => event.title === '기말시험').cellTitle, undefined)
+assert.equal(crowdedMonth[9].find((event) => event.title === '여름 계절수업').cellTitle, '여름 계절수업 시작')
+assert.equal(crowdedMonth[12].find((event) => event.title === '여름 계절수업').cellTitle, null)
+assert.deepEqual(cellEvents(crowdedMonth[12]).visible.map((event) => event.title), ['기말시험'])
+const winter = { title: '동계 계절수업', startDate: '2026-12-22', endDate: '2027-01-14' }
+const month = (year, m, days) => ({ year, month: m, days: Array.from({ length: days }, (_, i) => i + 1) })
+const december = buildCalendarDayEvents({ calendarMonth: month(2026, 11, 31), schoolEvents: [winter] })
+const january = buildCalendarDayEvents({ calendarMonth: month(2027, 0, 31), schoolEvents: [winter] })
+assert.equal(december[22][0].cellTitle, '동계 계절수업 시작')
+assert.equal(january[1][0].cellTitle, null)
+assert.equal(january[14][0].cellTitle, '동계 계절수업 끝')
+assert.equal(january[15], undefined)
+
+// The list shows a span once: on its first day, or under the first listed day when already going.
+const titles = (days) => days.flatMap((group) => group.events.map((event) => `${group.day}:${event.title}`))
+assert.deepEqual(titles(listDays(december, { from: 24, to: 31, carry: true })), ['24:동계 계절수업'])
+assert.deepEqual(titles(listDays(december, { from: 1, to: 31 })), ['22:동계 계절수업'])
+assert.deepEqual(titles(listDays(january, { from: 1, to: 31 })), [], 'not repeated in the next month')
+assert.deepEqual(titles(listDays(december, { from: 1, to: 23, endBefore: '2026-12-24' })), [], 'still going: not in the past part')
+assert.deepEqual(listDays({}, { from: 24, to: 31, keepDay: 24 }), [{ day: 24, events: [] }], 'today keeps its line')
 
 console.log('monthly calendar contract passed')

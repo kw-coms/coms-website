@@ -625,19 +625,7 @@ button.cal-day-number::after {
 	}
 }
 
-.cal-export-short {
-	display: none;
-}
-
 @media (max-width: 759px) {
-	.cal-export-long {
-		display: none;
-	}
-
-	.cal-export-short {
-		display: inline;
-	}
-
 	.cal-weekdays span {
 		justify-self: center;
 		margin-left: 0;

@@ -19,3 +19,10 @@ export function listExternalContests(from: string, to: string): Promise<External
 export function nextExternalContests(limit: number, category?: ExternalContest['category']): Promise<ExternalContest[]> {
   return request(`/api/contests/external?limit=${limit}${category ? `&category=${category}` : ''}`)
 }
+
+export type SchoolEvent = { title: string; startDate: string; endDate: string; url: string }
+
+/** The university's academic calendar between two dates (YYYY-MM-DD, both inclusive). */
+export function listSchoolEvents(from: string, to: string): Promise<SchoolEvent[]> {
+  return request(`/api/calendar/school?from=${from}&to=${to}`)
+}

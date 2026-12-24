@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { CalendarPlus, Copy } from 'lucide-react'
 import { confirmDialog } from '../../components/common/ConfirmDialog'
 import { showToast } from '../../components/common/Toast'
@@ -47,7 +47,7 @@ function FeedLinks({ url, label }: { url: string; label: string }) {
   )
 }
 
-export function CalendarSubscribePanel({ loggedIn }: { loggedIn: boolean }) {
+export function CalendarSubscribePanel({ loggedIn, children }: { loggedIn: boolean; children?: ReactNode }) {
   const [active, setActive] = useState<boolean | null>(null)
   const [token, setToken] = useState('')
   const [busy, setBusy] = useState(false)
@@ -98,14 +98,13 @@ export function CalendarSubscribePanel({ loggedIn }: { loggedIn: boolean }) {
   const personalUrl = token ? withExternal(absolute(`/api/calendar/feed/${token}.ics`)) : ''
 
   return (
-    <details className="mt-4 rounded-xl border border-[var(--app-hairline)] bg-[var(--app-surface)] p-4" data-testid="calendar-subscribe">
-      <summary className="flex min-h-10 cursor-pointer items-center gap-2 text-sm font-semibold">
-        <CalendarPlus size={16} aria-hidden="true" />
-        폰 캘린더에 구독
+    <details className="cal-add" data-testid="calendar-subscribe">
+      <summary className="cal-chip-button">
+        <CalendarPlus size={15} aria-hidden="true" />
+        내 캘린더에 추가
       </summary>
-      <p className="mt-3 text-sm text-[var(--app-muted)]">
-        한 번 구독하면 일정이 바뀔 때마다 폰 캘린더가 알아서 갱신됩니다(약 1시간마다).
-      </p>
+      <div className="cal-add-box">
+      {children}
 
       <label className="mt-3 flex min-h-10 items-center gap-2 text-sm">
         <input type="checkbox" checked={external} onChange={(event) => setExternal(event.target.checked)} className="size-4 accent-[var(--app-accent)]" />
@@ -147,6 +146,7 @@ export function CalendarSubscribePanel({ loggedIn }: { loggedIn: boolean }) {
         <li>아이폰: 캘린더 앱에서 열기를 누르고 구독을 확인하세요.</li>
         <li>안드로이드: 구글 캘린더에 추가를 누르거나, 구글 캘린더 웹의 다른 캘린더 추가에서 URL로 붙여 넣으세요.</li>
       </ul>
+      </div>
     </details>
   )
 }
