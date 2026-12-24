@@ -190,7 +190,7 @@ const madeUpStudentNumber = (year, rest) => year < 1960 || year > 2039 || /^(?:0
 // [kind, pattern, is it obviously made up?]. Neighbouring letters or digits (hex dumps, hashes, long numbers) and decimals never match.
 const PERSONAL_DATA = [
   // No Korean mobile number has a middle block that starts with 0 or 1.
-  ['phone', /(?<![0-9A-Za-z]|\d\.)(?:\+82[-. ]?0?|0)1[016789][-. ]?(\d{3,4})[-. ]?(\d{4})(?![0-9A-Za-z]|\.\d)/g, ([, middle, last]) => /^[01]/.test(middle) || (sameDigit(middle) && sameDigit(last)) || countingRun(middle + last)],
+  ['phone', /(?<![0-9A-Za-z]|\d\.)(?:\+82[-. ]?0?|0)1[016789][-. )\u2013]{0,3}(\d{3,4})[-. \u2013]{0,3}(\d{4})(?![0-9A-Za-z]|\.\d)/g, ([, middle, last]) => /^[01]/.test(middle) || (sameDigit(middle) && sameDigit(last)) || countingRun(middle + last)],
   // Admission year, 3-digit department, 3-digit serial.
   ['student-number', /(?<![0-9A-Za-z]|\d\.)((?:19|20)\d\d)(\d{6})(?![0-9A-Za-z]|\.\d)/g, ([, year, rest]) => madeUpStudentNumber(year, rest)],
   ['email', /(?<![\w.%+-])([\w.%+-]{1,64})@(?:gmail\.com|naver\.com|daum\.net|hanmail\.net|kakao\.com|nate\.com|icloud\.com|outlook\.(?:com|kr)|hotmail\.com|kw\.ac\.kr)(?![\w-])/gi, ([, local]) =>
@@ -225,9 +225,21 @@ function readBlobs(cwd, entries) {
 // known: public commits, the ones the new commits start from and base itself.
 export function newFiles({ cwd = repoRoot, base = '', tips = ['HEAD'] } = {}) {
   const range = [...tips, '--not', base || '--remotes=origin']
-  const entries = lines(git(cwd, ['rev-list', '--objects', '--filter=object:type=blob', '--filter-provided-objects', ...range])).map((line) => ({ sha: line.split(' ', 1)[0], path: line.slice(line.indexOf(' ') + 1) }))
+  const fresh = new Map(lines(git(cwd, ['rev-list', '--objects', '--filter=object:type=blob', '--filter-provided-objects', ...range])).map((line) => [line.split(' ', 1)[0], line.slice(line.indexOf(' ') + 1)]))
+  // rev-list names each content once. The log names every path it was committed under, and the rules depend on the path.
+  const raw = git(cwd, ['log', '--format=', '--root', '--raw', '--no-abbrev', '--no-renames', '--diff-merges=separate', '--diff-filter=d', '-z', ...range]).toString('utf8').split('\0')
+  const entries = new Map()
+  for (let i = 0; i < raw.length; i++) {
+    const sha = /^\s*:\d{6} \d{6} [0-9a-f]+ ([0-9a-f]+) [A-Z]/.exec(raw[i])?.[1]
+    if (!sha) continue
+    const path = raw[++i]
+    if (fresh.has(sha)) entries.set(`${sha} ${path}`, { sha, path })
+  }
+  const named = new Set([...entries.values()].map(({ sha }) => sha))
+  // What is left hangs on a tag, outside every commit.
+  for (const [sha, path] of fresh) if (!named.has(sha)) entries.set(sha, { sha, path })
   const known = lines(git(cwd, ['rev-list', '--boundary', ...range])).filter((line) => line.startsWith('-')).map((line) => line.slice(1))
-  return { files: readBlobs(cwd, entries), known: base ? [...known, base] : known }
+  return { files: readBlobs(cwd, [...entries.values()]), known: base ? [...known, base] : known }
 }
 
 // Staged content comes from the index, not from the working tree. During a merge the other side counts as known too.

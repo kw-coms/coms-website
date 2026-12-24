@@ -227,6 +227,7 @@ for (const [name, image] of [['camera', jpeg(exif(0x10f))], ['location', jpeg(ex
 for (const image of [jpeg(exif(0x112)), jpeg(exif(0x8769, 0xa002)), Buffer.from([0xff, 0xd8, 0xff, 0xdb])]) assert.ok(!hasPhotoMetadata(image), 'no origin in the picture')
 
 // Real-looking values are caught in text and in file names, in every usual spelling.
+for (const v of [phone.replace('-', ') '), `(${phone.replace('-', ')')}`, phone.replaceAll('-', ' - '), phone.replaceAll('-', '\u2013')]) assert.deepEqual(rules(scan('a.md', v)), ['personal-data:phone'], v)
 for (const v of [phone, phone.replaceAll('-', ''), phone.replaceAll('-', ' '), phone.replaceAll('-', '.'), '+82 ' + phone.slice(1), ['011', '372', '5914'].join('-')]) assert.deepEqual(rules(scan('a.md', `전화 ${v}입니다`)), ['personal-data:phone'], `phone: ${v.length}`)
 for (const t of [student, `"${student}"`, `_${student}_`, `홍길동,3,${student},60기`]) assert.deepEqual(rules(scan('a.java', t)), ['personal-data:student-number'])
 for (const v of [email, email.toUpperCase(), 'contest99' + '@' + 'gmail.com', 'minsu' + '@' + 'kw.ac.kr']) assert.deepEqual(rules(scan('a.ts', `mailto:${v}.`)), ['personal-data:email'])
@@ -286,6 +287,22 @@ try {
   rmSync(join(repo, 'public/activities/new.jpg'))
   const gone = commit('delete')
   for (const f of [fresh(''), fresh(base), fresh('origin/main', gone)]) assert.deepEqual(f, [{ file: 'public/activities/new.jpg', line: 0, rule: 'private-file', match: '.jpg' }])
+  git('reset', '-q', '--hard', base)
+
+  // The same content under several paths: each path is judged, also when a later commit renames it, and a name may hold a newline.
+  put('aaa.txt', 'one')
+  for (const p of ['z/roster.csv', 'z/member\nlist.csv', 'secrets/db.txt']) put(p, 'one')
+  put('docs/images/a.png', 'two')
+  put('photos/me.png', 'two')
+  put('backend/src/test/T.java', student)
+  put('docs/list.md', student)
+  put('r.csv', 'three')
+  git('add', '-Af')
+  git('commit', '-q', '-m', 'copies')
+  renameSync(join(repo, 'r.csv'), join(repo, 'r.txt'))
+  commit('rename a new file')
+  const copies = ['docs/list.md', 'photos/me.png', 'r.csv', 'secrets/db.txt', 'z/member\nlist.csv', 'z/roster.csv']
+  assert.deepEqual([...new Set(fresh('').map((f) => f.file))].sort(), copies)
   git('reset', '-q', '--hard', base)
 
   // Renaming a public file and moving a public value publish nothing new; a new value next to it does.
