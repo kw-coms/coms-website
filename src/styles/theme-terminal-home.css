@@ -220,11 +220,14 @@
 		&:not([data-theme-mode='dark']) .tm-scroll.tm-home { padding-inline: 30px; --tmh-pad: 10px; }
 		& .tmh-body { padding-block: 10px 14px; }
 		& .tmh-hero { grid-template-columns: minmax(0, 1fr); gap: 8px; min-height: 0; padding-block: 0 14px; }
-		& .tmh-cube { height: 236px; }
+		& .tmh-cube { height: 204px; }
 		& .tm-home .tm-mark { width: min(100%, 17rem); }
 		& .tmh-copy { margin-top: 12px; font-size: 1rem; }
 		& .tmh-recruit,
 		& .tmh-news { margin-top: 10px; }
+		/* the buttons come before the small print: lower, the round 질문하기 button covers them on the first screen of an iPhone */
+		& .tmh-recruit { display: grid; }
+		& .tmh-recruit p { order: 1; margin-top: 10px; }
 		& .tmh-actions { flex-wrap: nowrap; gap: 8px; margin-top: 12px; }
 		& .tmh-actions .tm-cta { flex: 1 1 auto; justify-content: center; padding: 0 6px; white-space: nowrap; }
 		& .tmh-dirs { grid-template-columns: minmax(0, 1fr); gap: 20px; margin-top: 14px; }
