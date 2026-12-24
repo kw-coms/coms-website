@@ -19,11 +19,11 @@ test.describe('lock icons', () => {
     await nav(page).getByRole('button', { name: '멤버', exact: true }).click()
     const panel = page.locator('#nav-panel')
     const column = (name) => panel.getByRole('region', { name })
-    for (const label of ['커뮤니티', '회지·인기투표', '롤링 페이퍼', '신청·수요조사']) {
+    for (const label of ['커뮤니티', '회지·인기투표', '롤링 페이퍼', '파티 게임', '신청·수요조사']) {
       await expect(column('멤버').getByRole('button', { name: new RegExp(`^${label}`) }).locator(LOCK), label).toHaveCount(1)
     }
-    await expect(column('멤버').getByRole('button')).toHaveCount(7)
-    await expect(column('멤버').locator(LOCK)).toHaveCount(4)
+    await expect(column('멤버').getByRole('button')).toHaveCount(8)
+    await expect(column('멤버').locator(LOCK)).toHaveCount(5)
     await expect(column('멤버').getByRole('button', { name: /^공지/ }).locator(LOCK)).toHaveCount(0)
     await expect(column('멤버').getByRole('button', { name: '자료실' }).locator(LOCK)).toHaveCount(0)
     // 모임 opens 소모임, which a guest may read; the locks of its other pages are on the tabs (nav-groups.spec.js).
@@ -47,7 +47,7 @@ test.describe('lock icons', () => {
     for (const label of ['커뮤니티']) {
       await expect(menu.getByRole('button', { name: new RegExp(`^${label}`) }).locator(LOCK), label).toHaveCount(1)
     }
-    await expect(section('멤버').locator(LOCK)).toHaveCount(4)
+    await expect(section('멤버').locator(LOCK)).toHaveCount(5)
     await expect(section('멤버').getByRole('button', { name: /^공지/ }).locator(LOCK)).toHaveCount(0)
     await expect(section('멤버').getByRole('button', { name: '자료실' }).locator(LOCK)).toHaveCount(0)
     await expect(section('동아리').getByRole('button', { name: /^예약·대여/ }).locator(LOCK)).toHaveCount(1)

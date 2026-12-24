@@ -112,6 +112,8 @@ export const pwaOptions = {
       // CTF live labs (nginx.frontend.conf /ctf-lab/): deliberately vulnerable pages served by their own
       // container with a sandbox CSP. The SW must never answer them with the SPA shell or cache them.
       /^\/ctf-lab(\/|\?|$)/,
+      // Party games: a separate app in its own container, linked from the menu.
+      /^\/party(\/|\?|$)/,
       // Sibling apps the host nginx serves under sub-paths of this origin.
       // Without these the SW hijacks their navigations and renders the SPA 404.
       /^\/(foodclub|gameclub|BugSnap|LogDoctor|PRDoctor|worldcup|tier|team-randomizer|companion|phonemote|booth)(\/|$)/,

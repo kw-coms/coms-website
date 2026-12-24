@@ -49,13 +49,13 @@ const openTab = async (page, label, path) => {
 }
 const entry = (scope, label) => scope.getByRole('button', { name: new RegExp(`^${label}( \\(회원 전용\\))?$`) })
 
-test('the menu has 17 entries in three groups, the same in the panel, the footer and on a phone', async ({ page }) => {
+test('the menu has 18 entries in three groups, the same in the panel, the footer and on a phone', async ({ page }) => {
   await mockOptionalApis(page)
   await page.goto('/about')
   const expected = {
     club: ['소개', '활동', '프로젝트', '예약·대여', '지원하기'],
     learn: ['스터디 자료', '알고리즘 문제', 'CTF 문제실', '회로 Lab', '외부 일정'],
-    members: ['공지', '커뮤니티', '자료실', '모임', '회지·인기투표', '롤링 페이퍼', '신청·수요조사'],
+    members: ['공지', '커뮤니티', '자료실', '모임', '회지·인기투표', '롤링 페이퍼', '파티 게임', '신청·수요조사'],
   }
   await group(page, '멤버').click()
   await expect(panel(page).locator('[data-nav-col]')).toHaveCount(3)
@@ -64,7 +64,7 @@ test('the menu has 17 entries in three groups, the same in the panel, the footer
   await expect(panel(page).getByRole('button', { name: '활동', exact: true })).toContainText('기록 · 사진첩 · 월별 일정')
 
   const footer = page.getByRole('navigation', { name: '사이트맵' })
-  await expect(footer.getByRole('link')).toHaveCount(17)
+  await expect(footer.getByRole('link')).toHaveCount(18)
 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.getByRole('button', { name: '메뉴 열기' }).click()
@@ -206,7 +206,7 @@ test.describe('desktop panel', () => {
     await page.keyboard.press('Enter')
     await expect(panel(page)).toBeVisible()
     // Past the last entry the focus leaves the panel for the search button.
-    for (let i = 0; i < 7; i += 1) await page.keyboard.press('Tab')
+    for (let i = 0; i < 8; i += 1) await page.keyboard.press('Tab')
     await expect(page.getByRole('button', { name: '빠른 이동 열기' }).first()).toBeFocused()
     await expect(panel(page)).toHaveCount(0)
   })

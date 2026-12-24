@@ -13,6 +13,7 @@ import {
   Flag,
   FlaskConical,
   FolderOpen,
+  Gamepad2,
   Grid3x3,
   Images,
   Mail,
@@ -476,8 +477,8 @@ const hub = (entry: Pick<NavItem, 'id' | 'label' | 'sub'>, tabs: NavItem[]): Nav
 
 /**
  * The menu, in three groups: the one source for the header bar and its panel, the phone menu and the footer.
- * Pages that belong together share one entry and are tabs of each other. Lab (/lab/) and the rolling paper
- * (/snowdrop/) are separate apps, not router pages (see isFullPageLink).
+ * Pages that belong together share one entry and are tabs of each other. Lab (/lab/), the rolling paper
+ * (/snowdrop/) and the party games (/party/) are separate apps, not router pages (see isFullPageLink).
  */
 export const navGroups: NavGroup[] = [
   {
@@ -537,6 +538,7 @@ export const navGroups: NavGroup[] = [
       ]),
       fromActivityItem('activity-events'),
       { id: 'rolling-paper', label: '롤링 페이퍼', sub: 'Rolling Paper', path: '/snowdrop/', icon: Mail, auth: true, keywords: '편지 답장 크리스마스 연말 눈꽃편지 snowdrop' },
+      { id: 'party', label: '파티 게임', sub: 'Party', path: '/party/', icon: Gamepad2, auth: true, keywords: '게임 소모임 대회 미니게임 보드게임 컴스 마블 그림 맞히기 그림 퀴즈 COM party' },
       { id: 'club-forms', label: '신청·수요조사', sub: 'Forms', path: '/forms', icon: ClipboardCheck, auth: true, keywords: '접수 설문 참가 신청' },
     ],
   },

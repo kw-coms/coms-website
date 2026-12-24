@@ -91,8 +91,8 @@ assert.equal(quickDate(null), '')
 const dialog = readFileSync(new URL('../src/components/QuickSearchDialog.tsx', import.meta.url), 'utf8')
 assert.match(dialog, /\.\.\.navPages\.map\(\(item\) => page\(item\.path/, 'every page of the menu is in the quick jump')
 assert.match(dialog, /navPages\.filter\(\(item\) => item\.auth\)/, 'member-only items carry the lock')
-// 17 entries, and all 31 pages of the menu before it was grouped.
-assert.equal(navGroups.flatMap((group) => group.items).length, 17)
-assert.deepEqual(navPages.map((page) => page.path).sort(), ['/about', '/activities', '/activity-events', '/activity-log', '/albums', '/apps', '/attendance', '/booking', '/community', '/contact', '/draw', '/forms', '/gatherings', '/groups', '/hackathon', '/lab/', '/meet', '/monthly-calendar', '/notices', '/officers', '/opportunities', '/projects', '/records', '/recruit', '/resources', '/snowdrop/', '/sponsors', '/study', '/study/algorithms', '/study/ctf', '/team-projects'])
+// 17 entries with all 31 pages of the menu before it was grouped, and since then the party games (/party/).
+assert.equal(navGroups.flatMap((group) => group.items).length, 18)
+assert.deepEqual(navPages.map((page) => page.path).sort(), ['/about', '/activities', '/activity-events', '/activity-log', '/albums', '/apps', '/attendance', '/booking', '/community', '/contact', '/draw', '/forms', '/gatherings', '/groups', '/hackathon', '/lab/', '/meet', '/monthly-calendar', '/notices', '/officers', '/opportunities', '/party/', '/projects', '/records', '/recruit', '/resources', '/snowdrop/', '/sponsors', '/study', '/study/algorithms', '/study/ctf', '/team-projects'])
 
 console.log('quick search contract passed')
