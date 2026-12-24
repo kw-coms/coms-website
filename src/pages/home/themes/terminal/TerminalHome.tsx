@@ -29,12 +29,13 @@ const COMMANDS = ['help', 'ls', 'tree', 'cd', 'open', 'cat', 'neofetch', 'clear'
 // C is the club, S the study, M what members make.
 const FACE: Record<string, Face> = { about: 'C', activities: 'S', projects: 'M' }
 
+// The shown name comes first; only that one is searched in the middle, so that `ps` does not open /apps.
 const plain = (text: string) => text.replace(/[\s/]+/g, '').toLowerCase()
 function match<T>(items: T[], names: (item: T) => string[], typed: string) {
   const key = plain(typed)
   if (!key) return undefined
   const by = (test: (name: string) => boolean) => items.find((item) => names(item).some((name) => test(plain(name))))
-  return by((name) => name === key) ?? by((name) => name.startsWith(key)) ?? (key.length > 1 ? by((name) => name.includes(key)) : undefined)
+  return by((name) => name === key) ?? by((name) => name.startsWith(key)) ?? (key.length > 1 ? items.find((item) => plain(names(item)[0]).includes(key)) : undefined)
 }
 const findEntry = (entries: HomeEntry[], typed: string) => match(entries, (entry) => [entry.label, entry.id], typed)
 const findFolder = (folders: Folder[], typed: string) => match(folders, (folder) => [folder.title], typed)
@@ -100,13 +101,15 @@ export default function TerminalHome(props: OneScreenProps) {
       if (arg === '모집') return recruitText
       return missing
     }
-    if (name === 'cd' && ['', '~', '/', '..'].includes(arg)) { setPath(''); return null }
     if (name === 'ls' || name === 'tree' || name === 'cd') {
-      const folder = findFolder(folders, arg || path)
+      const top = ['~', '/', '..'].includes(arg)
+      if (name === 'cd' && (top || !arg)) { setPath(''); return null }
+      const folder = top ? undefined : findFolder(folders, arg || path)
       if (name === 'cd' && folder) { setPath(folder.title); return list(folder) }
       if (folder) return list(folder)
-      return arg ? missing : folders.map((item) => <div key={item.id}><p>{item.title}/</p>{list(item)}</div>)
+      return arg && !top ? missing : folders.map((item) => <div key={item.id}><p>{item.title}/</p>{list(item)}</div>)
     }
+    if (name === 'open' && !arg) return <p>open 뒤에 페이지 이름을 써 주세요. ls 를 입력하면 이름을 볼 수 있습니다.</p>
     const entry = findEntry(openable, name === 'open' ? arg : text)
     if (!entry) return name === 'open' ? missing : <p>zsh: command not found: {text}<br />help 를 입력하면 쓸 수 있는 명령이 나옵니다.</p>
     if (isFullPageLink(entry.to)) window.location.assign(entry.to)
@@ -127,9 +130,11 @@ export default function TerminalHome(props: OneScreenProps) {
   }
 
   const onKey = (key: KeyboardEvent<HTMLInputElement>) => {
-    if (key.nativeEvent.isComposing) return
+    const composing = key.nativeEvent.isComposing
+    if (composing && key.key !== 'Tab') return
     if (key.key === 'ArrowUp' || key.key === 'ArrowDown') {
       key.preventDefault()
+      if (!history.current.length) return
       at.current = Math.min(history.current.length, Math.max(0, at.current + (key.key === 'ArrowUp' ? -1 : 1)))
       setValue(history.current[at.current] ?? '')
     } else if (key.key === 'Tab' && !key.shiftKey && value.trim()) {
@@ -139,7 +144,12 @@ export default function TerminalHome(props: OneScreenProps) {
         : head.trim() === 'open' ? openable.map((entry) => entry.label)
           : head.trim() === 'cat' ? ['motd', '모집'] : folders.map((folder) => folder.title)
       const full = match(names, (name) => [name], tail)
-      if (full && full !== tail) { key.preventDefault(); setValue(head + full) }
+      if (full && full !== tail) {
+        key.preventDefault()
+        // The last Hangul syllable is still being composed when Tab comes: leaving the field and returning settles it first.
+        if (composing) { key.currentTarget.blur(); key.currentTarget.focus({ preventScroll: true }) }
+        setValue(head + full)
+      }
     }
   }
 

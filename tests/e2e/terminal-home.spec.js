@@ -103,6 +103,9 @@ test('the prompt opens a page by name, completes with Tab and explains what it d
   await openHome(page)
   const input = page.getByRole('textbox', { name: '명령 입력' })
   const log = page.getByRole('log', { name: '명령 결과' })
+  await input.fill('hel')
+  await input.press('ArrowUp') // no history yet: the draft stays
+  await expect(input).toHaveValue('hel')
   await input.fill('help')
   await input.press('Enter')
   await expect(log).toContainText('폴더 안 보기')
@@ -114,6 +117,11 @@ test('the prompt opens a page by name, completes with Tab and explains what it d
   await expect(log).toContainText('command not found: 아무말')
   await input.press('ArrowUp')
   await expect(input).toHaveValue('아무말')
+  for (const [typed, answer] of [['ps', 'command not found: ps'], ['open', 'open 뒤에 페이지 이름을 써 주세요'], ['ls ..', '작품과 대회/']]) {
+    await input.fill(typed)
+    await input.press('Enter')
+    await expect(page.locator('.tmh-log > div').last()).toContainText(answer)
+  }
   await input.fill('clear')
   await input.press('Enter')
   await expect(log).toBeEmpty()
@@ -125,6 +133,19 @@ test('the prompt opens a page by name, completes with Tab and explains what it d
   const target = await page.locator('.tmh-dirs a[data-hit]').getAttribute('href')
   await input.press('Enter')
   await expect(page).toHaveURL((url) => url.pathname + url.hash === target)
+})
+
+test('Tab completes a name while its last Hangul syllable is still being composed', async ({ page }) => {
+  await openHome(page)
+  const input = page.getByRole('textbox', { name: '명령 입력' })
+  await input.click()
+  const ime = await page.context().newCDPSession(page)
+  await ime.send('Input.imeSetComposition', { text: '회로', selectionStart: 2, selectionEnd: 2 })
+  await input.press('Tab')
+  await expect(input).toHaveValue('회로 Lab')
+  await expect(input).toBeFocused()
+  await page.keyboard.type('!')
+  await expect(input).toHaveValue('회로 Lab!')
 })
 
 test('the prompt stays in sight when the answers get long', async ({ page }) => {
