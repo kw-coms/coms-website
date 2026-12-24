@@ -49,7 +49,7 @@ export default function RecruitNotice({ onBack, onApply }: { onBack: () => void;
         )}>COM&apos;s 모집 공지</PageHeading>
 
         <div className="grid gap-0 lg:grid-cols-[1fr_320px]">
-          <article className="min-w-0 space-y-8 p-5 sm:p-8">
+          <article className="min-w-0 space-y-8 py-4 sm:py-6 sm:pr-8">
             <div className="space-y-4">
               <div className="inline-flex items-center gap-2 text-sm font-bold text-[var(--app-accent-text)]">
                 <PenLine size={16} />

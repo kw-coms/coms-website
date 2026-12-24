@@ -90,9 +90,6 @@ function ActivityLogSection({ compact = false }: { compact?: boolean }) {
     else setParams({}, { replace: true })
   }
   useEffect(() => { if (formOpen) scrollToTopInstant() }, [formOpen])
-  // On its own page (/activity-log) this is the only page-level heading, so it is the <h1>;
-  // embedded as a compact block inside another page it stays an <h2>.
-  const Heading = compact ? 'h2' : PageHeading
 
   // Register a view once per activity per mount when the card is opened.
   const registerActivityView = async (item) => {
@@ -126,23 +123,26 @@ function ActivityLogSection({ compact = false }: { compact?: boolean }) {
           {formOpen ? (
             <PageHeading>{editId ? '활동 고치기' : '활동 올리기'}</PageHeading>
           ) : (
-            <div className="flex flex-wrap items-end justify-between gap-5">
+            compact ? (
               <div>
-                {compact && <p className="apple-eyebrow">Activity log</p>}
-                <Heading className="apple-display mt-3 text-4xl sm:text-5xl">활동 기록</Heading>
+                <p className="apple-eyebrow">Activity log</p>
+                <h2 className="apple-display mt-3 text-4xl sm:text-5xl">활동 기록</h2>
               </div>
-              {!compact && isAdmin && !isLocked && (
-                <div className="flex flex-col gap-2 sm:flex-row">
-                  <button type="button" onClick={() => setCategoryManagerOpen((open) => !open)} className="apple-action-secondary inline-flex min-h-11 items-center justify-center gap-2 px-5 py-2.5 text-sm">
+            ) : (
+              <>
+                <PageHeading action={isAdmin && !isLocked && (
+                  <button type="button" onClick={() => { setParams({ write: '1' }); setSubmitError(''); setActivityNotice('') }} className="apple-action-primary inline-flex min-h-11 items-center justify-center px-4 text-sm">
+                    활동 올리기
+                  </button>
+                )}>활동 기록</PageHeading>
+                {isAdmin && !isLocked && (
+                  <button type="button" onClick={() => setCategoryManagerOpen((open) => !open)} className="apple-action-secondary mb-4 inline-flex min-h-11 items-center justify-center gap-2 px-5 text-sm">
                     <Settings2 size={15} aria-hidden="true" />
                     분류 관리
                   </button>
-                  <button type="button" onClick={() => { setParams({ write: '1' }); setSubmitError(''); setActivityNotice('') }} className="apple-action-primary inline-flex min-h-11 items-center justify-center px-5 py-2.5 text-sm">
-                    활동 올리기
-                  </button>
-                </div>
-              )}
-            </div>
+                )}
+              </>
+            )
           )}
 
           {!compact && isAdmin && !isLocked && categoryManagerOpen && !formOpen && (

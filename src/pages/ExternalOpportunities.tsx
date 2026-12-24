@@ -143,19 +143,19 @@ export default function ExternalOpportunities() {
         onClick={() => changeFilter('category', value)} className="apps-chip">{label}</button>)}
     </div>
     <div id="opportunity-conditions" data-conds={condOpen ? 'open' : 'closed'}>
-    <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 md:grid-cols-[2fr_1fr_1fr]">
-      <label className="text-sm font-semibold">일정 검색
+    <div className="mt-4 grid grid-cols-[minmax(0,1fr)_7.5rem_auto] items-end gap-3 md:grid-cols-[2fr_1fr_1fr]">
+      <label className="text-sm font-semibold max-md:row-start-1">일정 검색
         <input type="search" value={query} onChange={event => changeFilter('q', event.target.value)}
           placeholder="제목 또는 수집 출처" className={select} />
       </label>
       <FilterToggle open={condOpen} onToggle={() => setCondOpen(!condOpen)} controls="opportunity-conditions"
         count={[phase, region, mode, deadline, recruiting].filter(Boolean).length} />
-      <label className="page-cond text-sm font-semibold">신청 상태
+      <label className="page-cond text-sm font-semibold max-md:col-span-3">신청 상태
         <select value={phase} onChange={event => changeFilter('phase', event.target.value)} className={select}>
           <option value="">참가 가능</option><option value="all">전체</option>{phaseChoices.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
       </label>
-      <label className="page-cond text-sm font-semibold">정렬
+      <label className="text-sm font-semibold max-md:col-start-2 max-md:row-start-1">정렬
         <select value={sort} onChange={event => changeFilter('sort', event.target.value === 'soon' ? '' : event.target.value)} className={select}>
           <option value="soon">신청 마감·시작순</option><option value="deadline">신청 마감순</option><option value="newest">최근 공개순</option>
         </select>

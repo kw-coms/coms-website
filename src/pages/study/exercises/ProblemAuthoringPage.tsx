@@ -206,7 +206,7 @@ function AuthoringWorkspace({ canManage }: { canManage: boolean }) {
 
   return <main className="study-page authoring-page">
     <div className="authoring-inner">
-      <PageHeading back={{ onClick: () => { if (mayLeaveDraft()) navigate('/study/algorithms') }, label: '알고리즘 문제' }}>문제 출제</PageHeading>
+      <PageHeading back={{ onClick: () => { if (mayLeaveDraft()) navigate('/study/algorithms') }, label: '알고리즘 문제' }}>새 문제 만들기</PageHeading>
 
       <div className="authoring-layout">
         <aside className="authoring-sidebar" aria-label="문제 제안 목록">

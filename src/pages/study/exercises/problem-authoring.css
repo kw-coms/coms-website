@@ -80,3 +80,6 @@
   .authoring-case { padding: 13px; }
   .authoring-main { padding: 18px; }
 }
+
+/* The form locks its fields while a proposal waits, so a sideways-scrolling editor could not be reached by keyboard. */
+.authoring-reference .cm-content { flex-shrink: 1; min-width: 0; white-space: break-spaces; overflow-wrap: anywhere; }

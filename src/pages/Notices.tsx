@@ -526,7 +526,7 @@ function NoticeBoard() {
         <PageHeading
           back={!urlId && visibleMode === 'list' ? undefined : { onClick: backToList, label: '공지' }}
           action={!urlId && visibleMode === 'list' && isAdmin && <button type="button" onClick={() => setMode('write')} className="apple-action-primary inline-flex min-h-11 items-center px-4 text-sm">공지 작성</button>}
-          note={!user && <>공개된 공지만 보여요. <Link to="/login" state={{ from: location }} className="font-bold underline">로그인</Link>하면 회원 공지도 볼 수 있어요.</>}
+          note={!user && <>공개된 공지만 표시됩니다. <Link to="/login" state={{ from: location }} className="font-bold underline">로그인</Link>하면 회원 공지도 볼 수 있어요.</>}
         >{headerTitle}</PageHeading>
 
         {!urlId && visibleMode === 'list' && (

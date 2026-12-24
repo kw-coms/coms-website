@@ -71,7 +71,7 @@ export default function RewardsPage() {
   return (
     <div className="member-rewards mx-auto min-w-0 max-w-[1132px] [[data-appearance-layout=aligned]_&]:max-w-none">
       <PageHeading action={user?.studentId && (
-        <Link to={memberProfilePath(user.profileId)} className="apple-action-secondary inline-flex min-h-11 items-center px-3.5 text-[13px]">내 프로필</Link>
+        <Link to={memberProfilePath(user.profileId)} className="apple-action-secondary inline-flex min-h-11 items-center px-3.5 text-[13px]">내 프로필 보기</Link>
       )} note={`대표 배지 ${MAX_FEATURED}개와 배경 1개를 프로필에 걸 수 있어요.`}>보상</PageHeading>
 
       <Equipped data={data} />

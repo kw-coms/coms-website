@@ -2,7 +2,6 @@
    Every theme paints on top of it; order, size and position come from here only, hence the !important. */
 :root {
 	--page-w: 1180px;
-	--page-w-read: 760px;
 	--page-gutter: 20px;
 	--page-gap: 16px;
 	--page-top: calc(var(--apple-nav-height, 44px) + env(safe-area-inset-top) + var(--page-gap));
@@ -144,6 +143,12 @@
 	display: none;
 }
 @media (max-width: 767px) {
+	:root #opportunity-conditions .page-cond-toggle {
+		grid-column: 3;
+		grid-row: 1;
+	}
+}
+@media (max-width: 767px) {
 	:root .page-cond-toggle {
 		display: inline-flex;
 		align-items: center;
@@ -168,4 +173,20 @@
 	align-items: start;
 	margin-top: 0 !important;
 	padding: 0 !important;
+}
+
+/* The tab strip is one height in every theme, so the title below it does not move. */
+:root .section-tabs > * {
+	height: 44px;
+	box-sizing: border-box;
+}
+
+/* Loading, empty and failure boxes share the title's left edge. */
+:root .apple-board-shell > :is(.activity-empty-state, .ui-empty, .ui-error, .coms-error-state) {
+	margin-inline: 0;
+}
+
+/* The column inside already has the gutter; a theme must not add a second one around it. */
+:root:root[data-appearance-layout] #main-content .page-section {
+	padding-inline: 0 !important;
 }
