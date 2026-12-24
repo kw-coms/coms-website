@@ -54,6 +54,7 @@ export default function TerminalHome(props: OneScreenProps) {
   const history = useRef<string[]>([])
   const at = useRef(0)
   const input = useRef<HTMLInputElement>(null)
+  const body = useRef<HTMLDivElement>(null)
   const user = member ? 'member' : 'guest'
   const title = settings.homeHeroTitle
 
@@ -68,8 +69,12 @@ export default function TerminalHome(props: OneScreenProps) {
   const wanted = value.replace(/^\s*open\s+/, '')
   const hit = COMMANDS.includes(value.trim().split(/\s+/)[0]) && wanted === value ? undefined : findEntry(openable, wanted)
 
-  // Printing pushes the prompt down: keep it in sight, as a terminal does.
-  useEffect(() => { if (log.length) input.current?.scrollIntoView({ block: 'nearest' }) }, [log])
+  // Show what was just printed: inside the window with a mouse, by moving the page on touch screens, where the window grows.
+  useEffect(() => {
+    if (!log.length) return
+    body.current?.scrollTo({ top: body.current.scrollHeight })
+    input.current?.scrollIntoView({ block: 'nearest' })
+  }, [log])
 
   const list = (folder: Folder) => <ul className="tmh-ls">{folder.entries.map((entry) => <li key={entry.id}><EntryLink entry={{ ...entry, note: undefined }} /></li>)}</ul>
   const recruitText = <><p>{cohort}. {settings.recruitmentPeriod}</p><ul className="tmh-ls">{[apply, recruitNotice].map((entry) => <li key={entry.id}><EntryLink entry={entry} /></li>)}</ul></>
@@ -106,8 +111,8 @@ export default function TerminalHome(props: OneScreenProps) {
     history.current.push(cmd)
     at.current = history.current.length
     if (cmd === 'clear') { setLog([]); return }
-    const body = run(cmd)
-    setLog((prev) => [...prev, { id: (prev.at(-1)?.id ?? 0) + 1, path, cmd, body }])
+    const printed = run(cmd)
+    setLog((prev) => [...prev, { id: (prev.at(-1)?.id ?? 0) + 1, path, cmd, body: printed }])
   }
 
   const onKey = (key: KeyboardEvent<HTMLInputElement>) => {
@@ -137,7 +142,7 @@ export default function TerminalHome(props: OneScreenProps) {
     <main className="tm-scroll tm-home theme-home" data-lead={lead} data-member={member || undefined} data-motion={calm ? undefined : 'on'}>
       <div className="tmh-win" data-used={log.length > 0 || undefined} onClick={onScreen}>
         <p className="tmh-bar" aria-hidden="true">{user}@coms</p>
-        <div className="tmh-body">
+        <div ref={body} className="tmh-body">
           <header id="opening">
             <h1>{/^COM['’]s$/i.test(title.trim()) ? <><Wordmark /><span className="tm-sr">{title}</span></> : title}</h1>
             <p>{settings.homeHeroCopy}</p>
@@ -169,31 +174,29 @@ export default function TerminalHome(props: OneScreenProps) {
             </div>
           </nav>
 
-          <div>
-            <div className="tmh-log" role="log" aria-label="명령 결과">
-              {log.map((entry) => <div key={entry.id}><p><Ps user={user} path={entry.path} /> {entry.cmd}</p>{entry.body}</div>)}
-            </div>
-            <form className="tmh-prompt" onSubmit={onSubmit}>
-              <label htmlFor="tmh-input"><Ps user={user} path={path} /></label>
-              <input
-                id="tmh-input"
-                ref={input}
-                value={value}
-                onChange={(change) => setValue(change.target.value)}
-                onKeyDown={onKey}
-                placeholder={peek ? `open ${peek.label}${peek.note ? `  # ${peek.note}` : ''}` : 'help'}
-                aria-label="명령 입력"
-                aria-describedby="tmh-hint"
-                autoComplete="off"
-                autoCapitalize="off"
-                autoCorrect="off"
-                spellCheck={false}
-                enterKeyHint="go"
-              />
-              <span id="tmh-hint" className="tm-sr">페이지 이름을 입력하고 Enter를 누르면 열립니다. help 를 입력하면 명령 목록이 나옵니다.</span>
-            </form>
+          <div className="tmh-log" role="log" aria-label="명령 결과">
+            {log.map((entry) => <div key={entry.id}><p><Ps user={user} path={entry.path} /> {entry.cmd}</p>{entry.body}</div>)}
           </div>
         </div>
+        <form className="tmh-prompt" onSubmit={onSubmit}>
+          <label htmlFor="tmh-input"><Ps user={user} path={path} /></label>
+          <input
+            id="tmh-input"
+            ref={input}
+            value={value}
+            onChange={(change) => setValue(change.target.value)}
+            onKeyDown={onKey}
+            placeholder={peek ? `open ${peek.label}${peek.note ? `  # ${peek.note}` : ''}` : 'help'}
+            aria-label="명령 입력"
+            aria-describedby="tmh-hint"
+            autoComplete="off"
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="go"
+          />
+          <span id="tmh-hint" className="tm-sr">페이지 이름을 입력하고 Enter를 누르면 열립니다. help 를 입력하면 명령 목록이 나옵니다.</span>
+        </form>
       </div>
     </main>
   )
