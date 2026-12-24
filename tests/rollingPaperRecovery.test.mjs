@@ -3,13 +3,14 @@ import { test } from 'node:test'
 import { pwaOptions } from '../vite.config.js'
 
 const SITE = 'https://coms.kw.ac.kr'
+const PAPER = 'coms-rolling-paper-known', PARTY = 'coms-party-known'
 let workers = 0
 
 // Installs and activates the worker over a build whose page loads `oldScript`; returns the tabs it opened again.
-async function takeOver({ oldScript, hadWorker = true, marked = false, emptied = false, halfInstalled = false }) {
+async function takeOver({ oldScript, hadWorker = true, marked = [], emptied = false, halfInstalled = false }) {
   const listeners = {}
   const reopened = []
-  const tabs = ['/snowdrop/', '/snowdrop', '/snowdrops', '/', '/faq'].map((path) => ({
+  const tabs = ['/snowdrop/', '/snowdrop', '/snowdrops', '/', '/faq', '/party/', '/party/#1234', '/partys'].map((path) => ({
     url: SITE + path,
     navigate: async (url) => { reopened.push(url.slice(SITE.length)) },
   }))
@@ -26,7 +27,7 @@ async function takeOver({ oldScript, hadWorker = true, marked = false, emptied =
     keys: async () => Object.keys(files).map((path) => ({ url: SITE + path })),
     match: async (request) => ({ text: async () => files[request.url.slice(SITE.length)] }),
   }
-  const names = new Set(['coms-lazy-chunks', `workbox-precache-v2-${SITE}/`, ...(marked ? ['coms-rolling-paper-known'] : [])])
+  const names = new Set(['coms-lazy-chunks', `workbox-precache-v2-${SITE}/`, ...marked])
   const caches = {
     has: async (name) => names.has(name),
     keys: async () => [...names],
@@ -45,18 +46,28 @@ async function takeOver({ oldScript, hadWorker = true, marked = false, emptied =
     listeners[type]({ waitUntil: (promise) => { pending = promise } })
     await pending
   }
-  assert.ok(names.has('coms-rolling-paper-known'), 'the next deploy can tell that this worker knows the rolling paper')
+  for (const mark of [PAPER, PARTY]) assert.ok(names.has(mark), `the next deploy can tell that this worker knows the app (${mark})`)
   return reopened
 }
 
 test('replacing a worker from before the rolling paper opens only the /snowdrop/ tabs again', async () => {
-  assert.deepEqual(await takeOver({ oldScript: 'menu("/faq")' }), ['/snowdrop/', '/snowdrop'])
-  assert.deepEqual(await takeOver({ oldScript: 'menu("/faq")', halfInstalled: true }), ['/snowdrop/', '/snowdrop'])
+  assert.deepEqual(await takeOver({ oldScript: 'menu("/faq/party/")' }), ['/snowdrop/', '/snowdrop'])
+  assert.deepEqual(await takeOver({ oldScript: 'menu("/faq")', marked: [PARTY], halfInstalled: true }), ['/snowdrop/', '/snowdrop'])
 })
 
-test('a letter being written is never reloaded', async () => {
-  assert.deepEqual(await takeOver({ oldScript: 'menu("/snowdrop/")' }), [], 'the replaced build knew the rolling paper')
-  assert.deepEqual(await takeOver({ oldScript: 'menu("/faq")', marked: true }), [], 'a later build that no longer mentions it')
+test('replacing a worker from before the party games opens only the /party/ tabs again, an invitation at a new address', async () => {
+  // The very same address with a #1234 would only scroll the "page not found" that is there.
+  assert.deepEqual(await takeOver({ oldScript: 'menu("/snowdrop/")' }), ['/party/', '/party/?again=1#1234'])
+  assert.deepEqual(await takeOver({ oldScript: 'menu("/faq")', marked: [PAPER] }), ['/party/', '/party/?again=1#1234'])
+})
+
+test('a worker from before both opens the tabs of both', async () => {
+  assert.deepEqual(await takeOver({ oldScript: 'menu("/faq")' }), ['/snowdrop/', '/snowdrop', '/party/', '/party/?again=1#1234'])
+})
+
+test('a letter being written or a game being played is never reloaded', async () => {
+  assert.deepEqual(await takeOver({ oldScript: 'menu("/snowdrop/", "/party/")' }), [], 'the replaced build knew both')
+  assert.deepEqual(await takeOver({ oldScript: 'menu("/faq")', marked: [PAPER, PARTY] }), [], 'a later build that no longer mentions them')
   assert.deepEqual(await takeOver({ emptied: true }), [], 'nothing left to judge by')
 })
 

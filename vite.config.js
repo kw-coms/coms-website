@@ -112,9 +112,11 @@ export const pwaOptions = {
       // CTF live labs (nginx.frontend.conf /ctf-lab/): deliberately vulnerable pages served by their own
       // container with a sandbox CSP. The SW must never answer them with the SPA shell or cache them.
       /^\/ctf-lab(\/|\?|$)/,
+      // Party games: a separate app in its own container, linked from the menu.
+      /^\/party(\/|\?|$)/,
       // Sibling apps the host nginx serves under sub-paths of this origin.
       // Without these the SW hijacks their navigations and renders the SPA 404.
-      /^\/(party|foodclub|gameclub|BugSnap|LogDoctor|PRDoctor|worldcup|tier|team-randomizer|companion|phonemote|booth)(\/|$)/,
+      /^\/(foodclub|gameclub|BugSnap|LogDoctor|PRDoctor|worldcup|tier|team-randomizer|companion|phonemote|booth)(\/|$)/,
     ],
     // The install used to precache every chunk (~2.2 MB), so each first-time visitor —
     // including logged-out phones on the recruit page — downloaded the rich-text editor,
