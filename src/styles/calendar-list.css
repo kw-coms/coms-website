@@ -1,24 +1,43 @@
 /* The calendar's top bar and the list view. Loaded after calendar-redesign.css. */
 
+/* The title line: the page's name and its one main button. */
 .cal-head {
+	position: relative;
 	display: flex;
-	align-items: flex-end;
+	align-items: center;
 	justify-content: space-between;
 	gap: 0.75rem;
-	margin-bottom: 0.75rem;
+	margin-bottom: 0.5rem;
 }
 
 .cal-head .cal-title {
 	margin: 0;
-	font-size: clamp(1.75rem, 4vw, 2.75rem);
+	font-size: 1.75rem;
 }
 
-.cal-head .page-heading .page-crumb {
-	margin-bottom: 0.25rem;
+@media (min-width: 768px) {
+	.cal-head .cal-title {
+		font-size: 2.25rem;
+	}
+}
+
+/* The tab above already says where this is. */
+.cal-head.cal-head .page-crumb {
+	display: none !important;
+}
+
+.cal-head .page-heading,
+.cal-head .page-title {
+	margin-block: 0;
 }
 
 .club-calendar-section:not(.club-calendar-section-compact).club-calendar-section {
-	padding-top: calc(var(--apple-nav-height) + env(safe-area-inset-top) + 0.75rem);
+	padding-top: calc(var(--apple-nav-height) + env(safe-area-inset-top) + 0.25rem);
+}
+
+/* The retro window starts under the tabs like every other theme, not below a band of wallpaper. */
+:root[data-appearance-theme='retro'] #main-content > section.club-calendar-section:not(.club-calendar-section-compact) {
+	margin-top: calc(var(--rp-bar) + 44px) !important;
 }
 
 .cal-filters,
@@ -46,9 +65,10 @@
 	cursor: pointer;
 }
 
+/* On/off is shown by the edge and fill, not the accent: that colour belongs to club events. */
 .cal-chip-button.is-on {
-	border-color: var(--app-accent-text);
-	color: var(--app-accent-text);
+	border-color: var(--app-text);
+	background: color-mix(in srgb, var(--app-text) 10%, var(--app-surface));
 }
 
 select.cal-chip-button {
@@ -63,13 +83,30 @@ select.cal-chip-button {
 	display: none;
 }
 
-.cal-add[open] {
-	flex: 1 0 100%;
+.cal-add-short {
+	display: none;
 }
 
+@media (max-width: 480px) {
+	.cal-add-long {
+		display: none;
+	}
+
+	.cal-add-short {
+		display: inline;
+	}
+}
+
+/* Opens under the title line, over the page: the button and the calendar stay where they are. */
 .cal-add-box {
-	margin-top: 0.5rem;
-	border: 1px solid var(--app-hairline);
+	position: absolute;
+	top: calc(100% + 0.25rem);
+	right: 0;
+	z-index: 30;
+	width: min(36rem, 100%);
+	max-height: 70vh;
+	overflow-y: auto;
+	border: 1px solid var(--app-muted);
 	border-radius: var(--r-md);
 	background: var(--app-surface);
 	padding: 1rem;
@@ -171,7 +208,6 @@ select.cal-chip-button {
 }
 
 .cal-list {
-	max-width: 48rem;
 	margin-top: 0.5rem;
 }
 
@@ -306,5 +342,76 @@ select.cal-chip-button {
 @media (max-width: 767px) {
 	.club-calendar-toolbar .club-calendar-controls {
 		grid-template-columns: 1fr 1fr;
+	}
+}
+
+/* A school band keeps the second line on days without a club event, so it does not jump up and down. */
+@media (min-width: 760px) {
+	.cal-events > .cal-event-school:first-child {
+		margin-top: calc(1.25rem + 2px);
+	}
+}
+
+/* Phones: the school dot must be seen, still quieter than the club's. */
+@media (max-width: 759px) {
+	.cal-event.cal-event-school,
+	:root[data-theme-mode='dark'] .cal-event.cal-event-school {
+		background: color-mix(in srgb, var(--app-text) 38%, var(--cal-cell));
+		margin: 0;
+		padding: 0;
+	}
+}
+
+.cal-head .page-heading,
+.cal-head .page-title {
+	margin-block: 0;
+}
+
+/* School and contests stay quiet in every theme, so the club's own events are what stands out. */
+:root:root[data-appearance-theme] .club-calendar-section .cal-event.cal-event-school {
+	color: var(--cal-sub) !important;
+}
+
+:root:root[data-appearance-theme] .club-calendar-section .cal-event.cal-event-school::before {
+	color: var(--cal-sub);
+}
+
+@media (min-width: 760px) {
+	:root:root[data-appearance-theme] .club-calendar-section .cal-event.cal-event-school {
+		border-color: color-mix(in srgb, var(--app-text) 18%, transparent) !important;
+	}
+}
+
+.calendar-external-chip-count {
+	background: color-mix(in srgb, var(--app-text) 10%, var(--app-surface)) !important;
+	color: var(--app-text) !important;
+	padding: 0 0.35rem;
+}
+
+.cal-row-external .calendar-external-link {
+	color: var(--cal-sub);
+}
+
+/* Phones: the view switch and the two chips stay on one line in every theme, category box included. */
+@media (max-width: 480px) {
+	.club-calendar-toolbar .cal-filters,
+	.club-calendar-toolbar .calendar-external-bar {
+		flex-wrap: nowrap;
+		gap: 0.25rem;
+	}
+
+	.club-calendar-toolbar .cal-filters .cal-chip-button {
+		gap: 0.25rem;
+		padding: 0 0.45rem;
+	}
+
+	.club-calendar-toolbar .cal-filters select.cal-chip-button {
+		min-width: 0;
+		max-width: 5.5rem;
+		padding-right: 0.1rem;
+	}
+
+	.club-calendar-toolbar .cal-filters .calendar-external-bar {
+		min-width: 0;
 	}
 }

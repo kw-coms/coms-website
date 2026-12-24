@@ -18,6 +18,7 @@ import { CalendarScheduleComposer } from './CalendarScheduleComposer'
 import { CalendarSubscribePanel } from './CalendarSubscribePanel'
 import { CalendarListView } from './CalendarListView'
 import { DayRows } from './CalendarRows'
+import { LoadFailure } from './LoadFailure'
 import { useCalendarMonth } from './useCalendarMonth'
 import { useScheduleActions } from './useScheduleActions'
 import { canManageContent } from '../../utils/roleAccess'
@@ -97,7 +98,7 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
 
   const scheduleItems = (user ? records || [] : []).filter((item) => item.kind === 'SCHEDULE' && item.eventDate)
   const sources = { member: Boolean(user), scheduleItems, showSchool, showExternal, category: externalCategory }
-  const { calendarMonth, eventsByDay, externalContests, contests: contestsQuery } = useCalendarMonth(selectedYear, selectedMonth, sources)
+  const { calendarMonth, eventsByDay, contestCount, contests: contestsQuery } = useCalendarMonth(selectedYear, selectedMonth, { ...sources, countContests: true })
   const actions = useScheduleActions({ scheduleItems, removeActivity })
   const { composerRef, editingDateSchedule, setEditingDateSchedule, calendarNotice, calendarActionError, clearDayMessages } = actions
   const hasAnyEvent = Object.values(eventsByDay).some((list: any) => list.some((event) => !event.external))
@@ -295,7 +296,7 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
           ) : loading ? (
             <div className="cal-panel-empty"><p>일정을 불러오는 중입니다.</p></div>
           ) : error ? (
-            <div className="cal-panel-empty"><p>{error}</p></div>
+            <LoadFailure what="일정을" onRetry={retry} />
           ) : (
             <div className="cal-panel-empty">
               <p>이 날은 일정이 없어요</p>
@@ -418,14 +419,15 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
         <div className="cal-head">
           <div>
             {compact && <p className="apple-eyebrow">Monthly calendar</p>}
-            <Heading className="apple-display cal-title">동아리 일정</Heading>
+            {/* On its own page the title is the tab's name; on the home page it says whose calendar. */}
+            <Heading className="apple-display cal-title">{compact ? '동아리 일정' : '월별 일정'}</Heading>
           </div>
-          {!compact && !isLocked && (
-            <button type="button" className="cal-chip-button cal-view-toggle" onClick={switchView}>
-              {view === 'list' ? <CalendarDays size={16} aria-hidden="true" /> : <List size={16} aria-hidden="true" />}
-              {view === 'list' ? '달력 보기' : '목록 보기'}
+          <CalendarSubscribePanel loggedIn={Boolean(user)}>
+            <button type="button" onClick={exportCalendarIcs} disabled={isLocked || !hasAnyEvent} className="apple-action-secondary inline-flex min-h-10 items-center gap-2 px-4 text-sm disabled:opacity-50">
+              <Download size={15} aria-hidden="true" />
+              캘린더 내보내기 (.ics)
             </button>
-          )}
+          </CalendarSubscribePanel>
         </div>
         <div className="club-calendar-toolbar">
           <div className="club-calendar-nav" role="group" aria-label="달 이동">
@@ -440,6 +442,12 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
             <button type="button" className="club-calendar-today-button" onClick={goToToday}>오늘</button>
           </div>
           <div className="cal-filters">
+            {!compact && !isLocked && (
+              <button type="button" className="cal-chip-button cal-view-toggle" aria-label={view === 'list' ? '달력 보기' : '목록 보기'} onClick={switchView}>
+                {view === 'list' ? <CalendarDays size={15} aria-hidden="true" /> : <List size={15} aria-hidden="true" />}
+                {view === 'list' ? '달력' : '목록'}
+              </button>
+            )}
             {user && (
               <>
                 <button type="button" onClick={toggleSchool} aria-pressed={showSchool} data-testid="calendar-school-toggle" title="광운대 학사일정" className={`cal-chip-button ${showSchool ? 'is-on' : ''}`}>
@@ -450,7 +458,7 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
                   <button type="button" onClick={toggleExternal} aria-pressed={showExternal} data-testid="calendar-external-toggle" title="Codeforces·CTFtime의 예정 대회" className={`cal-chip-button ${showExternal ? 'is-on' : ''}`}>
                     <Trophy size={14} aria-hidden="true" />
                     대회
-                    {showExternal && contestsQuery.isSuccess && <span className="calendar-external-chip-count">{externalContests.length}</span>}
+                    {contestsQuery.isSuccess && <span className="calendar-external-chip-count">{contestCount}</span>}
                   </button>
                   {showExternal && (
                     <select className="cal-chip-button" value={externalCategory} onChange={(event) => changeExternalCategory(event.target.value)} aria-label="외부 대회 분야" data-testid="calendar-external-category">
@@ -462,18 +470,6 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
                 </div>
               </>
             )}
-            {inList && isAdmin && (
-              <button type="button" className="cal-chip-button" aria-expanded={composing} onClick={() => setComposing(!composing)}>
-                <Plus size={15} aria-hidden="true" />
-                일정 추가
-              </button>
-            )}
-            <CalendarSubscribePanel loggedIn={Boolean(user)}>
-              <button type="button" onClick={exportCalendarIcs} disabled={isLocked || !hasAnyEvent} className="apple-action-secondary inline-flex min-h-10 items-center gap-2 px-4 text-sm disabled:opacity-50">
-                <Download size={15} aria-hidden="true" />
-                캘린더 내보내기 (.ics)
-              </button>
-            </CalendarSubscribePanel>
           </div>
           {pickerOpen && (
             <div className="club-calendar-controls" role="group" aria-label="달력 년도와 월 선택">
@@ -511,9 +507,15 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
         </div>
 
         {view === 'grid' && user && showExternal && contestsQuery.isError && (
-          <p role="status" className="mt-2 text-sm text-[var(--app-muted)]">외부 대회 일정을 불러오지 못했습니다. 동아리 일정은 그대로 볼 수 있어요.</p>
+          <LoadFailure what="외부 대회를" onRetry={() => contestsQuery.refetch()} />
         )}
 
+        {inList && isAdmin && (
+          <button type="button" className="cal-chip-button mt-2" aria-expanded={composing} onClick={() => setComposing(!composing)}>
+            <Plus size={15} aria-hidden="true" />
+            일정 추가
+          </button>
+        )}
         {inList && isAdmin && composing && !editingDateSchedule && <div>{composer}</div>}
 
         {inList && (
@@ -574,7 +576,9 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
                 {activeDayEvents.length > 0 ? (
                   <DayRows events={activeDayEvents} />
                 ) : (
-                  <div className="cal-panel-empty"><p>{loading ? '일정을 불러오는 중입니다.' : error || '이날은 일정이 없어요'}</p></div>
+                  error && !loading
+                    ? <LoadFailure what="일정을" onRetry={retry} />
+                    : <div className="cal-panel-empty"><p>{loading ? '일정을 불러오는 중입니다.' : '이날은 일정이 없어요'}</p></div>
                 )}
                 <Link to="/monthly-calendar" className="cal-inline-link">달력에서 크게 보기</Link>
               </section>
@@ -601,11 +605,7 @@ function ClubCalendarSection({ compact = false }: { compact?: boolean }) {
                 </button>
               </div>
             )}
-            {!isLocked && !loading && error && (
-              <div className="calendar-empty-state">
-                {error}
-              </div>
-            )}
+            {compact && !isLocked && !loading && error && selectedDay === null && <LoadFailure what="일정을" onRetry={retry} />}
             {compact && !isLocked && !loading && !error && !hasAnyEvent && (
               <div className="calendar-empty-state">
                 등록된 일정이 없습니다.

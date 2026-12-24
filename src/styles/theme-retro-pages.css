@@ -977,6 +977,14 @@
 	& .cal-event-range-single {
 		border-left: 2px solid var(--rs-edge) !important;
 	}
+
+	/* school spans stay quieter than the club's solid bar */
+	& .cal-event-range.cal-event-school {
+		background: color-mix(in srgb, var(--app-text) 14%, var(--cal-cell)) !important;
+		color: var(--app-text);
+		border-left: 0 !important;
+		box-shadow: none;
+	}
 }
 
 /* a window margin must not collapse out through the page and uncover the bare <html> above the wallpaper */

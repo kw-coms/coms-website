@@ -23,7 +23,11 @@ const weekly = ['2026-12-02', '2026-12-09', '2026-12-16', '2026-12-23', '2026-12
   recurringScheduleId: 1, date, title: '정기 회의', startTime: '18:00', endTime: '19:30', canceled: date === '2026-12-23', exceptionId: null,
 }))
 
+// Phones open on the list (calendar-list.spec.js); the tests below are about the grid, so they choose it.
+const chooseGrid = (page) => page.addInitScript(() => localStorage.setItem('coms:calendar:view', 'grid'))
+
 async function open(page, items, occurrences) {
+  await chooseGrid(page)
   await page.clock.setFixedTime(new Date('2026-12-15T10:00:00+09:00'))
   await mockOptionalApis(page)
   await asMember(page)
@@ -53,7 +57,7 @@ for (const [theme, label] of [['light', '라이트'], ['dark', '다크']]) {
       await page.setViewportSize({ width, height })
       await page.addInitScript((mode) => localStorage.setItem('kwcoms-theme-mode:v2', mode), theme)
       await open(page, busy, weekly)
-      await expect(page.getByRole('heading', { level: 1, name: '동아리 일정 캘린더' })).toBeVisible()
+      await expect(page.getByRole('heading', { level: 1, name: '월별 일정', exact: true })).toBeVisible()
       await expect(page.getByText('해커톤 발표').first()).toBeAttached()
       await shot(page, `${device}-${theme}-busy`)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
@@ -199,8 +203,11 @@ test('phone: the day opens under its week with an accent rule over its column an
   ])
   const box = await expand.boundingBox()
   expect(Math.abs(box.x + rule.left + rule.width / 2 - (nine.x + nine.width / 2))).toBeLessThanOrEqual(16)
+  // With the month picker open its two boxes share a row; the export sits in 내 캘린더에 추가.
+  await page.getByRole('button', { name: /^2026년 12월/ }).click()
   const controls = await page.locator('.club-calendar-controls > *').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)))
   expect(new Set(controls).size).toBe(1)
+  await page.getByTestId('calendar-subscribe').locator('summary').click()
   await expect(page.getByRole('button', { name: '캘린더 내보내기 (.ics)' })).toContainText('내보내기')
 })
 
@@ -255,7 +262,8 @@ test('the panel never says the day is empty while events load or after they fail
   await expect(panel).toContainText('일정을 불러오는 중입니다.')
   await expect(panel).not.toContainText('이 날은 일정이 없어요')
   release()
-  await expect(panel).toContainText('서버 오류가 발생했습니다')
+  await expect(panel).toContainText('일정을 불러오지 못했습니다.')
+  await expect(panel.getByRole('button', { name: '다시 불러오기' })).toBeVisible()
   await expect(panel).not.toContainText('이 날은 일정이 없어요')
 })
 

@@ -54,7 +54,12 @@ export function CalendarSubscribePanel({ loggedIn, children }: { loggedIn: boole
   const [error, setError] = useState('')
   // Adds ?external=1 to the addresses shown below, so the feed also carries Codeforces/CTFtime contests.
   const [external, setExternal] = useState(false)
-  const withExternal = (url: string) => (external ? `${url}?external=1` : url)
+  // The feed carries the school calendar unless ?school=0 asks it not to.
+  const [school, setSchool] = useState(true)
+  const withOptions = (url: string) => {
+    const query = [external && 'external=1', !school && 'school=0'].filter(Boolean).join('&')
+    return query ? `${url}?${query}` : url
+  }
 
   useEffect(() => {
     if (!loggedIn) return
@@ -95,18 +100,23 @@ export function CalendarSubscribePanel({ loggedIn, children }: { loggedIn: boole
     }, '구독을 끊지 못했습니다.')
   }
 
-  const personalUrl = token ? withExternal(absolute(`/api/calendar/feed/${token}.ics`)) : ''
+  const personalUrl = token ? withOptions(absolute(`/api/calendar/feed/${token}.ics`)) : ''
 
   return (
     <details className="cal-add" data-testid="calendar-subscribe">
       <summary className="cal-chip-button">
         <CalendarPlus size={15} aria-hidden="true" />
-        내 캘린더에 추가
+        <span className="cal-add-long">내 캘린더에 추가</span>
+        <span className="cal-add-short">캘린더 추가</span>
       </summary>
       <div className="cal-add-box">
       {children}
 
       <label className="mt-3 flex min-h-10 items-center gap-2 text-sm">
+        <input type="checkbox" checked={school} onChange={(event) => setSchool(event.target.checked)} className="size-4 accent-[var(--app-accent)]" />
+        학교 일정
+      </label>
+      <label className="flex min-h-10 items-center gap-2 text-sm">
         <input type="checkbox" checked={external} onChange={(event) => setExternal(event.target.checked)} className="size-4 accent-[var(--app-accent)]" />
         외부 대회(Codeforces·CTFtime)도 함께 구독
       </label>
@@ -139,7 +149,7 @@ export function CalendarSubscribePanel({ loggedIn, children }: { loggedIn: boole
 
       <section className="mt-5" aria-label="공개 일정 구독">
         <h3 className="text-sm font-semibold">공개 일정 (누구나)</h3>
-        <FeedLinks url={withExternal(absolute(PUBLIC_FEED_PATH))} label="공개 일정" />
+        <FeedLinks url={withOptions(absolute(PUBLIC_FEED_PATH))} label="공개 일정" />
       </section>
 
       <ul className="mt-4 list-disc space-y-1 pl-5 text-sm text-[var(--app-muted)]">

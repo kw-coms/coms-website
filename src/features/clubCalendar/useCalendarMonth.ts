@@ -11,17 +11,19 @@ export interface CalendarSources {
   showSchool: boolean
   showExternal: boolean
   category: string
+  /** The month on screen fetches contests even when they are off, to say how many there are. */
+  countContests?: boolean
 }
 
 /** One month of the three schedules. The grid and every month of the list share these query keys. */
-export function useCalendarMonth(year: number, month: number, { member, scheduleItems, showSchool, showExternal, category }: CalendarSources) {
+export function useCalendarMonth(year: number, month: number, { member, scheduleItems, showSchool, showExternal, category, countContests = false }: CalendarSources) {
   // The month in Seoul time (the contests are UTC instants), so a contest at 01:00 KST on the 1st is found.
   const monthFrom = new Date(Date.UTC(year, month, 1) - KST_MS).toISOString()
   const monthTo = new Date(Date.UTC(year, month + 1, 1) - KST_MS).toISOString()
   const contests = useQuery({
     queryKey: ['external-contests', monthFrom],
     queryFn: () => listExternalContests(monthFrom, monthTo),
-    enabled: member && showExternal,
+    enabled: member && (showExternal || countContests),
     staleTime: 5 * 60_000,
     retry: 1,
   })
@@ -36,9 +38,8 @@ export function useCalendarMonth(year: number, month: number, { member, schedule
     retry: false,
   })
   const occurrences = useScheduleOccurrencesQuery(year, month)
-  const externalContests = member && showExternal
-    ? (contests.data ?? []).filter((contest) => category === 'ALL' || contest.category === category)
-    : []
+  const matching = member ? (contests.data ?? []).filter((contest) => category === 'ALL' || contest.category === category) : []
+  const externalContests = showExternal ? matching : []
   const calendarMonth = buildCalendarMonth(new Date(year, month, 1))
   const eventsByDay = buildCalendarDayEvents({
     calendarMonth,
@@ -47,5 +48,5 @@ export function useCalendarMonth(year: number, month: number, { member, schedule
     schoolEvents: member && showSchool && Array.isArray(school.data) ? school.data : [],
     externalContests,
   })
-  return { calendarMonth, eventsByDay, externalContests, contests, occurrences }
+  return { calendarMonth, eventsByDay, contestCount: matching.length, contests, occurrences }
 }

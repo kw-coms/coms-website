@@ -399,7 +399,7 @@ test('home section cards lead where they say', async ({ page }) => {
     await expect(members.getByRole('button', { name })).toBeVisible()
   }
   await expect(members.getByRole('button', { name: /자료실/ }).locator('[data-member-lock]')).toHaveCount(0)
-  await expect(page.getByRole('heading', { name: '동아리 일정 캘린더' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: '동아리 일정', exact: true })).toHaveCount(0)
   for (const heading of ['배운 건 만들어 보고, 만든 건 함께 나눕니다.', '기초부터 실전까지, 매주 이어지는 학습 루틴.', '아이디어를 실제 서비스와 제작물로.', '함께 배울 다음 멤버를 기다립니다.']) {
     await expect(page.getByRole('heading', { name: heading })).toBeAttached()
   }
@@ -685,7 +685,7 @@ test('apps page surfaces companion service links away from the home dashboard', 
 
   await expect(page.getByRole('heading', { level: 1, name: '작품', exact: true })).toHaveCount(0)
   // A guest's home has no calendar (it moves to the signed-in "오늘의 COM's" scene).
-  await expect(page.getByRole('heading', { name: '동아리 일정 캘린더' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: '동아리 일정', exact: true })).toHaveCount(0)
 
   await page.goto('/apps')
   await expect(page.getByRole('heading', { level: 1, name: '작품', exact: true })).toBeVisible()
@@ -2967,7 +2967,7 @@ test('top navigation shows three groups and one panel with the whole sitemap', a
   await expect(today.getByRole('button', { name: /Activity log/ })).toHaveCount(0)
   await expect(today.getByRole('button', { name: /Monthly calendar/ })).toHaveCount(0)
   await expect(page.getByRole('heading', { name: '활동 기록', exact: true })).toHaveCount(0)
-  await expect(page.getByRole('heading', { name: '동아리 일정 캘린더' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '동아리 일정', exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: '공지사항' })).toBeVisible()
   await expect(page.getByRole('heading', { name: '커뮤니티' })).toBeVisible()
   await expect(page.getByRole('heading', { name: '자료실' })).toBeVisible()
@@ -3261,7 +3261,7 @@ test('activities page does not embed the activity log or monthly calendar', asyn
 
   await expect(page.getByRole('heading', { level: 1, name: '활동', exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: '활동 기록', exact: true })).toHaveCount(0)
-  await expect(page.getByRole('heading', { name: '동아리 일정 캘린더' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: '동아리 일정', exact: true })).toHaveCount(0)
 })
 
 test('activity records and calendar show guests the members-only guide', async ({ page }) => {
@@ -3337,6 +3337,7 @@ test('signed-in members see real activity records and schedule events', async ({
   await page.getByRole('button', { name: '20일 일정 보기', exact: true }).click()
   await expect(page.getByTestId('calendar-agenda')).toContainText('운영진 등록 회의')
   await expect(page.getByText('다음 해 프로젝트 발표회')).toHaveCount(0)
+  await page.locator('.cal-month-button').click()
   await page.getByLabel('년도 선택').fill('2027')
   await page.getByLabel('월 선택', { exact: true }).selectOption({ label: '7월' })
   await expect(page.locator('.club-calendar-title').getByText('2027년 7월')).toBeVisible()
@@ -4565,6 +4566,7 @@ test('monthly calendar renders recurring schedule occurrences for the selected m
   })
 
   await page.goto('/monthly-calendar')
+  await page.locator('.cal-month-button').click()
   await page.getByLabel('년도 선택').fill('2026')
   await page.getByLabel('월 선택', { exact: true }).selectOption({ label: '7월' })
 
@@ -4612,6 +4614,7 @@ test('monthly calendar paints the selected date and recurring occurrence', async
   })
 
   await page.goto('/monthly-calendar')
+  await page.locator('.cal-month-button').click()
   await page.getByLabel('년도 선택').fill('2026')
   await page.getByLabel('월 선택', { exact: true }).selectOption({ label: '7월' })
 
@@ -4669,6 +4672,7 @@ test('admin can set and clear one-date recurring schedule exceptions', async ({ 
   })
 
   await page.goto('/monthly-calendar')
+  await page.locator('.cal-month-button').click()
   await page.getByLabel('년도 선택').fill('2026')
   await page.getByLabel('월 선택', { exact: true }).selectOption({ label: '7월' })
 

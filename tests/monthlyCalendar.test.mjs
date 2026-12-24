@@ -141,7 +141,7 @@ assert.match(
 )
 assert.match(
   calendarSection,
-  /const Heading = compact \? 'h2' : PageHeading[\s\S]*?<Heading [^>]*>동아리 일정<\/Heading>/,
+  /const Heading = compact \? 'h2' : PageHeading[\s\S]*?<Heading [^>]*>\{compact \? '동아리 일정' : '월별 일정'\}<\/Heading>/,
   '/monthly-calendar needs an <h1>; the compact block on the home page stays an <h2>',
 )
 

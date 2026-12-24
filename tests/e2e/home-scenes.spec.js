@@ -172,7 +172,7 @@ test.describe('a visitor on the home page', () => {
   test('sees the story, "멤버가 되면", and neither a calendar nor a member shortcut grid', async ({ page }) => {
     await expect(page.getByRole('heading', { level: 1, name: "COM's" })).toBeVisible()
     await expect(page.getByRole('heading', { name: '멤버가 되면' })).toBeAttached()
-    await expect(page.getByRole('heading', { name: '동아리 일정 캘린더' })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: '동아리 일정', exact: true })).toHaveCount(0)
     await expect(page.locator('.coms-tools-grid')).toHaveCount(0)
     // The scenes come in the story's order, with the members scene just before the finale.
     const ids = await page.locator('main > section').evaluateAll((els) => els.map((el) => el.id))

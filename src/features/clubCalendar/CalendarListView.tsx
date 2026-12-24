@@ -4,6 +4,7 @@ import { CALENDAR_MAX_YEAR, CALENDAR_MIN_YEAR, WEEKDAY_LONG, listDays, toLocalDa
 import { seoulMinute } from '../../utils/bookingTime'
 import { useCalendarMonth, type CalendarSources } from './useCalendarMonth'
 import { DayRows, type RowOptions } from './CalendarRows'
+import { LoadFailure } from './LoadFailure'
 
 // Scrolling alone opens at most this many further months; the button has no limit.
 const AUTO_MONTHS = 12
@@ -38,7 +39,7 @@ function ListMonth({ anchor, offset, includePast, includeForward, oldest, source
   const todayDay = today.startsWith(toLocalDateString(first).slice(0, 8)) ? Number(today.slice(8)) : null
 
   const busy = loading || occurrences.isLoading || (sources.showExternal && contests.isLoading)
-  const failed = error || (occurrences.isError ? '이 달 일정을 불러오지 못했습니다.' : '')
+  const failed = Boolean(error) || occurrences.isError
   const past = includePast
     ? listDays(eventsByDay, { from: 1, to: offset === 0 ? anchor.day - 1 : length, carry: oldest, endBefore: anchorKey })
     : []
@@ -54,13 +55,10 @@ function ListMonth({ anchor, offset, includePast, includeForward, oldest, source
       <h2 id={headingId} tabIndex={-1} className={offset === 0 ? 'sr-only' : 'cal-list-heading'}>{year}년 {month + 1}월</h2>
       {busy && <p className="cal-list-state">일정을 불러오는 중입니다.</p>}
       {!busy && failed && (
-        <p className="cal-list-state" role="alert">
-          {failed}
-          <button type="button" onClick={() => { onRetry(); occurrences.refetch() }}>다시 시도</button>
-        </p>
+        <LoadFailure what="일정을" onRetry={() => { onRetry(); occurrences.refetch() }} />
       )}
       {!busy && sources.showExternal && contests.isError && (
-        <p role="status" className="cal-list-state">외부 대회 일정을 불러오지 못했습니다. 동아리 일정은 그대로 볼 수 있어요.</p>
+        <LoadFailure what="외부 대회를" onRetry={() => contests.refetch()} />
       )}
       {!busy && !failed && days.length === 0 && <p className="cal-list-state">{offset === 0 && !includePast ? '남은 일정이 없어요' : '일정이 없어요'}</p>}
       {days.map(({ day, events }) => {

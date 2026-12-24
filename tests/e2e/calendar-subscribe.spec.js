@@ -30,7 +30,7 @@ test('a member creates, rotates and stops a personal calendar address', async ({
   })
   await page.goto('/monthly-calendar')
   const panel = page.getByTestId('calendar-subscribe')
-  await panel.getByText('폰 캘린더에 구독').click()
+  await panel.locator('summary').click()
 
   await expect(panel.getByRole('button', { name: '내 구독 주소 만들기' })).toBeVisible()
   await expect(panel.getByRole('textbox', { name: '공개 일정 주소' })).toHaveValue(/\/api\/calendar\/public\.ics$/)

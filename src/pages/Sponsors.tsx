@@ -53,32 +53,42 @@ export default function Sponsors() {
     '--sponsor-accent-text': accent === 'var(--app-accent)' ? 'var(--app-accent-text)' : readable(accent),
   } as CSSProperties
 
+  // The page is named after its menu entry until an admin writes another title; the stored default
+  // title and lead only repeat that name.
+  const custom = (key: 'heroTitle' | 'heroSubtitle') => (settings[key] === defaultSponsorPageSettings[key] ? '' : settings[key])
+  const title = custom('heroTitle') || '후원'
+
   if (authLoading || listQuery.isLoading || pageQuery.isLoading) {
     return (
-      <SkeletonGroup label="후원자 정보를 불러오는 중">
-        <div className="space-y-4">
-          <Skeleton className="h-56 w-full" />
-          <Skeleton className="h-40 w-full" />
-        </div>
-      </SkeletonGroup>
+      <div className="space-y-6 pt-2">
+        <SponsorHero title={title} subtitle="" bannerUrl="" count={null} />
+        <SkeletonGroup label="후원자 정보를 불러오는 중">
+          <div className="space-y-4">
+            <Skeleton className="h-40 w-full" />
+          </div>
+        </SkeletonGroup>
+      </div>
     )
   }
 
   if (listQuery.isError || pageQuery.isError) {
     return (
-      <ErrorState
-        title="후원자 정보를 불러오지 못했습니다."
-        message="잠시 후 다시 시도해주세요."
-        onRetry={() => { listQuery.refetch(); pageQuery.refetch() }}
-      />
+      <div className="space-y-6 pt-2">
+        <SponsorHero title={title} subtitle="" bannerUrl="" count={null} />
+        <ErrorState
+          title="후원자 정보를 불러오지 못했습니다."
+          retryLabel="다시 불러오기"
+          onRetry={() => { listQuery.refetch(); pageQuery.refetch() }}
+        />
+      </div>
     )
   }
 
   return (
     <div className="space-y-10 pb-10 pt-2" style={accentStyle}>
       <SponsorHero
-        title={settings.heroTitle}
-        subtitle={settings.heroSubtitle}
+        title={title}
+        subtitle={custom('heroSubtitle')}
         bannerUrl={bannerUrl}
         count={settings.showCounts ? sponsors.length : null}
       />
@@ -122,7 +132,7 @@ function SponsorHero({ title, subtitle, bannerUrl, count }: {
       <div className="site-head">
         <div>
           <PageHeading>{title}</PageHeading>
-          <p className="site-head-lead">{subtitle}</p>
+          {subtitle && <p className="site-head-lead">{subtitle}</p>}
         </div>
         {count !== null && (
           <dl className="site-stats">
