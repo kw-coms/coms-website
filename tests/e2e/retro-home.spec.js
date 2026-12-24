@@ -4,9 +4,15 @@ import { asMember, mockActivityTimeline, mockOptionalApis } from './visualSuppor
 
 // The one-screen home of the retro theme (RetroHome). It draws the same entries as the shared CompactHome.
 
-async function openHome(page, { theme = 'retro', mode = 'light', lead = 'intro', member = false } = {}) {
+const seoulDay = (offset) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul', dateStyle: 'short' }).format(Date.now() + offset * 86_400_000)
+const happening = (title, offset, resolvedStatus) => [{ id: 1, title, kind: 'ACTIVITY', kindLabel: '행사', resolvedStatus, eventDate: seoulDay(offset), dateLabel: seoulDay(offset), timelineTerm: '2026 2학기' }]
+const LONG_TITLE = '2027학년도 1학기 신입 부원 환영회와 연합 프로젝트 발표회'
+
+async function openHome(page, { theme = 'retro', mode = 'light', lead = 'intro', member = false, timeline, settings } = {}) {
   await mockOptionalApis(page)
   await mockActivityTimeline(page)
+  if (timeline) await page.route('**/api/club-activities/timeline', (route) => route.fulfill({ json: timeline }))
+  if (settings) await page.route('**/api/site-settings', (route) => route.fulfill({ json: settings }))
   if (member) {
     await asMember(page)
     await page.route('**/api/weekly', (route) => route.fulfill({ json: { weekStart: '2026-12-21', weekEnd: '2026-12-27', sections: [] } }))
@@ -27,9 +33,11 @@ const linksOf = (page) => page.locator('main a[href]').evaluateAll((links) => [.
 
 for (const member of [false, true]) {
   test(`the retro one-screen home has every link of the shared one (${member ? 'member' : 'guest'})`, async ({ page, context }) => {
-    await openHome(page, { member })
+    const timeline = happening('종강총회', 3, 'CONFIRMED')
+    await openHome(page, { member, timeline })
     const shared = await context.newPage()
-    await openHome(shared, { theme: 'standard', member })
+    await openHome(shared, { theme: 'standard', member, timeline })
+    await expect(shared.locator('main a[href="/activities#act-upcoming"]')).toBeVisible()
     const expected = await linksOf(shared)
     expect(expected.length).toBeGreaterThan(10)
     await expect.poll(() => linksOf(page)).toEqual(expected)
@@ -60,6 +68,26 @@ for (const member of [false, true]) {
     })
   }
 }
+
+for (const [name, offset, status, note] of [['next', 3, 'CONFIRMED', '다음 일정, D-3'], ['latest', -3, 'DONE', /^최근 활동, \d+월\s\d+일$/]]) {
+  test(`a phone shows when the ${name} activity is, on a row of its own`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 })
+    await openHome(page, { timeline: happening(LONG_TITLE, offset, status) })
+    const row = page.locator('.rs-home [data-id="event"]')
+    await expect(row.locator('small')).toHaveText(note)
+    const box = await row.locator('small').boundingBox()
+    expect(box.width).toBeGreaterThan(60)
+    expect((await row.boundingBox()).width).toBeGreaterThan(240)
+  })
+}
+
+test('a long recruit title wraps, so the recruiting state stays readable on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await openHome(page, { settings: { recruitCohort: '2027학년도 1학기 제61기 신입부원', recruitMode: 'PERIOD', recruitStartAt: `${seoulDay(20)}T09:00`, recruitEndAt: `${seoulDay(40)}T18:00` } })
+  const title = page.locator('#recruit h2')
+  await expect(title).toContainText('모집 예정')
+  expect(await title.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true)
+})
 
 test('the site layout decides which window comes first', async ({ page }) => {
   await openHome(page, { lead: 'works' })

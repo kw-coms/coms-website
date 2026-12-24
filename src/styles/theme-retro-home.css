@@ -60,6 +60,8 @@
 	}
 
 	& .rs-pane-home .rs-win__bar { cursor: default; }
+	/* the recruit title carries the state, so it wraps instead of being cut */
+	& .rs-home .rs-win__bar h2 { white-space: normal; overflow-wrap: anywhere; }
 	& .rs-home :is(#recruit, #rs-today, .rs-home__lead) .rs-win__bar { background: var(--rs-title); }
 	& .rs-pane-home .rs-win__body { flex: 1; }
 
@@ -82,6 +84,8 @@
 		line-height: 1.6;
 		word-break: keep-all;
 	}
+
+	& .rs-home__recruit .rs-btn { text-align: center; }
 
 	& .rs-home__recruit .rs-actions {
 		grid-column: 1 / -1;
@@ -264,11 +268,15 @@
 		}
 
 		& .rs-home .rs-home__row .rs-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+		& .rs-home #about .rs-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
 		& .rs-home #rs-today .rs-tiles { grid-template-columns: minmax(0, 1fr) !important; }
-		& .rs-home #rs-today .rs-tiles a { flex-direction: row; align-items: center; gap: 12px; min-height: 60px; padding: 6px; text-align: start; }
-		& .rs-home #rs-today .rs-tiles svg { width: 32px; height: 32px; }
 
-		& .rs-home #rs-today .rs-tiles small {
+		/* news, not a menu entry: a full row with its note, because the note says when it is */
+		& .rs-home [data-id='event'] { grid-column: 1 / -1; }
+		& .rs-home :is(#rs-today li, [data-id='event']) a { flex-direction: row; align-items: center; gap: 12px; min-height: 60px; padding: 6px; text-align: start; }
+		& .rs-home :is(#rs-today li, [data-id='event']) svg { width: 32px; height: 32px; }
+
+		& .rs-home :is(#rs-today li, [data-id='event']) small {
 			position: static;
 			width: auto;
 			height: auto;

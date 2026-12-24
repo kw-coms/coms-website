@@ -53,7 +53,7 @@ function Tiles({ items, label }: { items: Tile[]; label: string }) {
   return (
     <ul className="rs-tiles" aria-label={label}>
       {items.map((item) => (
-        <li key={item.id}>
+        <li key={item.id} data-id={item.id}>
           <Link to={item.to} reloadDocument={isFullPageLink(item.to)}>
             {HOME_ICONS[item.id] && <Px art={HOME_ICONS[item.id]} />}
             <span><strong>{item.label}</strong>{item.note && <small>{item.note}</small>}</span>
