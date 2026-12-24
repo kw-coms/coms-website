@@ -254,8 +254,8 @@ export function scanNew({ files, known }, cwd = repoRoot) {
       else if (!path.startsWith(PUZZLE_DATA_PREFIX) && hasPhotoMetadata(content)) findings.push({ file: path, line: 0, rule: 'photo-metadata', match })
     }
     personal.push(...personalData(path).map((p) => ({ ...p, file: path, line: 0 })))
-    // Tests need many student numbers, and the club does not mind one on its own. A real roster is a sheet, which is refused above.
-    const inTests = /(?:^|\/)tests?\//.test(path)
+    // Test code needs many student numbers, and the club does not mind one on its own. Data files (JSON, SQL, text) are still checked: a roster could be one.
+    const inTests = /(?:^|\/)tests?\/.*\.(?:[cm]?js|tsx?|java)$/.test(path)
     if (!isBinaryPath(path)) personal.push(...personalData(decodeText(content)).filter((p) => !(inTests && p.kind === 'student-number')).map((p) => ({ ...p, file: path })))
   }
   let publicLines = ''

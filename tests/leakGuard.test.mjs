@@ -235,7 +235,7 @@ for (const path of ['tests/a.test.mjs', 'tests/e2e/a.spec.js', 'backend/src/test
   assert.deepEqual(rules(scan(path, student)), [], `${path}: student numbers are allowed in tests`)
   assert.deepEqual(rules(scan(path, phone)), ['personal-data:phone'], `${path}: phone numbers are not`)
 }
-assert.deepEqual(rules(scan('src/latest/a.ts', student)), ['personal-data:student-number'], 'only a real test folder counts')
+for (const path of ['src/latest/a.ts', 'tests/fixtures/members.json', 'backend/src/test/resources/members.sql']) assert.deepEqual(rules(scan(path, student)), ['personal-data:student-number'], `${path}: not test code`)
 
 // Made-up values and long numbers pass.
 const madeUp = ['010-0000-0000', '010-1234-5678', '01012345678', '010-1111-2222', '010-9999-8888', '010-2345-6789', '011-123-4567', '2026000001', '2099100001', '2026123456', '2026999999', '2026990101', '2020100001', 'user1' + '@' + 'gmail.com', '2026000001' + '@' + 'kw.ac.kr', 'kim' + '@' + 'example.com']
