@@ -19,7 +19,7 @@ import { useSiteLayout } from '../../utils/siteLayout'
 import { useAppearanceTheme } from '../../utils/useAppearanceTheme'
 import CompactHome from './CompactHome'
 import FolioHome from './FolioHome'
-import { SCROLL_HOMES } from './themes/registry'
+import { COMPACT_HOMES, SCROLL_HOMES } from './themes/registry'
 import Room403Slot from './room403/Room403Slot'
 import RoomNowCard from './RoomNowCard'
 
@@ -213,15 +213,15 @@ export default function HomeView() {
     recruit: <Recruit key="recruit" index={number('recruit')} actions={actions.recruit} backdrop={backdrop('recruit')} />,
   }
 
-  // The folio theme has its own compact home; every theme in the registry has its own scroll home (the scenes layout).
+  // Folio has its own compact home; the registry lists the other themes that draw their own compact or scroll home.
   if (appearance === 'folio' && homeLayout === 'compact') {
     return <FolioHome member={member} settings={siteSettings} activity={activity} recentActivity={recentActivity} />
   }
-  const ScrollHome = homeLayout === 'compact' ? undefined : SCROLL_HOMES[appearance]
-  if (ScrollHome) {
+  const ThemeHome = (homeLayout === 'compact' ? COMPACT_HOMES : SCROLL_HOMES)[appearance]
+  if (ThemeHome) {
     return (
       <Suspense fallback={<div className="min-h-screen bg-[var(--app-bg)]" aria-hidden="true" />}>
-        <ScrollHome member={member} settings={siteSettings} activity={activity} recentActivity={recentActivity} />
+        <ThemeHome member={member} settings={siteSettings} activity={activity} recentActivity={recentActivity} latestNotice={latestNotice} />
       </Suspense>
     )
   }

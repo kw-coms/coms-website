@@ -1,0 +1,282 @@
+/* The one-screen home of the retro theme (RetroHome): a tidy desktop, every window already open. Wallpaper, windows, buttons and
+   the wordmark come from theme-retro-scroll.css; only the arrangement and the icon tiles are here. */
+
+:root[data-appearance-theme='retro'] {
+	/* no taskbar on this desktop: the floating buttons keep the place they have on every other page */
+	&:has(.rs-home) .coms-ask-trigger { bottom: 20px; }
+	&:has(.rs-home) .coms-to-top { bottom: 76px; }
+
+	& .rs-home__desk {
+		position: relative;
+		z-index: 1;
+		box-sizing: border-box;
+		display: grid;
+		grid-template-columns: repeat(6, minmax(0, 1fr));
+		align-content: center;
+		gap: 28px 24px;
+		width: min(100% - 2 * var(--al-gutter, 20px), 1240px);
+		min-height: 100svh;
+		margin-inline: auto;
+		padding: calc(var(--apple-nav-height, 44px) + 28px) 0 40px;
+	}
+
+	& .rs-home__desk > * { grid-column: span 2; }
+
+	/* ------------------------------------------------------------------ the wallpaper: the name, and what the club is */
+	& .rs-home .rs-home__brand {
+		grid-column: span 4;
+		align-self: center;
+		color: var(--rs-label);
+	}
+
+	& .rs-home__brand h1 {
+		margin: 0;
+		color: inherit;
+		font-size: clamp(3rem, 7vw, 6rem);
+		font-weight: 800;
+		line-height: 1;
+	}
+
+	& .rs-home__brand .rs-word { width: min(100%, 560px); }
+
+	& .rs-home__brand p {
+		width: fit-content;
+		max-width: 100%;
+		margin: 20px 0 0;
+		padding: 6px 12px;
+		background: var(--rs-wall-lo);
+		color: var(--rs-label);
+		font-size: 1.125rem;
+		font-weight: 600;
+		line-height: 1.5;
+		white-space: pre-line;
+		word-break: keep-all;
+	}
+
+	/* ------------------------------------------------------------------ windows */
+	& .rs-pane-home {
+		display: flex;
+		flex-direction: column;
+	}
+
+	& .rs-pane-home .rs-win__bar { cursor: default; }
+	& .rs-home :is(#recruit, #rs-today, .rs-home__lead) .rs-win__bar { background: var(--rs-title); }
+	& .rs-pane-home .rs-win__body { flex: 1; }
+
+	& .rs-pane-home .rs-win__body { padding: 16px; }
+
+	/* the recruit window: the picture of an old setup dialog on the left, what to do on the right */
+	& .rs-home__recruit {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		align-content: center;
+		align-items: center;
+		gap: 16px;
+		height: 100%;
+	}
+
+	& .rs-home__recruit svg { width: 96px; height: 96px; }
+
+	& .rs-home__recruit p {
+		margin: 0;
+		line-height: 1.6;
+		word-break: keep-all;
+	}
+
+	& .rs-home__recruit .rs-actions {
+		grid-column: 1 / -1;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		margin: 0;
+	}
+
+	& .rs-home #rs-today .rs-tiles { grid-template-columns: minmax(0, 1fr); }
+
+	/* a member's day: the room card loses its own frame inside the window */
+	& .rs-home .room-now {
+		margin: 12px 0 0;
+		padding: 12px 8px 0;
+		border: 0;
+		border-top: 2px groove var(--rs-face-lo);
+		border-radius: 0;
+		background: none;
+	}
+
+	& .rs-home__desk > .rs-home__row { grid-column: 1 / -1; }
+	& .rs-home__row .rs-tiles { grid-template-columns: repeat(9, minmax(0, 1fr)); }
+
+	& .rs-home__row .rs-tiles a {
+		flex-direction: column;
+		justify-content: start;
+		gap: 8px;
+		padding: 10px 4px;
+		text-align: center;
+	}
+
+	/* learning first, works first: the chosen window takes the whole row, the other two share the next one */
+	& .rs-home:is([data-lead='learn'], [data-lead='works']) .rs-home__desk > .rs-home__lead { grid-column: 1 / -1; }
+	& .rs-home:is([data-lead='learn'], [data-lead='works']) .rs-home__lead ~ .rs-pane-home { grid-column: span 3; }
+	& .rs-home[data-lead='learn'] .rs-home__lead .rs-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+	& .rs-home[data-lead='works'] .rs-home__lead .rs-win__body {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+		align-items: center;
+		gap: 16px;
+	}
+
+	& .rs-home__lead img {
+		display: block;
+		width: 100%;
+		height: auto;
+		max-height: 190px;
+		object-fit: cover;
+		object-position: top;
+		box-shadow: var(--rs-sunk);
+	}
+
+	/* the windows open once, as in the scroll home: a dotted outline grows over each of them. Off under reduced motion and lite. */
+	& .rs-home[data-motion='on'] .rs-pane-home::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+		border: 2px dotted var(--rs-label);
+		outline: 2px dotted var(--rs-edge);
+		pointer-events: none;
+		animation: rs-zoom 400ms steps(8, end) both;
+	}
+
+	& .rs-home[data-motion='on'] .rs-pane-home:nth-of-type(2)::after { animation-delay: 90ms; }
+	& .rs-home[data-motion='on'] .rs-pane-home:nth-of-type(3)::after { animation-delay: 180ms; }
+	& .rs-home[data-motion='on'] .rs-pane-home:nth-of-type(n + 4)::after { animation-delay: 270ms; }
+
+	/* a member knows the name: the wallpaper gives the room to today */
+	& .rs-home[data-member] .rs-home__desk { row-gap: 22px; }
+	& .rs-home[data-member] .rs-home__brand .rs-word { width: min(100%, 420px); }
+	& .rs-home[data-member] .rs-home__brand p { margin-top: 12px; }
+
+	/* ------------------------------------------------------------------ icon tiles */
+	& .rs-tiles {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 6px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	& .rs-tiles a {
+		box-sizing: border-box;
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		height: 100%;
+		min-height: 72px;
+		padding: 8px;
+		color: var(--rs-ink);
+		text-decoration: none;
+		word-break: keep-all;
+	}
+
+	& .rs-tiles svg {
+		flex: none;
+		width: 48px;
+		height: 48px;
+	}
+
+	& .rs-tiles span { min-width: 0; }
+
+	& .rs-tiles :is(strong, small) {
+		display: block;
+		line-height: 1.35;
+		overflow-wrap: anywhere;
+	}
+
+	& .rs-tiles strong { font-size: 1rem; font-weight: 700; }
+	& .rs-tiles small { margin-top: 2px; color: var(--rs-ink-soft); font-size: 0.8125rem; }
+
+	& .rs-tiles a:is(:hover, :focus-visible) { background: var(--rs-select); color: #fff; }
+	& .rs-tiles a:is(:hover, :focus-visible) small { color: #fff; }
+
+	/* a guest on a tall enough laptop: larger windows instead of empty wallpaper above and below */
+	@media (min-width: 1360px) and (max-width: 1599px) and (min-height: 860px) {
+		& .rs-home:not([data-member])[data-lead='intro'] .rs-home__brand .rs-word { width: min(100%, 640px); }
+		& .rs-home:not([data-member])[data-lead='intro'] .rs-win__body { padding: 24px 18px; }
+		& .rs-home:not([data-member])[data-lead='intro'] .rs-tiles { gap: 14px 6px; }
+		& .rs-home:not([data-member])[data-lead='intro'] .rs-tiles svg { width: 56px; height: 56px; }
+	}
+
+	/* a large screen: the desktop grows with it instead of leaving a small island */
+	@media (min-width: 1600px) {
+		& .rs-home__desk { width: min(100% - 2 * var(--al-gutter, 20px), 1480px); gap: 32px; }
+		& .rs-home .rs-home__brand .rs-word { width: min(100%, 700px); }
+		& .rs-pane-home .rs-win__body { padding: 24px; }
+		& .rs-tiles { gap: 14px; }
+		& .rs-tiles svg { width: 64px; height: 64px; }
+		& .rs-tiles strong { font-size: 1.125rem; }
+		& .rs-tiles small { font-size: 0.9375rem; }
+	}
+
+	/* ------------------------------------------------------------------ narrower: two windows a row, then a phone */
+	@media (max-width: 1099px) {
+		& .rs-home__desk { align-content: start; }
+		& .rs-home .rs-home__desk > .rs-home__lead { grid-column: 1 / -1; }
+		& .rs-home .rs-home__desk > :is(.rs-home__brand, .rs-home__side, .rs-home__lead ~ .rs-pane-home) { grid-column: span 3; }
+		& .rs-home .rs-home__lead .rs-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+		& .rs-home[data-lead='works'] .rs-home__lead .rs-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+		& .rs-home__row .rs-tiles { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+	}
+
+	/* On a phone every window is one row of icons, so the whole home is about one screen. The notes stay for screen readers. */
+	@media (max-width: 699px) {
+		& .rs-home__desk {
+			gap: 14px;
+			padding: calc(var(--apple-nav-height, 44px) + 18px) 0 88px;
+		}
+
+		& .rs-home .rs-home__desk > * { grid-column: 1 / -1 !important; }
+		& .rs-home__brand p { margin-top: 10px; padding: 4px 8px; font-size: 1rem; }
+		& .rs-home .rs-win { box-shadow: var(--rs-raise), 4px 4px 0 var(--rs-drop); }
+		& .rs-pane-home .rs-win__body { padding: 8px; }
+		& .rs-home__recruit { padding: 4px; gap: 12px; }
+		& .rs-home__recruit svg { width: 72px; height: 72px; }
+
+		& .rs-home .rs-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 2px; }
+
+		& .rs-home .rs-tiles a {
+			flex-direction: column;
+			justify-content: start;
+			gap: 6px;
+			padding: 8px 2px;
+			text-align: center;
+		}
+
+		& .rs-tiles strong { font-size: 0.875rem; }
+
+		& .rs-home .rs-tiles small {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			margin: -1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
+
+		& .rs-home .rs-home__row .rs-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+		& .rs-home #rs-today .rs-tiles { grid-template-columns: minmax(0, 1fr) !important; }
+		& .rs-home #rs-today .rs-tiles a { flex-direction: row; align-items: center; gap: 12px; min-height: 60px; padding: 6px; text-align: start; }
+		& .rs-home #rs-today .rs-tiles svg { width: 32px; height: 32px; }
+
+		& .rs-home #rs-today .rs-tiles small {
+			position: static;
+			width: auto;
+			height: auto;
+			margin: 2px 0 0;
+			clip-path: none;
+		}
+
+		& .rs-home[data-lead='works'] .rs-home__lead .rs-win__body { display: block; }
+		& .rs-home__lead img { max-height: none; margin-bottom: 8px; }
+	}
+}

@@ -13,3 +13,9 @@ export const SCROLL_HOMES: Partial<Record<AppearanceTheme, ScrollHome>> = {
   blueprint: lazy(() => import('./blueprint/BlueprintScroll')),
   room403: lazy(() => import('./room403/Room403Scroll')),
 }
+
+// Theme value -> its one-screen home (the `compact` layout). Themes not listed render the shared CompactHome.
+// On top of the props above it takes latestNotice.
+export const COMPACT_HOMES: Partial<Record<AppearanceTheme, ScrollHome>> = {
+  retro: lazy(() => import('./retro/RetroHome')),
+}
