@@ -36,16 +36,6 @@
 	word-break: keep-all;
 	text-wrap: balance;
 }
-
-.act-lede {
-	margin-top: 1rem;
-	max-width: 34rem;
-	color: var(--app-muted);
-	font-size: clamp(1rem, 1.3vw, 1.15rem);
-	line-height: 1.7;
-	word-break: keep-all;
-}
-
 /* Up to three terms sit in one row; four make a 2x2 block and five or more three columns, so no term is left
    alone on a second row. Each cell draws the hairline on its left and top edges; the frame's overflow clips the
    ones on the outer edge, so the dividers stay right however the cells wrap. */

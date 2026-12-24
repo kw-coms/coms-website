@@ -41,7 +41,7 @@ test('archive mobile controls fit, retry errors, and offer upload visibility', a
     ? { status: 500, json: { message: '목록을 읽지 못했습니다.' } }
     : { json: archiveFiles }))
   await page.goto('/admin?tab=files')
-  await expect(page.getByRole('alert').filter({ hasText: '서버 오류가 발생했습니다. 잠시 후 다시 시도해주세요. (HTTP 500)' })).toBeVisible()
+  await expect(page.getByRole('alert').filter({ hasText: '서버 오류가 발생했습니다. 잠시 후 다시 시도해주세요.' })).toBeVisible()
   failed = false
   await page.getByRole('button', { name: '다시 시도', exact: true }).click()
   await expect(page.getByRole('heading', { name: '운영 회의록', exact: true })).toBeVisible()

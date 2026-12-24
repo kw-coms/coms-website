@@ -1,8 +1,10 @@
+import FilterToggle from '../../components/FilterToggle'
+import PageHeading from '../../components/PageHeading'
 import Chip from '../../components/ui/Chip'
-import { lazy, Suspense, useEffect, useMemo } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Check, RotateCcw } from 'lucide-react'
+import { Check, RotateCcw } from 'lucide-react'
 import FavoriteButton from '../../components/FavoriteButton'
 import MemberLock from '../../components/MemberLock'
 import { useFavorites } from '../../hooks/useFavorites'
@@ -58,6 +60,7 @@ export default function CtfCatalogPage() {
   const solved = useMemo(() => new Set(progress.data?.solvedIds ?? []), [progress.data])
   const all = challenges.data ?? []
   const [mapOpen, toggleMap] = useMapOpen()
+  const [condOpen, setCondOpen] = useState(false)
   const solvedKeys = useMemo(() => new Set([...solved].map((id) => `c${id}`)), [solved])
   const visible = filterCtf(all, { query, category, tier, status, favorites: onlyFavorites, unsolvedByAll, sort }, solved, favorites.ids)
   const pageCount = Math.max(1, Math.ceil(visible.length / PAGE_SIZE))
@@ -77,10 +80,7 @@ export default function CtfCatalogPage() {
 
   return <main className="study-page ex-page judge-catalog ctf-catalog">
     <div className="ex-container">
-      <nav className="judge-catalog-back" aria-label="CTF 메뉴">
-        <Link to="/study"><ArrowLeft size={16} aria-hidden="true" />스터디 자료</Link>
-      </nav>
-      <div className="judge-titlebar"><h1 className="judge-catalog-title">CTF 문제실</h1></div>
+      <PageHeading back={{ to: '/study', label: '스터디 자료' }}>CTF 문제실</PageHeading>
 
       {showProgress && <TierProgress items={familyCounts} summary={solvedTotal ? `${solvedTotal}문제를 풀었어요. 전체 ${all.length}문제 중 ${all.length - solvedTotal}문제가 남았어요.` : '아직 푼 문제가 없어요. 자료에서 플래그를 찾아 제출해 보세요.'} />}
 
@@ -90,26 +90,27 @@ export default function CtfCatalogPage() {
 
       <section className="judge-catalog-list" aria-labelledby="ctf-list">
         <h2 id="ctf-list" className="sr-only">전체 문제</h2>
-        <div className="judge-catalog-filters" role="group" aria-label="CTF 문제 필터">
+        <div id="ctf-conditions" data-conds={condOpen ? 'open' : 'closed'} className="judge-catalog-filters" role="group" aria-label="CTF 문제 필터">
           <label className="judge-search"><span className="sr-only">문제 검색</span><input type="search" value={query} onChange={(event) => change('q', event.target.value)} placeholder="번호, 제목, 주제" /></label>
-          <label><span className="sr-only">난이도</span><select value={tier} onChange={(event) => change('tier', event.target.value)}>
+          <label className="judge-sort"><span className="sr-only">정렬</span><select value={sort} onChange={(event) => change('sort', event.target.value)}><option value="number">문제 번호순</option><option value="recommended">쉬운 난이도순</option><option value="newest">최신순</option><option value="title">제목순</option><option value="hard">어려운 난이도순</option><option value="solved">푼 사람 많은 순</option><option value="fewest">푼 사람 적은 순</option></select></label>
+          <FilterToggle open={condOpen} onToggle={() => setCondOpen(!condOpen)} controls="ctf-conditions" count={[tier, category, status, onlyFavorites, unsolvedByAll].filter(Boolean).length} />
+          <label className="page-cond"><span className="sr-only">난이도</span><select value={tier} onChange={(event) => change('tier', event.target.value)}>
             <option value="">전체 난이도</option>
             {CTF_TIER_FAMILIES.map(([id, title]) => <option key={id} value={id}>{title}</option>)}
           </select></label>
-          <label><span className="sr-only">분야</span><select value={category} onChange={(event) => change('category', event.target.value)}>
+          <label className="page-cond"><span className="sr-only">분야</span><select value={category} onChange={(event) => change('category', event.target.value)}>
             <option value="">전체 분야</option>
             {Object.entries(CTF_CATEGORIES).map(([id, title]) => <option key={id} value={id}>{title}</option>)}
           </select></label>
-          {user ? <label><span className="sr-only">해결 상태</span><select value={status} disabled={!progress.isSuccess} onChange={(event) => change('status', event.target.value)}><option value="">전체 상태</option><option value="solved">해결</option><option value="unsolved">미해결</option></select></label> : <span className="ctf-filter-gap" aria-hidden="true" />}
-          <label><span className="sr-only">정렬</span><select value={sort} onChange={(event) => change('sort', event.target.value)}><option value="number">문제 번호순</option><option value="recommended">쉬운 난이도순</option><option value="newest">최신순</option><option value="title">제목순</option><option value="hard">어려운 난이도순</option><option value="solved">푼 사람 많은 순</option><option value="fewest">푼 사람 적은 순</option></select></label>
-          {favorites.enabled && <label className="judge-fav-filter"><input type="checkbox" checked={onlyFavorites} onChange={(event) => change('fav', event.target.checked ? '1' : '')} />즐겨찾기만 ({favorites.ids.length})<small className="judge-fav-note">이 브라우저에 저장돼요</small></label>}
-          <label className="judge-fav-filter"><input type="checkbox" checked={unsolvedByAll} onChange={(event) => change('nobody', event.target.checked ? '1' : '')} />아직 아무도 못 푼 문제</label>
+          {user ? <label className="page-cond"><span className="sr-only">해결 상태</span><select value={status} disabled={!progress.isSuccess} onChange={(event) => change('status', event.target.value)}><option value="">전체 상태</option><option value="solved">해결</option><option value="unsolved">미해결</option></select></label> : <span className="ctf-filter-gap page-cond" aria-hidden="true" />}
+          {favorites.enabled && <label className="judge-fav-filter page-cond"><input type="checkbox" checked={onlyFavorites} onChange={(event) => change('fav', event.target.checked ? '1' : '')} />즐겨찾기만 ({favorites.ids.length})<small className="judge-fav-note">이 브라우저에 저장돼요</small></label>}
+          <label className="judge-fav-filter page-cond"><input type="checkbox" checked={unsolvedByAll} onChange={(event) => change('nobody', event.target.checked ? '1' : '')} />아직 아무도 못 푼 문제</label>
           {hasFilters && <button type="button" className="judge-filter-reset" onClick={() => setParams({}, { replace: true })}><RotateCcw size={14} aria-hidden="true" />초기화</button>}
         </div>
         {categoryGuide && <p className="judge-result-count">{categoryGuide.summary} {categoryGuide.lesson && <Link to={categoryGuide.lesson} className="underline">관련 강의</Link>}</p>}
         {(challenges.isPending || statusPending) && <p role="status" className="ctf-state">문제를 불러오는 중…</p>}
-        {challenges.isError && <p role="alert" className="ctf-state">문제를 불러오지 못했습니다. <button type="button" onClick={() => void challenges.refetch()}>다시 시도</button></p>}
-        {user && progress.isError && <p role="alert" className="ctf-state">해결 기록을 불러오지 못했습니다. <button type="button" onClick={() => void progress.refetch()}>다시 시도</button></p>}
+        {challenges.isError && <p role="alert" className="ctf-state">문제를 불러오지 못했습니다. <button type="button" onClick={() => void challenges.refetch()}>다시 불러오기</button></p>}
+        {user && progress.isError && <p role="alert" className="ctf-state">해결 기록을 불러오지 못했습니다. <button type="button" onClick={() => void progress.refetch()}>다시 불러오기</button></p>}
         {challenges.isSuccess && !statusPending && <p className="judge-result-count" role="status">{visible.length.toLocaleString('ko-KR')}개 문제</p>}
         {challenges.isSuccess && !statusPending && (rows.length > 0 ? <ul className="judge-table coms-page-enter" key={[category, tier, status, onlyFavorites, unsolvedByAll, sort].join("|")}>
           <li className="judge-table-head" aria-hidden="true"><span /><span>번호</span><span>제목</span><span>난이도</span><span>해결</span></li>

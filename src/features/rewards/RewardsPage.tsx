@@ -53,9 +53,9 @@ export default function RewardsPage() {
 
   const data = query.data
   if (query.isPending) {
-    return <SkeletonGroup label="보상을 불러오는 중"><div className="space-y-3"><Skeleton className="h-9 w-40" /><Skeleton className="h-28 w-full" /></div></SkeletonGroup>
+    return <><PageHeading>보상</PageHeading><SkeletonGroup label="보상을 불러오는 중"><div className="space-y-3"><Skeleton className="h-9 w-40" /><Skeleton className="h-28 w-full" /></div></SkeletonGroup></>
   }
-  if (!data) return <ErrorState title="보상을 불러오지 못했습니다." message="잠시 후 다시 시도해 주세요." onRetry={() => void query.refetch()} />
+  if (!data) return <><PageHeading>보상</PageHeading><ErrorState title="보상을 불러오지 못했습니다." onRetry={() => void query.refetch()} /></>
 
   const badges = data.rewards.filter((reward) => reward.type === 'BADGE')
   const backgrounds = data.rewards.filter((reward) => reward.type === 'BACKGROUND')
@@ -70,15 +70,9 @@ export default function RewardsPage() {
   // member-rewards takes the problem screens' column (1132px content); the aligned layout sets its own edge.
   return (
     <div className="member-rewards mx-auto min-w-0 max-w-[1132px] [[data-appearance-layout=aligned]_&]:max-w-none">
-      <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <PageHeading className="text-[length:clamp(1.5rem,2.4vw,2rem)]! leading-[1.2]! font-bold">보상</PageHeading>
-          <p className="mt-1 text-sm text-[var(--app-muted)]">활동하면 배지와 프로필 배경이 열려요. 대표 배지 {MAX_FEATURED}개와 배경 1개를 프로필에 걸 수 있어요.</p>
-        </div>
-        {user?.studentId && (
-          <Link to={memberProfilePath(user.profileId)} className="apple-action-secondary inline-flex h-9 items-center px-3.5 text-[13px]">내 프로필 보기</Link>
-        )}
-      </header>
+      <PageHeading action={user?.studentId && (
+        <Link to={memberProfilePath(user.profileId)} className="apple-action-secondary inline-flex min-h-11 items-center px-3.5 text-[13px]">내 프로필 보기</Link>
+      )} note={`대표 배지 ${MAX_FEATURED}개와 배경 1개를 프로필에 걸 수 있어요.`}>보상</PageHeading>
 
       <Equipped data={data} />
 

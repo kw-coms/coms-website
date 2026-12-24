@@ -49,19 +49,8 @@ export default function Gatherings() {
   return id ? <GatheringView key={id} id={id} /> : <GatheringList />
 }
 
-function PageHead({ title, copy, children }: { title: string; copy?: string | null; children?: ReactNode }) {
-  return (
-    <div className="apple-board-hero px-5 py-6 sm:px-8 sm:py-8">
-      <div className="flex flex-wrap items-end justify-between gap-5">
-        <div className="min-w-0">
-          <span className="coms-icon coms-board-icon" aria-hidden="true"><UserPlus size={22} strokeWidth={2} /></span>
-          <PageHeading className="apple-display mt-2 break-words text-4xl sm:text-5xl">{title}</PageHeading>
-          {copy && <p className="apple-copy mt-3 max-w-2xl whitespace-pre-line text-base sm:text-lg">{copy}</p>}
-        </div>
-        {children}
-      </div>
-    </div>
-  )
+function PageHead({ title, copy, back, children }: { title: string; copy?: string | null; back?: { to: string; label: string }; children?: React.ReactNode }) {
+  return <PageHeading back={back} action={children} note={copy}>{title}</PageHeading>
 }
 
 function StateChip({ gathering }: { gathering: Gathering }) {
@@ -103,17 +92,14 @@ function GatheringList() {
   const [showPast, setShowPast] = useState(false)
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4">
-      <div className="flex justify-center sm:justify-start">
-        <button type="button" onClick={() => navigate('/')} className="page-back apple-action-secondary px-4 py-2 text-sm">메인으로 돌아가기</button>
-      </div>
+    <div className="w-full min-w-0 space-y-4">
       <section className="apple-board-shell">
-        <PageHead title="모임 신청" copy="스터디, MT, 회식처럼 사람을 모을 일이 있으면 모임을 열고, 가고 싶은 모임에는 이름을 올리세요.">
+        <PageHead title="모임 신청">
           <button
             type="button"
             onClick={() => setCreating((open) => !open)}
             aria-expanded={creating}
-            className="apple-action-primary inline-flex min-h-11 items-center justify-center gap-2 px-5 text-sm max-md:w-full sm:min-h-10"
+            className="apple-action-primary inline-flex min-h-11 items-center justify-center gap-2 px-4 text-sm sm:min-h-10"
           >
             <Plus size={15} aria-hidden="true" />
             새 모임 열기
@@ -345,17 +331,13 @@ function GatheringView({ id }: { id: string }) {
     onError: (err: Error) => showToast({ message: err.message || '지우지 못했습니다.', tone: 'error' }),
   })
 
-  const back = (
-    <div className="flex justify-center sm:justify-start">
-      <button type="button" onClick={() => navigate('/gatherings')} className="apple-action-secondary px-4 py-2 text-sm">모임 목록으로</button>
-    </div>
-  )
+  const back = { to: '/gatherings', label: '모임 신청' }
 
   if (detailQuery.isLoading) {
     return (
-      <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4">
-        {back}
-        <section className="apple-board-shell p-6">
+      <div className="w-full min-w-0 space-y-4">
+        <PageHeading back={back}>모임 신청</PageHeading>
+        <section className="apple-board-shell">
           <SkeletonGroup label="모임을 불러오는 중">
             <div className="space-y-3">
               <Skeleton className="h-8 w-64" />
@@ -369,8 +351,8 @@ function GatheringView({ id }: { id: string }) {
   }
   if (detailQuery.isError || !detail) {
     return (
-      <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4">
-        {back}
+      <div className="w-full min-w-0 space-y-4">
+        <PageHeading back={back}>모임 신청</PageHeading>
         <ErrorState message={(detailQuery.error as Error)?.message || '모임을 불러오지 못했습니다.'} onRetry={() => detailQuery.refetch()} />
       </div>
     )
@@ -425,10 +407,9 @@ function GatheringView({ id }: { id: string }) {
   }
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4">
-      {back}
+    <div className="w-full min-w-0 space-y-4">
       <section className="apple-board-shell">
-        <PageHead title={gathering.title} copy={gathering.description}>
+        <PageHead title={gathering.title} copy={gathering.description} back={back}>
           <button type="button" onClick={copyLink} className="apple-action-secondary inline-flex min-h-10 items-center gap-1.5 px-4 text-sm">
             <Link2 size={14} aria-hidden="true" />
             링크 복사

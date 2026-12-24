@@ -163,7 +163,7 @@ function ProgramPage({ id }: { id: number }) {
           ? <p className="ui-empty">회장 계정은 팀에 속해 있지 않습니다. 팀별 제출은 <Link to={`/admin?tab=team-projects&program=${program.id}`} className="font-semibold text-[var(--app-accent-text)] underline">관리 화면의 제출 현황</Link>에서 확인하세요.</p>
           : <p className="ui-empty">아직 배정된 팀이 없습니다. 팀 배정은 운영진이 합니다.</p>)}
         {myTeam && submissions.isPending && <p role="status" className="ui-empty">제출 내용을 불러오는 중…</p>}
-        {myTeam && submissions.isError && <ErrorState title="제출 내용을 불러오지 못했습니다." onRetry={() => void submissions.refetch()} retryLabel="다시 불러오기" />}
+        {myTeam && submissions.isError && <ErrorState title="제출 내용을 불러오지 못했습니다." onRetry={() => void submissions.refetch()} />}
         {myTeam && submissions.data && (submittable.length
           ? <div className="space-y-4">{submittable.map(milestone => <MilestoneSubmission key={milestone.id} now={now} program={program} team={myTeam} milestone={milestone} submission={submissions.data.find(item => item.milestoneId === milestone.id)} />)}</div>
           : <p className="ui-empty">제출을 받는 일정이 아직 없습니다.</p>)}
@@ -179,10 +179,9 @@ function ProgramList() {
   const programs = useQuery({ queryKey: ['team-projects', 'list'], queryFn: listTeamProjects, retry: 1 })
   return <div className="site-page"><main className="site-page-inner tp-page">
     <PageHeading>팀 프로젝트</PageHeading>
-    <p className="mt-4 max-w-2xl text-base leading-7 text-[var(--app-muted)]">팀별 일정과 제출 현황을 확인하고, 내 팀의 결과물을 제출하세요.</p>
     <Link to="/forms?category=TEAM_PROJECT" className="tp-text-button mt-4">팀 프로젝트 신청·수요조사</Link>
     {programs.isPending && <p role="status" className="mt-6">불러오는 중…</p>}
-    {programs.isError && <ErrorState className="mt-6" title="목록을 불러오지 못했습니다." onRetry={() => void programs.refetch()} retryLabel="다시 불러오기" />}
+    {programs.isError && <ErrorState className="mt-6" title="목록을 불러오지 못했습니다." onRetry={() => void programs.refetch()} />}
     {programs.data?.length === 0 && <p className="ui-empty mt-6">진행 중인 팀 프로젝트가 아직 없습니다.</p>}
     <ul className="mt-6 grid list-none gap-4 p-0">{programs.data?.map(program => <li key={program.id}>
       <Link to={`/team-projects/${program.id}`} className="tp-card block" data-mine={program.myTeamId ? true : undefined}>

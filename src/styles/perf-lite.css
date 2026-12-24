@@ -25,9 +25,7 @@
 :root[data-perf='lite'] .coms-quick {
 	background: color-mix(in srgb, var(--app-bg) 82%, transparent);
 }
-:root[data-perf='lite'] .apple-detail-home-button,
-:root[data-perf='lite'] .coms-to-top,
-:root[data-perf='lite'] .coms-toast {
+:root[data-perf='lite'] .coms-to-top, :root[data-perf='lite'] .coms-toast {
 	background: var(--app-surface);
 }
 :root[data-perf='lite'] .nav-panel,
@@ -51,7 +49,6 @@
 :root[data-perf='lite'] .activity-log-card,
 :root[data-perf='lite'] .club-event-list-card,
 :root[data-perf='lite'] .coms-attend-live,
-:root[data-perf='lite'] .coms-cta,
 :root[data-perf='lite'] .coms-card,
 :root[data-perf='lite'] .coms-card:hover,
 :root[data-perf='lite'] .coms-toast,
@@ -85,7 +82,6 @@
 }
 /* Accent glows around small marks: a hairline ring instead of a blurred halo. */
 :root[data-perf='lite'] .coms-icon,
-:root[data-perf='lite'] .coms-timeline-num,
 :root[data-perf='lite'] .coms-stack-plate,
 :root[data-perf='lite'] .coms-stack-layer .coms-stack-plate,
 :root[data-perf='lite'] .coms-flow-mark,

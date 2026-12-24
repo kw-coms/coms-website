@@ -232,7 +232,7 @@ test('a failed comment request shows an error with a retry, and the form stays u
   // The form still works while the list is unavailable.
   await page.getByRole('textbox', { name: '댓글' }).fill('실패 중에도 쓸 수 있어요')
   await expect(page.getByRole('button', { name: '등록' })).toBeEnabled()
-  await alert.getByRole('button', { name: '다시 시도' }).click()
+  await alert.getByRole('button', { name: '다시 불러오기' }).click()
   await expect(page.getByText('다시 불러온 댓글')).toBeVisible()
   await expect(alert).toHaveCount(0)
   await expect(page.getByText('댓글 1', { exact: true })).toBeVisible()

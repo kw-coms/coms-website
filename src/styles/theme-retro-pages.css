@@ -87,43 +87,12 @@
 	& .apple-route .home-hero-surface {
 		display: none;
 	}
-
-	/* ------------------------------------------------------------------ the window: a title bar painted into the top border */
-	& :is(.site-page-inner, .study-hub-inner, .study-groups-inner, .apple-route > .apple-page-shell-main > .page-transition, .judge-zone :is(.ex-container, .club-battles-inner, .club-tournaments-inner, .club-sets-inner, .authoring-inner, .coding-settings-inner)) {
-		--rp-bar: 32px;
-		position: relative;
-		margin-block: calc(var(--rp-bar) + 14px) 28px !important;
-		border: 3px solid transparent;
-		border-top-width: var(--rp-bar);
-		background:
-			var(--rs-title) border-box 3px 3px / calc(100% - 6px) calc(var(--rp-bar) - 3px) no-repeat,
-			linear-gradient(var(--rs-field), var(--rs-field)) padding-box,
-			var(--rs-face) border-box !important;
-		box-shadow: 0 0 0 1px var(--rs-edge), 8px 8px 0 var(--rs-drop);
-		color: var(--rs-ink);
-		box-sizing: border-box;
-	}
-
-	& :is(.site-page-inner, .study-hub-inner, .study-groups-inner, .apple-route > .apple-page-shell-main > .page-transition, .judge-zone :is(.ex-container, .club-battles-inner, .club-tournaments-inner, .club-sets-inner, .authoring-inner, .coding-settings-inner))::before {
-		content: var(--rs-page-title, 'COM’s');
-		position: absolute;
-		top: calc(var(--rp-bar) * -1 + 3px);
-		left: 10px;
-		z-index: 1;
-		display: block;
-		height: calc(var(--rp-bar) - 3px);
-		line-height: calc(var(--rp-bar) - 3px);
-		color: var(--rs-title-ink);
-		font: 800 0.875rem/calc(var(--rp-bar) - 3px) var(--rs-ui);
-		letter-spacing: 0.01em;
-		pointer-events: none;
-	}
 }
 
 :root[data-appearance-theme='retro'] {
 	/* ------------------------------------------------------------------ inside a window: heads sit on the window face, not the wallpaper */
 	& :is(.site-page-inner, .study-hub-inner, .study-groups-inner, .apple-page-shell-main .page-transition, .judge-zone :is(.ex-container, .club-battles-inner, .club-tournaments-inner, .club-sets-inner, .authoring-inner, .coding-settings-inner))
-		:is(.page-heading, .site-head, .act-term-head, .apple-board-hero, .study-hub-head) {
+		:is(.page-heading, .site-head, .act-term-head, .study-hub-head) {
 		background: transparent !important;
 		border: 0;
 		box-shadow: none;
@@ -269,10 +238,6 @@
 }
 
 :root[data-appearance-theme='retro'] {
-	/* ------------------------------------------------------------------ inside windows: padding, fields, buttons, panels, tables */
-	& :is(.site-page-inner, .study-hub-inner, .study-groups-inner, .apple-route > .apple-page-shell-main > .page-transition) {
-		padding: clamp(0.9rem, 2.4vw, 1.6rem) !important;
-	}
 
 	& .coms-inner-page :is(.ui-field, input:not([type='checkbox'], [type='radio'], [type='range']), textarea, select):not(:is(.cm-editor, .ex-editor, .authoring-code, .ex-zone, .record-search) *) {
 		border: 0 !important;
@@ -439,63 +404,9 @@
 
 /* ====================================================================== second pass: titles, wide tools, own-background pages, controls, dialogs */
 :root[data-appearance-theme='retro'] {
-	/* wide tools (study map, workspace, tables) get a wider window and nothing hangs out of it */
-	& :is(.study-hub-inner, .study-groups-inner, .judge-zone :is(.ex-container, .club-battles-inner, .club-tournaments-inner, .club-sets-inner, .authoring-inner, .coding-settings-inner)) {
-		max-width: min(1320px, calc(100vw - 2rem)) !important;
-		width: calc(100% - 2rem);
-		margin-inline: auto !important;
-	}
-
-	/* a tablet on its side: the window gives its side margins to the study map, so the whole map fits */
-	@media (max-width: 1100px) {
-		& .study-hub-inner:has(.rm-stage) {
-			width: 100%;
-			padding-inline: 0.6rem !important;
-		}
-	}
-
-	& :is(.site-page-inner, .study-hub-inner, .study-groups-inner, .judge-zone :is(.ex-container, .club-battles-inner, .club-tournaments-inner, .club-sets-inner, .authoring-inner, .coding-settings-inner), .apple-page-shell-main .page-transition) :is(.rm-section, .rm, .rm-stage) {
-		width: 100% !important;
-		max-width: 100% !important;
-		margin-inline: 0 !important;
-		left: auto;
-		transform: none;
-	}
-
 	/* pages that paint a whole-page background: the content column becomes the window */
 	& :is(.activities-page, .projects-page, .about-story, .apple-detail-page:not(.not-found-page)) {
 		background: transparent !important;
-	}
-
-	& :is(.activities-page, .projects-page, .about-story) > :is(.apple-detail-main, .about-story__main) {
-		--rp-bar: 32px;
-		position: relative;
-		box-sizing: border-box;
-		width: min(1240px, calc(100% - 2rem));
-		margin: calc(var(--rp-bar) + 14px) auto 28px;
-		/* 창이 이미 고정 머리 아래에서 시작한다: 머리·탭 높이만큼의 위 여백은 창 안에 빈 띠로 남는다. */
-		padding-top: 0;
-		border: 3px solid transparent;
-		border-top-width: var(--rp-bar);
-		background:
-			var(--rs-title) border-box 3px 3px / calc(100% - 6px) calc(var(--rp-bar) - 3px) no-repeat,
-			linear-gradient(var(--rs-field), var(--rs-field)) padding-box,
-			var(--rs-face) border-box !important;
-		box-shadow: 0 0 0 1px var(--rs-edge), 8px 8px 0 var(--rs-drop);
-		color: var(--rs-ink);
-		overflow: visible;
-	}
-
-	& :is(.activities-page, .projects-page, .about-story) > :is(.apple-detail-main, .about-story__main)::before {
-		content: var(--rs-page-title, 'COM’s');
-		position: absolute;
-		top: calc(var(--rp-bar) * -1 + 3px);
-		left: 10px;
-		z-index: 1;
-		height: calc(var(--rp-bar) - 3px);
-		color: var(--rs-title-ink);
-		font: 800 0.875rem/calc(var(--rp-bar) - 3px) var(--rs-ui);
-		pointer-events: none;
 	}
 
 	& :is(.activities-page, .projects-page, .about-story) :is(.coms-sec, .about-story__hero, section) {
@@ -543,11 +454,6 @@
 	}
 
 	/* 창틀이 휴대폰에서 글자 폭을 230px만 남겨 "COM's 지원하기"가 두 줄로 꺾였다. */
-	@media (max-width: 480px) {
-		& .apple-board-hero .apple-display:not(.privacy-title) {
-			font-size: clamp(1.75rem, 7.8vw, 3.1rem) !important;
-		}
-	}
 
 	& .not-found-page .apple-display {
 		display: flex;
@@ -836,16 +742,6 @@
 
 	/* phone: windows go full width and keep their title bar; the floating ask button leaves the content alone */
 	@media (max-width: 699px) {
-		& :is(.site-page-inner, .study-hub-inner, .study-groups-inner, .apple-route > .apple-page-shell-main > .page-transition, .judge-zone :is(.ex-container, .club-battles-inner, .club-tournaments-inner, .club-sets-inner, .authoring-inner, .coding-settings-inner), .activities-page > .apple-detail-main, .projects-page > .apple-detail-main, .about-story > .about-story__main) {
-			width: calc(100% - 12px) !important;
-			max-width: none !important;
-			margin-inline: 6px !important;
-			box-shadow: 0 0 0 1px var(--rs-edge), 4px 4px 0 var(--rs-drop);
-		}
-
-		& :is(.site-page-inner, .study-hub-inner, .study-groups-inner, .apple-route > .apple-page-shell-main > .page-transition) {
-			padding: 0.7rem !important;
-		}
 
 		& .coms-ask-trigger {
 			width: 44px;
@@ -871,17 +767,6 @@
 		& .coms-ask-trigger :is(span, .coms-ask-label) {
 			display: none;
 		}
-	}
-}
-
-:root[data-appearance-theme='retro'] {
-	& :is(.activities-page, .projects-page, .about-story) {
-		padding-top: calc(var(--apple-nav-height, 44px) + 4px);
-	}
-
-	/* The member-made judge screens sit in a window like the problem list; their own stylesheets carry no side padding. */
-	& .judge-zone :is(.club-battles-inner, .club-tournaments-inner, .club-sets-inner, .authoring-inner, .coding-settings-inner) {
-		padding-inline: 1.25rem;
 	}
 }
 
@@ -1004,7 +889,7 @@
 
 /* member screens: the calendar is a bare section under the route, the profile cover is an inline light gradient */
 :root[data-appearance-theme='retro'] {
-	& #main-content > :is(.club-calendar-section, .activity-proof-section, .study-page, section:only-child) {
+	& #main-content > :is(.club-calendar-section, .study-page:not(:has(.page-heading)), section:only-child):not(.page-section) {
 		--rp-bar: 32px;
 		position: relative;
 		width: min(1360px, 100% - 2rem);
@@ -1022,7 +907,7 @@
 		overflow-x: clip;
 	}
 
-	& #main-content > :is(.club-calendar-section, .activity-proof-section, .study-page, section:only-child)::before {
+	& #main-content > :is(.club-calendar-section, .study-page:not(:has(.page-heading)), section:only-child):not(.page-section)::before {
 		content: var(--rs-page-title, 'COM’s');
 		position: absolute;
 		top: calc(var(--rp-bar) * -1 + 3px);
@@ -1033,12 +918,12 @@
 		pointer-events: none;
 	}
 
-	& #main-content > :is(.club-calendar-section, .activity-proof-section, .study-page, section:only-child) :is(h1, h2, h3, .apple-eyebrow) {
+	& #main-content > :is(.club-calendar-section, .study-page:not(:has(.page-heading)), section:only-child):not(.page-section) :is(h1, h2, h3, .apple-eyebrow) {
 		color: var(--rs-ink);
 	}
 
 	@media (max-width: 699px) {
-		& #main-content > :is(.club-calendar-section, .activity-proof-section, .study-page, section:only-child) {
+		& #main-content > :is(.club-calendar-section, .study-page:not(:has(.page-heading)), section:only-child):not(.page-section) {
 			width: calc(100% - 12px);
 			padding: 0.7rem !important;
 			box-shadow: 0 0 0 1px var(--rs-edge), 4px 4px 0 var(--rs-drop);
@@ -1095,7 +980,7 @@
 }
 
 /* a window margin must not collapse out through the page and uncover the bare <html> above the wallpaper */
-:root[data-appearance-theme='retro'] #main-content:has(> :is(.club-calendar-section, .activity-proof-section, .study-page, section:only-child)),
+:root[data-appearance-theme='retro'] #main-content:has(> :is(.club-calendar-section, .study-page:not(:has(.page-heading)), section:only-child):not(.page-section)),
 :root[data-appearance-theme='retro'] #main-content:has(.judge-zone > main.ex-page) {
 	display: flow-root;
 }
@@ -1122,13 +1007,7 @@
 	--r-xl: 0px;
 	--r-pill: 0px;
 
-	& :is(.coms-board-icon, .album-thumb, .coms-gather-chip) {
+	& :is(.album-thumb, .coms-gather-chip) {
 		border-radius: 0;
-	}
-
-	& .coms-board-icon {
-		background: var(--rs-face);
-		color: var(--rs-ink);
-		box-shadow: var(--rs-raise), 0 0 0 1px var(--rs-edge);
 	}
 }

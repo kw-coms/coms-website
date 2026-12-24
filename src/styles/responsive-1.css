@@ -86,11 +86,6 @@
 		padding-bottom: 5rem !important;
 	}
 
-	.apple-detail-home-button {
-		min-height: 44px;
-		margin-bottom: 1rem;
-	}
-
 	.apple-home-hero {
 		min-height: calc(68svh - var(--apple-nav-height)) !important;
 		padding-top: 1.75rem !important;
@@ -118,31 +113,6 @@
 		max-width: 360px !important;
 		overflow: hidden;
 	}
-
-	.apple-detail-hero .apple-display {
-		width: 100%;
-		max-width: 360px !important;
-		font-size: calc(clamp(2.25rem, 8.6vw, 2.78rem) * var(--apple-title-fit, 1)) !important;
-		line-height: 1.14;
-		overflow-wrap: normal;
-		white-space: normal !important;
-		word-break: keep-all;
-		text-wrap: balance;
-	}
-
-	.apple-detail-hero .apple-eyebrow,
-	.apple-detail-hero .apple-copy {
-		max-width: 360px !important;
-		margin-left: auto;
-		margin-right: auto;
-		overflow-wrap: anywhere;
-	}
-
-	.apple-detail-hero .apple-copy {
-		font-size: 1rem !important;
-		line-height: 1.65;
-	}
-
 	.activity-log-grid {
 		grid-template-columns: 1fr;
 	}
@@ -361,20 +331,6 @@
 		display: flex;
 		min-height: 3rem;
 		align-items: center;
-	}
-
-	.apple-board-hero {
-		padding: 1.5rem 1.25rem !important;
-	}
-
-	.apple-board-hero .apple-display {
-		font-size: clamp(2.4rem, 11vw, 3.1rem) !important;
-		line-height: 1.04;
-	}
-
-	/* Eight Korean letters in one word: below ~8vw they no longer fit the padded card and break after the sixth. */
-	.apple-board-hero .apple-display.privacy-title {
-		font-size: clamp(1.6rem, 8vw, 3.1rem) !important;
 	}
 
 	.apple-control-strip {

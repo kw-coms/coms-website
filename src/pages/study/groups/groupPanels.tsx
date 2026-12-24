@@ -27,6 +27,11 @@ const joinLabels = { OPEN: '바로 가입', APPROVAL: '리더 승인 후 가입'
 const groupLevelLabels = { BEGINNER: '입문', INTERMEDIATE: '중급', ADVANCED: '심화' } as const
 
 
+/** The condition line under a group's name: its state, topics and time. */
+export function GroupLine({ group }: { group: GroupView }) {
+  return <><span className="study-group-state">{statusLabel(group.status)}</span> {group.topicTags.join(' · ')} · {group.schedule || '일정 협의 중'}</>
+}
+
 export function Button({ children, onClick, disabled, secondary = false }: { children: ReactNode; onClick: () => void; disabled?: boolean; secondary?: boolean }) {
   return <button type="button" className={secondary ? 'apple-action-secondary' : 'apple-action-primary'} onClick={onClick} disabled={disabled}>{children}</button>
 }

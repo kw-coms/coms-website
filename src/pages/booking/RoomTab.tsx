@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import MemberLink from '../../components/MemberLink'
 import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Clock } from 'lucide-react'
+import { ChevronDown, Clock } from 'lucide-react'
 import ErrorState from '../../components/common/ErrorState'
 import { showToast } from '../../components/common/Toast'
 import { confirmDialog, promptDialog } from '../../components/common/ConfirmDialog'
@@ -113,7 +113,11 @@ export default function RoomTab({ manager }: { manager: boolean }) {
         <button type="button" className="apple-action-secondary min-h-11 px-3 text-sm" disabled={!canGoForward} onClick={() => { setWeek(addDays(from, 7)); setPick(null) }}>다음 주</button>
         <p className="text-sm font-bold" aria-live="polite">{dayLabel(days[0])} ~ {dayLabel(days[6])}</p>
       </div>
-      <p className="text-xs text-[var(--app-muted)]">빈칸을 눌러 예약을 요청하면 관리자가 승인한 뒤에 확정돼요. 승인 대기 중에도 그 시간은 잡혀 있어요. 09:00~22:00, 30분 단위, 한 번에 최대 3시간, 14일 앞까지, 남은 예약은 한 사람당 3건까지예요. 시작한 예약은 취소할 수 없어요.{!canBook && query.data ? ' 정회원만 예약할 수 있습니다.' : ''}</p>
+      <details className="group text-xs text-[var(--app-muted)]">
+        <summary className="flex min-h-11 cursor-pointer items-center gap-1 font-semibold">빈칸을 눌러 예약을 요청해요 · <span className="text-[var(--app-accent-text)] underline underline-offset-4">규칙 보기</span><ChevronDown size={14} aria-hidden="true" className="group-open:rotate-180" /></summary>
+        <p>관리자가 승인한 뒤에 확정돼요. 승인 대기 중에도 그 시간은 잡혀 있어요. 09:00~22:00, 30분 단위, 한 번에 최대 3시간, 14일 앞까지, 남은 예약은 한 사람당 3건까지예요. 시작한 예약은 취소할 수 없어요.</p>
+      </details>
+      {!canBook && query.data && <p className="text-xs text-[var(--app-muted)]">정회원만 예약할 수 있습니다.</p>}
 
       {pick && canBook && (
         <form className="bk-pick" aria-label="예약 요청하기" onSubmit={(event) => {

@@ -4,10 +4,10 @@ import { asMember, mockAdminApis, mockAdminMembers, mockOptionalApis, openChapte
 
 const routeExpectations = [
   ['/', /KW COM's/],
-  ['/activities', /배움이 매주 쌓이고,\s*서로에게 남습니다\./],
+  ['/activities', '활동'],
   ['/activity-events', /회지 인기투표|로그인/],
-  ['/projects', /아이디어를 실제 서비스와 제작물로\./],
-  ['/apps', /COM's 작품/],
+  ['/projects', '프로젝트'],
+  ['/apps', '작품'],
   ['/login', /로그인|아이디/],
 ]
 
@@ -270,14 +270,9 @@ function archivePost(id, title, filenames) {
 async function assertActivitiesTitleFits(page) {
   await expect
     .poll(async () => {
-      return page.locator('.apple-detail-title').evaluate((titleEl) => {
-        const titleBox = titleEl.getBoundingClientRect()
-        const lineHeight = parseFloat(getComputedStyle(titleEl).lineHeight)
-        return [...titleEl.querySelectorAll('.apple-detail-title-phrase')].every((phrase) => {
-          const phraseBox = phrase.getBoundingClientRect()
-          const lineEstimate = Math.round(phraseBox.height / lineHeight)
-          return lineEstimate === 1 && phrase.scrollWidth <= titleBox.width + 1
-        })
+      return page.locator('.activities-page h1').evaluate((titleEl) => {
+        const box = titleEl.getBoundingClientRect()
+        return box.left >= 0 && box.right <= innerWidth + 1 && titleEl.scrollWidth <= titleEl.clientWidth + 1
       })
     })
     .toBe(true)
@@ -292,7 +287,8 @@ test.describe('public route smoke', () => {
     test(`${path} renders without the backend`, async ({ page }) => {
       await page.goto(path)
 
-      await expect(page.locator('body')).toContainText(expectedText)
+      // a plain string is the page title; a pattern is anywhere on the page
+      await expect(typeof expectedText === 'string' ? page.getByRole('heading', { level: 1 }) : page.locator('body')).toContainText(expectedText)
       await expect(page.getByText('문제가 발생했습니다.')).toHaveCount(0)
     })
   }
@@ -687,12 +683,12 @@ test('appearance panel explains guest font persistence scope', async ({ page }) 
 test('apps page surfaces companion service links away from the home dashboard', async ({ page }) => {
   await page.goto('/')
 
-  await expect(page.getByRole('heading', { name: "COM's 작품" })).toHaveCount(0)
+  await expect(page.getByRole('heading', { level: 1, name: '작품', exact: true })).toHaveCount(0)
   // A guest's home has no calendar (it moves to the signed-in "오늘의 COM's" scene).
   await expect(page.getByRole('heading', { name: '동아리 일정 캘린더' })).toHaveCount(0)
 
   await page.goto('/apps')
-  await expect(page.getByRole('heading', { name: "COM's 작품" })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: '작품', exact: true })).toBeVisible()
 
   for (const [name, href] of [
     ['Food Club', 'https://coms.kw.ac.kr/foodclub/'],
@@ -830,7 +826,7 @@ test('apps page marks an app whose link did not answer', async ({ page }) => {
   }))
 
   await page.goto('/apps')
-  await expect(page.getByRole('heading', { name: "COM's 작품" })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: '작품', exact: true })).toBeVisible()
   const dead = page.getByRole('link', { name: /죽은 앱.*열기/ })
   await expect(page.locator('.app-card').filter({ has: dead })).toContainText('지금 응답 없음')
   // It still opens: the look can be minutes old.
@@ -887,7 +883,7 @@ test('club event page renders entries and ranking from real API data', async ({ 
 
   await page.goto('/activity-events')
 
-  await expect(page.getByRole('heading', { name: '이벤트', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '회지·인기투표', exact: true })).toBeVisible()
   const eventCard = page.locator('.club-event-list-button').filter({ hasText: '회지 인기투표' })
   await expect(eventCard).toBeVisible()
   await eventCard.click()
@@ -983,7 +979,7 @@ test('signup follows the recruit application form structure', async ({ page }) =
   await page.goto('/signup')
 
   await expect(page.getByRole('heading', { name: "COM's 회원가입" })).toBeVisible()
-  await expect(page.getByText('지원하기와 같은 흐름으로 가입 정보를 작성합니다.')).toBeVisible()
+  await expect(page.getByText('재학생은 명부 확인 뒤, 졸업생은 명부 인증 뒤 이메일 인증으로 가입해요.')).toBeVisible()
   await expect(page.getByRole('heading', { name: '가입 정보 양식' })).toBeVisible()
   await expect(page.getByText('진행 순서')).toBeVisible()
   await expect(page.getByText('가입 정보 확인 → 이메일 인증 → 계정 생성')).toBeVisible()
@@ -1345,6 +1341,7 @@ test(`admin roster tab can add edit and delete eligible members at ${width}px`, 
   })
 
   await page.goto('/admin')
+  if (width === 390) await page.getByRole('button', { name: '사람', exact: true }).click()
   await page.getByRole('tab', { name: '명부 인증' }).click()
 
   await expect(page.getByText('명부 확인 · 편집')).toBeVisible()
@@ -2969,7 +2966,7 @@ test('top navigation shows three groups and one panel with the whole sitemap', a
   const today = page.locator('#members')
   await expect(today.getByRole('button', { name: /Activity log/ })).toHaveCount(0)
   await expect(today.getByRole('button', { name: /Monthly calendar/ })).toHaveCount(0)
-  await expect(page.getByRole('heading', { name: '실제로 이어지는 활동 기록' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: '활동 기록', exact: true })).toHaveCount(0)
   await expect(page.getByRole('heading', { name: '동아리 일정 캘린더' })).toBeVisible()
   await expect(page.getByRole('heading', { name: '공지사항' })).toBeVisible()
   await expect(page.getByRole('heading', { name: '커뮤니티' })).toBeVisible()
@@ -3153,7 +3150,7 @@ test.describe('draw page', () => {
     })
     await mockOptionalApis(page)
     await page.goto('/draw')
-    await expect(page.getByRole('heading', { level: 1, name: '뽑기' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: '조 편성·뽑기' })).toBeVisible()
     // It is a tab of 모임, and a guest may use it.
     await expect(page.locator('.section-tabs').getByRole('link', { name: '조 편성·뽑기', exact: true })).toHaveAttribute('aria-current', 'page')
 
@@ -3262,8 +3259,8 @@ test.describe('draw page', () => {
 test('activities page does not embed the activity log or monthly calendar', async ({ page }) => {
   await page.goto('/activities')
 
-  await expect(page.getByRole('heading', { name: '배움이 매주 쌓이고, 서로에게 남습니다.' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: '실제로 이어지는 활동 기록' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { level: 1, name: '활동', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '활동 기록', exact: true })).toHaveCount(0)
   await expect(page.getByRole('heading', { name: '동아리 일정 캘린더' })).toHaveCount(0)
 })
 
@@ -4305,7 +4302,7 @@ test('apps page renders DB-driven club projects grouped by category', async ({ p
 
   await page.goto('/apps')
 
-  await expect(page.getByRole('heading', { name: "COM's 작품" })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: '작품', exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: '웹사이트', exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: '앱', exact: true })).toBeVisible()
 
@@ -4696,7 +4693,7 @@ test('guest visiting notices sees public notices and a login prompt', async ({ p
     { id: 7, title: '공개 안내', content: '방문객용', category: 'GENERAL', publicVisible: true, createdAt: '2026-11-01T10:00:00' },
   ] }))
   await page.goto('/notices')
-  await expect(page.getByRole('heading', { name: '공지사항', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '공지', exact: true })).toBeVisible()
   await expect(page.getByText('공개 안내').filter({ visible: true }).first()).toBeVisible()
   await expect(page.getByRole('link', { name: '로그인', exact: true })).toBeVisible()
   expect(requests.length).toBeGreaterThan(0)
@@ -4723,7 +4720,7 @@ test('archive highlights repeat-visit search and category controls', async ({ pa
 
   await page.goto('/resources')
 
-  await expect(page.getByText('다시 찾는 자료실')).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: '자료실', exact: true })).toBeVisible()
   await expect(page.getByPlaceholder('세미나, 프로젝트, 작성자 검색')).toBeVisible()
   await expect(page.getByRole('button', { name: /전체/ })).toBeVisible()
   await expect(page.getByRole('button', { name: /React 세미나 자료/ })).toBeVisible()

@@ -16,10 +16,7 @@ function dateLabel(date: string) {
 export default function UpdateNotes() {
   return (
     <div className="apple-board-shell">
-      <header className="apple-board-hero px-5 py-8 sm:px-8 sm:py-10">
-        <PageHeading className="apple-display text-4xl sm:text-5xl">업데이트 소식</PageHeading>
-        <p className="apple-copy mt-3 text-base">COM&apos;s 사이트에 새로 생긴 기능과 달라진 점을 확인하세요.</p>
-      </header>
+      <PageHeading>업데이트 소식</PageHeading>
 
       <div className="divide-y divide-[var(--app-hairline)] px-5 sm:px-8">
         {UPDATE_NOTES.map(({ date, notes }) => (

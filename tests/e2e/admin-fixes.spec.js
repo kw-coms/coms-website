@@ -16,13 +16,14 @@ async function mockOfficer(page, permissions) {
 }
 
 test.describe('operator panel', () => {
-  test('tabs sit under four headings and a heading with no visible tab is hidden', async ({ page }) => {
+  test('the frequent tabs come first, every tab appears once and a heading with no visible tab is hidden', async ({ page }) => {
     await mockAdminApis(page)
     await page.goto('/admin')
     const nav = page.getByRole('navigation', { name: '운영 패널 메뉴' })
     for (const [group, tabs] of Object.entries({
-      사람: ['회원 관리', '명부 인증', '권한 관리', '차단 관리', '모집 관리', '회비 현황'],
-      콘텐츠: ['활동 관리', '외부 일정', '수상·기수', '커뮤니티 관리', '삭제 보관함', '파일 관리', '작품 관리', '신청·수요조사', '보상 관리', '해커톤 평가', '팀 프로젝트', '역대 회장단', '회지 부록', '후원자'],
+      '자주 쓰는 메뉴': ['회원 관리', '모집 관리', '활동 관리', '커뮤니티 관리', '신청·수요조사'],
+      사람: ['명부 인증', '권한 관리', '차단 관리', '회비 현황'],
+      콘텐츠: ['외부 일정', '수상·기수', '삭제 보관함', '파일 관리', '작품 관리', '보상 관리', '해커톤 평가', '팀 프로젝트', '역대 회장단', '회지 부록', '후원자'],
       사이트: ['사이트 문구', '폰트 관리', '수동 점검'],
       시스템: ['분석', '로그', '로그인 기록'],
     })) {
@@ -30,6 +31,10 @@ test.describe('operator panel', () => {
       await expect(list.getByRole('tab')).toHaveText(tabs)
     }
     await expect(nav.getByRole('tab')).toHaveCount(27)
+    const labels = await nav.getByRole('tab').allTextContents()
+    expect(new Set(labels).size).toBe(labels.length)
+    // The first list is the overview on its own; the first headed group follows it.
+    await expect(nav.getByRole('tablist').nth(1)).toHaveAccessibleName('자주 쓰는 메뉴')
     await expect(nav).toHaveCSS('overflow-y', 'auto')
     const logs = nav.getByRole('tab', { name: '로그', exact: true })
     await logs.scrollIntoViewIfNeeded()
@@ -42,8 +47,8 @@ test.describe('operator panel', () => {
     await page.goto('/admin')
     const nav = page.getByRole('navigation', { name: '운영 패널 메뉴' })
     // activity.write also manages STUDY-category forms (스터디 수요조사) and contest rewards, so those tabs are permitted too.
-    await expect(nav.getByRole('tab')).toHaveText(['활동 관리', '외부 일정', '수상·기수', '신청·수요조사', '보상 관리'])
-    await expect(nav.getByRole('tablist', { name: '콘텐츠' })).toBeVisible()
+    await expect(nav.getByRole('tablist', { name: '자주 쓰는 메뉴' }).getByRole('tab')).toHaveText(['활동 관리', '신청·수요조사'])
+    await expect(nav.getByRole('tablist', { name: '콘텐츠' }).getByRole('tab')).toHaveText(['외부 일정', '수상·기수', '보상 관리'])
     for (const group of ['사람', '사이트', '시스템']) await expect(nav.getByRole('tablist', { name: group })).toHaveCount(0)
     // A forbidden tab in the address falls back to the first permitted one.
     await page.goto('/admin?tab=members')
@@ -73,7 +78,8 @@ test.describe('operator panel', () => {
     await mockAdminApis(page)
     await page.goto('/admin?tab=members')
     const nav = page.getByRole('navigation', { name: '운영 패널 메뉴' })
-    await expect(nav.getByRole('tab', { name: '명부 인증' })).toBeVisible()
+    await expect(nav.getByRole('tab', { name: '회원 관리' })).toBeVisible()
+    await expect(nav.getByRole('tab', { name: '명부 인증' })).toBeHidden()
     await expect(nav.getByRole('tab', { name: '로그', exact: true })).toBeHidden()
     const heading = nav.getByRole('button', { name: '시스템' })
     expect((await heading.boundingBox()).height).toBeGreaterThanOrEqual(44)
@@ -299,7 +305,7 @@ test.describe('participation tools', () => {
     await page.route('**/api/meeting-polls', (route) => route.fulfill({ json: [] }))
     await page.route('**/api/gatherings', (route) => route.fulfill({ json: [] }))
     await page.route('**/api/attendance/sessions', (route) => route.fulfill({ json: [] }))
-    for (const [path, heading] of [['/meet', '일정 조율'], ['/gatherings', '모임 신청'], ['/attendance', '출석 체크'], ['/draw', '뽑기']]) {
+    for (const [path, heading] of [['/meet', '일정 조율'], ['/gatherings', '모임 신청'], ['/attendance', '출석 체크'], ['/draw', '조 편성·뽑기']]) {
       await page.goto(path)
       await expect(page.getByRole('heading', { name: heading, level: 1 })).toBeVisible()
       await expect(page.getByRole('navigation', { name: '다음 단계' })).toHaveCount(0)

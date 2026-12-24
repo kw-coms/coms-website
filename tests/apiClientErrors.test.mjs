@@ -64,7 +64,7 @@ for (const [status, message] of [
 assert.equal(createApiError(404).message, '요청한 항목을 찾을 수 없습니다.')
 assert.equal(createApiError(409, { error: 'Conflict' }).message, '이미 처리되었거나 현재 상태와 충돌합니다. 새로고침 후 다시 시도해주세요.')
 assert.match(createApiError(413, null, '<html>413 Request Entity Too Large</html>').message, /업로드 용량이 너무 큽니다/)
-assert.equal(createApiError(429).message, '요청 처리 중 오류가 발생했습니다. (HTTP 429)')
+assert.equal(createApiError(429).message, '요청 처리 중 오류가 발생했습니다.')
 
 // Text without Hangul is framework or internal wording, on any status, and stays hidden.
 const hiddenBadRequest = createApiError(400, { message: 'password hash constraint failed' })

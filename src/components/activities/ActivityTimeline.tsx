@@ -22,6 +22,7 @@ import { useAuth } from '../../contexts/useAuth'
 import { listClubActivityTimeline } from '../../services/clubActivityApi'
 import { photoUrl, type AlbumSummary } from '../../services/albumApi'
 import { useActivityAlbums } from '../../features/albums/useActivityAlbums'
+import PageHeading from '../PageHeading'
 import './activities.css'
 
 const photoById = new Map(timelinePhotos.map((p) => [p.id, p]))
@@ -307,7 +308,7 @@ function Lightbox({ dialogRef, openId, setOpenId }: { dialogRef: React.RefObject
   )
 }
 
-export default function ActivityTimeline() {
+export default function ActivityTimeline({ actions }: { actions?: ReactNode }) {
   const { data: siteSettings = defaultSiteSettings } = useQuery({ queryKey: ['site-settings', 'public'], queryFn: getPublicSiteSettings })
   const { user, loading } = useAuth()
   const location = useLocation()
@@ -356,12 +357,11 @@ export default function ActivityTimeline() {
   }, [showUpcoming, location.hash])
 
   return (
-    <section className="coms-sec coms-sec-top act-timeline" id="timeline" aria-labelledby="act-timeline-title">
-      <div className="coms-sec-inner">
+    <section className="coms-sec coms-sec-top act-timeline page-section" id="timeline" aria-labelledby="act-timeline-title">
+      <div className="coms-sec-inner page-column">
         <header className="act-head">
           <div>
-            <h2 id="act-timeline-title" className="act-title">2026년, COM’s가 한 일</h2>
-            <p className="act-lede">1학기에 했던 활동, 2학기 활동, 앞으로 예정된 일정을 시간 순서로 모았습니다.</p>
+            <PageHeading id="act-timeline-title" className="act-title" action={actions}>활동</PageHeading>
           </div>
           <nav className="act-jump" aria-label="타임라인 구간 바로가기">
             {sections.map((section) => <a key={section.id} href={`#${section.id}`}>

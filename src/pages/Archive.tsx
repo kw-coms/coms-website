@@ -215,41 +215,16 @@ function ArchiveContent({ onBack }: { onBack: () => void }) {
         setFiles(prev => prev.map(file => file.id === updated.id ? updated : file))
         showToast({ message: '작성자가 변경되었습니다.' })
       }} />}
-      {view === 'list' && (
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <BackLink onClick={onBack} className="w-full sm:w-auto">메인으로 돌아가기</BackLink>
-        </div>
-      )}
-
       <section className="apple-board-shell">
-        <div className="apple-board-hero px-5 py-6 sm:px-8 sm:py-8">
-          <div className="flex flex-wrap items-end justify-between gap-5">
-            <div className="min-w-0" data-reveal>
-              <span className="coms-icon coms-board-icon" aria-hidden="true"><FolderOpen size={22} strokeWidth={2} /></span>
-              <PageHeading className="mt-2 text-3xl font-bold leading-tight tracking-normal sm:text-4xl">
-                {view === 'write' ? '자료 등록' : view === 'edit' ? '자료 수정' : view === 'detail' ? '자료 상세' : '자료실'}
-              </PageHeading>
-              {view === 'list' && (
-                <p className="mt-2 text-sm font-bold text-[var(--app-accent-text)]">다시 찾는 자료실</p>
-              )}
-              <p className="apple-copy mt-3 max-w-2xl">
-                {view === 'list' ? '세미나, 프로젝트, 학술회지 자료를 카테고리와 검색으로 빠르게 다시 찾습니다.' : ''}
-              </p>
-            </div>
-            {view === 'list' && user ? (
-              <button
-                type="button"
-                onClick={() => setMode('write')}
-                className="apple-action-primary inline-flex min-h-11 items-center justify-center gap-2 px-5 text-sm max-md:w-full sm:min-h-10"
-              >
-                <FileUp size={15} />
-                자료 올리기
-              </button>
-            ) : view !== 'list' ? (
-              <BackLink onClick={backToList} className="max-md:w-full">목록</BackLink>
-            ) : null}
-          </div>
-        </div>
+        <PageHeading
+          back={view === 'list' ? undefined : { onClick: backToList, label: '자료실' }}
+          action={view === 'list' && user && (
+            <button type="button" onClick={() => setMode('write')} className="apple-action-primary inline-flex min-h-11 items-center justify-center gap-2 px-4 text-sm">
+              <FileUp size={15} aria-hidden="true" />
+              자료 올리기
+            </button>
+          )}
+        >{view === 'write' ? '자료 등록' : view === 'edit' ? '자료 수정' : view === 'detail' ? '자료 상세' : '자료실'}</PageHeading>
 
         {view === 'write' && user && (
           <div className="bg-[var(--app-surface-soft)] p-5 sm:p-7">

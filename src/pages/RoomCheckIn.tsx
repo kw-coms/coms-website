@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { DoorOpen } from 'lucide-react'
 import PageHeading from '../components/PageHeading'
 import { useRoomPresence, ROOM_PRESENCE_KEY } from '../hooks/useRoomPresence'
 import { checkInToRoom, checkOutOfRoom, setRoomHideName } from '../services/roomPresenceApi'
@@ -43,8 +42,7 @@ export default function RoomCheckIn() {
   return (
     <div className="mx-auto w-full max-w-xl space-y-4">
       <section className="apple-board-shell p-5 sm:p-8">
-        <span className="coms-icon coms-board-icon" aria-hidden="true"><DoorOpen size={22} strokeWidth={2} /></span>
-        <PageHeading className="apple-display mt-2 text-3xl sm:text-4xl">지금 403호</PageHeading>
+        <PageHeading>지금 403호</PageHeading>
         {presence.isError && (
           <p role="alert" className="mt-4">
             403호 현황은 정회원만 볼 수 있어요. 정회원인데도 이 안내가 보이면 잠시 뒤 다시 열어 주세요.{' '}

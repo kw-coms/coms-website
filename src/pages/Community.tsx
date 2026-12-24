@@ -1,3 +1,4 @@
+import PageHeading from '../components/PageHeading'
 import { useEffect, useMemo, useState } from 'react'
 import { useScrollReveal } from '../hooks/useScrollReveal'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
@@ -415,26 +416,12 @@ export default function Community({ onBack }: { onBack: () => void }) {
 
   return (
     <div className="min-w-0 space-y-4">
-      {mode === 'list' && (
-        <div data-reveal className="flex justify-center sm:justify-start">
-          <button type="button" onClick={onBack} className="page-back apple-action-secondary w-full px-4 py-2.5 text-sm sm:w-auto">
-            메인으로 돌아가기
-          </button>
-        </div>
-      )}
 
       <section data-reveal className="apple-board-shell">
         {mode === 'list' && loading && posts.length === 0 && (
+          <><PageHeading>커뮤니티</PageHeading>
           <SkeletonGroup>
             <div className="space-y-0">
-              {/* Skeleton header bar */}
-              <div className="flex items-center justify-between border-b border-[var(--app-hairline)] px-5 py-4 sm:px-8">
-                <Skeleton className="h-5 w-24 rounded-full" />
-                <div className="flex gap-2">
-                  <Skeleton className="h-9 w-24 rounded-full" />
-                  <Skeleton className="h-9 w-16 rounded-full" />
-                </div>
-              </div>
               {/* Skeleton control strip */}
               <div className="border-b border-[var(--app-hairline)] px-5 py-4 sm:px-8">
                 <div className="flex flex-wrap gap-2">
@@ -491,14 +478,15 @@ export default function Community({ onBack }: { onBack: () => void }) {
                 </table>
               </div>
             </div>
-          </SkeletonGroup>
+          </SkeletonGroup></>
         )}
 
         {/* Gate the full-view error on posts.length (nothing loaded), not filteredPosts.length —
             otherwise a search that simply matched nothing unmounts the list along with its own
             search box, trapping the user with no way to clear the term. */}
         {mode === 'list' && !loading && Boolean(error) && posts.length === 0 && (
-          <ErrorState className="m-4 sm:m-8" message={error} onRetry={refreshPosts} />
+          <><PageHeading>커뮤니티</PageHeading>
+          <ErrorState message={error} onRetry={refreshPosts} /></>
         )}
 
         {mode === 'list' && !(loading && posts.length === 0) && !(!loading && Boolean(error) && posts.length === 0) && (

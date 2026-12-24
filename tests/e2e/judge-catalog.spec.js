@@ -265,7 +265,17 @@ test('guests do not get the member tools', async ({ page }) => {
   await expect(page.getByRole('navigation', { name: '알고리즘 도구' })).toHaveCount(0)
 })
 
-for (const [path, column] of [['/attendance', '.apple-board-shell'], ['/community', '.apple-board-shell'], ['/study/algorithms/external', '.ex-container']]) {
+test('/attendance starts on the same left edge as its tabs at 1440px', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await mockOptionalApis(page)
+  await asMember(page)
+  await page.goto('/attendance')
+  const title = await page.locator('#main-content h1').boundingBox()
+  const tab = await page.locator('.section-tabs > * > *').first().boundingBox()
+  expect(Math.abs(title.x - tab.x)).toBeLessThanOrEqual(8)
+})
+
+for (const [path, column] of [['/community', '.apple-board-shell'], ['/study/algorithms/external', '.ex-container']]) {
   test(`${path} sits in the middle of the page at 1440px`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await mockOptionalApis(page)

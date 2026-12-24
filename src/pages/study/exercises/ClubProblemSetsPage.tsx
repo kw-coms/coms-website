@@ -127,8 +127,7 @@ function ProblemSetsBody() {
 
   return <main className="study-page club-sets-page">
     <div className="club-sets-inner">
-      <Link to="/study/algorithms" className="club-sets-back"><ArrowLeft size={16} aria-hidden="true" />알고리즘 문제</Link>
-      <header className="club-sets-heading"><PageHeading>내 문제집</PageHeading><p>번호로 문제를 모아 풀고, 링크로 동아리원에게 공유하세요.</p></header>
+      <PageHeading back={{ to: '/study/algorithms', label: '알고리즘 문제' }}>문제집</PageHeading>
       <div className="club-sets-grid">
         <aside className="club-sets-list" aria-label="내 문제집 목록">
           <div className="club-sets-list-title"><h2>내 문제집 목록</h2><button type="button" onClick={() => { setOpened(null); setDraft(empty()); setError(''); setMessage('') }}><Plus size={15} aria-hidden="true" />새 문제집</button></div>
@@ -151,7 +150,7 @@ function ProblemSetsBody() {
             const problem = catalog.find((entry) => entry.number === number)?.problem
             return <li key={number}><Link to={numberedProblemPath(number)}><span>{number}번</span><strong>{problem?.title ?? '문제를 찾을 수 없어요'}</strong></Link>{opened?.owned !== false && <button type="button" aria-label={`${number}번 문제 빼기`} onClick={() => setDraft({ ...draft, problemNumbers: draft.problemNumbers.filter((item) => item !== number) })}>빼기</button>}</li>
           })}</ol>
-          {error && <p role="alert">{error}</p>}{!loading && error && sets.length === 0 && <button type="button" onClick={() => { setLoading(true); setError(''); setRetry((value) => value + 1) }}>다시 시도</button>}{message && <p role="status">{message}</p>}
+          {error && <p role="alert">{error}</p>}{!loading && error && sets.length === 0 && <button type="button" onClick={() => { setLoading(true); setError(''); setRetry((value) => value + 1) }}>다시 불러오기</button>}{message && <p role="status">{message}</p>}
           {opened?.owned !== false && <div className="club-sets-actions"><button type="button" className="club-sets-primary" disabled={saving} onClick={() => void save()}><Check size={16} aria-hidden="true" />{saving ? '저장 중...' : '문제집 저장'}</button>{opened?.owned && <button type="button" disabled={saving} onClick={() => void remove()}><Trash2 size={15} aria-hidden="true" />삭제</button>}</div>}
           {opened?.shared && <button type="button" className="club-sets-copy" onClick={() => void share()}><Copy size={15} aria-hidden="true" />공유 링크 복사</button>}
         </section>

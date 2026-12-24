@@ -75,7 +75,7 @@
 	}
 
 	/* Page heads: a sheet title strip. A heavy rule with end ticks and a hatched tail; the crumb is a boxed drawing label. */
-	& :is(.page-heading, .act-term-head, .coms-sec .detail-head) {
+	& :is(.page-heading, .act-term-head) {
 		padding-block-end: 0.9rem;
 	}
 
@@ -94,7 +94,7 @@
 		font-weight: 600;
 	}
 
-	& :is(.apple-board-hero, .study-hub-head, .coms-inner-page .apple-board-hero) {
+	& :is(.study-hub-head) {
 		border-block-end: 2px solid var(--bp-line);
 		background: var(--app-surface);
 	}
@@ -298,8 +298,8 @@
 		inset: calc(var(--apple-nav-height, 44px) + env(safe-area-inset-top, 0px) + 6px) 6px 6px 6px;
 		z-index: 2;
 		border: 1px solid var(--bp-rule);
-		/* 열 글자(A~H) 띠는 불투명하게 둔다: 본문은 띠 아래로 지나가고, 글자가 스크롤된 본문 글자 위에 찍히지 않는다. 행 번호는 본문 여백 안이라 투명. */
-		background: linear-gradient(var(--app-bg), var(--app-bg)) top left / 100% 21px no-repeat;
+		/* 열 글자(A~H) 띠는 창 아래쪽에 둔다: 위에 두면 탭과 제목을 덮는다. 불투명하게 둔다: 본문은 띠 아래로 지나가고, 글자가 스크롤된 본문 글자 위에 찍히지 않는다. 행 번호는 본문 여백 안이라 투명. */
+		background: linear-gradient(var(--app-bg), var(--app-bg)) bottom left / 100% 21px no-repeat;
 		pointer-events: none;
 	}
 
@@ -319,8 +319,8 @@
 		place-items: center;
 	}
 
-	& .bp-pg-refs--top {
-		top: 2px;
+	& .bp-pg-refs--cols {
+		bottom: 2px;
 		left: 24px;
 		right: 24px;
 		height: 18px;
@@ -347,14 +347,6 @@
 	@media (max-width: 899px) {
 		& .bp-pg-frame {
 			display: none;
-		}
-	}
-
-	/* The frame's column-letter strip is opaque and 21px tall, 6px under the header. Study pages start right at the header, so
-	   their back link, favourite star and 오류 신고 button sat under the strip. Start them below it. */
-	@media (min-width: 900px) {
-		& .study-page:not(.chapter-problems-preview) {
-			padding-top: calc(var(--apple-nav-height, 44px) + env(safe-area-inset-top, 0px) + 28px);
 		}
 	}
 
@@ -413,11 +405,6 @@
 		& .bp-pg-tb__wide {
 			grid-column: 1 / -1;
 		}
-	}
-
-	/* The icon tile and the oversized title block make way for the sheet's own title block (an icon inside the title text stays). */
-	& .apple-board-hero :is(div, span):not(:has(h1, h2, p), h1 *):has(> svg:only-child) {
-		display: none;
 	}
 
 	/* No boxed table inside a boxed panel: the panel is the frame, the table is a schedule inside it. */
@@ -610,7 +597,7 @@
 	}
 
 	/* Empty rows and lists: an unfilled detail frame with a dashed outline. */
-	& .apple-board-shell :is(p, td, div):is([class*='py-10'], [class*='py-12'], [class*='py-16'])[class*='text-center']:not(.apple-board-hero *) {
+	& .apple-board-shell :is(p, td, div):is([class*='py-10'], [class*='py-12'], [class*='py-16'])[class*='text-center'] {
 		margin: 1.25rem;
 		border: 1px dashed var(--bp-line);
 		border-radius: 0;
@@ -828,12 +815,6 @@
 			repeating-linear-gradient(135deg, var(--bp-fine) 0 1px, transparent 1px 8px),
 			var(--app-surface) !important;
 		border-bottom: 2px solid var(--bp-line);
-	}
-
-	/* Community: header and filters are one ruled title strip, not panels stacked on panels. */
-	& .apple-board-shell > .apple-board-hero {
-		background: transparent;
-		border-block-end: 2px solid var(--bp-line);
 	}
 
 	& .apple-board-shell .apple-control-strip .coms-scroll-x {

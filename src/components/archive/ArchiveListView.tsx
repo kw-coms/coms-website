@@ -67,8 +67,8 @@ export function ArchiveListView({
           items={ARCHIVE_CATEGORIES}
           counts={categoryCounts}
         />
-        <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="relative flex min-w-0 items-center">
+        <div className="flex min-w-0 items-center gap-2">
+          <div className="relative flex min-w-0 flex-1 items-center">
             <Search size={14} className="pointer-events-none absolute left-3 text-[var(--app-subtle)]" />
             <input
               type="text"
@@ -99,7 +99,7 @@ export function ArchiveListView({
             className="apple-action-secondary inline-flex min-h-10 items-center justify-center gap-2 px-3 text-sm"
           >
             <RefreshCw size={15} />
-            다시 시도
+            다시 불러오기
           </button>
         </div>
       )}

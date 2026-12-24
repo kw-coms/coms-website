@@ -144,10 +144,9 @@
 		}
 	}
 
-	/* ---- One left edge: three widths, all anchored on the same x -------------------- */
-	/* PageShell routes. The shell itself carries the box; the inner wrapper and the page's own
-	   max-w-* wrapper give way, so the page's content starts exactly where the header logo does. */
-	& .apple-page-shell-main {
+	/* PageShell screens outside the shared page frame (login, signup, gates, admin): the shell carries the box and the inner
+	   wrappers give way, so the content starts where the header logo does. */
+	& .apple-page-shell-main:not(.page-frame) {
 		width: 100%;
 		max-width: var(--al-box);
 		padding-inline: var(--al-gutter) !important;
@@ -158,12 +157,8 @@
 		padding-bottom: var(--al-gap);
 	}
 
-	& .apple-page-shell-main > div {
-		max-width: none;
-		margin-inline: 0;
-	}
-
-	& .apple-page-shell-main :is(.max-w-3xl, .max-w-4xl, .max-w-5xl, .max-w-6xl, .max-w-7xl, .max-w-240):where(.mx-auto) {
+	& .apple-page-shell-main:not(.page-frame) > div,
+	& .apple-page-shell-main:not(.page-frame) :is(.max-w-3xl, .max-w-4xl, .max-w-5xl, .max-w-6xl, .max-w-7xl, .max-w-240):where(.mx-auto) {
 		max-width: none;
 		margin-inline: 0;
 	}
@@ -189,13 +184,6 @@
 		margin-inline: auto;
 		padding-inline: var(--al-gutter);
 		box-sizing: border-box;
-	}
-
-	& :is(.site-page, .study-hub, .study-groups-page) {
-		padding-inline: 0;
-		padding-top: var(--al-top);
-		padding-bottom: var(--al-gap);
-		background: var(--app-bg);
 	}
 
 	/* Reading width: forms and long text. Left-aligned on the same edge, not centred. */
@@ -260,10 +248,6 @@
 
 	& .appearance-auth-panel > div:first-child > img {
 		display: none;
-	}
-
-	& .site-page-inner:has(.contact-page, .hackathon-page) {
-		max-width: var(--al-box);
 	}
 
 	/* Wide width: workspaces and calendars start on the shared left edge and take more room to the right,
@@ -346,57 +330,13 @@
 		padding-inline: 0 !important;
 	}
 
-	/* ---- One page head --------------------------------------------------------------- */
-	& .page-heading {
-		margin: 0;
-		padding: 0;
-		border: 0;
-		background: none;
-	}
-
-	& .page-crumb {
-		margin: 0 0 0.75rem;
-		font-family: var(--al-font-mono);
-		font-size: var(--al-label);
-		font-weight: 500;
-		letter-spacing: 0.12em;
-		line-height: 1.2;
-		text-transform: uppercase;
-		color: var(--app-muted);
-	}
-
-	& .page-heading > h1.page-title,
-	& .study-page .hero h1.page-title,
-	& :is(.ex-head, .study-hub, .study-groups-head, .site-head) h1,
-	& .judge-catalog-title {
-		margin: 0;
-		font-size: var(--al-title);
-		font-weight: 700;
-		line-height: 1.12;
-		letter-spacing: -0.035em;
-		color: var(--app-text);
-		text-wrap: balance;
-		word-break: keep-all;
-	}
-
 	& .judge-problem .ex-head h1,
 	& .pj-head h1 {
 		font-size: var(--al-title-detail);
 	}
 
-	& .about-story__intro .page-heading > h1.about-story__title,
-	& .about-story__title {
-		font-size: var(--al-title);
-		letter-spacing: -0.035em;
-	}
-
 	/* The head's frame: the old card, the icon tile and the ring art are gone; a rule closes it. */
-	& .apple-board-hero,
-	& .site-head,
-	& .ex-head,
-	& .study-hub-head,
-	& .study-groups-head,
-	& .pj-head {
+	& .site-head, & .ex-head, & .study-hub-head, & .pj-head {
 		padding: 0 0 1.25rem;
 		margin: 0 0 var(--al-head-gap);
 		border: 0;
@@ -413,19 +353,7 @@
 		border-bottom: 0;
 	}
 
-	& .apple-board-hero {
-		padding: 0 0 1.25rem !important;
-	}
-
-	& .coms-board-icon {
-		display: none;
-	}
-
-	& .apple-board-hero .page-heading + p,
-	& .site-head-lead,
-	& .ex-head-copy > p,
-	& .page-heading + .apple-copy,
-	& .apple-board-hero .apple-copy {
+	& .site-head-lead, & .ex-head-copy > p, & .page-heading + .apple-copy {
 		margin: 0.75rem 0 0;
 		max-width: var(--al-measure);
 		font-size: 1rem;
@@ -433,15 +361,8 @@
 		color: var(--app-muted);
 	}
 
-	/* A bare PageHeading (no frame around it) closes itself. */
-	& .page-heading:not(:where(.apple-board-hero, .site-head, .ex-head, .study-hub-head, .study-groups-head, .pj-head, .about-story__hero) *) {
-		padding-bottom: 1.25rem;
-		margin-bottom: var(--al-head-gap);
-		border-bottom: var(--al-rule) solid var(--al-rule-color);
-	}
-
 	/* The "back" link: plain text above the head, in one place, never a pill button. */
-	& :is(.page-back, .judge-catalog-back a, .judge-sub-back a, .club-battles-back, .study-group-back, .pj-back, .ex-back a, .apple-detail-home-button) {
+	& :is(.pj-back, .ex-back a) {
 		display: inline-flex;
 		align-items: center;
 		justify-content: flex-start;
@@ -459,16 +380,11 @@
 		width: auto;
 	}
 
-	& :is(.page-back, .judge-catalog-back a, .judge-sub-back a, .club-battles-back, .study-group-back, .pj-back, .ex-back a, .apple-detail-home-button):hover {
+	& :is(.pj-back, .ex-back a):hover {
 		color: var(--app-text);
 		background: none;
 		text-decoration: underline;
 		text-underline-offset: 0.25em;
-	}
-
-	& .page-back + *,
-	& .page-back {
-		margin-inline: 0;
 	}
 
 	/* ---- Surfaces: a visible step from the page, a rule between sections, no dot grid ---- */
@@ -534,7 +450,7 @@
 	}
 
 	& :is(
-		.coms-card, .coms-timeline-card, .apple-product-panel, .apple-soft-panel, .study-card, .site-stats, .act-card,
+		.coms-card, .apple-product-panel, .apple-soft-panel, .study-card, .site-stats, .act-card,
 		.app-card, .tp-card, .ex-progress, .ui-table-wrap, .album-card, .judge-table, .judge-progress-bar li
 	) {
 		border-radius: var(--al-radius);
@@ -652,11 +568,6 @@
 		margin-inline: 0;
 		text-align: left;
 	}
-
-	& .page-heading > h1.apple-detail-title {
-		font-size: var(--al-title);
-	}
-
 	/* Members-only gate: same column, left-aligned like the page it stands in for. */
 	& [data-members-gate] {
 		margin-inline: 0;
@@ -671,16 +582,6 @@
 		box-sizing: border-box;
 		align-items: flex-start;
 		text-align: left;
-	}
-
-	& .judge-catalog-title {
-		margin: 0.5rem 0 var(--al-head-gap);
-		padding-bottom: 1.25rem;
-		border-bottom: var(--al-rule) solid var(--al-rule-color);
-	}
-
-	& :where(.flex):has(> .page-back) {
-		justify-content: flex-start;
 	}
 
 	& .apple-board-shell > .grid:not(:has(form, aside)) {
@@ -701,31 +602,6 @@
 	& .apple-detail-hero > .relative:last-child {
 		display: none;
 	}
-
-	& .apple-detail-hero .apple-copy {
-		max-width: var(--al-measure);
-		font-size: 1.0625rem;
-		line-height: 1.65;
-	}
-
-	& .apple-detail-hero .page-back {
-		margin-bottom: 0.75rem;
-	}
-
-	/* The "one lit panel" is a ruled block: no glow, no tinted gradient. */
-	& .coms-cta {
-		background: none;
-		border: 0;
-		border-block: var(--al-rule) solid var(--al-rule-color);
-		border-radius: 0;
-		box-shadow: none;
-	}
-
-	& .coms-cta::before,
-	& .coms-cta::after {
-		display: none;
-	}
-
 	& .coms-sec-inner .coms-icon {
 		border-radius: var(--al-radius-sm);
 		box-shadow: none;
@@ -736,7 +612,7 @@
 	& :is(
 		.about-story__activities, .act-guest-note, .about-story__photo, .study-group-note, .judge-sub-note, .rm-seg, .rm-seg button,
 		.album-thumb, .coms-draw-modes, .coms-draw-mode, .bk-grid, .coding-settings-editor, .zone-island, .lj-chip, .pm-chip, .pm-grid,
-		.coms-lab-node, .activity-proof-note, .site-stats, .judge-table-row
+		.coms-lab-node, .site-stats, .judge-table-row
 	) {
 		border-radius: var(--al-radius);
 		box-shadow: none;
@@ -771,14 +647,6 @@
 		border-radius: 0;
 		background: none;
 		box-shadow: none !important;
-	}
-
-	/* The gate's own heading is not a page head: the gate's top rule is the only rule, so the bare-heading rule
-	   (a second, differently long line under the title) goes. */
-	& [data-members-gate] .page-heading {
-		padding-bottom: 0;
-		margin-bottom: 0;
-		border-bottom: 0;
 	}
 
 	/* ---- Pages that carried their own wrapper width: onto the one measure ---- */
@@ -880,11 +748,6 @@
 	& .club-calendar-section label {
 		box-shadow: none;
 	}
-
-	& .coms-timeline-num {
-		box-shadow: none;
-	}
-
 	/* Count and status pills (a padded span) follow the pill radius; bare round dots stay round. */
 	& :is(span, li).rounded-full:where([class*='px-'], [class*='pr-'], [class*='pl-']) {
 		border-radius: var(--al-radius-pill);
@@ -892,19 +755,6 @@
 
 	& :is(.rm-quick a, .ex-hub-count) {
 		border-radius: var(--al-radius-sm);
-	}
-
-	/* The page already clears the nav with its own padding-top; --al-top would count the nav twice. */
-	& .coding-settings-inner {
-		width: 100%;
-		max-width: var(--al-box);
-		padding: 24px var(--al-gutter) var(--al-gap);
-		box-sizing: border-box;
-	}
-
-	& .coding-settings-header h1 {
-		font-size: var(--al-title);
-		letter-spacing: -0.035em;
 	}
 
 	& .coding-settings-page :is(select, button, .coding-settings-editor) {

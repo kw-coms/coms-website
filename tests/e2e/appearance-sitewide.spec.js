@@ -101,8 +101,12 @@ for (const theme of themes) {
           const card = page.locator(`#main-content ${cardSelector}`).first()
           // Retro: the activity and study cards are raised panels (square, four-line bevel, hard 4px drop shadow); the board and auth panels keep the flat 4px card.
           const retroPanel = theme === 'retro' && (route === '/activities' || route === '/study')
+          // the recruit page no longer boxes the whole screen (page standard)
+          if (route === '/recruit') await expect(card).toHaveCSS('box-shadow', 'none')
+          else {
           await expect(card).toHaveCSS('border-top-left-radius', retroPanel ? '0px' : { terminal: '0px', retro: '4px', blueprint: '2px', room403: '2px' }[theme])
           await expect(card).toHaveCSS('box-shadow', retroPanel ? /-1px -1px 0px 0px inset.*4px 4px 0px 0px$/ : theme === 'retro' ? /0px 0px 0px 2px inset.*3px 3px 0px/ : /0px 0px 0px 1px inset/)
+          }
         }
 
         if (theme === 'terminal') {
@@ -139,7 +143,7 @@ for (const theme of themes) {
         if (theme === 'blueprint') {
           expect(styles.backgroundImage, route).toContain('linear-gradient')
           expect(styles.headingFont, route).toMatch(/Arial Narrow|Aptos Narrow|Roboto Condensed/i)
-          if (route !== '/') await expect(page.locator('.page-crumb').first()).toHaveCSS('text-transform', 'uppercase')
+          if (route !== '/') await expect(page.locator('#main-content .page-crumb:not(.study-page .page-crumb)')).toHaveCount(0)
           if (route === '/recruit') {
             const buttonBackground = await page.locator('.apple-action-primary').first().evaluate((element) => getComputedStyle(element).backgroundColor)
             const surfaceBackground = await page.evaluate(() => {
@@ -220,7 +224,6 @@ test('dark presets keep their own board backdrop', async ({ page }) => {
     await expect(page.locator('.apple-board-shell').first()).toBeVisible()
     return page.evaluate(() => ({
       shell: getComputedStyle(document.querySelector('.coms-page-backdrop')).backgroundImage,
-      hero: getComputedStyle(document.querySelector('.apple-board-hero')).backgroundImage,
     }))
   }
   const standard = await paint('standard')

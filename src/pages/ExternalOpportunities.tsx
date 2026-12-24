@@ -22,6 +22,7 @@ import {
   opportunityQuery,
   type OpportunityCategory,
 } from '../services/opportunityApi'
+import FilterToggle from '../components/FilterToggle'
 import '../styles/site-pages.css'
 
 const categoryChoices = Object.entries(OPPORTUNITY_CATEGORIES) as [OpportunityCategory, string][]
@@ -55,6 +56,7 @@ export default function ExternalOpportunities() {
   const sort = rawSort === 'newest' || rawSort === 'deadline' ? rawSort : 'soon'
   const [now, setNow] = useState(Date.now)
   const [dateComparison, setDateComparison] = useState<number | null>(null)
+  const [condOpen, setCondOpen] = useState(false)
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 60_000)
     return () => window.clearInterval(timer)
@@ -134,34 +136,32 @@ export default function ExternalOpportunities() {
   else visible.sort((a, b) => compareOpportunitiesSoon(a, b, now))
 
   return <div className="site-page"><main className="site-page-inner">
-    <div className="site-head">
-      <div>
-        <PageHeading>외부 일정</PageHeading>
-        <p className="site-head-lead">표시된 시간은 한국 기준입니다. 최신 일정은 공식 공고를 확인하세요.</p>
-      </div>
-    </div>
-    <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label="일정 종류">
+    <PageHeading note="시간은 한국 기준이에요. 신청 전에 공식 공고를 확인하세요.">외부 일정</PageHeading>
+    <div className="page-chips gap-2" role="group" aria-label="일정 종류">
       <button type="button" aria-pressed={!category} onClick={() => changeFilter('category', '')} className="apps-chip">전체</button>
       {categoryChoices.map(([value, label]) => <button key={value} type="button" aria-pressed={category === value}
         onClick={() => changeFilter('category', value)} className="apps-chip">{label}</button>)}
     </div>
-    <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-[2fr_1fr_1fr]">
-      <label className="col-span-2 text-sm font-semibold md:col-span-1">일정 검색
+    <div id="opportunity-conditions" data-conds={condOpen ? 'open' : 'closed'}>
+    <div className="mt-4 grid grid-cols-[minmax(0,1fr)_7.5rem_auto] items-end gap-3 md:grid-cols-[2fr_1fr_1fr]">
+      <label className="text-sm font-semibold max-md:row-start-1">일정 검색
         <input type="search" value={query} onChange={event => changeFilter('q', event.target.value)}
           placeholder="제목 또는 수집 출처" className={select} />
       </label>
-      <label className="text-sm font-semibold">신청 상태
+      <FilterToggle open={condOpen} onToggle={() => setCondOpen(!condOpen)} controls="opportunity-conditions"
+        count={[phase, region, mode, deadline, recruiting].filter(Boolean).length} />
+      <label className="page-cond text-sm font-semibold max-md:col-span-3">신청 상태
         <select value={phase} onChange={event => changeFilter('phase', event.target.value)} className={select}>
           <option value="">참가 가능</option><option value="all">전체</option>{phaseChoices.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
       </label>
-      <label className="text-sm font-semibold">정렬
+      <label className="text-sm font-semibold max-md:col-start-2 max-md:row-start-1">정렬
         <select value={sort} onChange={event => changeFilter('sort', event.target.value === 'soon' ? '' : event.target.value)} className={select}>
           <option value="soon">신청 마감·시작순</option><option value="deadline">신청 마감순</option><option value="newest">최근 공개순</option>
         </select>
       </label>
     </div>
-    <details className="mt-2">
+    <details className="page-cond mt-2">
       <summary className="w-fit cursor-pointer py-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)]">
         추가 필터{region && ` · ${OPPORTUNITY_REGIONS[region]}`}{mode && ` · ${OPPORTUNITY_MODES[mode]}`}
       </summary>
@@ -178,14 +178,15 @@ export default function ExternalOpportunities() {
         </label>
       </div>
     </details>
-    <div className="mt-3 flex flex-wrap gap-2">
+    <div className="page-cond mt-3 flex flex-wrap gap-2">
       <button type="button" aria-pressed={deadline} onClick={() => changeFilter('deadline', deadline ? '' : 'week')}
         className="apps-chip" style={{ minHeight: 44 }}>7일 내 신청 마감{list.isSuccess && ` ${weekCount}건`}</button>
       {user && <button type="button" aria-pressed={recruiting} onClick={() => changeFilter('recruiting', recruiting ? '' : '1')}
         className="apps-chip">함께 갈 사람 모집 중</button>}
     </div>
+    </div>
     {list.isPending && <p role="status" className="mt-6">공개 일정을 불러오는 중…</p>}
-    {list.isError && <ErrorState className="mt-6" title="공개 일정을 불러오지 못했습니다." onRetry={() => void list.refetch()} retryLabel="다시 불러오기" />}
+    {list.isError && <ErrorState className="mt-6" title="공개 일정을 불러오지 못했습니다." onRetry={() => void list.refetch()} />}
     {list.isSuccess && visible.length === 0 && <p role="status" className="ui-empty mt-6">{phase || term || region || mode || recruiting || deadline ? '조건에 맞는 공개 일정이 없습니다.' : category ? '이 종류에 참가 가능한 일정이 없습니다.' : '참가 가능한 외부 일정이 없어요.'}</p>}
     {visible.length > 0 && <ul className="mt-4 grid list-none gap-3 p-0 sm:grid-cols-2">
         {visible.map(item => {

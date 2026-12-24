@@ -74,7 +74,7 @@ test.describe('mobile tap targets', () => {
     await page.route('**/api/site-settings', (route) => route.fulfill({ json: {} }))
     await page.goto('/activities')
     const main = page.locator('.activities-page main')
-    const card = main.locator('.coms-cta').last()
+    const card = main.locator('.coms-checklist li').last()
     await expect(card).toBeVisible()
     await main.evaluate((node) => window.scrollBy(0, node.getBoundingClientRect().bottom - window.innerHeight))
     await expect(page.locator('.coms-to-top.is-visible')).toBeVisible()
@@ -158,24 +158,44 @@ test('a mobile work gallery shows a full-width cover and the other screenshots w
   await expect(gallery.getByRole('img').first()).toHaveCSS('object-fit', 'contain')
 })
 
+test('/projects shows the works first, through loading, empty and error', async ({ page }) => {
+  let reply = { status: 500, json: { message: '실패' } }
+  let release
+  const held = new Promise((resolve) => { release = resolve })
+  await page.route('**/api/club-projects', async (route) => { await held; await route.fulfill(reply) })
+  await page.goto('/projects')
+  const main = page.locator('.projects-page main')
+  await expect(main.getByRole('status').filter({ hasText: '작품을 불러오는 중' })).toBeVisible()
+  release()
+  await expect(main.getByRole('alert')).toContainText('작품을 불러오지 못했습니다.')
+  reply = { json: [] }
+  await main.getByRole('button', { name: '다시 불러오기' }).click()
+  await expect(main.getByText('등록된 작품이 아직 없습니다.')).toBeVisible()
+  await expect(main.getByRole('link', { name: '작품 모두 보기' })).toHaveAttribute('href', '/apps')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+  const works = await main.getByRole('heading', { level: 1 }).boundingBox()
+  const story = await main.getByRole('heading', { name: '아이디어를 실제 서비스와 제작물로.' }).boundingBox()
+  expect(works.y).toBeLessThan(story.y)
+})
+
 const headers = [
-  ['/about', '함께 배우고, 바로 만듭니다.', '동아리 소개'],
-  ['/activities', '배움이 매주 쌓이고, 서로에게 남습니다.', '활동'],
-  ['/projects', '아이디어를 실제 서비스와 제작물로.', '프로젝트'],
-  ['/apps', "COM's 작품", '작품'],
-  ['/study', '스터디 자료', '스터디'],
-  ['/study/c', 'C 기초', 'C 기초'],
-  ['/signup', "COM's 회원가입", '회원가입'],
-  ['/recruit', "COM's 지원하기", '지원하기'],
-  ['/recruit-notice', "COM's 신입 부원 모집 공지", '모집 공지'],
+  ['/about', '함께 배우고, 바로 만듭니다.'],
+  ['/activities', '활동'],
+  ['/projects', '프로젝트'],
+  ['/apps', '작품'],
+  ['/study', '스터디 자료'],
+  ['/study/c', 'C 기초'],
+  ['/signup', "COM's 회원가입"],
+  ['/recruit', "COM's 지원하기"],
+  ['/recruit-notice', "COM's 모집 공지"],
 ]
 
-test('inner pages keep one original h1 and a route HUD', async ({ page }) => {
-  for (const [path, title, crumb] of headers) {
+test('inner pages keep one original h1 and no route label', async ({ page }) => {
+  for (const [path, title] of headers) {
     await page.goto(path)
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
     await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible()
-    await expect(page.locator('.page-crumb')).toHaveText(`COM'S / ${crumb}`)
+    await expect(page.locator('.page-crumb')).toHaveCount(0)
     await expect(page.locator('h1')).toHaveClass(/cine-lines/)
     await expect(page.locator('h1')).toHaveCSS('font-weight', '700')
   }
@@ -230,13 +250,13 @@ test('a member lesson keeps its original title and the shared reveal', async ({ 
 test('editing a notice preserves the changing h1 and does not reveal it twice', async ({ page }) => {
   await mockAdminApis(page)
   await page.goto('/notices')
-  await expect(page.getByRole('heading', { level: 1, name: '공지사항', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: '공지', exact: true })).toBeVisible()
   await expect(page.locator('h1')).toHaveClass(/is-revealed/)
   await page.getByRole('button', { name: '공지 작성', exact: true }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
   await expect(page.getByRole('heading', { level: 1, name: '공지 작성', exact: true })).toBeVisible()
   await expect(page.locator('h1')).toHaveClass(/is-revealed/)
-  await expect(page.locator('.page-crumb')).toHaveText("COM'S / 공지사항")
+  await expect(page.locator('.page-crumb')).toHaveCount(0)
 })
 
 test('calmer mobile cards retain a visible keyboard focus cue', async ({ page }) => {

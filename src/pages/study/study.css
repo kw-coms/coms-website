@@ -1093,8 +1093,6 @@
 .rm-quick a:hover { border-color: var(--app-text); }
 .rm-quick a:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
 .rm-quick svg { color: var(--app-accent-text); }
-.study-hub .page-heading > h1.page-title { font-size: clamp(1.875rem, 3vw, 2.25rem); line-height: 1.15; }
-.study-hub .page-crumb { margin-bottom: .5rem; }
 
 /* ---------- 읽기 시각 체계: 읽는 폭, 글 무게, 장 시작, 안내 상자, 떠 있는 버튼 ----------
    One scale for every lesson (the markup of the 42 lessons is untouched): a reading measure for text, wide room for code and figures,

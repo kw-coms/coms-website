@@ -380,22 +380,16 @@ export default function RecruitApply({ onBack }: { onBack: () => void }) {
 
   return (
     <div className="w-full min-w-0 space-y-4">
-      <BackLink onClick={onBack}>메인으로 돌아가기</BackLink>
 
       <section className="apple-board-shell">
-        <div className="apple-board-hero px-6 py-8 sm:px-8 sm:py-10">
-          <PageHeading className="apple-display mt-3 text-4xl sm:text-6xl">COM&apos;s 지원하기</PageHeading>
-          <p className="apple-copy mt-5 max-w-3xl text-base sm:text-lg">
-            로그인 없이 지원서를 작성할 수 있습니다. 작성한 내용은 웹페이지에서 바로 COM&apos;s 공식 메일로 제출됩니다.
-          </p>
-        </div>
+        <PageHeading note="로그인 없이 지원할 수 있고, 지원서는 COM's 공식 메일로 전달됩니다.">COM&apos;s 지원하기</PageHeading>
 
-        <div className="grid gap-4 bg-[var(--app-surface)] px-6 pt-6 sm:px-8">
+        <div className="grid gap-4 pt-2">
           <RecruitFacts settings={settings} />
           <RecruitFaq />
         </div>
 
-        <div className="grid gap-0 lg:grid-cols-[1fr_320px]">
+        <div className="mt-4 grid gap-0 overflow-hidden rounded-2xl border border-[var(--app-hairline)] lg:grid-cols-[1fr_320px]">
           {!settings ? (
               <div className="bg-[var(--app-surface)] p-6 sm:p-8">
                 <SkeletonGroup label="모집 정보를 불러오는 중">

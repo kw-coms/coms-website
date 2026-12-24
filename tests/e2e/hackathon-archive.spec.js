@@ -22,7 +22,7 @@ for (const width of [320, 1280]) {
     await page.setViewportSize({ width, height: 900 })
     await mockArchive(page)
     await page.goto('/hackathon')
-    await expect(page.getByRole('heading', { name: '해커톤 아카이브', level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '해커톤', exact: true, level: 1 })).toBeVisible()
     // Wait for the API-backed list before taking a snapshot of its heading order.
     await expect(page.locator('a.hackathon-card')).toHaveCount(4)
     const headings = await page.getByRole('heading', { level: 2 }).allTextContents()

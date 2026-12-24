@@ -170,16 +170,9 @@ function MemberDraw({ memberId }: { memberId?: number | string }) {
   const current = MODES.find((entry) => entry.key === mode) ?? MODES[0]
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4">
-      <div className="flex justify-center sm:justify-start">
-        <button type="button" onClick={() => navigate('/')} className="page-back apple-action-secondary px-4 py-2 text-sm">메인으로 돌아가기</button>
-      </div>
+    <div className="w-full min-w-0 space-y-4">
       <section className="apple-board-shell">
-        <div className="apple-board-hero px-5 py-6 sm:px-8 sm:py-8">
-          <span className="coms-icon coms-board-icon" aria-hidden="true"><Dices size={22} strokeWidth={2} /></span>
-          <PageHeading className="apple-display mt-2 text-4xl sm:text-5xl">뽑기</PageHeading>
-          <p className="apple-copy mt-3 max-w-2xl text-base sm:text-lg">이름을 넣고 조를 나누거나, 발표 순서를 정하거나, 한 명을 뽑습니다.</p>
-        </div>
+        <PageHeading>조 편성·뽑기</PageHeading>
 
         <div className="grid gap-6 p-4 sm:p-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
           <div>

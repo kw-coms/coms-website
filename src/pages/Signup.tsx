@@ -7,7 +7,6 @@ import { PASSWORD_PATTERN, PASSWORD_TOO_LONG_MESSAGE, isPasswordTooLong } from '
 import { fieldErrorProps } from '../utils/fieldError'
 import { useScrollReveal } from '../hooks/useScrollReveal'
 import { currentGeneration } from '../utils/roleAccess'
-import BackLink from '../components/BackLink'
 
 const CURRENT_SIGNUP = 'current'
 const GRADUATE_SIGNUP = 'graduate'
@@ -346,15 +345,9 @@ export default function Signup({ onBack }: { onBack: () => void }) {
 
   return (
     <div className="w-full min-w-0 space-y-4 text-[var(--app-text)]">
-      <BackLink onClick={onBack} data-reveal style={{ '--reveal-delay': '0ms' } as React.CSSProperties}>로그인으로 돌아가기</BackLink>
 
       <section className="apple-board-shell">
-        <div className="apple-board-hero px-6 py-8 sm:px-8 sm:py-10" data-reveal style={{ '--reveal-delay': '80ms' } as React.CSSProperties}>
-          <PageHeading className="apple-display mt-3 text-4xl sm:text-6xl">COM&apos;s 회원가입</PageHeading>
-          <p className="apple-copy mt-5 max-w-3xl text-base sm:text-lg">
-            지원하기와 같은 흐름으로 가입 정보를 작성합니다. 재학생은 명부 확인과 관심 분야를 함께 등록하고, 졸업생은 명부 인증 정보를 확인한 뒤 이메일 인증으로 계정을 생성합니다.
-          </p>
-        </div>
+        <PageHeading back={{ onClick: onBack, label: '로그인' }} note="재학생은 명부 확인 뒤, 졸업생은 명부 인증 뒤 이메일 인증으로 가입해요.">COM&apos;s 회원가입</PageHeading>
 
         <div className="grid gap-0 lg:grid-cols-[1fr_320px]">
           <div className="min-w-0 bg-[var(--app-surface)] p-6 sm:p-8" data-reveal style={{ '--reveal-delay': '160ms' } as React.CSSProperties}>

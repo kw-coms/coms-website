@@ -14,5 +14,5 @@ test('activities mobile title visual baseline', async ({ page }) => {
     )
   })
 
-  await expect(page.locator('.apple-detail-title')).toHaveScreenshot('activities-title-mobile.png')
+  await expect(page.locator('.activities-page h1')).toHaveScreenshot('activities-title-mobile.png')
 })

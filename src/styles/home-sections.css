@@ -42,21 +42,10 @@
 	pointer-events: none;
 	background: radial-gradient(circle, color-mix(in srgb, var(--app-accent) 15%, transparent), transparent 60%);
 }
-
-.coms-sec-left {
-	--gx: 20%;
-	--gy: 46%;
-}
-
 .coms-sec-top {
 	--gx: 50%;
 	--gy: 4%;
 }
-
-.coms-sec-links {
-	padding-block: 1.5rem;
-}
-
 .coms-sec-low {
 	--gx: 50%;
 	--gy: 78%;
@@ -66,19 +55,6 @@
 	width: 100%;
 	max-width: 76rem;
 	margin-inline: auto;
-}
-
-/* Two columns from 1024px up: copy and artwork. `coms-split-flip` puts the artwork first. */
-.coms-split {
-	display: grid;
-	align-items: center;
-	gap: clamp(2.5rem, 5vw, 5rem);
-}
-
-@media (min-width: 1024px) {
-	.coms-split {
-		grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-	}
 }
 /* ---- Type ---------------------------------------------------------------- */
 
@@ -204,90 +180,6 @@
 .coms-card .coms-icon + .coms-card-title {
 	margin-top: 1.15rem;
 }
-/* ---- Recruit: one lit panel ---------------------------------------------- */
-.coms-cta {
-	position: relative;
-	isolation: isolate;
-	overflow: hidden;
-	border-radius: 32px;
-	border: 1px solid color-mix(in srgb, var(--app-accent) 36%, var(--app-hairline));
-	background:
-		radial-gradient(110% 130% at 0% 0%, color-mix(in srgb, var(--app-accent) 26%, transparent), transparent 56%),
-		radial-gradient(90% 120% at 100% 100%, color-mix(in srgb, var(--app-accent) 15%, transparent), transparent 60%),
-		color-mix(in srgb, var(--app-surface) 90%, transparent);
-	padding: clamp(1.75rem, 5vw, 4rem);
-	box-shadow: 0 40px 120px color-mix(in srgb, var(--app-accent) 14%, transparent);
-}
-
-.coms-cta::before {
-	content: '';
-	position: absolute;
-	inset: 0;
-	z-index: -1;
-	pointer-events: none;
-	background-image: radial-gradient(circle, color-mix(in srgb, var(--app-text) 22%, transparent) 1px, transparent 1.4px);
-	background-size: 23px 23px;
-	-webkit-mask-image: linear-gradient(115deg, #000 0%, transparent 62%);
-	mask-image: linear-gradient(115deg, #000 0%, transparent 62%);
-	opacity: 0.5;
-}
-
-/* ---- Story pages: steps down one line, and a checked list ------------------- */
-.coms-timeline {
-	position: relative;
-	display: grid;
-	gap: 1rem;
-	max-width: 54rem;
-	margin: clamp(2.25rem, 4vw, 3.5rem) auto 0;
-	padding: 0;
-	list-style: none;
-}
-
-.coms-timeline::before {
-	content: '';
-	position: absolute;
-	left: 1.6rem;
-	top: 1.5rem;
-	bottom: 1.5rem;
-	width: 2px;
-	margin-left: -1px;
-	background: linear-gradient(180deg, var(--app-accent), color-mix(in srgb, var(--app-accent) 12%, transparent));
-}
-
-.coms-timeline li {
-	position: relative;
-	display: grid;
-	grid-template-columns: 3.2rem minmax(0, 1fr);
-	align-items: center;
-	gap: 1.1rem;
-}
-
-.coms-timeline-num {
-	position: relative;
-	display: grid;
-	width: 3.2rem;
-	height: 3.2rem;
-	place-items: center;
-	border-radius: 50%;
-	border: 1px solid color-mix(in srgb, var(--app-accent) 55%, var(--app-hairline));
-	background: var(--app-surface-elevated);
-	color: var(--app-accent-text);
-	font: 700 0.95rem/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-	box-shadow: 0 0 24px color-mix(in srgb, var(--app-accent) 30%, transparent);
-}
-
-.coms-timeline-card {
-	border-radius: 18px;
-	border: 1px solid var(--app-hairline);
-	background: color-mix(in srgb, var(--app-surface) 78%, transparent);
-	padding: 1.35rem 1.5rem;
-}
-
-.coms-timeline-card .coms-card-title {
-	margin-top: 0;
-	font-size: 1.3rem;
-}
-
 .coms-checklist {
 	display: grid;
 	gap: 0.7rem;

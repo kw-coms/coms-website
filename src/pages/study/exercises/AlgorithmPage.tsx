@@ -1,7 +1,9 @@
+import FilterToggle from '../../../components/FilterToggle'
+import PageHeading from '../../../components/PageHeading'
 import Chip from '../../../components/ui/Chip'
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { useIsFetching, useQuery } from '@tanstack/react-query'
-import { ArrowLeft, Check, ExternalLink, FilePlus2, FolderOpen, History, RotateCcw, Settings2, Share2, Swords, Trophy } from 'lucide-react'
+import { Check, ExternalLink, FilePlus2, FolderOpen, History, RotateCcw, Settings2, Share2, Swords, Trophy } from 'lucide-react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import MemberLock from '../../../components/MemberLock'
 import { useAuth } from '../../../contexts/useAuth'
@@ -74,6 +76,7 @@ export default function AlgorithmPage() {
   const requestedPage = Number.isSafeInteger(rawPage) && rawPage >= 1 ? rawPage : 1
   const solvedNumbers = new Set(verified?.solved ?? numberedExercises.filter(({ problem }) => saved[problem.id]?.solved).map(({ number }) => number))
   const [mapOpen, toggleMap] = useMapOpen()
+  const [condOpen, setCondOpen] = useState(false)
   const solvedSignature = [...solvedNumbers].join(',')
   const solvedKeys = useMemo(() => new Set(solvedSignature ? solvedSignature.split(',').map((number) => `a${number}`) : []), [solvedSignature])
   const visible = filterAlgorithms(numberedExercises, { query, tier, language, status, favorites: onlyFavorites, unsolvedByAll, sort }, solvedNumbers, (number) => favorites.has(String(number)), catalogStats)
@@ -121,10 +124,7 @@ export default function AlgorithmPage() {
 
   return <main className="study-page ex-page judge-catalog">
     <div className="ex-container">
-      <nav className="judge-catalog-back" aria-label="알고리즘 메뉴">
-        <Link to="/study"><ArrowLeft size={16} aria-hidden="true" />스터디 자료</Link>
-      </nav>
-      <div className="judge-titlebar"><h1 className="judge-catalog-title">알고리즘 문제</h1></div>
+      <PageHeading back={{ to: '/study', label: '스터디 자료' }}>알고리즘 문제</PageHeading>
 
       {user && !progressLoading && <TierProgress items={familyCounts} summary={progressSummary}>
         {verified && <button type="button" onClick={() => void share()}><Share2 size={16} aria-hidden="true" />기록 공유</button>}
@@ -170,9 +170,15 @@ export default function AlgorithmPage() {
 
       <section className="judge-catalog-list" aria-labelledby="algorithm-list">
         <h2 id="algorithm-list" className="sr-only">전체 문제</h2>
-        <div className="judge-catalog-filters" role="group" aria-label="알고리즘 문제 필터">
+        <div id="algorithm-conditions" data-conds={condOpen ? 'open' : 'closed'} className="judge-catalog-filters" role="group" aria-label="알고리즘 문제 필터">
           <label className="judge-search"><span className="sr-only">문제 검색</span><input type="search" value={query} onChange={(event) => changeFilter('q', event.target.value)} placeholder="문제 검색: 번호, 제목, 주제" /></label>
-          <label><span className="sr-only">난이도</span><select value={tier} onChange={(event) => changeFilter('tier', event.target.value)}>
+          <label className="judge-sort"><span className="sr-only">정렬</span><select value={sort} onChange={(event) => changeFilter('sort', event.target.value)}>
+            <option value="number">문제 번호순</option><option value="recent">번호 내림차순</option><option value="title">제목순</option>
+            <option value="easy">쉬운 난이도순</option><option value="hard">어려운 난이도순</option>
+            {user && <><option value="solved">푼 사람 많은 순</option><option value="fewest">푼 사람 적은 순</option><option value="correct">정답률 높은 순</option><option value="wrong">오답률 높은 순</option><option value="likes">좋아요 많은 순</option></>}
+          </select></label>
+          <FilterToggle open={condOpen} onToggle={() => setCondOpen(!condOpen)} controls="algorithm-conditions" count={[tier, language, status, onlyFavorites, unsolvedByAll].filter(Boolean).length} />
+          <label className="page-cond"><span className="sr-only">난이도</span><select value={tier} onChange={(event) => changeFilter('tier', event.target.value)}>
             <option value="">전체 난이도</option>
             <option value="unrated">미평가</option>
             {JUDGE_TIER_FAMILIES.slice(1, -1).map((family, index) => <optgroup key={family.value} label={family.label}>
@@ -184,20 +190,15 @@ export default function AlgorithmPage() {
             </optgroup>)}
             <option value="master">마스터</option>
           </select></label>
-          <label><span className="sr-only">언어</span><select value={language} onChange={(event) => changeFilter('lang', event.target.value)}><option value="">전체 언어</option>{Object.entries(LANG_NAMES).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>
-          <label><span className="sr-only">해결 상태</span><select value={status} onChange={(event) => changeFilter('status', event.target.value)}><option value="">전체 상태</option><option value="solved">해결</option><option value="unsolved">미해결</option></select></label>
-          <label><span className="sr-only">정렬</span><select value={sort} onChange={(event) => changeFilter('sort', event.target.value)}>
-            <option value="number">문제 번호순</option><option value="recent">번호 내림차순</option><option value="title">제목순</option>
-            <option value="easy">쉬운 난이도순</option><option value="hard">어려운 난이도순</option>
-            {user && <><option value="solved">푼 사람 많은 순</option><option value="fewest">푼 사람 적은 순</option><option value="correct">정답률 높은 순</option><option value="wrong">오답률 높은 순</option><option value="likes">좋아요 많은 순</option></>}
-          </select></label>
-          {favorites.enabled && <label className="judge-fav-filter"><input type="checkbox" checked={onlyFavorites} onChange={(event) => changeFilter('fav', event.target.checked ? '1' : '')} />즐겨찾기만 ({favorites.ids.length})<small className="judge-fav-note">이 브라우저에 저장돼요</small></label>}
-          {user && <label className="judge-fav-filter"><input type="checkbox" checked={unsolvedByAll} onChange={(event) => changeFilter('nobody', event.target.checked ? '1' : '')} />아직 아무도 못 푼 문제</label>}
+          <label className="page-cond"><span className="sr-only">언어</span><select value={language} onChange={(event) => changeFilter('lang', event.target.value)}><option value="">전체 언어</option>{Object.entries(LANG_NAMES).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>
+          <label className="page-cond"><span className="sr-only">해결 상태</span><select value={status} onChange={(event) => changeFilter('status', event.target.value)}><option value="">전체 상태</option><option value="solved">해결</option><option value="unsolved">미해결</option></select></label>
+          {favorites.enabled && <label className="judge-fav-filter page-cond"><input type="checkbox" checked={onlyFavorites} onChange={(event) => changeFilter('fav', event.target.checked ? '1' : '')} />즐겨찾기만 ({favorites.ids.length})<small className="judge-fav-note">이 브라우저에 저장돼요</small></label>}
+          {user && <label className="judge-fav-filter page-cond"><input type="checkbox" checked={unsolvedByAll} onChange={(event) => changeFilter('nobody', event.target.checked ? '1' : '')} />아직 아무도 못 푼 문제</label>}
           {hasFilters && <button type="button" className="judge-filter-reset" onClick={() => setSearch({}, { replace: true })}><RotateCcw size={14} aria-hidden="true" />초기화</button>}
         </div>
         <p className="judge-result-count" role="status">{visible.length.toLocaleString('ko-KR')}개 문제{user && catalogStats && '. 정답률은 기록을 시작한 뒤의 제출 기준이에요.'}</p>
-        {user && published.isError && <p role="alert">회원이 출제한 문제를 불러오지 못했습니다. <button type="button" onClick={() => void published.refetch()}>다시 시도</button></p>}
-        {user && statsQuery.isError && <p role="alert">문제 통계를 불러오지 못했습니다. <button type="button" onClick={() => void statsQuery.refetch()}>다시 시도</button></p>}
+        {user && published.isError && <p role="alert">회원이 출제한 문제를 불러오지 못했습니다. <button type="button" onClick={() => void published.refetch()}>다시 불러오기</button></p>}
+        {user && statsQuery.isError && <p role="alert">문제 통계를 불러오지 못했습니다. <button type="button" onClick={() => void statsQuery.refetch()}>다시 불러오기</button></p>}
         {rows.length > 0 ? <ul className="judge-table" data-rate="">
           <li className="judge-table-head" aria-hidden="true"><span /><span>번호</span><span>제목</span><span>난이도</span><span>해결</span><span>정답률</span></li>
           {rows.map(({ number, problem }) => {

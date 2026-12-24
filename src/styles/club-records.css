@@ -24,7 +24,8 @@
 }
 
 /* Filters and search */
-.record-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; }
+.record-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.record-toolbar > .record-search { margin-left: auto; }
 .record-filters { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .record-filter { min-height: 2.75rem; padding: 0 0.85rem; border: 1px solid var(--app-hairline); border-radius: var(--r-pill, 9999px); background: transparent; color: var(--app-text); font-size: 0.82rem; font-weight: 600; cursor: pointer; }
 .record-filter:hover { border-color: var(--app-hairline-strong); }
@@ -68,8 +69,6 @@
 .record-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
 /* four buttons do not fit one line in a half-width card: 2x2 instead of 3 + 1 */
 .record-actions:has(> button:nth-of-type(4)) { display: grid; grid-template-columns: 1fr 1fr; }
-.record-back { display: inline-flex; align-items: center; gap: 0.2rem; font-size: 0.85rem; color: var(--app-muted); text-decoration: none; }
-.record-back:hover { color: var(--app-accent-text); }
 
 /* Form */
 .record-form { display: grid; gap: 0.7rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }

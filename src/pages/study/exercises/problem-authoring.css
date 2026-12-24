@@ -1,11 +1,5 @@
 .authoring-page { color: var(--app-text); }
 .authoring-inner { width: min(100% - 40px, 1240px); margin-inline: auto; padding: 36px 0 100px; }
-.authoring-back { display: inline-flex; min-height: 44px; gap: 8px; align-items: center; color: var(--app-muted); text-decoration: none; font-size: 14px; }
-.authoring-back:hover { color: var(--app-text); }
-.authoring-heading { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin: 28px 0 34px; }
-.authoring-heading h1 { margin: 6px 0 10px; font-size: clamp(34px, 4vw, 52px); }
-.authoring-heading p:last-child { margin: 0; color: var(--app-muted); font-size: 16px; }
-.authoring-spark { display: grid; width: 76px; height: 76px; flex: 0 0 auto; place-items: center; border: 1px solid var(--app-accent-border); border-radius: 22px; background: var(--app-accent-soft); color: var(--app-accent-text); }
 .authoring-layout { display: grid; grid-template-columns: minmax(250px, 290px) minmax(0, 1fr); gap: 24px; align-items: start; }
 .authoring-sidebar, .authoring-main { border: 1px solid var(--app-hairline); border-radius: 20px; background: var(--app-surface); }
 .authoring-sidebar { padding: 20px; position: sticky; top: 24px; }
@@ -80,11 +74,12 @@
 .authoring-prompt p { margin: 0; }
 @media (max-width: 760px) {
   .authoring-inner { width: min(100% - 28px, 1240px); padding-top: 24px; }
-  .authoring-heading { margin: 18px 0 24px; }
-  .authoring-spark { display: none; }
   .authoring-layout { grid-template-columns: 1fr; gap: 16px; }
   .authoring-sidebar { position: static; padding: 17px; }
   .authoring-two-column, .authoring-case-grid { grid-template-columns: 1fr; gap: 0; }
   .authoring-case { padding: 13px; }
   .authoring-main { padding: 18px; }
 }
+
+/* The form locks its fields while a proposal waits, so a sideways-scrolling editor could not be reached by keyboard. */
+.authoring-reference .cm-content { flex-shrink: 1; min-width: 0; white-space: break-spaces; overflow-wrap: anywhere; }

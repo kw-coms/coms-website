@@ -46,7 +46,7 @@
 
 	/* (a2) One title rule: the same mono size on every page (the login card keeps its card-title size), and titles start on one left line.
 	   Board pages sit in the 1152px column with the hero padded 2rem; site pages take the same column and padding, so both start at the same x. */
-	& :is(h1.page-title:not(.apple-detail-title, .about-story__title), .apps-directory .site-head h1, .about-story__title) {
+	& :is(h1.page-title:not(.about-story__title), .apps-directory .site-head h1, .about-story__title) {
 		font-size: clamp(2.25rem, 4.6vw, 4rem);
 		line-height: 1.15;
 	}
@@ -54,10 +54,6 @@
 	@media (min-width: 768px) {
 		& .apple-page-shell-main .page-transition > .mx-auto.w-full {
 			max-width: none;
-		}
-
-		& .apple-page-shell-main .apple-board-hero {
-			padding-inline: 2rem;
 		}
 
 		& .site-page-inner {
@@ -82,23 +78,10 @@
 		line-height: 1.25;
 	}
 
-	& .coms-board-icon {
-		display: none;
-	}
-
-	& :is(.apple-board-hero, .study-hub-head, .page-heading) :is(.apple-copy, + p)::before,
-	& .page-heading + :is(p, .apple-copy)::before {
+	& :is(.study-hub-head, .page-heading) :is(.apple-copy, + p)::before, & .page-heading + :is(p, .apple-copy)::before {
 		content: '# ';
 		font-family: var(--term-mono);
 		color: var(--app-subtle);
-	}
-
-	& .coms-inner-page .apple-board-hero,
-	& .apple-board-hero {
-		border: 0;
-		border-inline-start: 0;
-		border-bottom: 1px dashed var(--term-rule);
-		background: transparent;
 	}
 
 	/* (b) Lists and tables: one frame, not a box in a box. Dim caps header, an inverse row under the pointer, a count line below. */

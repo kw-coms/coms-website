@@ -478,15 +478,8 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
   return (
     // A form page: 960px wide (DESIGN.md --w-form), the page header on the page itself, not in a panel.
     <div className="mx-auto w-full max-w-240">
-      <button type="button" onClick={onBack} className="apple-action-secondary inline-flex h-9 items-center gap-1.5 px-3.5 text-[13px]">
-        <ArrowLeft size={16} aria-hidden="true" />돌아가기
-      </button>
-
-        <section className="mt-6 text-[var(--app-text)]">
-          <header className="mb-8">
-            <PageHeading className={titleClass}>계정 설정</PageHeading>
-            <p className="mt-3 text-lg leading-relaxed text-[var(--app-muted)]">회원 정보, 이메일 인증, 비밀번호를 관리합니다.</p>
-          </header>
+        <section className="text-[var(--app-text)]">
+          <PageHeading>계정 설정</PageHeading>
 
           {/* Phones keep the single column; from 1024px the section list stays beside the content. */}
           <div className="lg:grid lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-10">

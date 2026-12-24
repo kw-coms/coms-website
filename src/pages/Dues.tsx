@@ -126,18 +126,14 @@ export default function Dues() {
   const owing = data?.filter((item) => item.status === 'UNPAID' || item.status === 'REPORTED') ?? []
   const shown = owing.length > 0 ? owing : data?.slice(0, 1) ?? []
   return (
-    <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4">
+    <div className="w-full min-w-0 space-y-4">
       <section className="apple-board-shell">
-        <div className="apple-board-hero px-5 py-6 sm:px-8 sm:py-8">
-          <span className="coms-icon coms-board-icon" aria-hidden="true"><Wallet size={22} strokeWidth={2} /></span>
-          <PageHeading className="apple-display mt-2 text-4xl sm:text-5xl">회비 현황</PageHeading>
-          <p className="apple-copy mt-3 max-w-2xl text-base sm:text-lg">이번 학기 회비와 납부 안내, 내 납부 내역을 확인합니다. 다른 회원의 정보는 보이지 않습니다.</p>
-        </div>
+        <PageHeading note="다른 회원의 정보는 보이지 않습니다.">회비 현황</PageHeading>
         <div className="space-y-4 p-4 sm:p-6">
           {isLoading && <p role="status" className="text-sm text-[var(--app-muted)]">불러오는 중입니다.</p>}
           {isError && (
             <p role="alert" className="text-sm">회비 현황을 불러오지 못했습니다.{' '}
-              <button type="button" className="min-h-11 font-semibold underline" onClick={() => refetch()}>다시 시도</button></p>
+              <button type="button" className="min-h-11 font-semibold underline" onClick={() => refetch()}>다시 불러오기</button></p>
           )}
           {data && data.length === 0 && <p className="text-sm text-[var(--app-muted)]">등록된 회비가 없습니다. 새 학기 회비가 열리면 여기에 나타납니다.</p>}
           {shown.map((item, index) => <PeriodCard key={item.periodId} item={item} open={index === 0} collapsible={shown.length > 1} />)}

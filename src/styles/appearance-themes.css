@@ -324,10 +324,6 @@
 		background: radial-gradient(60rem 24rem at 80% -8rem, var(--preset-line), transparent 74%);
 	}
 
-	& .apple-board-hero {
-		background: linear-gradient(90deg, var(--app-surface) 24%, transparent), var(--preset-pattern), var(--app-surface);
-	}
-
 	& .scene-opening__bg {
 		background: var(--preset-pattern);
 	}

@@ -34,6 +34,7 @@ for (const width of [1440, 390]) {
         await page.screenshot({ path: `${process.env.OPP_SCREENSHOT_DIR}/opportunities-${width}-${mode}.png`, fullPage: true })
       }
     }
+    if (width < 768) await page.getByRole('button', { name: /^조건/ }).click()
     const status = page.getByRole('combobox', { name: '신청 상태' })
     await expect(status.locator('option')).toHaveText([
       '참가 가능', '전체', '신청 예정', '신청 중', '신청 마감 (행사 전)', '행사 진행 중', '종료', '신청 기간 미정',
@@ -59,6 +60,7 @@ for (const width of [1440, 390]) {
     await asMember(page)
     await page.route('**/api/gatherings/opportunities', route => route.fulfill({ json: [] }))
     await page.goto('/opportunities?recruiting=1#opportunity-4')
+    if (width < 768) await page.getByRole('button', { name: /^조건/ }).click()
     await expect(status).toHaveValue('closed')
     await expect(page.locator('#opportunity-4')).toBeVisible()
     await expect(page).toHaveURL(url => !url.searchParams.has('recruiting'))

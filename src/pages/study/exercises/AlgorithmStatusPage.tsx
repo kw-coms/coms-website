@@ -14,6 +14,8 @@ import './judge-submissions.css'
 const PAGE_SIZE = 50
 
 /** All my submissions across problems, filterable by verdict and language. */
+const PROBLEMS = { to: '/study/algorithms', label: '알고리즘 문제' }
+
 export default function AlgorithmStatusPage() {
   const { user, loading, authError } = useAuth()
   const query = useSubmissions()
@@ -35,12 +37,11 @@ export default function AlgorithmStatusPage() {
     return next
   }, { replace: true })
 
-  if (loading) return <main className="study-page ex-page"><p className="study-loading" role="status">불러오는 중...</p></main>
+  if (loading) return <main className="study-page ex-page judge-status-page"><div className="ex-container"><PageHeading back={PROBLEMS}>내 제출 현황</PageHeading><p role="status">불러오는 중...</p></div></main>
   if (!user) return <main className="study-page ex-page">{authError ? <AuthCheckFailed /> : <MembersGate title="제출 현황은 동아리원만 볼 수 있어요" />}</main>
   return <main className="study-page ex-page judge-status-page">
     <div className="ex-container">
-      <nav className="judge-sub-back" aria-label="알고리즘 메뉴"><Link to="/study/algorithms"><ArrowLeft size={16} aria-hidden="true" />알고리즘 문제</Link></nav>
-      <header className="judge-status-head"><PageHeading>내 제출 현황</PageHeading><p>모든 문제에 낸 내 제출을 최신순으로 보여줘요.</p></header>
+      <PageHeading back={PROBLEMS}>내 제출 현황</PageHeading>
       <div className="judge-sub-filters" role="group" aria-label="제출 필터">
         <label>결과<select value={verdict} onChange={(event) => change('verdict', event.target.value)}>
           <option value="">전체 결과</option>

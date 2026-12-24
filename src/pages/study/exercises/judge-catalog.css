@@ -1,10 +1,6 @@
 /* Catalogs of the algorithm judge and of CTF: one look. A title, 내 진행, one row of filters, a table, numbered pages. */
 .judge-catalog { --judge-line: var(--app-hairline-strong); min-height: 100vh; }
 .judge-catalog .ex-container { max-width: var(--w-list); padding: 8px 24px 96px; }
-.judge-catalog-back { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 16px; }
-.judge-catalog-back a { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; color: var(--app-muted); font-size: 14px; font-weight: 600; text-decoration: none; }
-.judge-catalog-back a:hover { color: var(--app-text); }
-.judge-catalog-title { margin: 16px 0 28px; font-size: clamp(1.75rem, 3vw, 2.75rem); font-weight: 700; line-height: 1.2; letter-spacing: -.02em; }
 
 /* 내 진행 */
 .judge-progress { margin: 0 0 40px; }
@@ -101,13 +97,19 @@
 
 @media (max-width: 980px) {
   .judge-catalog-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .judge-catalog-filters .judge-search { grid-column: 1 / -1; }
   .judge-table, .judge-table[data-rate] { --judge-cols: 36px 56px minmax(0, 1fr) 136px; }
   .judge-table-solvers, .judge-table-rate, .judge-table-head span:is(:nth-child(5), :nth-child(6)) { display: none; }
 }
+@media (max-width: 767px) {
+  /* search, sort and the conditions button share one line; the rest opens under it */
+  .judge-catalog-filters:is([data-conds]) { grid-template-columns: minmax(0, 1fr) 7.5rem auto; }
+  .judge-catalog-filters .page-cond { grid-column: 1 / -1; }
+  .judge-catalog-filters .judge-sort { grid-column: 2; grid-row: 1; }
+  .judge-catalog-filters .judge-search { grid-column: 1; grid-row: 1; }
+  .judge-catalog-filters .page-cond-toggle { grid-column: 3; grid-row: 1; }
+}
 @media (max-width: 650px) {
   .judge-catalog .ex-container { padding: 4px 16px 72px; }
-  .judge-catalog-title { margin: 8px 0 20px; font-size: 26px; line-height: 34px; }
   .judge-progress-bar li { flex-basis: calc(33% - 4px); }
   .judge-catalog-filters .judge-fav-filter { grid-column: 1 / -1; flex-wrap: wrap; gap: 4px 8px; white-space: normal; }
   .judge-challenges { grid-template-columns: minmax(0, 1fr); gap: 12px; }

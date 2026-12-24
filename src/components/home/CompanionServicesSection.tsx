@@ -105,15 +105,7 @@ function ViewerProjects({ user }) {
   return (
     <div className="site-page apps-directory">
       <div className="site-page-inner">
-        <div className="site-head">
-          <div>
-            <PageHeading>COM&apos;s 작품</PageHeading>
-            <p className="site-head-lead">
-              동아리 부원들이 직접 만든 웹사이트·앱·게임 프로젝트를 한곳에 모았습니다. 링크로 바로 열거나 배포 파일을 내려받아 사용해 보세요.
-            </p>
-            {user && <button type="button" className="apps-chip mt-5" onClick={() => { setEditing(null); setShowEditor(true) }}>작품 올리기</button>}
-          </div>
-        </div>
+        <PageHeading action={user && <button type="button" className="apple-action-primary inline-flex min-h-11 items-center px-4 text-sm" onClick={() => { setEditing(null); setShowEditor(true) }}>작품 올리기</button>}>작품</PageHeading>
         {siteLayout === 'works' && <section className="apps-layout-feature" aria-label="회로 Lab 미리보기">
           <img src="/site-layout-lab.jpg" width="1152" height="591" decoding="async" alt="COM’s 회로 Lab에서 아두이노와 LED 회로를 연결한 화면" />
           <div><p>COM's Lab</p><h2>직접 만들고, 보여주세요.</h2>
@@ -135,11 +127,8 @@ function ViewerProjects({ user }) {
         ) : (
           <>
             <div role="group" aria-label="프로젝트 찾기" className="apps-directory-toolbar mt-6 flex flex-wrap items-center gap-3">
-              <div className="w-full min-w-0 sm:max-w-xs">
-                <ListSearch value={query} onChange={setQuery} placeholder="이름이나 설명으로 찾기" label="프로젝트 검색" />
-              </div>
             {groups.length > 1 && (
-              <div className="apps-filter !m-0 !border-0 !p-0" role="group" aria-label="카테고리 필터">
+              <div className="apps-filter page-chips !border-0" role="group" aria-label="카테고리 필터">
                 <button type="button" className="apps-chip" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>
                   전체 <span>{projects.length}</span>
                 </button>
@@ -150,6 +139,9 @@ function ViewerProjects({ user }) {
                 ))}
               </div>
             )}
+              <div className="w-full min-w-0 sm:max-w-xs">
+                <ListSearch value={query} onChange={setQuery} placeholder="이름이나 설명으로 찾기" label="프로젝트 검색" />
+              </div>
               <span role="status" aria-label="검색 결과" className="text-xs font-semibold text-[var(--app-muted)]">{shown.reduce((count, group) => count + group.projects.length, 0)}개</span>
             </div>
             {shown.length === 0 && (

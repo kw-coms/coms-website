@@ -25,7 +25,7 @@ function EventCard({ event, now = false }: { event: HackathonEventSummary; now?:
 }
 
 export default function HackathonArchive() {
-  useDocumentTitle('해커톤 아카이브')
+  useDocumentTitle('해커톤')
   const events = useQuery({ queryKey: ['hackathon', 'events'], queryFn: listHackathonEvents, retry: 1, refetchOnWindowFocus: true })
   const list = events.data ?? []
   const evaluating = list.filter(event => event.open && event.status === 'REVIEWING')
@@ -33,14 +33,13 @@ export default function HackathonArchive() {
   const archived = list.filter(event => !evaluating.includes(event) && !planned.includes(event))
   const years = [...new Set(archived.map(event => event.year))].sort((a, b) => b - a)
   return <div className="site-page"><main className="site-page-inner hackathon-page">
-    <PageHeading>해커톤 아카이브</PageHeading>
-    <p className="mt-3 max-w-2xl text-base leading-7 text-[var(--app-muted)]">COM’s 해커톤의 기록입니다. 지난 행사의 작품과 자료, 공개된 결과를 언제든 다시 볼 수 있습니다.</p>
+    <PageHeading>해커톤</PageHeading>
     <div className="mt-5 flex flex-wrap gap-2">
       <Link to="/forms?category=HACKATHON" className="apple-action-secondary inline-flex min-h-11 items-center px-4 text-sm">해커톤 신청·수요조사</Link>
       <Link to="/opportunities?category=HACKATHON" className="apple-action-secondary inline-flex min-h-11 items-center px-4 text-sm">외부 해커톤 일정</Link>
     </div>
     {events.isPending && <p role="status" className="mt-6">해커톤 기록을 불러오는 중…</p>}
-    {events.isError && <ErrorState className="mt-6" title="해커톤 기록을 불러오지 못했습니다." onRetry={() => void events.refetch()} retryLabel="다시 불러오기" />}
+    {events.isError && <ErrorState className="mt-6" title="해커톤 기록을 불러오지 못했습니다." onRetry={() => void events.refetch()} />}
     {events.isSuccess && list.length === 0 && <p className="ui-empty mt-6">아직 공개된 해커톤이 없습니다.</p>}
     {evaluating.length > 0 && <section aria-labelledby="hackathon-now" className="mt-8">
       <h2 id="hackathon-now" className="text-lg font-bold">지금 평가할 수 있어요</h2>

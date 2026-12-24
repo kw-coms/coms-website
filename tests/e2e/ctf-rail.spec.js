@@ -109,6 +109,7 @@ for (const width of [1440, 390]) {
     await page.getByLabel('정렬').selectOption('fewest')
     await expect.poll(titles).toEqual(['가상 암호 B', '가상 로그 C', '가상 기록 A'])
     await expect(page).toHaveURL(/sort=fewest/)
+    if (width < 768) await page.getByRole('button', { name: /^조건/ }).click()
     await page.getByLabel('아직 아무도 못 푼 문제').click()
     await expect(page).toHaveURL(/nobody=1/)
     await expect.poll(titles).toEqual(['가상 암호 B'])

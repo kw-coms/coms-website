@@ -205,7 +205,7 @@ test.describe('guide screen', () => {
     await mockAdminApis(page)
     await page.route('**/api/notices', (route) => route.fulfill({ json: [] }))
     await page.goto('/notices')
-    await expect(page.getByRole('heading', { name: '공지사항', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '공지', exact: true })).toBeVisible()
     await expect(page.locator('[data-members-gate]')).toHaveCount(0)
   })
 })

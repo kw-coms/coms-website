@@ -5,7 +5,6 @@ import RecruitFacts from '../components/RecruitFacts'
 import { defaultSiteSettings, getPublicSiteSettings } from '../services/siteSettingsApi'
 import { useRecruitClock } from '../hooks/useRecruitClock'
 import { recruitState } from '../utils/recruitState'
-import { Skeleton, SkeletonGroup } from '../components/common/Skeleton'
 import BackLink from '../components/BackLink'
 
 const recruitDetails = [
@@ -40,33 +39,17 @@ export default function RecruitNotice({ onBack, onApply }: { onBack: () => void;
 
   return (
     <div className="w-full min-w-0 space-y-4">
-      <BackLink onClick={onBack}>이전 화면으로</BackLink>
 
       <section className="apple-board-shell">
-        <div className="apple-board-hero px-6 py-8 sm:px-8 sm:py-10">
-          <PageHeading className="apple-display text-4xl sm:text-6xl">COM&apos;s 신입 부원 모집 공지</PageHeading>
-          {recruit ? (
-            <>
-              <p className="apple-copy mt-4 max-w-3xl text-base sm:text-lg">{recruit.label}</p>
-              <button
-                type="button"
-                onClick={onApply}
-                className="mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[var(--app-text)] px-5 py-3 text-base font-bold text-[var(--app-bg)] transition-colors hover:bg-[var(--theme-body-mid)]"
-              >
-                <PenLine size={17} aria-hidden="true" />
-                {recruit.canApply ? '지원서 작성하기' : '모집 알림 받기'}
-              </button>
-            </>
-          ) : (
-            <SkeletonGroup label="모집 정보를 불러오는 중">
-              <Skeleton className="mt-4 h-6 w-48 rounded" />
-              <Skeleton className="mt-6 h-12 w-40 rounded-full" />
-            </SkeletonGroup>
-          )}
-        </div>
+        <PageHeading note={recruit?.label} action={recruit && (
+          <button type="button" onClick={onApply} className="apple-action-primary inline-flex min-h-11 items-center gap-2 px-4 text-sm">
+            <PenLine size={16} aria-hidden="true" />
+            {recruit.canApply ? '지원서 작성하기' : '모집 알림 받기'}
+          </button>
+        )}>COM&apos;s 모집 공지</PageHeading>
 
         <div className="grid gap-0 lg:grid-cols-[1fr_320px]">
-          <article className="min-w-0 space-y-8 p-5 sm:p-8">
+          <article className="min-w-0 space-y-8 py-4 sm:py-6 sm:pr-8">
             <div className="space-y-4">
               <div className="inline-flex items-center gap-2 text-sm font-bold text-[var(--app-accent-text)]">
                 <PenLine size={16} />

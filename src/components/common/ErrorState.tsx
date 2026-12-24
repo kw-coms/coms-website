@@ -20,7 +20,7 @@ export default function ErrorState({
   title = '불러오지 못했습니다.',
   message,
   onRetry,
-  retryLabel = '다시 시도',
+  retryLabel = '다시 불러오기',
   icon: Icon = AlertCircle,
   className = '',
 }: ErrorStateProps) {

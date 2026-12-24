@@ -6,13 +6,13 @@ import { useAuth } from '../../../contexts/useAuth'
 import { usePermissions } from '../../../contexts/usePermissions'
 import { listGroupEvents, listStudyMembers, type GroupView } from '../../../services/studyGroupApi'
 import StudyGroupCourseProgress from '../progress/StudyGroupCourseProgress'
-import { CheckInForm, GroupTabs, IntroTab, ManageTab, MembersTab } from './groupPanels'
+import { CheckInForm, GroupLine, GroupTabs, IntroTab, ManageTab, MembersTab } from './groupPanels'
 import { ChatPanel, NoticesPanel, PinnedNotices } from './GroupRoomPanels'
 import { SchedulePanel } from './GroupSchedulePanels'
 import { AlbumsPanel } from './GroupAlbumsPanel'
 import StudyRounds from './StudyRounds'
 import { useRounds } from './groupHooks'
-import { statusLabel } from './studyGroupHelpers'
+import { STUDY_LIST } from './studyGroupHelpers'
 import { dayText, isHttps, listOf, nextMeeting, openHomework, nowKst } from './roundHelpers'
 
 type Tab = '홈' | '회차' | '대화' | '멤버'
@@ -96,10 +96,7 @@ export default function StudyRoom({ group, invite, refresh }: { group: GroupView
   const activeIndex = tabs.indexOf(current.tab)
   const view = current.view
   return <>
-    <header className="study-head"><PageHeading>{group.name}</PageHeading>
-      {group.manager && <button type="button" className="apple-action-secondary" aria-expanded={managing} aria-controls={manageId} onClick={() => setManaging(open => !open)}>{managing ? '관리 닫기' : '관리'}</button>}
-      <p><span className="study-group-state">{statusLabel(group.status)}</span> {group.topicTags.join(' · ')} · {group.schedule || '일정 협의 중'}</p>
-    </header>
+    <PageHeading back={STUDY_LIST} note={<GroupLine group={group} />} action={group.manager && <button type="button" className="apple-action-secondary" aria-expanded={managing} aria-controls={manageId} onClick={() => setManaging(open => !open)}>{managing ? '관리 닫기' : '관리'}</button>}>{group.name}</PageHeading>
     <div id={manageId} className="study-manage">{managing && <ManageTab group={group} refresh={refresh} />}
       {managing && can('activity.write') && <div className="study-group-related"><Link to="/admin?tab=club-forms&category=STUDY">스터디 설문 양식 관리</Link></div>}</div>
     <GroupTabs idBase={tabsId} tabs={tabs} active={current.tab} label="스터디 메뉴" onPick={tab => go({ tab })}

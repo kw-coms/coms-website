@@ -751,8 +751,6 @@
 	background-repeat: repeat;
 }
 
-:root[data-theme-mode='dark']:where(:not([data-appearance-theme='terminal'], [data-appearance-theme='retro'], [data-appearance-theme='blueprint'], [data-appearance-theme='room403'])) .apple-route .apple-board-hero,
-:root[data-theme-mode='dark']:where(:not([data-appearance-theme='terminal'], [data-appearance-theme='retro'], [data-appearance-theme='blueprint'], [data-appearance-theme='room403'])) .apple-route .club-event-hero,
 :root[data-theme-mode='dark']:where(:not([data-appearance-theme='terminal'], [data-appearance-theme='retro'], [data-appearance-theme='blueprint'], [data-appearance-theme='room403'])) .apple-route .apple-control-strip .apple-soft-panel.group {
 	background: var(--app-surface);
 }

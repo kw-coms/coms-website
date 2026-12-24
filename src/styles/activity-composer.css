@@ -54,11 +54,6 @@
 		padding-top: calc(var(--apple-nav-height, 44px) + 2.5rem);
 	}
 }
-
-.activity-proof-note {
-	background: color-mix(in srgb, var(--app-surface) 88%, transparent) !important;
-}
-
 .activity-log-grid {
 	display: grid;
 	grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -273,21 +268,6 @@
 	background: var(--app-surface-soft);
 	padding: 0.35rem 0.55rem;
 }
-
-.activity-community-toolbar {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 1rem;
-	border: 1px solid var(--app-hairline);
-	border-radius: var(--r-md);
-	background: var(--app-surface-soft);
-	padding: 1rem;
-	color: var(--app-muted);
-	font-size: 0.92rem;
-	font-weight: 700;
-}
-
 .activity-community-board-label {
 	margin: 0 0 0.25rem;
 	color: var(--app-text);

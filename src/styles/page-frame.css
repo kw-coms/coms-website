@@ -1,0 +1,210 @@
+/* One frame for every inner page (docs/superpowers/specs/2026-12-24-page-standard-design.md).
+   Every theme paints on top of it; order, size and position come from here only, hence the !important. */
+:root {
+	--page-w: 1180px;
+	--page-gutter: 20px;
+	--page-gap: 16px;
+	--page-top: calc(var(--apple-nav-height, 44px) + env(safe-area-inset-top) + var(--page-gap));
+	--page-title: 1.75rem;
+}
+@media (min-width: 768px) {
+	:root { --page-gutter: 32px; --page-gap: 24px; --page-title: 2.25rem; }
+}
+
+/* ---- The outer boxes: same left edge, same top, two widths ---- */
+:root :is(.page-frame, .site-page:not(:has(> .hackathon-detail)), .study-groups-page) {
+	padding: var(--page-top) 0 4rem !important;
+}
+:root .page-frame {
+	display: block !important;
+	width: 100%;
+	max-width: none !important;
+}
+:root :is(.page-frame > div, .site-page-inner:not(.hackathon-detail), .study-hub-inner, .study-groups-inner, .judge-zone .ex-container:not(.pj *), .club-battles-inner, .club-tournaments-inner, .club-sets-inner, .authoring-inner, .coding-settings-inner, .study-practice-shell, .page-column) {
+	box-sizing: border-box;
+	width: 100% !important;
+	max-width: calc(var(--page-w) + 2 * var(--page-gutter)) !important;
+	margin-inline: auto !important;
+	margin-block-start: 0 !important;
+	padding-inline: var(--page-gutter) !important;
+	padding-block-start: 0 !important;
+}
+:root .page-frame > div > * {
+	margin-inline: 0 !important;
+}
+:root :is(.study-hub, .judge-zone > :is(main, .study-page):not(.pj, .judge-problem), .study-page:has(.study-practice-shell), .page-section) {
+	padding: var(--page-top) 0 4rem !important;
+}
+
+/* Story pages: their outer main already cleared the bar; the head is left-aligned on top like any other. */
+:root :is(.apple-detail-main, .about-story__main) {
+	padding-top: 0 !important;
+}
+:root .act-head {
+	align-items: start !important;
+}
+
+/* The board is no card around the screen. */
+:root .apple-board-shell {
+	overflow: visible;
+	border: 0 !important;
+	border-radius: 0 !important;
+	background: none !important;
+	box-shadow: none !important;
+	outline: 0 !important;
+	backdrop-filter: none;
+}
+:root .apple-board-shell::before {
+	display: none;
+}
+:root .apple-board-shell > :not(.coms-error-state, .page-heading, .activity-empty-state, .ui-empty, .ui-error) {
+	margin-inline: 0;
+	padding-inline: 0 !important;
+}
+
+/* Text and forms: a line that is comfortable to read, on the same left edge as the title. */
+:root .page-read > :not(.page-heading, dialog, [role='dialog']) {
+	max-width: 48rem !important;
+	margin-inline: 0 !important;
+}
+
+/* ---- The title block ---- */
+:root .page-heading {
+	min-width: 0;
+	margin: 0 0 10px !important;
+	padding: 0 0 10px !important; /* a theme draws its title rule in this strip, clear of the words */
+	border: 0 !important;
+	background: none;
+	box-shadow: none;
+}
+/* The upper line: a back link takes the place, and the height, of the section tabs. */
+:root:root .page-heading > .page-back.page-back {
+	display: flex;
+	justify-content: flex-start;
+	width: max-content !important;
+	min-height: 44px;
+	height: 44px;
+	margin: calc(8px - var(--page-gap)) 0 var(--page-gap) !important;
+	padding: 0 !important;
+	border: 0 !important;
+	background: none !important;
+	box-shadow: none !important;
+	font-size: 0.875rem;
+}
+:root .page-title-row {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 0.75rem;
+	min-height: 44px;
+}
+:root .page-heading h1.page-title.page-title {
+	min-width: 0;
+	margin: 0 !important;
+	/* a one-line title sits in the middle of the 44px button line; a longer one keeps the same start */
+	padding: max(0px, (44px - 1.25em) / 2) 0 !important;
+	font-weight: 700;
+	line-height: 1.25 !important;
+	letter-spacing: -0.03em;
+	text-align: left;
+	overflow-wrap: anywhere;
+	word-break: keep-all;
+}
+/* A step title or a gate card that names its own size keeps it. */
+:root .page-heading h1.page-title.page-title:not([class*='text-']) {
+	font-size: var(--page-title) !important;
+}
+:root .page-action {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 0.5rem;
+	white-space: nowrap;
+}
+:root .page-action > * {
+	min-height: 44px;
+	margin: 0;
+}
+:root .page-action:empty {
+	display: none;
+}
+:root .page-heading p.page-note {
+	max-width: 62ch !important;
+	margin: 0.25rem 0 0 !important;
+	font-size: 0.9375rem;
+	line-height: 1.55;
+	color: var(--app-muted);
+	word-break: keep-all;
+	white-space: pre-line; /* a member's own description keeps its lines */
+}
+
+/* ---- Filters: one line on a phone ---- */
+.page-chips {
+	display: flex;
+	flex-wrap: nowrap !important;
+	max-width: calc(100% + 12px);
+	overflow-x: auto;
+	scrollbar-width: none;
+	/* room for the focus ring, which the scroll box would cut */
+	padding: 6px !important;
+	margin: -6px !important;
+}
+/* The scroll box would cut the wide glow of the chosen chip into a square (themes use the same property for their frame lines). */
+:root:is(:not([data-appearance-theme]), [data-appearance-theme='standard']) .page-chips > * {
+	box-shadow: none !important;
+}
+.page-chips > * {
+	flex: none;
+	white-space: nowrap;
+}
+:root .page-cond-toggle {
+	display: none;
+}
+@media (max-width: 767px) {
+	:root #opportunity-conditions .page-cond-toggle {
+		grid-column: 3;
+		grid-row: 1;
+	}
+}
+@media (max-width: 767px) {
+	:root .page-cond-toggle {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.35rem;
+		min-height: 44px;
+		white-space: nowrap;
+	}
+	:root [data-conds='closed'] .page-cond {
+		display: none !important;
+	}
+}
+
+/* Filter strips sit on the page, on the same edge as the title. */
+:root .apple-board-shell > .apple-control-strip {
+	background: none;
+}
+
+/* The study hub's title block carries no padding of its own in any theme. */
+:root .study-hub .study-hub-inner .study-hub-head {
+	min-height: 0;
+	align-items: start;
+	margin-top: 0 !important;
+	padding: 0 !important;
+}
+
+/* The tab strip is one height in every theme, so the title below it does not move. */
+:root .section-tabs > * {
+	height: 44px;
+	box-sizing: border-box;
+}
+
+/* Loading, empty and failure boxes share the title's left edge. */
+:root .apple-board-shell > :is(.activity-empty-state, .ui-empty, .ui-error, .coms-error-state) {
+	margin-inline: 0;
+}
+
+/* The column inside already has the gutter; a theme must not add a second one around it. */
+:root:root[data-appearance-layout] #main-content .page-section {
+	padding-inline: 0 !important;
+}

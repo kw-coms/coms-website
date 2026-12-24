@@ -62,7 +62,7 @@ export function CertificationPractice({ trackId, owner }: { trackId?: string; ow
   const track = loaded.data
   if (trackId && !load) return <p role="alert">해당 자격증 자료를 찾지 못했습니다. <Link to="/study/certifications">목록 보기</Link></p>
   if (!trackId) return <CertificationHub owner={owner} />
-  if (loaded.isError) return <p role="alert">자격증 자료를 불러오지 못했습니다. <button type="button" onClick={() => void loaded.refetch()}>다시 시도</button></p>
+  if (loaded.isError) return <p role="alert">자격증 자료를 불러오지 못했습니다. <button type="button" onClick={() => void loaded.refetch()}>다시 불러오기</button></p>
   if (!track) return <p role="status" className="cert-loading">자격증 자료를 불러오는 중…</p>
   const totals = writtenTotals(track.questions, progress)
   const solvedCount = practicalsSolved(track, progress)

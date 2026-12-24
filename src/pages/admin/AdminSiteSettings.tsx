@@ -237,7 +237,7 @@ export default function AdminSiteSettings() {
           title="사이트 문구를 불러오지 못했습니다."
           message={`${loadError} 현재 게시된 문구를 불러온 뒤에만 편집하고 게시할 수 있습니다.`}
           onRetry={retryLoad}
-          retryLabel="다시 불러오기"
+         
         />
       </div>
     )

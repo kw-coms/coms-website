@@ -11,7 +11,10 @@ import { getClubProject, setClubProjectLike } from '../services/clubProjectApi'
 import { projectAddressLabel, projectFileHref, projectImageHref, safeProjectLinkUrl } from '../utils/appProjectUrls'
 import { workViewerKey } from '../utils/workViewerKey'
 import '../styles/site-pages.css'
-import BackLink from '../components/BackLink'
+
+const WORKS = { to: '/apps', label: '작품' }
+const NOT_FOUND = '작품을 찾을 수 없습니다.'
+const NOT_FOUND_HINT = '삭제되었거나 주소가 잘못되었습니다. 목록에서 다른 작품을 열어 보세요.'
 
 type Work = {
   id: number
@@ -74,14 +77,13 @@ function WorkDetail({ workId }: { workId: number }) {
 
   return (
     <div className="site-page">
-      <div className="site-page-inner max-w-4xl">
-        <BackLink to="/apps">작품 목록으로</BackLink>
+      <div className="site-page-inner page-read">
+        <PageHeading back={WORKS}>{loadState === 'notfound' ? NOT_FOUND : loadState === 'ready' && work ? work.title : '작품'}</PageHeading>
         {loadState === 'loading' && <p role="status" className="mt-8 text-[var(--app-muted)]">작품을 불러오는 중...</p>}
-        {loadState === 'notfound' && <div role="alert" className="mt-5"><PageHeading>작품을 찾을 수 없습니다.</PageHeading><p className="mt-3 text-base text-[var(--app-muted)]">삭제되었거나 주소가 잘못되었습니다. 목록에서 다른 작품을 열어 보세요.</p></div>}
-        {loadState === 'error' && <ErrorState className="mt-8" title="작품을 불러오지 못했습니다." onRetry={() => { setLoadState('loading'); setAttempt((value) => value + 1) }} retryLabel="다시 불러오기" />}
+        {loadState === 'notfound' && <p role="alert" className="text-base text-[var(--app-muted)]">{NOT_FOUND_HINT}</p>}
+        {loadState === 'error' && <ErrorState className="mt-8" title="작품을 불러오지 못했습니다." onRetry={() => { setLoadState('loading'); setAttempt((value) => value + 1) }} />}
         {loadState === 'ready' && work && (
           <>
-            <div className="mt-5"><PageHeading>{work.title}</PageHeading></div>
             {work.madeBy?.trim() && <p className="mt-3 min-w-0 break-words text-sm font-semibold text-[var(--app-muted)]">제작자 {work.madeBy.trim()}</p>}
             <p className="mt-4 whitespace-pre-wrap break-words text-base leading-7 text-[var(--app-text)]">{work.description}</p>
             <div className="mt-5 flex flex-wrap items-center gap-4 text-sm text-[var(--app-muted)]">
@@ -119,8 +121,8 @@ export default function WorkDetailPage() {
   const { workId } = useParams()
   const { user, loading } = useAuth()
   if (!workId || !/^[1-9]\d*$/.test(workId) || !Number.isSafeInteger(Number(workId))) {
-    return <div className="site-page"><div className="site-page-inner max-w-4xl"><BackLink to="/apps">작품 목록으로</BackLink><div role="alert" className="mt-5"><PageHeading>작품을 찾을 수 없습니다.</PageHeading><p className="mt-3 text-base text-[var(--app-muted)]">삭제되었거나 주소가 잘못되었습니다. 목록에서 다른 작품을 열어 보세요.</p></div></div></div>
+    return <div className="site-page"><div className="site-page-inner page-read"><PageHeading back={WORKS}>{NOT_FOUND}</PageHeading><p role="alert" className="text-base text-[var(--app-muted)]">{NOT_FOUND_HINT}</p></div></div>
   }
-  if (loading && !user) return <div className="site-page"><p role="status" className="site-page-inner">로그인 상태를 확인하는 중...</p></div>
+  if (loading && !user) return <div className="site-page"><div className="site-page-inner page-read"><PageHeading back={WORKS}>작품</PageHeading><p role="status">로그인 상태를 확인하는 중...</p></div></div>
   return <WorkDetail key={`${workId}:${workViewerKey(user)}`} workId={Number(workId)} />
 }
