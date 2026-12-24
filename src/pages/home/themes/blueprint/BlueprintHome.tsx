@@ -34,12 +34,13 @@ export default function BlueprintHome(props: OneScreenProps) {
   const calm = useCalm()
   const { lead, recruit, groups, today, tools } = useOneScreen(props)
   const [face, setFace] = useState<Face | null>(null)
+  const front = lead === 'intro' ? null : FACE[groups[0].id] // the site layout's first group faces the visitor
   const title = settings.homeHeroTitle
   const year = new Date().getFullYear()
   const cohort = `${settings.recruitCohort} ${recruit.label}`.trim()
 
   return (
-    <main className="bp-scroll bp-home theme-home" data-lead={lead} data-member={member || undefined} data-motion={calm ? undefined : 'on'}>
+    <main className="bp-scroll bp-home theme-home" data-motion={calm ? undefined : 'on'}>
       <div className="bp-paper" aria-hidden="true"><i className="bp-paper__fine" /><i className="bp-paper__coarse" /></div>
       <div className="bp-sheet bph-sheet">
         <div className="bp-sheet__paper">
@@ -77,7 +78,7 @@ export default function BlueprintHome(props: OneScreenProps) {
             </div>
 
             <nav className="bph-views" aria-label="전체 페이지">
-              <LineCube calm={calm} face={face} />
+              <LineCube calm={calm} face={face ?? front} />
               <i className="bph-proj bph-proj--v" aria-hidden="true" />
               <i className="bph-proj bph-proj--h" aria-hidden="true" />
               {groups.map((group) => {
@@ -110,8 +111,8 @@ export default function BlueprintHome(props: OneScreenProps) {
               <div className="bp-tb__wide"><dt>도면명</dt><dd>COM’s · 한눈에 보기</dd></div>
               {settings.recruitRoom && <div><dt>동아리방</dt><dd>{settings.recruitRoom}</dd></div>}
               <div><dt>작성일</dt><dd>{todayText()}</dd></div>
-              <div><dt>투상법</dt><dd>제3각법</dd></div>
-              <div><dt>축척</dt><dd>NTS</dd></div>
+              <div className="bp-tb__proj"><dt>투상법</dt><dd>제3각법</dd></div>
+              <div className="bp-tb__proj"><dt>축척</dt><dd>NTS</dd></div>
             </dl>
           </div>
         </div>

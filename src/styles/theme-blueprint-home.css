@@ -32,7 +32,8 @@
 	}
 
 	/* ------------------------------------------------------------------ the name, its age as a dimension, and recruiting */
-	& .bph-lead { display: flex; flex-direction: column; gap: 30px; }
+	/* recruiting stands on the row of the front view, under the same heavy rule as the groups beside it */
+	& .bph-lead { display: flex; flex-direction: column; justify-content: space-between; gap: 30px; }
 	& .bp-home h1 { color: var(--bp-ink); font-size: clamp(2.5rem, 5vw, 4rem); font-weight: 800; line-height: 1.1; }
 
 	& .bph-mark { display: block; width: min(100%, 19rem); height: auto; overflow: visible; }
@@ -62,12 +63,14 @@
 	& .bph-years b::before,
 	& .bph-years b::after { content: ''; flex: 1; border-top: 1px solid var(--bp-ink); }
 
-	& .bph-copy { margin-top: 22px; font-size: 1.375rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.45; white-space: pre-line; }
+	& .bph-copy { margin-top: 22px; font-size: 1.375rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.45; text-wrap: balance; white-space: pre-line; }
 
-	& .bph-recruit h2 { font-size: 1.125rem; font-weight: 700; line-height: 1.5; }
-	& .bph-recruit p { margin-top: 12px; color: var(--bp-ink-2); font-size: 0.875rem; line-height: 1.6; }
-	& .bp-home .bp-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+	& .bph-recruit { min-height: var(--bph-d); }
+	& .bph-recruit p { margin-top: 14px; color: var(--bp-ink-2); font-size: 0.875rem; line-height: 1.6; }
+	& .bp-home .bp-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+	& .bp-home .bp-actions { --appearance-primary-bg: var(--bp-acc); --appearance-primary-color: var(--bp-acc-on); } /* the one filled shape on the sheet */
 
+	& .bph-news { min-height: calc(var(--bph-d) + 58px); } /* a view and the parts list under it */
 	& .bph-news ul { border: 1px solid var(--bp-ink); }
 	& .bph-news li + li { border-top: 1px solid var(--bp-fine); }
 	& .bp-home .bph-news a { padding: 9px 12px; }
@@ -95,16 +98,17 @@
 
 	/* projection lines: from the corners of one view to the corners of the next */
 	& .bph-proj { box-sizing: border-box; border: 0 dashed color-mix(in srgb, var(--bp-ink) 45%, transparent); }
-	& .bph-proj--v { grid-area: 2 / 2; border-inline-width: 1px; }
+	& .bph-proj--v { grid-area: 1 / 2 / 3 / 3; margin-top: var(--bph-d); border-inline-width: 1px; }
 	& .bph-proj--h { grid-area: 3 / 3; height: var(--bph-d); border-block-width: 1px; }
 
 	& .bph-cube { grid-area: 1 / 4 / 3 / 6; position: relative; min-height: 0; margin-left: -20px; }
 	& .bph-cube canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 
+	& .bph-recruit h2,
 	& .bph-view h2,
 	& .bph-parts h2 { color: var(--bp-ink); font-size: 1.25rem; font-weight: 800; line-height: 1.3; }
 
-	& .bph-view h2 {
+	& :is(.bph-recruit, .bph-view) h2 {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: baseline;
@@ -142,18 +146,66 @@
 	& .bph-parts ul { flex: 1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 14px; }
 	& .bp-home .bph-parts strong { font-size: 0.9375rem; }
 
-	/* the title block stands in the corner of the frame, as on every sheet */
-	& .bp-home .bp-tb { grid-column: 1 / -1; width: min(100%, 46rem); margin: 0 -26px 0 auto; border-width: 2px 0 0 2px; }
+	/* the title block runs along the foot of the frame and ends before the corner where the round question button floats */
+	& .bp-home .bp-tb { grid-column: 1 / -1; grid-template-columns: 1fr repeat(4, auto); max-width: none; margin: 0 76px 0 -26px; border-width: 2px 2px 0 0; }
+
+	& .bp-home .bp-tb > div { padding-inline: 12px 28px; }
+	& .bp-home .bp-tb dd { white-space: nowrap; }
 
 	/* ------------------------------------------------------------------ drafted once, on arrival */
 	& .bp-home[data-motion='on'] :is(.bph-mark path, .bph-view rect, .bph-view polygon) { animation: bph-ink 0.9s ease-out both; }
 	& .bp-home[data-motion='on'] .bph-proj--v { animation: bph-down 0.7s 0.5s ease-out both; }
 	& .bp-home[data-motion='on'] .bph-proj--h { animation: bph-right 0.7s 0.5s ease-out both; }
 
-	/* ------------------------------------------------------------------ smaller screens */
+	/* ------------------------------------------------------------------ other screens */
+	@media (min-width: 1600px) and (min-height: 1000px) {
+		& .bp-scroll.bp-home { --bph-d: 272px; --bph-gap: 72px; --bph-row: 46px; }
+		& .bp-home .bph-sheet { max-width: 1620px; }
+	}
+
 	@media (max-width: 1399px) {
 		& .bp-scroll.bp-home { --bph-d: 204px; --bph-gap: 48px; }
 		& .bph-sheet .bp-sheet__in { column-gap: 32px; }
+	}
+
+	/* tablet: the name and recruiting side by side, the same drawing below them */
+	@media (max-width: 1259px) {
+		& .bp-scroll.bp-home { --bph-d: clamp(148px, 19vw, 204px); --bph-gap: 40px; --bph-row: 44px; --bph-list: minmax(0, 1fr); }
+		& .bph-sheet .bp-sheet__in { grid-template: auto auto auto / minmax(0, 1fr); align-content: space-between; row-gap: 32px; }
+		& .bph-lead { flex-direction: row; justify-content: flex-start; gap: 40px; }
+		& .bph-lead > * { flex: 1; min-width: 0; }
+		& .bph-lead > section { min-height: 0; }
+		& .bph-parts ul { display: grid; grid-template-columns: repeat(5, auto); }
+		& .bp-home .bp-tb > div { padding-inline: 10px 16px; }
+		& .bph-view h2 small { display: none; }
+	}
+
+	/* phone: one column. The views no longer fit beside each other, so each letter becomes the mark of its group */
+	@media (max-width: 699px) {
+		& .bp-home .bph-sheet { margin-block: 8px; padding-inline: 8px; }
+		& .bph-sheet .bp-sheet__paper { --bp-band: 14px; }
+		& .bph-sheet .bp-refs { font-size: 0.625rem; }
+		& .bph-sheet .bp-sheet__in { row-gap: 20px; padding: 18px 14px 0; }
+		& .bph-lead { flex-direction: column; gap: 20px; }
+		& .bph-mark { width: min(100%, 15rem); }
+		& .bph-years { max-width: 15rem; margin-top: 10px; font-size: 0.75rem; }
+		& .bph-copy { margin-top: 14px; font-size: 1.125rem; }
+		& .bp-home .bp-actions { flex-wrap: nowrap; margin-top: 12px; }
+		& .bp-home .bp-actions > a { flex: 1; padding-inline: 8px; white-space: nowrap; }
+		& .bph-views { display: flex; flex-direction: column; gap: 24px; }
+		& .bph-cube { height: 232px; margin: 0; }
+		& .bph-proj { display: none; }
+		& .bph-view,
+		& .bph-view:is([data-face='S'], [data-face='C']) { flex-direction: row; gap: 14px; }
+		& .bph-view svg { width: 52px; height: 52px; margin-top: 3px; }
+		& .bp-home :is(.bph-view, .bph-parts) ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }
+		& .bph-view li + li { border-top: 0; }
+		& .bph-view li { border-bottom: 1px solid var(--bp-fine); }
+		& .bp-home .bph-view li a { height: 100%; }
+		& .bph-parts { display: block; margin: 0; padding: 12px 14px 6px; }
+		& .bp-home .bp-tb { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 4px 60px 0 -14px; }
+		& .bp-home .bp-tb > .bp-tb__wide ~ div { border-block: 1px solid var(--bp-ink); border-bottom: 0; border-left: 0; }
+		& .bp-home .bp-tb > .bp-tb__proj { display: none; } /* one view under the other is not a projection */
 	}
 }
 
