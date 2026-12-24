@@ -1,11 +1,9 @@
 /* /study roadmap map. Tokens only (--app-*, --appearance-*), so light, dark and the appearance presets follow. One accent: the site accent. */
 .rm-section--list { margin-bottom: 4px !important; }
-.rm-section { --rm-bleed: clamp(0px, (100vw - 1040px) / 2 - 24px, 100px); margin: 0 calc(-1 * var(--rm-bleed)) 36px; }
+.rm-section { margin: 0 0 36px; }
 .study-hub-track[hidden], .study-hub-track-links[hidden], .study-hub [role='tabpanel'][hidden] { display: none; }
-/* The head lines up with the 1080px page column even though the map breaks out wider. */
-.rm-section-head { padding-inline: var(--rm-bleed); }
 .rm-skip { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.rm-skip:focus-visible { position: static; display: inline-block; width: auto; height: auto; margin: 0 var(--rm-bleed) 10px; clip-path: none; padding: 8px 14px; border-radius: var(--appearance-control-radius, 12px); background: var(--app-surface-elevated); border: 2px solid var(--app-accent); color: var(--app-text); font-weight: 700; }
+.rm-skip:focus-visible { position: static; display: inline-block; width: auto; height: auto; margin: 0 0 10px; clip-path: none; padding: 8px 14px; border-radius: var(--appearance-control-radius, 12px); background: var(--app-surface-elevated); border: 2px solid var(--app-accent); color: var(--app-text); font-weight: 700; }
 .rm-section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; margin-bottom: 8px; }
 .rm-section-head h2 { margin: 0; font-size: var(--t-h2); font-weight: 800; letter-spacing: -.01em; }
 .rm-section-head p { margin: 2px 0 0; color: var(--app-muted); font-size: var(--t-ui); }
@@ -74,7 +72,7 @@
 .rm-center-prog { fill: none; stroke: var(--app-accent); stroke-width: 5; stroke-linecap: round; }
 .rm-center .rm-fr { stroke: var(--app-text); }
 
-.rm-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 10px; padding-inline: var(--rm-bleed); }
+.rm-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 10px; }
 .rm-toolbar:empty { display: none; }
 .rm-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 3px 12px; border-radius: var(--r-pill); background: var(--app-accent-soft); border: 1px solid var(--app-accent-border); color: var(--app-accent-text); font-size: var(--t-small); font-weight: 700; }
 .rm-chip--quiet { background: var(--app-surface-soft); border-color: var(--app-hairline); color: var(--app-muted); }
@@ -94,7 +92,7 @@
 .rm-zoom .rm-fit { font-size: var(--t-small); font-weight: 700; }
 .rm-zoom button:hover { border-color: var(--app-text); }
 .rm-zoom button:focus-visible, .rm-x:focus-visible, .rm-chip-btn:focus-visible, .rm-row:focus-visible, .rm-ch:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
-.rm-fail { display: grid; gap: 12px; padding: 22px; border: 1px solid var(--app-hairline-strong); border-radius: var(--appearance-card-radius, 16px); background: var(--app-surface-elevated); margin-inline: var(--rm-bleed); }
+.rm-fail { display: grid; gap: 12px; padding: 22px; border: 1px solid var(--app-hairline-strong); border-radius: var(--appearance-card-radius, 16px); background: var(--app-surface-elevated); }
 .rm-fail p { margin: 0; }
 .rm-fail-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 

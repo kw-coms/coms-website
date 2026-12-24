@@ -17,7 +17,6 @@ import { renderRichBody } from '../components/richEditor/renderRichBody'
 import { Skeleton, SkeletonGroup } from '../components/common/Skeleton'
 import ErrorState from '../components/common/ErrorState'
 import { isSafeUrl } from '../utils/sanitizeHtml'
-import '../styles/site-pages.css'
 
 /** Text in an admin-chosen colour is pulled 70% toward the theme's text colour so it keeps AA contrast on either background. */
 const readable = (color: string) => `color-mix(in srgb, ${color} 30%, var(--app-text))`
@@ -115,7 +114,7 @@ export default function Sponsors() {
       <HowToSection howTo={settings.howToSection} />
 
       {settings.thankYouMessage && (
-        <p className="flex max-w-3xl items-center gap-3 rounded-lg border border-[var(--app-hairline)] bg-[color-mix(in_srgb,var(--sponsor-accent)_8%,var(--app-surface))] px-5 py-4 text-[15px] font-semibold leading-7 text-[var(--app-text)]">
+        <p className={`flex items-center gap-3 rounded-lg border border-[var(--app-hairline)] bg-[color-mix(in_srgb,var(--sponsor-accent)_8%,var(--app-surface))] px-5 py-4 text-[15px] font-semibold leading-7 text-[var(--app-text)] ${settings.layout === 'list' ? 'max-w-3xl' : ''}`}>
           <HeartHandshake size={18} className="shrink-0 text-[var(--sponsor-accent-text)]" aria-hidden="true" />
           {settings.thankYouMessage}
         </p>

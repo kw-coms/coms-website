@@ -6,7 +6,6 @@ import HackathonStatusBadge from '../features/hackathon/HackathonStatusBadge'
 import { formatPeriod, semesterLabel } from '../features/hackathon/hackathon'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { listHackathonEvents, type HackathonEventSummary } from '../services/hackathonApi'
-import '../styles/site-pages.css'
 import '../styles/hackathon.css'
 
 function EventCard({ event, now = false }: { event: HackathonEventSummary; now?: boolean }) {

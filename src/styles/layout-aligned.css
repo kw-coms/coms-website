@@ -721,13 +721,6 @@
 		margin-inline: 0;
 	}
 
-	/* The study map no longer breaks out of the measure on both sides: its left edge is the page's. */
-	& .rm-section {
-		--rm-bleed: 0px; /* the head's side padding only lined it up with a column the map no longer breaks out of */
-		margin-inline: 0 !important;
-		width: auto !important;
-		max-width: none !important;
-	}
 
 	& :is(.rm-hint, .rm-tree-total, .rm-trk-h, .rm-chip, .pm-grid, .pm-gridbox, .pm-chip) {
 		border-radius: var(--al-radius-sm);

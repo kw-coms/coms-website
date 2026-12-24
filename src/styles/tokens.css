@@ -29,6 +29,7 @@
 	/* Judge verdicts: text colors, each >= 4.5:1 on --app-surface and --app-surface-soft (checked in both themes). */
 	--verdict-ok: #17703a;
 	--verdict-wrong: #c4261d;
+	--appearance-error-text: #a51d29; /* on its own 10% tint over the page colour the verdict red is only 4.1:1 */
 	--verdict-limit: #8f5200;
 	--verdict-runtime: #6b3fc4;
 	--verdict-compile: #4a5a6e;
@@ -80,6 +81,7 @@
 	--app-accent-text: #6cb6ff;
 	--app-accent-border: color-mix(in srgb, var(--app-accent) 42%, transparent);
 	--verdict-ok: #5fd68f;
+	--appearance-error-text: var(--verdict-wrong);
 	--verdict-wrong: #ff8077;
 	--verdict-limit: #f2b84b;
 	--verdict-runtime: #b79cff;

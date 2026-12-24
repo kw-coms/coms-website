@@ -16,7 +16,6 @@ import {
   deleteSubmission, getTeamProject, listTeamProjects, listTeamSubmissions, saveSubmission,
   type Milestone, type Submission, type SubmissionDraft, type Team, type TeamProjectDetail,
 } from '../services/teamProjectApi'
-import '../styles/site-pages.css'
 import '../styles/team-projects.css'
 import BackLink from '../components/BackLink'
 

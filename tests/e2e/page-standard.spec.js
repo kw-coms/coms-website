@@ -98,6 +98,62 @@ for (const [width, height] of [[390, 844], [1280, 800]]) {
   })
 }
 
+test('the study map stays inside the page column in every theme', async ({ page }) => {
+  test.setTimeout(120_000)
+  await mockOptionalApis(page)
+  await asMember(page)
+  await page.addInitScript(() => sessionStorage.setItem('coms.intro.played:v1', '1'))
+  await open(page, '/study')
+  const wrong = []
+  for (const theme of ['standard', ...THEMES]) {
+    await page.evaluate((id) => localStorage.setItem('kwcoms-appearance-theme:v1', id), theme)
+    for (const width of [1280, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 })
+      await open(page, '/study')
+      await expect(page.locator('html')).toHaveAttribute('data-appearance-theme', theme)
+      const [column, map] = await page.evaluate(() => ['.study-hub-inner', '.rm-section'].map((name) => {
+        const e = document.querySelector(name), b = e.getBoundingClientRect(), s = getComputedStyle(e)
+        return name === '.rm-section' ? [b.left, b.right] : [b.left + parseFloat(s.paddingLeft), b.right - parseFloat(s.paddingRight)]
+      }))
+      if (map[0] < column[0] - 1 || map[1] > column[1] + 1) wrong.push(`${theme} ${width}: map ${map.map(Math.round)}, column ${column.map(Math.round)}`)
+    }
+  }
+  expect(wrong).toEqual([])
+})
+
+// The desktop is teal: page words are readable only on the window painted behind the column.
+test('the retro theme puts one window behind every page', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await mockOptionalApis(page)
+  await page.route('**/api/hackathon/events/1', (route) => route.fulfill({ status: 404, json: { message: '해커톤을 찾을 수 없습니다.' } }))
+  await page.addInitScript(() => {
+    sessionStorage.setItem('coms.intro.played:v1', '1')
+    localStorage.setItem('kwcoms-appearance-theme:v1', 'retro')
+    localStorage.setItem('kwcoms-theme-mode:v2', 'light')
+  })
+  const wrong = []
+  for (const route of ['/signup', ...ROUTES, ...INNER, '/hackathon/1']) {
+    if (route === ROUTES[0]) await asMember(page)
+    await open(page, route)
+    const windows = await page.evaluate(() => {
+      const probe = document.createElement('i')
+      probe.style.color = 'var(--rs-field)'
+      document.body.append(probe)
+      const field = getComputedStyle(probe).color
+      probe.remove()
+      let count = 0
+      for (let e = document.querySelector('#main-content h1'); e && e.id !== 'main-content'; e = e.parentElement) {
+        const style = getComputedStyle(e)
+        if (e.getBoundingClientRect().width >= 1180 && (style.backgroundImage.includes(field) || style.backgroundColor !== 'rgba(0, 0, 0, 0)')) count += 1
+      }
+      return count
+    })
+    if (windows !== 1) wrong.push(`${route}: ${windows} windows`)
+  }
+  expect(wrong).toEqual([])
+})
+
 test('text and forms keep a readable line, lists use the whole width', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await mockOptionalApis(page)

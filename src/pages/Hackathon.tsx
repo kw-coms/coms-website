@@ -12,7 +12,6 @@ import TeamWorkPanel from '../features/hackathon/TeamWorkPanel'
 import HackathonStatusBadge from '../features/hackathon/HackathonStatusBadge'
 import { CRITERIA, STATUS_META, formatPeriod, semesterLabel } from '../features/hackathon/hackathon'
 import { currentGeneration } from '../utils/roleAccess'
-import '../styles/site-pages.css'
 import '../styles/hackathon.css'
 import BackLink from '../components/BackLink'
 

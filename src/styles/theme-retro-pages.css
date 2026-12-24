@@ -73,6 +73,25 @@
 		background-color: var(--rs-wall);
 	}
 
+	/* The window of a page on the shared frame. It is only painted, into the outer box around the column: the frame alone decides
+	   where the title and the content stand. From the top: title strip, paper, edge, drop shadow. */
+	& :is(.page-frame, .site-page, .study-groups-page, .study-hub, .judge-zone > :is(main, .study-page):not(.pj, .judge-problem, .not-found-page, .ex-page:not(.judge-catalog, :has(> .ex-container))), .study-page:has(.study-practice-shell), .apple-detail-main, .about-story__main, .page-section:not(main *)):not(:has([data-members-gate])) {
+		--rw-w: min(100% - 12px, var(--page-w) + 2 * var(--page-gutter) - 14px);
+		--rw-top: calc(var(--page-top) - var(--page-gap) + 8px);
+		--rw-h: calc(100% - var(--rw-top) - 2rem);
+		background:
+			var(--rs-title) 50% var(--rw-top) / var(--rw-w) 5px no-repeat,
+			linear-gradient(var(--rs-field), var(--rs-field)) 50% var(--rw-top) / var(--rw-w) var(--rw-h) no-repeat,
+			linear-gradient(var(--rs-edge), var(--rs-edge)) 50% calc(var(--rw-top) - 1px) / calc(var(--rw-w) + 2px) calc(var(--rw-h) + 2px) no-repeat,
+			linear-gradient(var(--rs-drop), var(--rs-drop)) calc(50% + 5px) calc(var(--rw-top) + 6px) / var(--rw-w) var(--rw-h) no-repeat !important;
+		color: var(--rs-ink);
+	}
+
+	/* a back link is a link here too, not a button without room around its words */
+	& .page-heading > .page-back.page-back.page-back {
+		box-shadow: none !important;
+	}
+
 	/* text that lands straight on the teal wallpaper (everything else sits in a window with its own ink) */
 	&[data-theme-mode='light'] body {
 		color: #fff;
@@ -84,7 +103,7 @@
 	}
 
 	& .apple-route .coms-page-backdrop,
-	& .apple-route .home-hero-surface {
+	& .coms-inner-page .home-hero-surface {
 		display: none;
 	}
 }
@@ -411,6 +430,12 @@
 
 	& :is(.activities-page, .projects-page, .about-story) :is(.coms-sec, .about-story__hero, section) {
 		background-color: transparent;
+	}
+
+	/* colour and lines as wide as the screen would run past the window's edge */
+	& .about-story :is(.about-story__hero, .about-story__section) {
+		border-bottom-color: transparent;
+		background: none;
 	}
 
 	/* the 404 page is an error dialog on the desktop */

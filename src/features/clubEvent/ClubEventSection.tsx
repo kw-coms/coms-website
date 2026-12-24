@@ -227,7 +227,7 @@ function ClubEventSection() {
   return (
     <section id="activity-events" className="club-event-section page-section scroll-mt-24">
       <div className="page-column">
-        <div className="activity-board-shell apple-board-shell">
+        <div className="apple-board-shell">
           {mode === 'list' && (
             <>
               <PageHeading action={isAdmin && !isLocked && (
