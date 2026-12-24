@@ -56,7 +56,7 @@
 	/* The soft accent (icon tiles, cohort covers, hint boxes) is blue print too, not the neutral grey of the default dark.
 	   The root's own value is written inline by the accent picker, so the pages take it from their wrapper. */
 	& .coms-inner-page {
-		--app-accent-soft: color-mix(in srgb, var(--app-accent) 26%, var(--app-surface));
+		--app-accent-soft: color-mix(in srgb, var(--app-accent) 22%, var(--app-surface));
 	}
 
 	& .cal-day-outside {

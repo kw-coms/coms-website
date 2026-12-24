@@ -495,11 +495,6 @@
 		box-shadow: var(--retro-bevel);
 	}
 
-	/* 창 안에서는 지도 상자가 넓어지지 않으니, 토글·버튼·지도 상자가 제목과 같은 좌우 선(머리의 안쪽 여백)에 선다. */
-	& .coms-inner-page .rm-section {
-		--rm-bleed: 0px;
-		padding-inline: clamp(1rem, 3vw, 1.75rem);
-	}
 
 	& .about-story__activities,
 	& .about-story__numbers > div {

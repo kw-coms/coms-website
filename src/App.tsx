@@ -208,10 +208,9 @@ function App() {
     root.dataset.themeMode = mode
     applyAppearanceTheme(root, appearanceTheme)
     root.dataset.accentStrength = accentStrength
-    const palette = appearanceTheme === 'standard' ? null : getComputedStyle(root)
-    const surfaces = palette
-      ? ['--app-bg', '--app-surface', '--app-surface-soft', '--app-surface-elevated'].map((token) => palette.getPropertyValue(token).trim())
-      : []
+    // Pages stand straight on the page colour, so accent words are measured against it in every theme.
+    const palette = getComputedStyle(root)
+    const surfaces = ['--app-bg', '--app-surface', '--app-surface-soft', '--app-surface-elevated'].map((token) => palette.getPropertyValue(token).trim())
     for (const [property, value] of Object.entries(getAccentTokens(accentColor, mode, accentStrength, surfaces))) root.style.setProperty(property, value)
     const chromeColor = appearanceTheme === 'standard'
       ? (mode === 'dark' ? '#101114' : '#ffffff')
