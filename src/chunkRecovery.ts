@@ -1,6 +1,8 @@
 const RECOVERY_KEY_PREFIX = 'kwcoms-chunk-recovery:v1:'
 const ATTEMPT_WINDOW_MS = 5 * 60_000
 const WORKER_WAIT_MS = 8_000
+const REFRESH_KEY = 'kwcoms-auto-refresh:v1'
+const REFRESH_GAP_MS = 60_000
 
 export type ChunkRecoveryStatus = 'idle' | 'recovering' | 'stopped'
 
@@ -32,6 +34,9 @@ export function createChunkRecovery(
   const attemptKey = RECOVERY_KEY_PREFIX + build
   let status: ChunkRecoveryStatus = 'idle'
   let edits = 0
+  let touched = false
+  let updated = false
+  let controller = worker?.controller
   let pending: Promise<void> | undefined
   const listeners = new Set<() => void>()
 
@@ -118,8 +123,41 @@ export function createChunkRecovery(
     publish('stopped')
   }
 
+  // One automatic reload a minute at most, and none without storage: a server that keeps changing its worker cannot loop the page.
+  function refresh() {
+    try {
+      const now = Date.now()
+      if (now - Number(browser.sessionStorage.getItem(REFRESH_KEY)) < REFRESH_GAP_MS) return
+      browser.sessionStorage.setItem(REFRESH_KEY, String(now))
+    } catch {
+      return
+    }
+    browser.location.reload()
+  }
+
+  // Every deploy ships a new worker, which takes over the open pages. The page itself still runs the old version, so it
+  // reloads as soon as that loses nothing: now if the visitor has not touched it, otherwise when they open another page.
+  function followWorker(onWaiting: () => void) {
+    worker?.addEventListener('controllerchange', () => {
+      const first = !controller
+      controller = worker.controller
+      if (first || status !== 'idle') return
+      updated = true
+      if (touched) onWaiting()
+      else refresh()
+    })
+  }
+
   return {
     getStatus: () => status,
+    followWorker,
+    markTouched() { touched = true },
+    pageChanged() {
+      // What was typed on the page the visitor left is gone or saved by now.
+      edits = 0
+      touched = false
+      if (updated && status === 'idle') refresh()
+    },
     subscribe(listener: () => void) {
       listeners.add(listener)
       return () => { listeners.delete(listener) }

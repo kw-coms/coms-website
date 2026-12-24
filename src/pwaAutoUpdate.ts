@@ -29,6 +29,14 @@ export function setupPwaAutoUpdate() {
       })
     }
   })
+  chunkRecovery.followWorker(() => {
+    showToast({
+      message: '새 버전이 나왔어요. 다른 화면으로 가면 바뀌어요.',
+      duration: 12_000,
+      action: { label: '새로고침', onClick: chunkRecovery.reloadManually },
+    })
+  })
+  for (const type of ['pointerdown', 'keydown', 'wheel', 'input']) document.addEventListener(type, chunkRecovery.markTouched, { capture: true, passive: true })
   document.addEventListener('input', chunkRecovery.markEdited, true)
   document.addEventListener('change', chunkRecovery.markEdited, true)
 
@@ -37,7 +45,7 @@ export function setupPwaAutoUpdate() {
       .then(({ registerSW }) => {
         registerSW({
           immediate: true,
-          // The plug-in otherwise reloads on activation, even during editing.
+          // The plug-in otherwise reloads on activation, even during editing. followWorker picks the moment instead.
           onNeedReload: () => {},
           onRegisteredSW(_url, registration) {
             if (!registration) return
