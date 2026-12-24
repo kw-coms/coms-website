@@ -2,6 +2,7 @@ package com.coms.backend.controller;
 
 import com.coms.backend.dto.StudyAttendanceDto;
 import com.coms.backend.service.StudyAttendanceService;
+import com.coms.backend.service.StudyHomeworkService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -17,8 +18,12 @@ import java.util.List;
 @RequestMapping("/api/study-groups/{groupId}")
 public class StudyAttendanceController {
     private final StudyAttendanceService service;
+    private final StudyHomeworkService homework;
 
-    public StudyAttendanceController(StudyAttendanceService service) { this.service = service; }
+    public StudyAttendanceController(StudyAttendanceService service, StudyHomeworkService homework) {
+        this.service = service;
+        this.homework = homework;
+    }
 
     @GetMapping("/sessions")
     public List<StudyAttendanceDto.Session> listStudySessions(@PathVariable Long groupId, Authentication auth) {
@@ -40,6 +45,30 @@ public class StudyAttendanceController {
     public StudyAttendanceDto.Session editStudySession(@PathVariable Long groupId, @PathVariable Long sessionId,
             @Valid @RequestBody StudyAttendanceDto.Write write, Authentication auth) {
         return service.edit(groupId, sessionId, write, auth.getName());
+    }
+
+    @DeleteMapping("/sessions/{sessionId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteStudySession(@PathVariable Long groupId, @PathVariable Long sessionId, Authentication auth) {
+        service.delete(groupId, sessionId, auth.getName());
+    }
+
+    @GetMapping("/sessions/{sessionId}/homework")
+    public List<StudyAttendanceDto.HomeworkRow> listStudyHomework(@PathVariable Long groupId, @PathVariable Long sessionId, Authentication auth) {
+        return homework.list(groupId, sessionId, auth.getName());
+    }
+
+    @PutMapping("/sessions/{sessionId}/homework/me")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void saveMyStudyHomework(@PathVariable Long groupId, @PathVariable Long sessionId,
+            @Valid @RequestBody StudyAttendanceDto.HomeworkWrite write, Authentication auth) {
+        homework.save(groupId, sessionId, write.note(), auth.getName());
+    }
+
+    @DeleteMapping("/sessions/{sessionId}/homework/me")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteMyStudyHomework(@PathVariable Long groupId, @PathVariable Long sessionId, Authentication auth) {
+        homework.undo(groupId, sessionId, auth.getName());
     }
 
     @PostMapping("/sessions/{sessionId}/attendance/open")

@@ -11,7 +11,10 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -19,6 +22,8 @@ import java.util.stream.Collectors;
 @Transactional
 public class StudyAttendanceService {
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
+    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("M월 d일");
+    static final DateTimeFormatter DAY_TIME = DateTimeFormatter.ofPattern("M월 d일 HH:mm");
     private final StudySessionRepository sessions;
     private final AttendanceSessionRepository attendanceSessions;
     private final AttendanceRecordRepository records;
@@ -29,12 +34,15 @@ public class StudyAttendanceService {
     private final Clock clock;
     private final BannedStudentService banned;
     private final com.coms.backend.repository.GroupEventRepository groupEvents;
+    private final StudyHomeworkSubmissionRepository submissions;
+    private final ArchiveFileRepository materials;
 
     public StudyAttendanceService(StudySessionRepository sessions,
                                   AttendanceSessionRepository attendanceSessions, AttendanceRecordRepository records,
                                   MemberRepository members, StudyAccessService access, AttendanceService attendance,
                                   NotificationService notifications, Clock clock, BannedStudentService banned,
-                                  com.coms.backend.repository.GroupEventRepository groupEvents) {
+                                  com.coms.backend.repository.GroupEventRepository groupEvents,
+                                  StudyHomeworkSubmissionRepository submissions, ArchiveFileRepository materials) {
         this.sessions = sessions;
         this.attendanceSessions = attendanceSessions;
         this.records = records;
@@ -45,6 +53,8 @@ public class StudyAttendanceService {
         this.clock = clock;
         this.banned = banned;
         this.groupEvents = groupEvents;
+        this.submissions = submissions;
+        this.materials = materials;
     }
 
     @Transactional(readOnly = true)
@@ -53,25 +63,42 @@ public class StudyAttendanceService {
         boolean manager = viewerIsManager(group, actor);
         Set<Long> linked = groupEvents.findByGroupIdAndStudySessionIdIsNotNull(groupId).stream().map(GroupEvent::getStudySessionId).collect(Collectors.toSet());
         boolean member = access.isApprovedMember(groupId, actor);
-        return sessions.findByGroupIdOrderByRoundNoAsc(groupId).stream().filter(round -> member || !linked.contains(round.getId()))
-                .map(round -> view(round, group, manager)).toList();
+        return views(sessions.findByGroupIdOrderByRoundNoAsc(groupId).stream().filter(round -> member || !linked.contains(round.getId())).toList(),
+                group, manager, actor);
     }
 
     @Transactional(readOnly = true)
     public StudyAttendanceDto.Session get(Long groupId, Long sessionId, String actor) {
         StudyGroup group = access.requireGroup(groupId);
         boolean manager = viewerIsManager(group, actor);
-        return view(require(groupId, sessionId, actor), group, manager);
+        return view(require(groupId, sessionId, actor), group, manager, actor);
     }
 
     public StudyAttendanceDto.Session create(Long groupId, StudyAttendanceDto.Write write, String actor) {
         StudyGroup group = lockGroupForRoundChanges(groupId, actor);
+        StudySession round = add(group, write);
+        // A round written down after the fact is a record, not news, unless it brings homework.
+        if (!round.getDate().isBefore(today()) || round.getHomework() != null) {
+            tellMembers(group, round, true, actor, "가 올라왔습니다: " + when(round) + "." + (round.getHomework() == null ? "" : " 과제가 있습니다" + due(round) + ".")
+                    + " 주제: " + round.getTopic());
+        }
+        return view(round, group, true, actor);
+    }
+
+    /** The round of a meeting that was just confirmed. The caller sends its own notice, so none goes out here. */
+    Long createForMeeting(Long groupId, GroupEvent event, String actor) {
+        return add(lockGroupForRoundChanges(groupId, actor), new StudyAttendanceDto.Write(event.getStartsAt().toLocalDate(), event.getTitle(), null, null,
+                event.getStartsAt().toLocalTime().truncatedTo(ChronoUnit.MINUTES).toString(), event.getPlace(), null, null, null, null)).getId();
+    }
+
+    private StudySession add(StudyGroup group, StudyAttendanceDto.Write write) {
+        Long groupId = group.getId();
         int next = sessions.findTopByGroupIdOrderByRoundNoDesc(groupId).map(s -> s.getRoundNo() + 1).orElse(1);
         StudySession session = new StudySession();
         session.setGroupId(groupId);
         session.setRoundNo(next);
-        apply(session, write);
-        return view(sessions.save(session), group, true);
+        apply(group, session, write);
+        return sessions.saveAndFlush(session); // flushed: writing the links can raise the version the caller gets back
     }
 
     public StudyAttendanceDto.Session edit(Long groupId, Long sessionId, StudyAttendanceDto.Write write, String actor) {
@@ -87,14 +114,40 @@ public class StudyAttendanceService {
         if (write.date().isAfter(LocalDate.now(clock.withZone(SEOUL))) && attendanceSessions.existsByStudySessionId(sessionId)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "출석을 시작한 회차는 미래 날짜로 옮길 수 없습니다.");
         }
-        apply(session, write);
+        LocalDate oldDate = session.getDate();
+        String oldTime = session.getStartTime(), oldPlace = session.getPlace(), oldHomework = session.getHomework();
+        apply(group, session, write);
+        if (oldHomework != null && session.getHomework() == null) submissions.deleteBySessionId(sessionId);
         // A meeting that was confirmed into this round moves with it, so the schedule and the next-meeting card never show the old day.
         for (GroupEvent event : groupEvents.findByStudySessionId(sessionId)) {
-            event.setStartsAt(write.date().atTime(event.getStartsAt().toLocalTime()));
+            // A confirmed meeting always has a time, so clearing it keeps the old one.
+            if (session.getStartTime() == null) session.setStartTime(event.getStartsAt().toLocalTime().truncatedTo(ChronoUnit.MINUTES).toString());
+            event.setStartsAt(write.date().atTime(LocalTime.parse(session.getStartTime())));
+            event.setPlace(session.getPlace());
             String topic = session.getTopic();
             event.setTitle(topic.length() > 160 ? topic.substring(0, 160) : topic);
         }
-        return view(sessions.saveAndFlush(session), group, true);
+        sessions.saveAndFlush(session);
+        boolean ahead = !oldDate.isBefore(today()) || !session.getDate().isBefore(today());
+        boolean moved = ahead && (!oldDate.equals(session.getDate()) || !Objects.equals(oldTime, session.getStartTime()) || !Objects.equals(oldPlace, session.getPlace()));
+        boolean assigned = oldHomework == null && session.getHomework() != null;
+        if (moved || assigned) {
+            tellMembers(group, session, true, actor, (assigned ? "에 과제가 올라왔습니다" + due(session) + "." : "") + (assigned && moved ? " 일정도 바뀌었습니다: " : moved ? " 일정이 바뀌었습니다: " : "")
+                    + (moved ? when(session) + (session.getPlace() == null ? "" : ", " + session.getPlace()) : ""));
+        }
+        return view(session, group, true, actor);
+    }
+
+    /** Whoever may edit the round may delete it, until it carries attendance or a confirmed meeting. Its materials stay in the group. */
+    public void delete(Long groupId, Long sessionId, String actor) {
+        StudyGroup group = lockGroupForRoundChanges(groupId, actor);
+        StudySession session = require(groupId, sessionId, actor);
+        if (attendanceSessions.existsByStudySessionId(sessionId)) throw new ResponseStatusException(HttpStatus.CONFLICT, "출석을 시작한 회차는 지울 수 없습니다.");
+        if (!groupEvents.findByStudySessionId(sessionId).isEmpty()) throw new ResponseStatusException(HttpStatus.CONFLICT, "확정된 모임의 회차는 지울 수 없습니다.");
+        if (!session.getDate().isBefore(today())) tellMembers(group, session, false, actor, "가 취소되었습니다: " + when(session) + ". 주제: " + session.getTopic());
+        submissions.deleteBySessionId(sessionId);
+        materials.detachStudySession(sessionId);
+        sessions.deleteById(sessionId);
     }
 
     public StudyAttendanceDto.Session open(Long groupId, Long sessionId, StudyAttendanceDto.Open request, String actor) {
@@ -107,7 +160,7 @@ public class StudyAttendanceService {
         studentIds.removeAll(banned.activeBansAmong(studentIds));
         String url = (group.getKind() == StudyGroup.Kind.CLUB ? "/groups/" : "/study/groups/") + groupId;
         notifications.notifyStudyMembersAt(studentIds, actor, url, group.getName() + " " + round.getRoundNo() + "회 출석이 열렸습니다.");
-        return view(round, group, true);
+        return view(round, group, true, actor);
     }
 
     public StudyAttendanceDto.Session close(Long groupId, Long sessionId, String actor) {
@@ -117,7 +170,7 @@ public class StudyAttendanceService {
         AttendanceSession session = attendanceSessions.findByStudySessionId(round.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, "열린 출석이 없습니다."));
         if (session.isOpenAt(LocalDateTime.now(clock))) session.setClosedAt(LocalDateTime.now(clock));
-        return view(round, group, true);
+        return view(round, group, true, actor);
     }
 
     public StudyAttendanceDto.Roster mark(Long groupId, Long sessionId, String studentId,
@@ -221,14 +274,70 @@ public class StudyAttendanceService {
         return '"' + safe + '"';
     }
 
-    private void apply(StudySession session, StudyAttendanceDto.Write write) {
+    private void apply(StudyGroup group, StudySession session, StudyAttendanceDto.Write write) {
         session.setDate(write.date());
         session.setTopic(write.topic().trim());
         session.setNotes(write.notes() == null ? null : write.notes().trim());
+        // From here on null means an older screen that does not know the field, so it keeps the stored value.
+        if (write.startTime() != null) {
+            String time = clean(write.startTime());
+            if (time != null && !time.matches("([01][0-9]|2[0-3]):[0-5][0-9]")) throw badRequest("시작 시각은 HH:mm 형식이어야 합니다.");
+            session.setStartTime(time);
+        }
+        if (write.place() != null) session.setPlace(clean(write.place()));
+        if (write.links() != null) session.setLinks(write.links().stream().map(StudyAttendanceService::link).toList());
+        applyHomework(group, session, write);
+    }
+
+    private static void applyHomework(StudyGroup group, StudySession session, StudyAttendanceDto.Write write) {
+        String homework = write.homework() == null ? session.getHomework() : clean(write.homework());
+        if (group.getKind() == StudyGroup.Kind.CLUB && (homework != null || write.homeworkDueAt() != null)) throw badRequest("과제는 스터디에만 낼 수 있습니다.");
+        if (homework == null && write.homework() == null && write.homeworkDueAt() != null) throw badRequest("과제 없이 마감만 정할 수 없습니다.");
+        LocalDateTime due = write.homeworkDueAt() == null ? session.getHomeworkDueAt() : write.homeworkDueAt().truncatedTo(ChronoUnit.SECONDS);
+        session.setHomework(homework, homework == null || Boolean.TRUE.equals(write.clearHomeworkDue()) ? null : due);
+    }
+
+    private static StudySessionLink link(StudySessionLink given) {
+        String label = given == null || given.label() == null ? "" : given.label().strip();
+        String url = given == null || given.url() == null ? "" : given.url().strip();
+        // Invisible formatting characters could make a label or an address read as something else; U+200D only joins emoji.
+        if (label.length() > 120 || (label + url).codePoints().anyMatch(c -> Character.isISOControl(c) || Character.getType(c) == Character.FORMAT && c != 0x200D))
+            throw badRequest("링크 이름이 120자를 넘거나 쓸 수 없는 문자가 들어 있습니다.");
+        String checked = StudyGroupService.httpsUrl(url, 500, "링크는 https:// 로 시작하는 주소여야 합니다.");
+        if (checked == null) throw badRequest("링크 주소를 입력해 주세요.");
+        return new StudySessionLink(label, checked);
+    }
+
+    /** Trimmed, blank as null. Control characters other than line breaks and tabs are refused (PostgreSQL cannot store NUL). */
+    static String clean(String value) {
+        String text = value == null ? "" : value.strip(); // trim() would silently drop a NUL at either end
+        if (text.chars().anyMatch(c -> Character.isISOControl(c) && c != '\n' && c != '\r' && c != '\t')) throw badRequest("쓸 수 없는 문자가 들어 있습니다.");
+        return text.isEmpty() ? null : text;
+    }
+
+    private static ResponseStatusException badRequest(String message) { return new ResponseStatusException(HttpStatus.BAD_REQUEST, message); }
+
+    private LocalDate today() { return LocalDate.now(clock.withZone(SEOUL)); }
+
+    private static String when(StudySession round) {
+        return DAY.format(round.getDate()) + (round.getStartTime() == null ? "" : " " + round.getStartTime());
+    }
+
+    private static String due(StudySession round) {
+        return round.getHomeworkDueAt() == null ? "" : "(마감 " + DAY_TIME.format(round.getHomeworkDueAt()) + ")";
+    }
+
+    /** Round news goes to STUDY members who can open the room; a CLUB keeps the notices it had. */
+    private void tellMembers(StudyGroup group, StudySession round, boolean openRound, String actor, String message) {
+        if (group.getKind() != StudyGroup.Kind.STUDY) return;
+        Set<String> ids = new HashSet<>(access.fullMemberIds(group.getId()));
+        ids.removeAll(banned.activeBansAmong(ids));
+        notifications.notifyStudyMembersAt(ids, actor, "/study/groups/" + group.getId() + (openRound ? "?round=" + round.getId() : ""),
+                group.getName() + " " + round.getRoundNo() + "회차" + message);
     }
 
     /** CLUB: only room members get in (404 otherwise) and only the leader manages. STUDY: unchanged. */
-    private boolean viewerIsManager(StudyGroup group, String actor) {
+    boolean viewerIsManager(StudyGroup group, String actor) {
         if (group.getKind() != StudyGroup.Kind.CLUB) return access.requireParticipantAndCheckManager(group, actor);
         access.requireRoomMember(group.getId(), actor);
         return actor.equals(group.getLeaderStudentId());
@@ -258,7 +367,7 @@ public class StudyAttendanceService {
     }
 
     /** A round that a confirmed meeting is tied to has the meeting's visibility: leader and approved full members only, 404 for anyone else. */
-    private StudySession require(Long groupId, Long id, String actor) {
+    StudySession require(Long groupId, Long id, String actor) {
         StudySession round = sessions.findByIdAndGroupId(id, groupId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "스터디 회차를 찾을 수 없습니다."));
         if (!groupEvents.findByStudySessionId(id).isEmpty() && !access.isApprovedMember(groupId, actor)) {
@@ -281,13 +390,38 @@ public class StudyAttendanceService {
         return name.substring(0, end) + suffix;
     }
 
-    private StudyAttendanceDto.Session view(StudySession round, StudyGroup group, boolean manager) {
-        AttendanceSession check = attendanceSessions.findByStudySessionId(round.getId()).orElse(null);
+    private StudyAttendanceDto.Session view(StudySession round, StudyGroup group, boolean manager, String actor) {
+        return views(List.of(round), group, manager, actor).get(0);
+    }
+
+    private List<StudyAttendanceDto.Session> views(List<StudySession> rounds, StudyGroup group, boolean manager, String actor) {
+        List<Long> ids = rounds.stream().map(StudySession::getId).toList();
+        Map<Long, AttendanceSession> checks = attendanceSessions.findByStudySessionIdIn(ids).stream()
+                .collect(Collectors.toMap(AttendanceSession::getStudySessionId, check -> check));
+        boolean homework = rounds.stream().anyMatch(round -> round.getHomework() != null);
+        Set<String> assigned = homework ? assignedMembers(group).stream().map(StudyGroupMember::getStudentId).collect(Collectors.toSet()) : Set.of();
+        Map<Long, List<StudyHomeworkSubmission>> done = homework ? submissions.findBySessionIdIn(ids).stream()
+                .collect(Collectors.groupingBy(StudyHomeworkSubmission::getSessionId)) : Map.of();
+        return rounds.stream().map(round -> view(round, group, manager, actor, checks.get(round.getId()), assigned, done.getOrDefault(round.getId(), List.of()))).toList();
+    }
+
+    /** Who homework is set for: approved members except the leader. */
+    List<StudyGroupMember> assignedMembers(StudyGroup group) {
+        return access.approvedMembers(group.getId()).stream().filter(member -> !member.getStudentId().equals(group.getLeaderStudentId())).toList();
+    }
+
+    private StudyAttendanceDto.Session view(StudySession round, StudyGroup group, boolean manager, String actor, AttendanceSession check,
+                                            Set<String> assigned, List<StudyHomeworkSubmission> done) {
         boolean open = check != null && check.isOpenAt(LocalDateTime.now(clock))
                 && group.getStatus() != StudyGroup.Status.ENDED;
         return new StudyAttendanceDto.Session(round.getId(), round.getGroupId(), round.getRoundNo(), round.getDate(), round.getTopic(),
                 round.getNotes(), check == null ? null : check.getId(), open,
-                open && manager ? check.getCode() : null, round.getVersion());
+                open && manager ? check.getCode() : null, round.getVersion(),
+                round.getStartTime(), round.getPlace(), List.copyOf(round.getLinks()), round.getHomework(), round.getHomeworkDueAt(),
+                (int) done.stream().filter(row -> assigned.contains(row.getStudentId())).count(), round.getHomework() == null ? 0 : assigned.size(),
+                // Only the viewer's own note: everyone else's is read by the leader through the homework list.
+                done.stream().filter(row -> row.getStudentId().equals(actor)).findFirst()
+                        .map(row -> new StudyAttendanceDto.MyHomework(row.getNote(), row.getDoneAt(), row.isLate(round.getHomeworkDueAt()))).orElse(null));
     }
 
     private static String idFor(String studentId, boolean manager, String actor) {
