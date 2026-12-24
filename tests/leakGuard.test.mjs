@@ -234,10 +234,12 @@ for (const t of [student, `"${student}"`, `_${student}_`, `홍길동,3,${student
 for (const v of [email, email.toUpperCase(), 'contest99' + '@' + 'gmail.com', 'minsu' + '@' + 'kw.ac.kr']) assert.deepEqual(rules(scan('a.ts', `mailto:${v}.`)), ['personal-data:email'])
 assert.deepEqual(rules(scan(`docs/제출_${student}.txt`)), ['personal-data:student-number'], 'file name')
 for (const v of ['2026121514', '2026110501']) assert.deepEqual(rules(scan('src/a.ts', v)), [], `${v} is a date`)
+assert.deepEqual(rules(scan('src/a.ts', '2021' + '121514')), ['personal-data:student-number'], 'an older year is no date')
+assert.deepEqual(rules(scan('src/a.ts', '2026' + '121514' + '@' + 'kw.ac.kr')), ['personal-data:email'], 'nor is the name in an address')
 // The log is public: a file name is masked even where its shape hides the value from the rules.
-for (const name of [`${student}.7z`, `01.${student}.pdf`, `1.${phone}.jpg`, `minsu.kim.${student}@naver.com.pdf`]) {
+for (const name of [`${student}.7z`, `01.${student}.pdf`, `1.${phone}.jpg`, `${phone.replaceAll('-', '\u2013')}.jpg`, `minsu.kim.${student}@naver.com.pdf`]) {
   const shown = JSON.stringify(scan(`docs/${name}`))
-  for (const v of [student, phone, 'minsu.kim', 'naver']) assert.ok(!shown.includes(v), `${name} is shown as ${shown}`)
+  for (const v of [student, phone, phone.slice(-4), 'minsu.kim', 'naver']) assert.ok(!shown.includes(v), `${name} is shown as ${shown}`)
 }
 assert.deepEqual(rules(scan('docs/meeting.rtf', 'text')), ['private-file'])
 for (const path of ['tests/a.test.mjs', 'tests/e2e/a.spec.js', 'backend/src/test/java/A.java']) {

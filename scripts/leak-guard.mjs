@@ -185,14 +185,16 @@ export function hasPhotoMetadata(image) {
 const sameDigit = (digits) => /^(\d)\1+$/.test(digits)
 const countingRun = (digits) => '0123456789'.includes(digits) || '9876543210'.includes(digits)
 // The made-up student numbers this repository's tests use: an impossible admission year (2099...), a department block of
-// 0xx, 123 or 99x, four zeros in a row, or one digit repeated. A date with an hour or a counter (2026121514) is no student number either.
-const madeUpStudentNumber = (year, rest) => year < 1960 || year > 2039 || /^(?:0|123|99)|0000/.test(rest) || /^1[0-2](?:0[1-9]|[12]\d|3[01])/.test(rest) || sameDigit(rest)
+// 0xx, 123 or 99x, four zeros in a row, or one digit repeated.
+const madeUpStudentNumber = (year, rest) => year < 1960 || year > 2039 || /^(?:0|123|99)|0000/.test(rest) || sameDigit(rest)
+// 2026121514: a date with an hour or a counter. Only for a bare number, never for the name in an address.
+const recentDate = (year, rest) => year >= 2025 && /^1[0-2](?:0[1-9]|[12]\d|3[01])/.test(rest)
 // [kind, pattern, is it obviously made up?]. Neighbouring letters or digits (hex dumps, hashes, long numbers) and decimals never match.
 const PERSONAL_DATA = [
   // No Korean mobile number has a middle block that starts with 0 or 1. The pattern says so, not the check, so a false start cannot swallow a real number.
   ['phone', /(?<![0-9A-Za-z]|\d\.)(?:\+82[-. ]?0?|0)1[016789][-. )\u2013]{0,3}([2-9]\d{2,3})[-. \u2013]{0,3}(\d{4})(?![0-9A-Za-z]|\.\d)/g, ([, middle, last]) => (sameDigit(middle) && sameDigit(last)) || countingRun(middle + last)],
   // Admission year, 3-digit department, 3-digit serial.
-  ['student-number', /(?<![0-9A-Za-z]|\d\.)((?:19|20)\d\d)(\d{6})(?![0-9A-Za-z]|\.\d)/g, ([, year, rest]) => madeUpStudentNumber(year, rest)],
+  ['student-number', /(?<![0-9A-Za-z]|\d\.)((?:19|20)\d\d)(\d{6})(?![0-9A-Za-z]|\.\d)/g, ([, year, rest]) => madeUpStudentNumber(year, rest) || recentDate(year, rest)],
   ['email', /(?<![\w.%+-])([\w.%+-]{1,64})@(?:gmail\.com|naver\.com|daum\.net|hanmail\.net|kakao\.com|nate\.com|icloud\.com|outlook\.(?:com|kr)|hotmail\.com|kw\.ac\.kr)(?![\w-])/gi, ([, local]) =>
     /^(?:example|sample|test|tester|user|your|you|me|name|id|email|mail|member|student|sponsor|admin|abc|foo|bar)[\d._-]*$/i.test(local) || (/^\d{10}$/.test(local) && madeUpStudentNumber(local.slice(0, 4), local.slice(4)))],
 ]
@@ -281,7 +283,7 @@ export function scanNew({ files, known }, cwd = repoRoot) {
   const reported = personal.filter((p) => !publicValues.has(p.value))
   findings.push(...reported.map(({ file, line, kind, value }) => ({ file, line, rule: `personal-data:${kind}`, match: maskPersonal(value) })))
   // A file name can hold such a value itself. The log is public, so anything there that looks like a number or an address is masked, public already or not.
-  return findings.map((f) => ({ ...f, file: f.file.replace(/[\w.%+-]+@[\w.-]+|\d[\d ().-]{6,}\d/g, maskPersonal) }))
+  return findings.map((f) => ({ ...f, file: f.file.replace(/[\w.%+-]+@[\w.-]+|\d[\d ().\u2013-]{6,}\d/g, maskPersonal) }))
 }
 
 // Regular files only: symlinks are skipped, so cycles and dangling links cannot crash the walk.
