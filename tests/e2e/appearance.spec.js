@@ -158,7 +158,7 @@ test.describe('desktop popover', () => {
     const bounds = (locator) => locator.evaluate((element) => element.getBoundingClientRect().toJSON())
 
     // 터미널은 장면 홈 대신 자기 스크롤 홈(.tm-scroll)을 쓴다: 소개와 두 버튼이 첫 화면에 있고, 선택은 새로고침 뒤에도 남고,
-    // 같은 저장소에서 홈 레이아웃을 compact로 바꾸면 공용 compact 홈이 나온다.
+    // 같은 저장소에서 홈 레이아웃을 compact로 바꾸면 터미널의 한 화면 홈(.tm-home)이 나온다.
     await choose('터미널')
     const terminalHome = page.locator('.tm-scroll')
     await expect(terminalHome).toBeVisible()
@@ -174,8 +174,8 @@ test.describe('desktop popover', () => {
     const compactPage = await page.context().newPage()
     await compactPage.addInitScript(() => localStorage.setItem('kwcoms-home-layout:v1', 'compact'))
     await compactPage.goto('/')
-    await expect(compactPage.locator('.compact-home')).toBeVisible()
-    await expect(compactPage.locator('.tm-scroll')).toHaveCount(0)
+    await expect(compactPage.locator('.tm-home')).toBeVisible()
+    await expect(compactPage.locator('#tm-intro')).toHaveCount(0)
     await compactPage.evaluate(() => localStorage.setItem('kwcoms-home-layout:v1', 'scenes'))
     await compactPage.close()
     // 청사진과 레트로도 장면 홈의 변형이 아니라 자기 스크롤 홈을 쓴다. 장면 홈의 "동아리 소개" 버튼 동작은 app-smoke가 기본 테마에서 검사한다.

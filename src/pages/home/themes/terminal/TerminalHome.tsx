@@ -1,26 +1,30 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { ArrowRight } from 'lucide-react'
 import { useCalm } from '../../../../hooks/useCalm'
 import { isFullPageLink } from '../../../../utils/fullPageLink'
 import RoomNowCard from '../../RoomNowCard'
 import { useOneScreen, type HomeEntry, type OneScreenProps } from '../oneScreen'
+import { FOUNDED_YEAR } from '../../kit/summaries'
 import LogoCube, { type Face } from './LogoCube'
+import { Wordmark } from './Wordmark'
 
-// The one-screen home of the terminal theme. The whole page is the terminal: the club's logo turning as a cube of characters, the name
-// and what is new beside it, one box of links per folder, and a prompt that works. Nobody has to type; the prompt opens the same pages
-// by name. A folder has the colour of its face of the cube, and pointing at it turns that face to the front. In light mode the page is
-// the striped paper of a line printer, the first terminal there was.
+// The one-screen home of the terminal theme: the terminal of the scroll home (same window, colours and paper) with one short session.
+// `neofetch` shows a machine's logo with its facts beside it; here it is the club's logo, a cube of characters that turns. `ls` lists every
+// page as a plain link, and the prompt works. Nobody has to type; the prompt opens the same pages by name. Pointing at a folder turns its
+// face of the cube to the front.
 
 type Folder = { id: string; title: string; entries: HomeEntry[] }
 
 const HELP: [string, string][] = [
   ['open 회로 Lab', '페이지 열기 (이름만 써도 됩니다)'],
   ['ls', '폴더 안 보기'],
+  ['neofetch', '동아리 정보'],
   ['cd 배움', '폴더로 이동'],
   ['cat 모집', '모집 안내'],
   ['clear', '화면 지우기'],
 ]
-const COMMANDS = ['help', 'ls', 'tree', 'cd', 'open', 'cat', 'clear']
+const COMMANDS = ['help', 'ls', 'tree', 'cd', 'open', 'cat', 'neofetch', 'clear']
 
 // C is the club, S the study, M what members make.
 const FACE: Record<string, Face> = { about: 'C', activities: 'S', projects: 'M' }
@@ -35,7 +39,7 @@ function match<T>(items: T[], names: (item: T) => string[], typed: string) {
 const findEntry = (entries: HomeEntry[], typed: string) => match(entries, (entry) => [entry.label, entry.id], typed)
 const findFolder = (folders: Folder[], typed: string) => match(folders, (folder) => [folder.title], typed)
 
-const Ps = ({ user, path = '' }: { user: string; path?: string }) => <span className="tmh-ps">{user}@coms:~{path && `/${path}`}$</span>
+const Ps = ({ user, path = '' }: { user: string; path?: string }) => <span className="tm-ps">{user}@coms:~{path && `/${path}`}$</span>
 
 function EntryLink({ entry, hit, onPeek }: { entry: HomeEntry; hit?: boolean; onPeek?: (entry: HomeEntry | null) => void }) {
   return (
@@ -66,6 +70,10 @@ export default function TerminalHome(props: OneScreenProps) {
   const apply: HomeEntry = { id: 'apply', label: recruit.canApply ? '지원하기' : '모집 알림 받기', to: '/recruit' }
   const recruitNotice: HomeEntry = { id: 'recruit-notice', label: '모집 공지', to: '/recruit-notice' }
   const openable = [...pages, apply, recruitNotice, ...(member ? today : [])]
+  const facts: [string, string][] = [
+    ['창립', `${FOUNDED_YEAR}년, ${new Date().getFullYear() - FOUNDED_YEAR}주년`],
+    ...(settings.recruitRoom ? [['동아리방', settings.recruitRoom] as [string, string]] : []),
+  ]
   const cohort = `${settings.recruitCohort} ${recruit.label}`.trim()
 
   // What Enter would open, shown in the tree while typing. A command word on its own opens nothing.
@@ -86,6 +94,7 @@ export default function TerminalHome(props: OneScreenProps) {
     const arg = rest.filter((word) => !word.startsWith('-')).join(' ')
     const missing = <p>{name}: no such file or directory: {arg}<br />그런 이름이 없습니다. ls 를 입력하면 이름을 볼 수 있습니다.</p>
     if (name === 'help') return <dl className="tmh-help">{HELP.map(([cmd, note]) => <div key={cmd}><dt>{cmd}</dt><dd>{note}</dd></div>)}</dl>
+    if (name === 'neofetch') return <dl className="tmh-facts">{[...facts, ['모집', cohort]].map(([key, text]) => <div key={key}><dt>{key}</dt><dd>{text}</dd></div>)}</dl>
     if (name === 'cat') {
       if (arg === 'motd') return <p>{settings.homeHeroCopy}</p>
       if (arg === '모집') return recruitText
@@ -142,43 +151,50 @@ export default function TerminalHome(props: OneScreenProps) {
 
   return (
     <main className="tm-scroll tm-home theme-home" data-lead={lead} data-member={member || undefined} data-motion={calm ? undefined : 'on'}>
-      <div className="tmh-win" onClick={onScreen}>
-        <div className="tmh-hero">
-          <LogoCube calm={calm} face={face} />
-          <div className="tmh-lead">
-            <header id="opening">
-              <h1 data-long={title.length > 8 || undefined}>{title}</h1>
-              <p>{settings.homeHeroCopy}</p>
-            </header>
-            {member ? (
-              <section className="tmh-news" aria-label="오늘">
-                <ul>{today.map((entry) => <li key={entry.id}><EntryLink entry={entry} hit={entry.id === hit?.id} /></li>)}</ul>
-                <RoomNowCard />
+      <div className="tm-main tmh-win" onClick={onScreen}>
+        <p className="tm-pane__title" aria-hidden="true"><span>zsh</span> — {user}@coms: ~</p>
+        <div className="tmh-body">
+          <p aria-hidden="true"><Ps user={user} /> neofetch</p>
+          <div className="tmh-hero">
+            <LogoCube calm={calm} face={face} />
+            <div className="tmh-lead">
+              <header id="opening">
+                <h1>{/^COM['’]s$/i.test(title.trim()) ? <><Wordmark /><span className="tm-sr">{title}</span></> : title}</h1>
+                <p className="tmh-copy">{settings.homeHeroCopy}</p>
+              </header>
+              {member ? (
+                <section className="tmh-news" aria-label="오늘">
+                  <ul>{today.map((entry) => <li key={entry.id}><EntryLink entry={entry} hit={entry.id === hit?.id} /></li>)}</ul>
+                  <RoomNowCard />
+                </section>
+              ) : (
+                <section id="recruit" className="tmh-recruit" aria-labelledby="tmh-recruit">
+                  <dl className="tmh-facts">{facts.map(([key, text]) => <div key={key}><dt>{key}</dt><dd>{text}</dd></div>)}</dl>
+                  <h2 id="tmh-recruit"><span>모집</span> {cohort}</h2>
+                  <p>{settings.recruitmentPeriod}</p>
+                  <div className="tmh-actions">
+                    <Link className="tm-cta tm-cta--go" to={apply.to}>{apply.label}<ArrowRight size={16} aria-hidden="true" /></Link>
+                    <Link className="tm-cta" to={recruitNotice.to}>{recruitNotice.label}</Link>
+                  </div>
+                </section>
+              )}
+            </div>
+          </div>
+
+          <p aria-hidden="true"><Ps user={user} /> ls</p>
+          <nav className="tmh-dirs" aria-label="전체 페이지">
+            {folders.map((folder) => (
+              <section key={folder.id} id={folder.id} aria-labelledby={`${folder.id}-h`}>
+                <h2 id={`${folder.id}-h`}>{folder.title}<span aria-hidden="true">/</span></h2>
+                <ul>{folder.entries.map((entry) => <li key={entry.id} data-id={entry.id}><EntryLink entry={entry} hit={entry.id === hit?.id} onPeek={setPeek} /></li>)}</ul>
               </section>
-            ) : (
-              <section id="recruit" className="tmh-recruit" aria-labelledby="tmh-recruit">
-                <h2 id="tmh-recruit">{cohort}</h2>
-                <Link className="tmh-go" to={apply.to}>{apply.label}</Link>
-                <Link to={recruitNotice.to}>{recruitNotice.label}</Link>
-                <p>{settings.recruitmentPeriod}</p>
-              </section>
-            )}
+            ))}
+          </nav>
+
+          <div className="tmh-log" role="log" aria-label="명령 결과">
+            {log.map((entry) => <div key={entry.id}><p><Ps user={user} path={entry.path} /> {entry.cmd}</p>{entry.body}</div>)}
           </div>
         </div>
-
-        <nav className="tmh-dirs" aria-label="전체 페이지">
-          {folders.map((folder) => (
-            <section key={folder.id} id={folder.id} aria-labelledby={`${folder.id}-h`}>
-              <h2 id={`${folder.id}-h`}>{folder.title}<span aria-hidden="true">/</span></h2>
-              <ul>{folder.entries.map((entry) => <li key={entry.id} data-id={entry.id}><EntryLink entry={entry} hit={entry.id === hit?.id} onPeek={setPeek} /></li>)}</ul>
-            </section>
-          ))}
-        </nav>
-
-        <div className="tmh-log" role="log" aria-label="명령 결과">
-          {log.map((entry) => <div key={entry.id}><p><Ps user={user} path={entry.path} /> {entry.cmd}</p>{entry.body}</div>)}
-        </div>
-
         <form className="tmh-prompt" onSubmit={onSubmit}>
           <label htmlFor="tmh-input"><Ps user={user} path={path} /></label>
           <input
