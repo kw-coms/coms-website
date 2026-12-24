@@ -31,7 +31,7 @@ const PUZZLE_DATA_PREFIX = 'backend/src/main/resources/ctf/files/'
 // Members-only material: it lives in the private repository kw-coms/coms-content and is git-ignored here (docs/private-content.md).
 const MEMBERS_ONLY_FOLDERS = ['backend/src/main/resources/study-lessons', 'backend/src/main/resources/ctf']
 export const isMembersOnly = (path) => MEMBERS_ONLY_FOLDERS.some((folder) => path.toLowerCase().startsWith(`${folder}/`))
-export const membersOnlyFindings = (files) => files.filter(({ path }) => isMembersOnly(path)).map(({ path }) => ({ file: path, line: 0, rule: 'members-only', match: basename(path) }))
+export const membersOnlyFindings = (files) => files.filter(({ path }) => isMembersOnly(path)).map(({ path }) => ({ file: path, line: 0, rule: 'members-only', match: '(members only)' }))
 const BINARY_EXTENSIONS =
   /\.(png|jpe?g|gif|webp|avif|bmp|tiff?|ico|icns|woff2?|ttf|otf|eot|mp[34]|m4a|webm|mov|ogg|wav|flac|zip|gz|tgz|bz2|xz|7z|rar|pcap|pcapng|apk|jar|class|so|dylib|dll|exe|bin|wasm|o|a|pyc|pdf|db|sqlite|iso|img|dat)$/i
 
@@ -327,10 +327,13 @@ export function trackedFiles(cwd = repoRoot) {
 }
 
 // The members-only material as it lies in this checkout. Not public, but no real answer or key belongs in it either.
+// A missing folder is an error: a check of nothing must not look like a clean one.
 export const contentFiles = (root = repoRoot) =>
-  MEMBERS_ONLY_FOLDERS.filter((folder) => existsSync(join(root, folder)))
-    .flatMap((folder) => bundleFiles(join(root, folder)))
-    .map((file) => ({ path: relative(root, file).split(sep).join('/'), content: readFileSync(file) }))
+  MEMBERS_ONLY_FOLDERS.flatMap((folder) => {
+    const files = existsSync(join(root, folder)) ? bundleFiles(join(root, folder)) : []
+    if (!files.length) throw new Error(`leak-guard: ${folder} is not here, run scripts/private-content.sh first`)
+    return files.map((file) => ({ path: relative(root, file).split(sep).join('/'), content: readFileSync(file) }))
+  })
 
 // Flags and keys, and personal data too: every member of the organization can read the private repository.
 export const scanContent = (files) => [
@@ -384,14 +387,7 @@ function main([mode, base, ...tips]) {
     const files = trackedFiles()
     return report([...membersOnlyFindings(files), ...scanRepo(files)], 'repo')
   }
-  if (mode === 'content') {
-    const files = contentFiles()
-    if (!files.length) {
-      console.error('leak-guard content: nothing is placed here, run scripts/private-content.sh first')
-      return 1
-    }
-    return report(scanContent(files), 'content')
-  }
+  if (mode === 'content') return report(scanContent(contentFiles()), 'content')
   if (mode === 'new') return report(scanNew(newFiles({ base, tips: tips.length ? tips : ['HEAD'] })), 'new')
   if (mode === 'staged') return report(scanNew(stagedFiles()), 'staged')
   if (mode === 'bundle') {

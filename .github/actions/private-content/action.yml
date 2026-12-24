@@ -20,4 +20,5 @@ runs:
         key="$RUNNER_TEMP/coms-content-key"
         trap 'rm -f "$key"' EXIT
         ( umask 077; printf '%s\n' "$CONTENT_KEY" > "$key" )
+        unset CONTENT_KEY
         COMS_CONTENT_KEY_FILE="$key" COMS_CONTENT_CACHE="$RUNNER_TEMP/coms-content.git" scripts/private-content.sh

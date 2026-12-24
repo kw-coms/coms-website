@@ -423,7 +423,7 @@ assert.ok(tracked.length > 0, 'git ls-files returned tracked files')
 assert.deepEqual(scanRepo(tracked), [], 'tracked files hold no flag, key or secret path outside the allowlist')
 assert.deepEqual(membersOnlyFindings(tracked), [], 'members-only material is not tracked')
 const content = contentFiles()
-assert.ok(content.length > 0, 'the members-only material is placed: npm run content')
+assert.throws(() => contentFiles(fileURLToPath(new URL('.', import.meta.url))), /is not here/, 'a missing folder is not a clean result')
 assert.deepEqual(scanContent(content), [], 'the members-only material holds no real flag, key or personal data')
 assert.deepEqual(rules(scanContent([file('backend/src/main/resources/ctf/a.json', phone)])), ['personal-data:phone'])
 

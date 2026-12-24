@@ -22,13 +22,24 @@ trap 'rm -rf "$work"' EXIT
 fail() { echo "private-content: $*" >&2; exit 1; }
 
 if [ -n "${COMS_CONTENT_KEY_FILE:-}" ]; then
+  # git hands the ssh command to a shell and runs it in another folder.
+  [[ "$COMS_CONTENT_KEY_FILE" =~ ^/[A-Za-z0-9._/-]+$ ]] || fail "COMS_CONTENT_KEY_FILE must be a full path of plain characters"
   [ -r "$COMS_CONTENT_KEY_FILE" ] || fail "cannot read the key file $COMS_CONTENT_KEY_FILE"
   url=git@github.com:kw-coms/coms-content.git
   # GitHub's own host key (https://api.github.com/meta), so the first connection is checked too.
   echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$work/known_hosts"
-  export GIT_SSH_COMMAND="ssh -i '$COMS_CONTENT_KEY_FILE' -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=20 -o StrictHostKeyChecking=yes -o UserKnownHostsFile='$work/known_hosts'"
+  export GIT_SSH_COMMAND="ssh -F /dev/null -i '$COMS_CONTENT_KEY_FILE' -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 -o StrictHostKeyChecking=yes -o UserKnownHostsFile='$work/known_hosts'"
 fi
 export GIT_TERMINAL_PROMPT="${GIT_TERMINAL_PROMPT:-0}"
+
+# A link could bring a file from outside the two folders into the site or into the private repository.
+no_links() {
+  local folder links
+  for folder in "${folders[@]}"; do
+    links="$(find "$1/$folder" -type l)"
+    [ -z "$links" ] || fail "symbolic links are not allowed: $links"
+  done
+}
 
 on_main() { git -C "$cache" merge-base --is-ancestor "$1" refs/heads/main 2>/dev/null; }
 
@@ -37,7 +48,7 @@ on_main() { git -C "$cache" merge-base --is-ancestor "$1" refs/heads/main 2>/dev
 unpack() {
   local folder
   [[ "$1" =~ ^[0-9a-f]{40}$ ]] || fail "not a full commit id: $1"
-  [ -d "$cache" ] || git init -q --bare "$cache"
+  git init -q --bare "$cache" # also completes one that was interrupted
   if ! on_main "$1"; then
     git -C "$cache" fetch -q "$url" +refs/heads/main:refs/heads/main ||
       fail "cannot read kw-coms/coms-content. Members of the kw-coms organization can: run 'gh auth login' and 'gh auth setup-git' once. A pull request from a fork has no access; ask an officer to push the branch."
@@ -45,6 +56,7 @@ unpack() {
   fi
   mkdir -p "$2"
   git -C "$cache" archive "$1" "${folders[@]}" | tar -x -C "$2"
+  no_links "$2"
   for folder in "${folders[@]}"; do [ -n "$(ls "$2/$folder")" ] || fail "$folder is empty in $1"; done
 }
 
@@ -78,7 +90,9 @@ case "${1:-place}" in
   save)
     [ -n "${2:-}" ] || fail 'say what changed: scripts/private-content.sh save "<message>"'
     # Other members can read the private repository too: real answers and keys stay on the server.
+    no_links "$target"
     node scripts/leak-guard.mjs content
+    node tests/serverOnlyAnswers.test.mjs > /dev/null || fail 'an answer or its digest is in the CTF files: node tests/serverOnlyAnswers.test.mjs shows where'
     git clone -q "$url" "$work/repo"
     base="$(cat "$placed" 2>/dev/null || true)"
     [ "$(git -C "$work/repo" rev-parse HEAD)" = "$base" ] ||
