@@ -183,6 +183,25 @@ test('a logout that failed leaves the half written notice guarded; one that work
   await expect(question(page)).toHaveCount(0)
 })
 
+test('a logout in another tab takes the open question away with the form it was about', async ({ page, context }) => {
+  await roomPage(page)
+  await page.goto('/groups/42?tab=notices')
+  const title = page.getByLabel('제목')
+  await title.fill('이번 주 쉽니다')
+  await page.locator('footer a[href="/privacy"]').first().click()
+  await expect(question(page)).toBeVisible()
+  const { id, studentId } = await page.evaluate(() => fetch('/api/auth/me').then((response) => response.json()))
+  const other = await context.newPage()
+  await other.route('**/api/**', (route) => route.fulfill({ json: [] }))
+  await other.goto('/privacy')
+  await other.evaluate((ids) => {
+    for (const member of ids) { const channel = new BroadcastChannel('coms:auth:logout'); channel.postMessage(String(member)); channel.close() }
+  }, [id, studentId].filter((value) => value != null))
+  await expect(title).toHaveCount(0)
+  await expect(question(page)).toHaveCount(0)
+  await expect(page).toHaveURL(/\/groups\/42/)
+})
+
 test('the group tab is kept over a reload', async ({ page }) => {
   await roomPage(page)
   await page.goto('/groups/42')

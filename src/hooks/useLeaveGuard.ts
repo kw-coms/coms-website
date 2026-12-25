@@ -10,18 +10,25 @@ type Guard = { message: string; epoch: number; name: string; passed?: boolean }
 const samePlace = (next: URL, here: URL) => next.pathname === here.pathname && next.searchParams.get('tab') === here.searchParams.get('tab')
 const guards = new Set<Guard>()
 let watched: Navigator | null = null
-let asking: AbortController | null = null
+let asking: { held: Guard[]; question: AbortController } | null = null
 
 // After a logout there is nobody left who could save.
 const active = () => [...guards].filter((guard) => !guard.passed && guard.epoch === memberSessionEpoch())
 
-async function ask(message: string) {
+async function ask(held: Guard[]) {
   const question = new AbortController()
-  asking = question
-  const leave = await confirmDialog({ message, confirmText: '떠나기', cancelText: '계속 작성', tone: 'danger' }, question.signal)
+  const mine = { held, question }
+  asking = mine
+  const leave = await confirmDialog({ message: held[0].message, confirmText: '떠나기', cancelText: '계속 작성', tone: 'danger' }, question.signal)
   // Cleared a moment later: the Back that closed the question must not raise it again.
-  window.setTimeout(() => { if (asking === question) asking = null }, 0)
+  window.setTimeout(() => { if (asking === mine) asking = null }, 0)
   return leave
+}
+
+/** The form is saved or gone (a logout in another tab): a question that was only about it goes too. */
+function drop(guard: Guard) {
+  guards.delete(guard)
+  if (asking && !asking.held.some((held) => guards.has(held))) asking.question.abort()
 }
 
 /**
@@ -31,7 +38,7 @@ async function ask(message: string) {
 export async function confirmLeave(which: string | ((name: string) => boolean) = () => true): Promise<boolean> {
   const held = active().filter((guard) => typeof which === 'string' ? guard.name === which : which(guard.name))
   if (!held.length) return true
-  const leave = await ask(held[0].message)
+  const leave = await ask(held)
   if (leave) {
     // Agreed to once: the move that follows right away must not ask again. A form that is still there after it
     // (the logout failed) is held as before.
@@ -65,21 +72,21 @@ function watch(navigator: Navigator) {
       const next = typeof to === 'string' ? to : `${to.pathname ?? here.pathname}${to.search ?? ''}`
       const guard = inTheWay(new URL(next, window.location.href))
       if (!guard) return run()
-      void ask(guard.message).then((leave) => { if (leave) run() })
+      void ask([guard]).then((leave) => { if (leave) run() })
     }
   }
 }
 
 // Back has already changed the address when it is heard. It is undone first, and done again after a yes.
-let undoing: { message: string; delta: number; answered: boolean } | null = null
+let undoing: { guard: Guard; delta: number; answered: boolean } | null = null
 let approved = false
 function onBack(event: PopStateEvent) {
   if (undoing) {
     event.stopImmediatePropagation()
-    const { message, delta, answered } = undoing
+    const { guard, delta, answered } = undoing
     undoing = null
-    if (asking || answered) return
-    void ask(message).then((leave) => {
+    if (asking || answered || !guards.has(guard)) return
+    void ask([guard]).then((leave) => {
       if (!leave) return
       approved = true
       window.history.go(delta)
@@ -92,8 +99,8 @@ function onBack(event: PopStateEvent) {
   if (!guard || !delta) return arrive()
   event.stopImmediatePropagation()
   // Back on an open question answers it with "stay": the page comes back and nothing is asked again.
-  undoing = { message: guard.message, delta, answered: asking !== null }
-  asking?.abort()
+  undoing = { guard, delta, answered: asking !== null }
+  asking?.question.abort()
   window.history.go(-delta)
 }
 // Has to be heard before the router's own listener, which would take the page away first. Listeners are called in the order
@@ -121,9 +128,9 @@ export function useLeaveGuard(dirty: boolean, message = '저장하지 않은 내
     }
     window.addEventListener('beforeunload', warn)
     return () => {
-      guards.delete(guard)
+      drop(guard)
       window.removeEventListener('beforeunload', warn)
     }
   }, [dirty, message, name, navigator])
-  return useCallback(() => { if (own.current) guards.delete(own.current) }, [])
+  return useCallback(() => { if (own.current) drop(own.current) }, [])
 }
