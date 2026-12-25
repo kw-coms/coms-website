@@ -139,3 +139,8 @@ body:has(.coms-tour, .coms-ask-backdrop[data-tour-preview='true'], .coms-quick, 
 /* Algorithm and CTF screens carry data to the right edge (list stars, the info rail): the launcher is the round icon there, not the wide pill, so it covers less of them. */
 body:has(.judge-zone) .coms-ask-trigger { padding: 0; }
 body:has(.judge-zone) .coms-ask-trigger span { display: none; }
+/* The one-screen homes of the themes reach into its corner until the screen is wide enough for both. */
+@media (max-width: 1399px) {
+  body:has(.rs-home, .tm-home, .bp-home) .coms-ask-trigger { padding: 0; }
+  body:has(.rs-home, .tm-home, .bp-home) .coms-ask-trigger span { display: none; }
+}

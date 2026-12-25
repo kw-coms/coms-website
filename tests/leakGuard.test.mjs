@@ -223,7 +223,7 @@ const exif = (tag, sub) => {
 }
 const jpeg = (tiff) => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe1, 0, 0]), Buffer.from('Exif\0\0', 'latin1'), tiff])
 const chunk = (name, tiff) => Buffer.concat([Buffer.from(name, 'latin1'), tiff])
-for (const [name, image] of [['camera', jpeg(exif(0x10f))], ['location', jpeg(exif(0x8825))], ['second table', jpeg(exif(0x8769, 0xa431))], ['PNG', chunk('eXIf', exif(0x110))], ['WebP', chunk('EXIF\x20\0\0\0', exif(0x110))], ['cut off', jpeg(Buffer.from('II*\0'))], ['not TIFF', jpeg(Buffer.from('????????'))]]) {
+for (const [name, image] of [['compressed XMP', Buffer.from('iTXtXML:com.adobe.xmp\0\x01\0', 'latin1')], ['camera', jpeg(exif(0x10f))], ['location', jpeg(exif(0x8825))], ['second table', jpeg(exif(0x8769, 0xa431))], ['PNG', chunk('eXIf', exif(0x110))], ['WebP', chunk('EXIF\x20\0\0\0', exif(0x110))], ['cut off', jpeg(Buffer.from('II*\0'))], ['not TIFF', jpeg(Buffer.from('????????'))]]) {
   assert.ok(hasPhotoMetadata(image), `Exif caught: ${name}`)
   assert.deepEqual(rules(scanNew({ files: [{ path: 'public/og-image.jpg', content: image }], known: [] })), ['photo-metadata'], name)
 }
@@ -235,6 +235,8 @@ for (const v of [`011) ${phone}`, `016. ${phone}`, `011 ${phone}`]) assert.deepE
 for (const v of [phone, phone.replaceAll('-', ''), phone.replaceAll('-', ' '), phone.replaceAll('-', '.'), '+82 ' + phone.slice(1), ['011', '372', '5914'].join('-')]) assert.deepEqual(rules(scan('a.md', `전화 ${v}입니다`)), ['personal-data:phone'], `phone: ${v.length}`)
 for (const t of [student, `"${student}"`, `_${student}_`, `홍길동,3,${student},60기`]) assert.deepEqual(rules(scan('a.java', t)), ['personal-data:student-number'])
 for (const v of [email, email.toUpperCase(), 'contest99' + '@' + 'gmail.com', 'minsu' + '@' + 'kw.ac.kr']) assert.deepEqual(rules(scan('a.ts', `mailto:${v}.`)), ['personal-data:email'])
+for (const v of ['minsu' + '@' + 'some-company.co.kr', 'minsu' + '@' + 'proton.me', 'minsu' + '@' + 'notexample.com', 'minsu' + '@' + 'example.com.evil.kr', 'minsu' + '@' + 'example.io', 'minsu' + '@' + '2x.com', 'me' + '@' + 'minsu.dev']) assert.deepEqual(rules(scan('a.ts', v)), ['personal-data:email'], `any provider: ${v.length}`)
+for (const v of ['minsu@example.com', 'minsu@mail.example.org', 'minsu@example.test', 'noreply@coms.kw.ac.kr', 'git@github.com:a/b.git', '1+a@users.noreply.github.com', 'logo@2x.png', 'react@19.2.0', '@types/node']) assert.deepEqual(rules(scan('a.ts', v)), [], `not a person: ${v}`)
 assert.deepEqual(rules(scan(`docs/제출_${student}.txt`)), ['personal-data:student-number'], 'file name')
 for (const v of ['2026121514', '2026110501']) assert.deepEqual(rules(scan('src/a.ts', v)), [], `${v} is a date`)
 assert.deepEqual(rules(scan('src/a.ts', '2021' + '121514')), ['personal-data:student-number'], 'an older year is no date')
@@ -400,6 +402,10 @@ try {
   assert.equal(git('ls-remote', remote), '')
   git('push', '-q', remote, 'clean:refs/heads/clean')
   git('push', '-q', remote, ':refs/heads/clean')
+  // What the remote already has is not checked again, whatever the remote is called.
+  git('remote', 'add', 'club', remote)
+  git('update-ref', 'refs/remotes/club/old', leak)
+  git('push', '-q', 'club', `${leak}:refs/heads/leak`)
 
   // One config for all worktrees: the hooks work in a linked one, and a branch without .githooks commits as before.
   const linked = join(box, 'linked')

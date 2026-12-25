@@ -4,7 +4,7 @@ export type GroupStatus = 'PROPOSED' | 'RECRUITING' | 'ACTIVE' | 'ENDED'
 export type GroupKind = 'STUDY' | 'CLUB'
 export type JoinMode = 'OPEN' | 'APPROVAL' | 'INVITE'
 export type GroupLevel = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED'
-export type GroupCard = { id: number; name: string; topicTags: string[]; schedule: string | null; leaderName: string | null; status: GroupStatus; interestCount?: number | null; kind?: GroupKind; unreadCount?: number | null; joinMode?: JoinMode; level?: GroupLevel | null; hidden?: boolean; leaderProfileId?: string | null; leaderGeneration?: string | null; capacity?: number | null; memberCount?: number | null; myStatus?: 'LEADER' | 'APPROVED' | 'PENDING' | null; nextRound?: NextRound | null; openHomeworkCount?: number | null }
+export type GroupCard = { id: number; name: string; topicTags: string[]; schedule: string | null; leaderName: string | null; status: GroupStatus; interestCount?: number | null; kind?: GroupKind; unreadCount?: number | null; joinMode?: JoinMode; level?: GroupLevel | null; hidden?: boolean; leaderProfileId?: string | null; leaderGeneration?: string | null; capacity?: number | null; memberCount?: number | null; myStatus?: 'LEADER' | 'APPROVED' | 'PENDING' | null; nextRound?: NextRound | null; openHomeworkCount?: number | null; removed?: boolean | null }
 export type NextRound = { id: number; roundNo?: number; date: string; topic?: string; startTime?: string | null; place?: string | null }
 export type GroupWrite = { name: string; description: string; topicTags: string[]; term: string; schedule: string; place: string; capacity: number | null; leaderStudentId?: string; kind?: GroupKind; joinMode?: JoinMode; scheduleDays?: string[]; startTime?: string; onlineUrl?: string; level?: GroupLevel | 'NONE'; roadmapNodeId?: string }
 export type Interest = { level?: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED' | null; slots: string[] }
@@ -87,7 +87,7 @@ export const listGroupMessages = (id: number, cursor: { since?: number; before?:
 export const postGroupMessage = (id: number, body: string): Promise<GroupMessage> => request(`${groupPath(id)}/messages`, { method: 'POST', body: JSON.stringify({ body }) })
 export const deleteGroupMessage = (id: number, messageId: number): Promise<void> => requestNoContent(`${groupPath(id)}/messages/${messageId}`, { method: 'DELETE' })
 
-export type GroupEvent = { id: number; title: string; startsAt: string; place: string | null; pollId: number | null }
+export type GroupEvent = { id: number; title: string; startsAt: string; place: string | null; pollId: number | null; studySessionId?: number | null }
 export type GroupPoll = { id: number; title: string; dates: string[]; startMinute: number; endMinute: number; slotMinutes: number; participantCount: number; answered: boolean; confirmed: boolean }
 export const listGroupEvents = (id: number): Promise<GroupEvent[]> => request(`${groupPath(id)}/events`)
 export const listGroupPolls = (id: number): Promise<GroupPoll[]> => request(`${groupPath(id)}/polls`)

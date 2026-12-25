@@ -23,12 +23,12 @@ const endsAt = (date: string, time?: string | null) => time
   : `${date}T23:59:59`
 
 /**
- * The nearest meeting that is not over, out of the leader's rounds and the confirmed meetings. A meeting on a round's
- * day, at its time or for a round with no time, is that round. A round with attendance open comes first.
- * ponytail: matched by day and time, because the events answer does not name its round.
+ * The nearest meeting that is not over, out of the leader's rounds and the confirmed meetings. A meeting is a round's
+ * only when it names that round, or names none and has the same day and time. A round with attendance open comes first.
  */
 export function nextMeeting(rounds: StudySession[], events: GroupEvent[], now: string): { round?: StudySession; event?: GroupEvent } | null {
-  const tied = (round: StudySession, event: GroupEvent) => event.startsAt.slice(0, 10) === round.date && (!round.startTime || event.startsAt.slice(11, 16) === round.startTime.slice(0, 5))
+  const tied = (round: StudySession, event: GroupEvent) => event.studySessionId != null ? event.studySessionId === round.id
+    : event.startsAt.slice(0, 10) === round.date && event.startsAt.slice(11, 16) === round.startTime?.slice(0, 5)
   const open = rounds.find(round => round.attendanceOpen)
   if (open) return { round: open, event: events.find(event => tied(open, event)) }
   const items = [

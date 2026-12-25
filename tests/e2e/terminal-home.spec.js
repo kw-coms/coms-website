@@ -182,3 +182,22 @@ test('the site layout decides which folder comes first', async ({ page }) => {
   await openHome(page, { lead: 'works' })
   await expect(page.locator('.tmh-dirs section').first()).toHaveAttribute('id', 'projects')
 })
+
+for (const member of [false, true]) {
+  test(`the works layout shows the circuit photo and still fits a desktop (${member ? 'member' : 'guest'})`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await openHome(page, { lead: 'works', member })
+    const photo = page.getByRole('img', { name: /회로 Lab에서 아두이노/ })
+    await expect(photo).toBeInViewport({ ratio: 1 })
+    expect(await photo.evaluate((image) => image.decode().then(() => image.naturalWidth))).toBeGreaterThan(0)
+    const foot = await page.locator('.tmh-win').boundingBox()
+    expect(foot.y + foot.height).toBeLessThanOrEqual(900)
+  })
+}
+
+test('the date of the activity does not end under the question button on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openHome(page, { timeline: happening('종강총회', -3, 'DONE') })
+  const note = await page.locator('main [data-id="event"] small').boundingBox()
+  expect(note.x + note.width).toBeLessThanOrEqual((await page.locator('.coms-ask-trigger').boundingBox()).x)
+})

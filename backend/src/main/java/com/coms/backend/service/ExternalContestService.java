@@ -229,16 +229,13 @@ public class ExternalContestService {
     private void storeSchool(int year, List<Parsed> parsed, Instant now) {
         Map<String, ExternalContest> existing = new HashMap<>();
         for (ExternalContest c : repository.findBySource(SCHOOL_SOURCE)) existing.put(c.getExternalId(), c);
-        Set<String> seen = new HashSet<>();
+        Map<String, ExternalContest> current = new HashMap<>();
         for (Parsed p : parsed) {
-            seen.add(p.externalId());
-            ExternalContest row = existing.computeIfAbsent(p.externalId(), id -> new ExternalContest(SCHOOL_SOURCE, id));
+            ExternalContest row = current.computeIfAbsent(p.externalId(), id -> existing.getOrDefault(id, new ExternalContest(SCHOOL_SOURCE, id)));
             row.update(p.title(), p.startAt(), p.endAt(), p.url(), SCHOOL_CATEGORY, now);
-            existing.put(p.externalId(), repository.save(row));
         }
-        for (ExternalContest old : existing.values()) {
-            if (old.getExternalId().startsWith(year + "-") && !seen.contains(old.getExternalId())) repository.delete(old);
-        }
+        repository.replace(current.values(), existing.values().stream()
+                .filter(old -> old.getExternalId().startsWith(year + "-") && !current.containsKey(old.getExternalId())).toList());
     }
 
     /** 읽지 못하는 항목이 하나라도 있으면 전체를 버린다(일부만 읽고 나머지를 지우지 않게). */

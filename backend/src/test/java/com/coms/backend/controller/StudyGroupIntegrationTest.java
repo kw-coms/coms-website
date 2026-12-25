@@ -311,6 +311,33 @@ class StudyGroupIntegrationTest {
                 .isEqualTo(StudyGroupMember.Status.APPROVED);
     }
 
+    @Test void everyoneWhoMayApproveHearsOfAProposal() throws Exception {
+        save("2026112420", Member.Role.OFFICER);
+        overrides.saveAndFlush(new MemberPermissionOverride("2026112420", Permission.ACTIVITY_WRITE,
+                MemberPermissionOverride.Effect.GRANT, MANAGER));
+        propose();
+        for (String approver : new String[] {MANAGER, "2026112420"})
+            assertThat(notifications.findTop30ByRecipientStudentIdOrderByCreatedAtDesc(approver)).hasSize(1);
+        assertThat(notifications.findTop30ByRecipientStudentIdOrderByCreatedAtDesc(MEMBER)).isEmpty();
+    }
+
+    @Test void onlyTheRemovedMemberIsToldTheyCannotApply() throws Exception {
+        long id = propose();
+        mvc.perform(post("/api/study-groups/{id}/approve", id).cookie(cookie(MANAGER)).header("Origin", ORIGIN))
+                .andExpect(status().isOk());
+        StudyGroupMember row = new StudyGroupMember();
+        row.setGroupId(id);
+        row.setStudentId(MEMBER);
+        row.setStatus(StudyGroupMember.Status.REMOVED);
+        memberships.saveAndFlush(row);
+        mvc.perform(get("/api/study-groups").cookie(cookie(MEMBER))).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].removed").value(true));
+        mvc.perform(get("/api/study-groups").cookie(cookie(LEADER))).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].removed").doesNotExist());
+        mvc.perform(get("/api/study-groups")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].removed").doesNotExist());
+    }
+
     @Test void deletedLeaderLosesMembershipAndGroupIsEnded() throws Exception {
         long id = propose();
         save("removed", Member.Role.USER);

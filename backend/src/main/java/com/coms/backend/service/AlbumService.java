@@ -35,6 +35,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.HashSet;
@@ -280,6 +281,11 @@ public class AlbumService {
                         readable(album.getId(), uploader); // access is checked again now that the group row is held
                     }
                     albums.findWithLockById(album.getId()).orElseThrow(AlbumService::notFound);
+                    // Looked up under the album lock, so two identical requests cannot both insert.
+                    AlbumPhoto stored = album.getActivityId() == null ? null : sameAsStored(album.getId(), processed, size);
+                    if (stored != null) {
+                        return stored;
+                    }
                     if (photos.totalBytes(album.getId()) + size > MAX_ALBUM_BYTES) {
                         throw new ResponseStatusException(HttpStatus.INSUFFICIENT_STORAGE,
                                 album.getStudyGroupId() == null
@@ -309,6 +315,26 @@ public class AlbumService {
             }
         }
         return new AlbumDtos.UploadResult(uploaded, rejected);
+    }
+
+    /**
+     * The activity's photo that this upload would store byte for byte, or null. A retry after a lost
+     * answer sends the same file again; the re-encoding is repeatable, so it comes out the same.
+     */
+    private AlbumPhoto sameAsStored(Long albumId, AlbumImageProcessor.Processed processed, long size) {
+        for (AlbumPhoto photo : photos.findByAlbumIdOrderByCreatedAtDescIdDesc(albumId)) {
+            if (photo.getSizeBytes() != size) {
+                continue;
+            }
+            try {
+                if (Arrays.equals(storage.load(photo.getStoredName()).getContentAsByteArray(), processed.display())) {
+                    return photo;
+                }
+            } catch (IOException | ResponseStatusException e) {
+                log.warn("Could not compare album file {}", photo.getStoredName(), e);
+            }
+        }
+        return null;
     }
 
     /** Runs inside the upload transaction: files written here are removed again if it does not commit. */

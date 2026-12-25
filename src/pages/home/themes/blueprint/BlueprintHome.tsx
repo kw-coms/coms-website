@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { useCalm } from '../../../../hooks/useCalm'
@@ -55,7 +55,7 @@ export default function BlueprintHome(props: OneScreenProps) {
           <div className="bp-sheet__in">
             <div className="bph-lead">
               <header id="opening">
-                <h1>
+                <h1 style={{ '--bph-n': [...title].length } as CSSProperties}>
                   {/^COM['’]s$/i.test(title.trim())
                     ? <>
                         <svg className="bph-mark" viewBox={`${X0 - 3} ${Y0 - 3} ${X1 - X0 + 6} ${Y1 - Y0 + 6}`} aria-hidden="true" focusable="false">{GLYPHS.map((glyph) => <path key={glyph.id} d={glyph.d} fillRule="evenodd" />)}</svg>
@@ -66,6 +66,7 @@ export default function BlueprintHome(props: OneScreenProps) {
                 <p className="bph-years"><span>{FOUNDED_YEAR}년 창립</span><b>{year - FOUNDED_YEAR}주년</b><span>{year}년</span></p>
                 <p className="bph-copy">{settings.homeHeroCopy}</p>
               </header>
+              {lead === 'works' && <figure className="bph-photo"><img src="/site-layout-lab.jpg" width="1152" height="591" decoding="async" alt="COM’s 회로 Lab에서 아두이노와 LED 회로를 연결한 화면" /><figcaption>참고 사진<span>회로 Lab에서 만든 회로</span></figcaption></figure>}
               {member ? (
                 <section className="bph-news" aria-label="오늘">
                   <ul>{today.map((entry) => <li key={entry.id}><EntryLink entry={entry} /></li>)}</ul>

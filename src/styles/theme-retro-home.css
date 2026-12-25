@@ -271,12 +271,12 @@
 		& .rs-home #about .rs-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
 		& .rs-home #rs-today .rs-tiles { grid-template-columns: minmax(0, 1fr) !important; }
 
-		/* news, not a menu entry: a full row with its note, because the note says when it is */
-		& .rs-home [data-id='event'] { grid-column: 1 / -1; }
-		& .rs-home :is(#rs-today li, [data-id='event']) a { flex-direction: row; align-items: center; gap: 12px; min-height: 60px; padding: 6px; text-align: start; }
-		& .rs-home :is(#rs-today li, [data-id='event']) svg { width: 32px; height: 32px; }
+		/* a full row with its note where the note is the point: when it is, and that only what closes this week is listed */
+		& .rs-home :is([data-id='event'], [data-id='opportunities']) { grid-column: 1 / -1; }
+		& .rs-home :is(#rs-today li, [data-id='event'], [data-id='opportunities']) a { flex-direction: row; align-items: center; gap: 12px; min-height: 60px; padding: 6px; text-align: start; }
+		& .rs-home :is(#rs-today li, [data-id='event'], [data-id='opportunities']) svg { width: 32px; height: 32px; }
 
-		& .rs-home :is(#rs-today li, [data-id='event']) small {
+		& .rs-home :is(#rs-today li, [data-id='event'], [data-id='opportunities']) small {
 			position: static;
 			width: auto;
 			height: auto;

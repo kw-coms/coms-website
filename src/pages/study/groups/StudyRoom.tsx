@@ -58,6 +58,10 @@ function Home({ group, onRound, onNewRound, onMembers }: { group: GroupView; onR
       </>}
     </section>
     <PinnedNotices group={group} />
+    {members.isError && !members.data && <section className="study-group-panel" aria-label="가입 요청">
+      <p role="alert" className="ui-error">가입 요청을 불러오지 못했어요.</p>
+      <div className="study-group-actions"><button type="button" className="apple-action-secondary" disabled={members.isFetching} onClick={() => void members.refetch()}>다시 시도</button></div>
+    </section>}
     {waiting > 0 && <button type="button" className="study-group-panel study-waiting" onClick={onMembers}>가입 요청 {waiting}건 <span aria-hidden="true">→</span></button>}
     {approved && !group.leader && <section className="study-group-panel" aria-label="내 할 일">
       <h2>내 할 일</h2>

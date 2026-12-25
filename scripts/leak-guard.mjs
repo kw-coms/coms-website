@@ -7,7 +7,7 @@
 //   node scripts/leak-guard.mjs bundle [dir]    built files in dist/ (default ./dist)
 //   node scripts/leak-guard.mjs digests <file>  server admin: no public flag-shaped text equals a real answer
 //   node scripts/leak-guard.mjs new [base] [tip...]  every file in the commits of tip (default HEAD) that base does not have
-//                                               (default: no origin/* branch has); also refuses photos, documents, other binaries and personal data
+//                                               (default: no branch of origin, or of the remote LEAK_GUARD_REMOTE names, has); also refuses photos, documents, other binaries and personal data
 //   node scripts/leak-guard.mjs staged          the same rules for what `git commit` is about to record
 //
 // Findings are masked (flag literals: shape and length only; tokens: 4 characters + an ellipsis; personal data: 1 character
@@ -164,7 +164,8 @@ const isUnread = (path, content) => isBinaryPath(path) || content.includes(0) ||
 // owner, date) or an unreadable block is refused.
 const HARMLESS_EXIF_TAGS = new Set([0x112, 0x11a, 0x11b, 0x128, 0x213, 0x9000, 0x9101, 0x9286, 0xa000, 0xa001, 0xa002, 0xa003, 0xa406])
 const EXIF_START = /Exif\0\0|(?:eXIf|EXIF[^]{4})(?=II\*\0|MM\0\*)/g
-const OTHER_PHOTO_METADATA = /exif:GPS|tiff:M(?:ake|odel)|Raw profile type (?:exif|APP1)/
+// The last one is a PNG's compressed XMP block: what it says cannot be read here.
+const OTHER_PHOTO_METADATA = /exif:GPS|tiff:M(?:ake|odel)|Raw profile type (?:exif|APP1)|iTXtXML:com\.adobe\.xmp\0\x01/
 export function hasPhotoMetadata(image) {
   const text = image.toString('latin1')
   if (OTHER_PHOTO_METADATA.test(text)) return true
@@ -198,8 +199,9 @@ const PERSONAL_DATA = [
   ['phone', /(?<![0-9A-Za-z]|\d\.)(?:\+82[-. ]?0?|0)1[016789][-. )\u2013]{0,3}([2-9]\d{2,3})[-. \u2013]{0,3}(\d{4})(?![0-9A-Za-z]|\.\d)/g, ([, middle, last]) => (sameDigit(middle) && sameDigit(last)) || countingRun(middle + last)],
   // Admission year, 3-digit department, 3-digit serial.
   ['student-number', /(?<![0-9A-Za-z]|\d\.)((?:19|20)\d\d)(\d{6})(?![0-9A-Za-z]|\.\d)/g, ([, year, rest]) => madeUpStudentNumber(year, rest) || recentDate(year, rest)],
-  ['email', /(?<![\w.%+-])([\w.%+-]{1,64})@(?:gmail\.com|naver\.com|daum\.net|hanmail\.net|kakao\.com|nate\.com|icloud\.com|outlook\.(?:com|kr)|hotmail\.com|kw\.ac\.kr)(?![\w-])/gi, ([, local]) =>
-    /^(?:example|sample|test|tester|user|your|you|me|name|id|email|mail|member|student|sponsor|admin|abc|foo|bar)[\d._-]*$/i.test(local) || (/^\d{10}$/.test(local) && madeUpStudentNumber(local.slice(0, 4), local.slice(4)))],
+  // Any address, except at the names reserved for examples, at the site's own host, at GitHub (git@, noreply) and icon@2x.png.
+  ['email', /(?<![\w.%+-])([\w.%+-]{1,64})@(?!(?:[\w-]+\.)*(?:example(?:\.(?:com|net|org))?|invalid|test|localhost|coms\.kw\.ac\.kr|github\.com)(?![\w-]|\.\w)|\d+x\.(?:png|jpe?g|webp|avif|gif|svg)(?![\w-]))(?:[\w-]+\.)+[a-z]{2,}(?![\w-])/gi, ([, local]) =>
+    /^(?:example|sample|test|tester|user|your|you|name|id|email|mail|member|student|sponsor|admin|abc|foo|bar)[\d._-]*$/i.test(local) || (/^\d{10}$/.test(local) && madeUpStudentNumber(local.slice(0, 4), local.slice(4)))],
 ]
 const maskPersonal = (value) => `${value[0]}…(len ${value.length})`
 
@@ -228,8 +230,8 @@ function readBlobs(cwd, entries) {
 
 // Every file version the push would publish, so one that was added and deleted again is still listed.
 // known: public commits, the ones the new commits start from and base itself.
-export function newFiles({ cwd = repoRoot, base = '', tips = ['HEAD'] } = {}) {
-  const range = [...tips, '--not', base || '--remotes=origin']
+export function newFiles({ cwd = repoRoot, base = '', tips = ['HEAD'], remote = process.env.LEAK_GUARD_REMOTE } = {}) {
+  const range = [...tips, '--not', ...(base ? [base] : ['--remotes=origin', ...(remote ? [`--remotes=${remote}`] : [])])]
   const fresh = new Map(lines(git(cwd, ['rev-list', '--objects', '--filter=object:type=blob', '--filter-provided-objects', ...range])).map((line) => [line.split(' ', 1)[0], line.slice(line.indexOf(' ') + 1)]))
   // rev-list names each content once. The log names every path it was committed under, and the rules depend on the path.
   const raw = git(cwd, ['log', '--format=', '--root', '--raw', '--no-abbrev', '--no-renames', '--diff-merges=separate', '--diff-filter=d', '-z', ...range]).toString('utf8').split('\0')

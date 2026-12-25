@@ -187,6 +187,7 @@ export default function TerminalHome(props: OneScreenProps) {
                 </section>
               )}
             </div>
+            {lead === 'works' && <figure className="tmh-photo"><img src="/site-layout-lab.jpg" width="1152" height="591" decoding="async" alt="COM’s 회로 Lab에서 아두이노와 LED 회로를 연결한 화면" /><figcaption>회로 Lab에서 만든 회로</figcaption></figure>}
           </div>
 
           <p aria-hidden="true"><Ps user={user} /> ls</p>

@@ -34,7 +34,8 @@
 	/* ------------------------------------------------------------------ the name, its age as a dimension, and recruiting */
 	/* recruiting stands on the row of the front view, under the same heavy rule as the groups beside it */
 	& .bph-lead { display: flex; flex-direction: column; justify-content: space-between; gap: 30px; }
-	& .bp-home h1 { color: var(--bp-ink); font-size: clamp(2.5rem, 5vw, 4rem); font-weight: 800; line-height: 1.1; }
+	/* --bph-n is the number of letters in the name: a long one is set smaller, so the title block stays on the first screen */
+	& .bp-home h1 { color: var(--bp-ink); font-size: clamp(1.375rem, calc(30rem / var(--bph-n)), clamp(2.5rem, 5vw, 4rem)); font-weight: 800; line-height: 1.15; }
 
 	& .bph-mark { display: block; width: min(100%, 19rem); height: auto; overflow: visible; }
 
@@ -65,14 +66,24 @@
 
 	& .bph-copy { margin-top: 22px; font-size: 1.375rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.45; text-wrap: balance; white-space: pre-line; }
 
+	/* works first: a photo pinned to the drawing */
+	& .bp-home .bph-photo { margin: 0; border: 1px solid var(--bp-ink); }
+	& .bph-photo img { display: block; width: 100%; height: auto; }
+	/* members have more below it: a lower crop keeps the sheet on one screen */
+	@media (min-width: 1260px) { & .bph-photo:has(+ .bph-news) img { height: 100px; object-fit: cover; } }
+	& .bph-photo figcaption { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-top: 1px solid var(--bp-ink); color: var(--bp-ink-2); font-size: 0.8125rem; }
+
 	& .bph-recruit { min-height: var(--bph-d); }
 	& .bph-recruit p { margin-top: 14px; color: var(--bp-ink-2); font-size: 0.875rem; line-height: 1.6; }
 	& .bp-home .bp-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 	& .bp-home .bp-actions { --appearance-primary-bg: var(--bp-acc); --appearance-primary-color: var(--bp-acc-on); } /* the one filled shape on the sheet */
 
 	& .bph-news { min-height: calc(var(--bph-d) + 58px); } /* a view and the parts list under it */
-	& .bph-news ul { border: 1px solid var(--bp-ink); }
-	& .bph-news li + li { border-top: 1px solid var(--bp-fine); }
+	& .bph-news > ul { border: 1px solid var(--bp-ink); }
+	& .bph-news > ul > li + li { border-top: 1px solid var(--bp-fine); }
+	/* the card that says who is in room 403 (RoomNowCard) wears the frame of the list above it */
+	& .bp-home .room-now { margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(--bp-ink); border-radius: 0; background: none; }
+	& .bp-home .room-now :is(li, button) { border-radius: 0; }
 	& .bp-home .bph-news a { padding: 9px 12px; }
 
 	/* ------------------------------------------------------------------ the drawing */
@@ -193,6 +204,7 @@
 		& .bph-sheet .bp-refs { font-size: 0.625rem; }
 		& .bph-sheet .bp-sheet__in { row-gap: 20px; padding: 18px 14px 0; }
 		& .bph-lead { flex-direction: column; gap: 20px; }
+		& .bph-lead > * { flex: none; }
 		& .bph-mark { width: min(100%, 15rem); }
 		& .bph-years { max-width: 15rem; margin-top: 10px; font-size: 0.75rem; }
 		& .bph-copy { margin-top: 14px; font-size: 1.125rem; }
@@ -208,6 +220,7 @@
 		& .bph-view li + li { border-top: 0; }
 		& .bph-view li { border-bottom: 1px solid var(--bp-fine); }
 		& .bp-home .bph-view li a { height: 100%; }
+		& .bph-view li[data-id='event'] { grid-column: 1 / -1; } /* its date must not end under the round question button */
 		& .bph-parts { display: block; margin: 0; padding: 12px 14px 6px; }
 		& .bp-home .bp-tb { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 4px 60px 0 -14px; }
 		& .bp-home .bp-tb > .bp-tb__wide ~ div { border-block: 1px solid var(--bp-ink); border-bottom: 0; border-left: 0; }

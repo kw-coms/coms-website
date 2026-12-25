@@ -94,7 +94,7 @@ public class GroupScheduleService {
     }
 
     private static boolean blank(String value) { return value == null || value.isBlank(); }
-    private static View view(GroupEvent e) { return new View(e.getId(), e.getTitle(), e.getStartsAt(), e.getPlace(), e.getSourcePollId()); }
+    private static View view(GroupEvent e) { return new View(e.getId(), e.getTitle(), e.getStartsAt(), e.getPlace(), e.getSourcePollId(), e.getStudySessionId()); }
     private static ResponseStatusException conflict(String m) { return new ResponseStatusException(HttpStatus.CONFLICT, m); }
     private static ResponseStatusException notFound(String m) { return new ResponseStatusException(HttpStatus.NOT_FOUND, m); }
 }

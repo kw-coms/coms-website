@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 
 public interface ExternalContestRepository extends JpaRepository<ExternalContest, Long> {
@@ -24,4 +25,11 @@ public interface ExternalContestRepository extends JpaRepository<ExternalContest
 
     @Transactional
     long deleteBySourceAndEndAtBefore(String source, Instant cutoff);
+
+    /** 저장과 삭제를 한 번에 반영한다: 날짜를 옮긴 일정이 옛 날짜와 새 날짜에 같이 보이는 순간이 없다. */
+    @Transactional
+    default void replace(Collection<ExternalContest> current, Collection<ExternalContest> gone) {
+        saveAll(current);
+        deleteAll(gone);
+    }
 }
