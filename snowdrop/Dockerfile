@@ -6,8 +6,8 @@ FROM eclipse-temurin:21-jre-alpine
 # Before ADD on purpose: newer BuildKit (the server's 0.34) gives a directory that ADD creates the --chmod of the file,
 # and nobody but root can enter a 644 directory.
 WORKDIR /app
-ADD --checksum=sha256:14acdbcf4f6e6f186b637513c3833b18519ddffb96a452ae049c25e55196253b --chmod=644 \
-    https://github.com/kw-coms/coms-website/releases/download/snowdrop-coms-v7/server-all.jar /app/server.jar
+ADD --checksum=sha256:72d5a18a38a9e325a3512972f39131388ce19b8f767fbfe76e4a79667cb269dd --chmod=644 \
+    https://github.com/kw-coms/coms-website/releases/download/snowdrop-coms-v8/server-all.jar /app/server.jar
 
 # The three volumes of docker-compose.yml. Docker gives an empty volume the owner of the directory it is mounted on.
 # Group 101 is the backend's app user (backend/Dockerfile): the app writes its login secret 0640, for that group to read.
