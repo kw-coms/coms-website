@@ -69,6 +69,21 @@ export function lengthsFrom(slot: string, now = new Date()): number[] {
   return out
 }
 
+/**
+ * The stretch picked by dragging from `anchor` to `over`, two slots of one day in either order: a start and a length in
+ * minutes. It stops before the first slot that is not free, and at the longest booking.
+ */
+export function stretch(anchor: string, over: string, free: (slot: string) => boolean): { start: string; minutes: number } {
+  const step = over < anchor ? -STEP_MINUTES : STEP_MINUTES
+  let last = anchor
+  let minutes = STEP_MINUTES
+  while (last !== over && minutes < MAX_MINUTES && free(addMinutes(last, step))) {
+    last = addMinutes(last, step)
+    minutes += STEP_MINUTES
+  }
+  return { start: step < 0 ? last : anchor, minutes }
+}
+
 /** Block end times after `start` ("HH:mm"): the same limits as a booking. */
 export function endTimesFrom(start: string): string[] {
   const slot = `2000-01-01T${start}`
