@@ -26,7 +26,7 @@ export default function RoomTab({ manager }: { manager: boolean }) {
   const today = seoulToday()
   const [from, setWeek] = useState(() => weekStart(today))
   const [selectedDay, setSelectedDay] = useState(() => weekday(today))
-  const [pick, setPick] = useState<string | null>(null)
+  const [chosen, setPick] = useState<string | null>(null)
   const [minutes, setMinutes] = useState(60)
   // The first press picks a start, the next one an end; after that (or after a drag) a press starts over.
   const [ended, setEnded] = useState(false)
@@ -91,6 +91,12 @@ export default function RoomTab({ manager }: { manager: boolean }) {
     const { booking, block } = at(slot)
     return !booking && !block && slot > nowMinute && lengthsFrom(slot).length > 0
   }
+  // Someone else took the start, or it has begun, since it was picked.
+  const gone = chosen !== null && query.isSuccess && !isFree(chosen)
+  const pick = gone ? null : chosen
+  useEffect(() => {
+    if (gone) showToast({ message: '고른 시간은 이제 예약할 수 없어요. 다른 시간을 골라 주세요.', tone: 'error' })
+  }, [gone])
   // Only lengths that end before the next booking or blocked time are offered.
   const lengths = pick ? lengthsFrom(pick).filter((m) => stretch(pick, addMinutes(pick, m - STEP_MINUTES), isFree).minutes === m) : []
   const length = lengths.includes(minutes) ? minutes : lengths[lengths.length - 1] ?? STEP_MINUTES
@@ -107,14 +113,22 @@ export default function RoomTab({ manager }: { manager: boolean }) {
     if (byKeyboard) requestAnimationFrame(() => lengthField.current?.focus())
   }
   const begin = (event: React.PointerEvent, slot: string) => {
-    // The last picked slot is the handle: it moves the end. A finger scrolls the page everywhere else.
+    // The last picked slot is the handle: it moves the end. A finger or a pen scrolls the page everywhere else.
     const handle = slot === lastSlot
-    if (event.button !== 0 || (event.pointerType === 'touch' && !handle)) return
+    // Control and a click is the right button of a Mac.
+    if (event.button !== 0 || event.ctrlKey || (event.pointerType !== 'mouse' && !handle)) return
     drag.current = { anchor: handle && pick ? pick : slot, over: slot }
   }
   const move = (event: PointerEvent) => {
     const current = drag.current
     if (!current) return
+    // The release never arrived (a system menu or a dialog took it): moving without a button is not a drag.
+    if (!(event.buttons & 1)) {
+      drag.current = null
+      dragged.current = false
+      setDragging(false)
+      return
+    }
     // Only the height of the pointer counts: the drag stays on its day, and goes on outside the timetable or the window.
     const column = [...(grid.current?.querySelectorAll<HTMLElement>(`[data-slot^="${current.anchor.slice(0, 10)}"]`) ?? [])]
     const over = (column.filter((cell) => cell.getBoundingClientRect().top <= event.clientY).at(-1) ?? column[0])?.dataset.slot
@@ -176,7 +190,7 @@ export default function RoomTab({ manager }: { manager: boolean }) {
     if (!canBook || lengthsFrom(slot).length === 0) return <div className="bk-cell bk-free bk-static" aria-hidden="true" />
     const picked = pick !== null && lastSlot !== null && pick <= slot && slot <= lastSlot
     return (
-      <button type="button" className={`bk-cell bk-free${picked ? ' bk-picked' : ''}${slot === lastSlot ? ' bk-grip' : ''}`} aria-pressed={picked} aria-label={`${dayLabel(day)} ${time} 예약하기`}
+      <button type="button" className={`bk-cell bk-free${picked ? ' bk-picked' : ''}${slot === lastSlot ? ' bk-grip' : ''}`} aria-pressed={picked || undefined} aria-label={`${dayLabel(day)} ${time} 예약하기`}
         onPointerDown={(event) => begin(event, slot)} onClick={(event) => press(slot, event.detail === 0)}>
         {slot === pick && <b>{timeOf(pick)}~{timeOf(addMinutes(pick, length))}</b>}
       </button>

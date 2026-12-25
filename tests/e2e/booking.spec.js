@@ -490,6 +490,33 @@ test('two clicks pick a start and an end, and no offered length runs into the ne
   await expect(form.getByLabel('길이')).toBeFocused()
 })
 
+test('a pick ends when someone else takes its start, and a lost release does not leave a drag running', async ({ page }) => {
+  await asMember(page)
+  const day = seoulDay(1)
+  const state = { bookings: [{ ...booked(day, '09:00', '09:30'), id: 5, mine: true }], blocks: [] }
+  await mockRoom(page, state)
+  await page.route('**/api/room-bookings/5', (route) => {
+    state.bookings = [booked(day, '15:00', '15:30')]
+    return route.fulfill({ status: 204 })
+  })
+  await page.goto('/booking')
+  const form = page.getByRole('form', { name: '예약 요청하기' })
+  // A system menu can take the release: the pointer then moves with no button held.
+  const start = await centre(cellAt(page, day, '15:00'))
+  await page.mouse.move(start.x, start.y)
+  await page.mouse.down()
+  await page.evaluate(({ x, y }) => window.dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: y, buttons: 0 })), { x: start.x, y: start.y + 90 })
+  await expect(page.getByTestId('room-grid')).not.toHaveClass(/is-dragging/)
+  await expect(form).toHaveCount(0)
+  await page.mouse.up()
+  await expect(form).toContainText('15:00부터 16:00까지')
+  // The list is read again after the member's own booking is cancelled, and 15:00 now belongs to someone else.
+  await page.getByTestId('room-grid').getByRole('button', { name: /예약 취소/ }).first().click()
+  await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name: /확인|취소하기|예약 취소/ }).first().click()
+  await expect(page.getByText('고른 시간은 이제 예약할 수 없어요.')).toBeVisible()
+  await expect(form).toHaveCount(0)
+})
+
 test('an officer can block the picked time from the same form', async ({ page }) => {
   await asOfficer(page)
   const day = seoulDay(1)
@@ -552,5 +579,21 @@ test.describe('on a phone', () => {
     await swipe(cellAt(page, day, '15:00'), -last.height * 2)
     await expect(form).toContainText('13:00부터 14:30까지')
     expect(await page.evaluate(() => window.scrollY)).toBe(before)
+  })
+
+  test('the purpose field keeps a usable width when a leader also picks who books', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await asMember(page)
+    const day = seoulDay(1)
+    await mockRoom(page, { bookings: [], blocks: [] })
+    await page.route('**/api/room-bookings/groups', (route) => route.fulfill({ json: [{ id: 7, name: '알고리즘 소모임', kind: 'CLUB' }] }))
+    await page.goto('/booking')
+    await page.getByRole('group', { name: '요일 고르기' }).getByRole('button').nth(3).tap()
+    await cellAt(page, day, '15:00').tap()
+    const form = page.getByRole('form', { name: '예약 요청하기' })
+    await expect(form.getByLabel('예약 주체')).toBeVisible()
+    expect((await form.getByLabel(/목적/).boundingBox()).width).toBeGreaterThan(120)
+    const last = await cellAt(page, day, '15:30').boundingBox()
+    expect(last.y + last.height).toBeLessThanOrEqual((await form.boundingBox()).y)
   })
 })

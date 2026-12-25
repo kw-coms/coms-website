@@ -60,10 +60,10 @@ button.bk-booked { cursor: pointer; }
 
 .bk-daytabs { display: none; }
 @media (max-width: 640px) {
-  .bk-pick-bar .bk-grow { flex-basis: 0; }
+  .bk-pick-bar .bk-grow { flex-basis: 140px; }
   .bk-pick-bar .bk-pick-actions { flex: 1 0 100%; }
   .bk-pick-bar .bk-pick-actions button { flex: 1 1 auto; }
-  .bk-slot, .bk-cell { scroll-margin-bottom: 220px; }
+  .bk-slot, .bk-cell { scroll-margin-bottom: 280px; }
   .bk-tabs { padding: 0 8px; }
   .bk-tabs button { flex: 1; padding: 0 8px; }
   .bk-daytabs { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
