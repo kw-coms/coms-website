@@ -168,6 +168,16 @@ test('a phone shows when the next activity is', async ({ page }) => {
   expect((await note.boundingBox()).width).toBeGreaterThan(60)
 })
 
+test('the round question button does not cover the recruit buttons on the first screen of an iPhone', async ({ page }) => {
+  await page.setViewportSize({ width: 402, height: 714 }) // measured: iPhone 17, Safari, bars shown
+  await openHome(page)
+  const ask = await page.locator('button, a').filter({ hasText: '질문하기' }).last().boundingBox()
+  for (const link of await page.locator('.tmh-actions a').all()) {
+    const box = await link.boundingBox()
+    expect(box.y + box.height).toBeLessThanOrEqual(ask.y)
+  }
+})
+
 test('the site layout decides which folder comes first', async ({ page }) => {
   await openHome(page, { lead: 'works' })
   await expect(page.locator('.tmh-dirs section').first()).toHaveAttribute('id', 'projects')

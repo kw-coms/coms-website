@@ -1,22 +1,18 @@
 import { useEffect, useRef } from 'react'
 import { createCanvasLoop } from '../../kit/canvasLoop'
+import { createTurn, FACES, HOME, type Face } from '../logoCube'
 
 // The club's logo, a cube with C, S and M on its faces, turning on the screen as text: every cell of a character grid looks along one
 // ray at the cube and prints the character of what it hits. It spins in once, then stands as in the logo and sways a little; the pointer
 // tilts it, and pointing at a folder turns that folder's face to the front. Calm: one still picture in the logo's pose.
-
-export type Face = 'C' | 'S' | 'M'
 
 const LETTER: Record<Face, string[]> = {
   C: ['11111', '10000', '10000', '10000', '11111'],
   S: ['11111', '10000', '11111', '00001', '11111'],
   M: ['11111', '10101', '10101', '10101', '10101'],
 }
-const FACES: Face[] = ['M', 'S', 'C'] // by the axis they stand on: x, y, z
 const INK = '#%@&8W'
 const PAPER = '   .:'
-const HOME = [-Math.PI / 4, 0.6155] // yaw and pitch of the logo: all three faces the same size
-const POSE: Record<Face, number[]> = { C: [-0.3, 0.26], M: [-1.27, 0.26], S: [-0.3, 1.2] }
 
 const hash = (a: number, b: number) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v) }
 
@@ -38,9 +34,7 @@ export default function LogoCube({ calm, face }: { calm: boolean; face: Face | n
       faint = Number(css.getPropertyValue('--tmh-faint')) || 0.4
     }
     readColors()
-    const tilt = { x: 0, y: 0 }
-    let yaw = HOME[0] - Math.PI * 2
-    let pitch = -0.3
+    const turn = createTurn([HOME[0] - Math.PI * 2, -0.3], () => wanted.current)
     let shown = 0
     let W = 0
     let H = 0
@@ -54,6 +48,7 @@ export default function LogoCube({ calm, face }: { calm: boolean; face: Face | n
       const rows = Math.floor(H / ch)
       const left = (W - cols * cw) / 2
       const R = Math.min(W, H) / 3.45
+      const [yaw, pitch] = turn.pose()
       const [cy, sy, cp, sp] = [Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch)]
       // the ray in the cube's own space: the same direction for every cell, so its slab distances are worked out once
       const dir = [cp * sy, -sp, -cp * cy].map((v) => (Math.abs(v) < 1e-6 ? 1e-6 : v))
@@ -113,34 +108,25 @@ export default function LogoCube({ calm, face }: { calm: boolean; face: Face | n
       calm,
       maxDpr: 2,
       onResize: (w, h) => { W = w; H = h },
-      prepareStill: () => { [yaw, pitch] = HOME },
+      prepareStill: turn.rest,
       draw: (t, dt) => {
         if (dt) {
-          const pose = wanted.current ? POSE[wanted.current] : [HOME[0] + Math.sin(t / 1900) * 0.16 + tilt.x * 0.35, HOME[1] + Math.sin(t / 2700) * 0.07 + tilt.y * 0.25]
-          const ease = 1 - Math.exp(-dt * 3.4)
-          yaw += (pose[0] - yaw) * ease
-          pitch += (pose[1] - pitch) * ease
+          turn.step(t, dt)
           if (t - shown < 30) return
           shown = t
         }
         paint(t)
       },
     })
-    if (!loop) return
+    if (!loop) { turn.dispose(); return }
     if (loop.still) loop.queueStill()
     else loop.start()
 
-    const onMove = (event: PointerEvent) => {
-      if (event.pointerType === 'touch') return
-      tilt.x = (event.clientX / window.innerWidth) * 2 - 1
-      tilt.y = (event.clientY / window.innerHeight) * 2 - 1
-    }
-    window.addEventListener('pointermove', onMove, { passive: true })
     const mode = new MutationObserver(() => { readColors(); if (loop.still) loop.queueStill() })
     mode.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme-mode'] })
     return () => {
       mode.disconnect()
-      window.removeEventListener('pointermove', onMove)
+      turn.dispose()
       loop.dispose()
     }
   }, [calm])
