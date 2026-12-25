@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { useCalm } from '../../../../hooks/useCalm'
-import { usePhone } from '../../../../hooks/usePhone'
+import { useMediaQuery } from '../../../../hooks/usePhone'
 import { isFullPageLink } from '../../../../utils/fullPageLink'
 import { FOUNDED_YEAR } from '../../kit/summaries'
 import RoomNowCard from '../../RoomNowCard'
@@ -34,13 +34,13 @@ function EntryLink({ entry }: { entry: HomeEntry }) {
 export default function BlueprintHome(props: OneScreenProps) {
   const { member, settings } = props
   const calm = useCalm()
-  const phone = usePhone()
+  const stacked = useMediaQuery('(max-width: 699px)') // where theme-blueprint-home.css puts the views in one column
   const { lead, recruit, groups, today, tools } = useOneScreen(props)
   const [face, setFace] = useState<Face | null>(null)
   const front = lead === 'intro' ? null : FACE[groups[0].id] // the site layout's first group faces the visitor
   // The projection fixes where a view stands, so there the keyboard follows the drawing (top view, front view, right view) and the
-  // layout's first group is the cube's face. A phone stacks the groups in the layout's own order.
-  const views = phone ? groups : [...groups].sort((a, b) => ORDER.indexOf(FACE[a.id]) - ORDER.indexOf(FACE[b.id]))
+  // layout's first group is the cube's face. One column stacks the groups in the layout's own order.
+  const views = stacked ? groups : [...groups].sort((a, b) => ORDER.indexOf(FACE[a.id]) - ORDER.indexOf(FACE[b.id]))
   const title = settings.homeHeroTitle
   const year = new Date().getFullYear()
   const cohort = `${settings.recruitCohort} ${recruit.label}`.trim()

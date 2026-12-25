@@ -158,8 +158,10 @@ test('the site layout decides which group comes first on a phone, and the keyboa
   await page.setViewportSize({ width: 390, height: 844 })
   await openHome(page, { lead: 'works' })
   expect(await order()).toEqual(['projects', 'about', 'activities'])
-  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.setViewportSize({ width: 700, height: 900 })
   await expect.poll(order).toEqual(['activities', 'about', 'projects'])
+  await page.setViewportSize({ width: 699, height: 900 }) // the widest single column
+  await expect.poll(order).toEqual(['projects', 'about', 'activities'])
 })
 
 for (const lead of ['learn', 'works']) {
