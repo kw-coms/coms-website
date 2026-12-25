@@ -14,6 +14,7 @@ let phone = true
 window.matchMedia = () => ({ get matches() { return phone }, addEventListener() {}, removeEventListener() {} })
 globalThis.requestAnimationFrame = () => 1
 globalThis.cancelAnimationFrame = () => {}
+globalThis.ResizeObserver = class { observe() {} disconnect() {} }
 window.scrollTo = () => {}
 Object.defineProperty(window.HTMLElement.prototype, 'offsetParent', { configurable: true, get() { return document.body } })
 globalThis.__tourAuth = { user: null, loading: false, logout: async () => true }

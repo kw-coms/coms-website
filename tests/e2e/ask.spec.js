@@ -655,6 +655,29 @@ test.describe('ask button on a phone', () => {
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
   })
 
+  test('the back-to-top button returns after a long jump, a turned phone, and a page that folds up to its end', async ({ page }) => {
+    await prepareMobileAsk(page)
+    await page.goto('/about')
+    await expect(page.locator('main h1').first()).toBeVisible()
+    await page.evaluate(() => { const tall = document.createElement('div'); tall.id = 'tall'; tall.style.height = '6000px'; document.querySelector('main').append(tall) })
+    const top = page.locator('.coms-to-top')
+    const scrollBy = (by) => page.evaluate((by) => window.scrollBy({ top: by, behavior: 'instant' }), by)
+    const size = page.viewportSize()
+    // A link to a section far below, or going back to a place deep in the page.
+    await scrollBy(size.height * 2 + 100)
+    await expect(top).toHaveCSS('opacity', '1')
+    await scrollBy(200)
+    await expect(top).toHaveCSS('opacity', '0')
+    // Still a phone's layout after the turn (767px and below).
+    await page.setViewportSize({ width: 700, height: size.width })
+    await expect(top).toHaveCSS('opacity', '1')
+    await scrollBy(200)
+    await expect(top).toHaveCSS('opacity', '0')
+    // The rest of the page folds away: what is on the screen is now its end, without a scroll.
+    await page.evaluate(() => { const tall = document.querySelector('#tall'); tall.style.height = `${window.scrollY + window.innerHeight - (document.documentElement.scrollHeight - tall.offsetHeight)}px` })
+    await expect(top).toHaveCSS('opacity', '1')
+  })
+
   for (const theme of ['', 'terminal', 'retro', 'blueprint', 'room403', 'folio']) for (const layout of ['compact', 'scenes']) {
     test(`the question button stays in the top bar of the ${theme || 'default'} home (${layout})`, async ({ page }) => {
       await prepareMobileAsk(page, theme, layout)

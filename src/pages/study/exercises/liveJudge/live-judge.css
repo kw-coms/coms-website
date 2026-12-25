@@ -111,6 +111,12 @@
   .judge-zone .lj-cc i { font-size: 11px; }
   .judge-zone .lj-ed { min-height: 300px; }
 }
+/* A finger: the button at full size, with room around it, and no keyboard shortcut on it. */
+@media (hover: none), (pointer: coarse) {
+  .judge-zone .lj-right { padding-block: 6px; }
+  .judge-zone .lj-submit { min-height: 44px; }
+  .judge-zone .lj-submit kbd { display: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   .judge-zone .lj-spin { animation: none; }
   .judge-zone .lj-cc, .judge-zone .lj-chip { transition: none; }
@@ -120,5 +126,7 @@
 .judge-zone .lj :not(pre) > code { padding: 0; border: 0; border-radius: 0; background: none; }
 .judge-zone .lj textarea.lj-src { padding: 16px 28px 20px 4px; border: 0; border-radius: 0; background: transparent; color: transparent; font-size: 13px; line-height: 21px; }
 @media (max-width: 640px) { .judge-zone .lj textarea.lj-src { font-size: 12px; } }
+/* The field is 16px on an iPhone (base.css): the drawn text under it and the line numbers follow, or the caret drifts away from the letters. */
+@supports (-webkit-touch-callout: none) { .judge-zone .lj .lj-hl, .judge-zone .lj .lj-gut { font-size: 16px; } }
 .judge-zone .lj .lj-tab { padding: 0 18px; }
 .judge-zone .lj pre { margin: 0; border: 0; background: none; }

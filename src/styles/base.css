@@ -29,6 +29,11 @@ body {
    off the right edge. With 0 the track keeps to the container and the text breaks inside it. It sits in the base
    layer with zero specificity, so a min-w-* utility or any other rule that sets a min-width still wins. */
 @layer base {
+	/* Safari on a Mac ignores min-height on a select: it drew them 21-24px tall beside 44px fields. It does follow height. */
+	select:not([multiple], [size]) {
+		height: 44px;
+	}
+
 	:where(#main-content) :where(.grid, .tp-milestone, .club-sets-grid) > :where(*) {
 		min-width: 0;
 	}
@@ -364,6 +369,15 @@ select {
 	[aria-disabled="true"] {
 		cursor: default;
 		pointer-events: none;
+	}
+}
+
+/* Safari on an iPhone or iPad zooms the whole page in when a field with text under 16px gets the focus, and leaves it zoomed.
+   Only Safari there knows -webkit-touch-callout. The two fields left out are larger than 16px; a select does not zoom. */
+@supports (-webkit-touch-callout: none) {
+	input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file'], .coms-attend-input, .coms-quick-input),
+	textarea {
+		font-size: 16px !important;
 	}
 }
 

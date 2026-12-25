@@ -220,6 +220,11 @@
 	font-weight: 600;
 	cursor: pointer;
 }
+@media (hover: none), (pointer: coarse) {
+	.coms-perf-notice button {
+		min-height: 44px;
+	}
+}
 .coms-perf-notice button:hover {
 	background: var(--app-surface-elevated);
 }

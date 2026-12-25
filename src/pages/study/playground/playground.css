@@ -142,4 +142,8 @@ html.pg-lock { overflow: hidden; }
   .study-page .pg-btn { min-height: 30px; padding: 0 9px; }
   .study-page .pg-small { min-height: 28px; }
 }
+@media (hover: none), (pointer: coarse) {
+  .study-page .pg-btn { min-height: 40px; padding: 0 12px; }
+  .study-page .pg-small { min-height: 36px; }
+}
 :root[data-perf='lite'] .study-page .pg-btn { transition: none; animation: none; }
