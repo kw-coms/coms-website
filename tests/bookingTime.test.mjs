@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { addDays, addMinutes, currentSlot, endTimesFrom, halfHours, lengthsFrom, scheduleFrom, seoulMinute, seoulToday, weekStart, weekday } from '../src/utils/bookingTime.ts'
+import { addDays, addMinutes, currentSlot, endTimesFrom, halfHours, lengthsFrom, scheduleFrom, seoulMinute, seoulToday, stretch, weekStart, weekday } from '../src/utils/bookingTime.ts'
 
 assert.equal(addMinutes('2026-12-09T23:30', 60), '2026-12-10T00:30')
 // Weeks start on Monday: Wed 2026-12-09 and Sun 2026-12-13 share a week; Mon 12-14 starts the next.
@@ -29,4 +29,15 @@ assert.deepEqual(lengthsFrom('2026-12-30T10:00', early), [])
 assert.equal(scheduleFrom('2026-12-01', '2026-12-08', false), '2026-12-01')
 assert.equal(scheduleFrom('2026-11-30', '2026-12-08', false), '2026-12-01')
 assert.equal(scheduleFrom('2026-11-30', '2026-12-08', true), '2026-11-30')
+// A drag picks every slot between its two ends, in either direction, and never runs over a taken slot or 3 hours.
+const day = '2026-12-10T'
+const taken = new Set([`${day}13:00`, `${day}16:00`])
+const free = (slot) => !taken.has(slot)
+assert.deepEqual(stretch(`${day}14:00`, `${day}14:00`, free), { start: `${day}14:00`, minutes: 30 })
+assert.deepEqual(stretch(`${day}14:00`, `${day}15:00`, free), { start: `${day}14:00`, minutes: 90 })
+assert.deepEqual(stretch(`${day}15:00`, `${day}14:00`, free), { start: `${day}14:00`, minutes: 90 })
+assert.deepEqual(stretch(`${day}14:00`, `${day}18:00`, free), { start: `${day}14:00`, minutes: 120 })
+assert.deepEqual(stretch(`${day}15:00`, `${day}10:00`, free), { start: `${day}13:30`, minutes: 120 })
+assert.deepEqual(stretch(`${day}17:00`, `${day}21:30`, free), { start: `${day}17:00`, minutes: 180 })
+assert.deepEqual(stretch(`${day}21:30`, `${day}17:00`, free), { start: `${day}19:00`, minutes: 180 })
 console.log('bookingTime ok')

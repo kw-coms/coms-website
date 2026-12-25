@@ -88,7 +88,7 @@ function LoanForm({ item, onDone, onClose, fail }: { item: EquipmentItem; onDone
       <label className="bk-field">쓰임새 (선택)<input className="ui-field" value={note} maxLength={200} placeholder="예: 해커톤 준비" onChange={(event) => setNote(event.target.value)} /></label>
       <p className="text-xs text-[var(--app-muted)]">한 번에 최대 14일까지 빌릴 수 있어요.</p>
       <div className="flex gap-2">
-        <button type="submit" className="apple-action min-h-11 px-4 text-sm" disabled={ask.isPending}>신청하기</button>
+        <button type="submit" className="apple-action-primary min-h-11 px-4 text-sm" disabled={ask.isPending}>신청하기</button>
         <button type="button" className="apple-action-secondary min-h-11 px-4 text-sm" onClick={onClose}>닫기</button>
       </div>
     </form>
@@ -135,7 +135,7 @@ function NewEquipment({ onChanged, fail }: { onChanged: () => void; fail: (err: 
         <label className="bk-field bk-grow">이름<input className="ui-field" value={name} maxLength={100} onChange={(event) => setName(event.target.value)} required /></label>
         <label className="bk-field bk-grow">설명<input className="ui-field" value={description} maxLength={500} onChange={(event) => setDescription(event.target.value)} /></label>
         <label className="bk-field">수량<input type="number" min={1} max={999} className="ui-field w-24" value={quantity} onChange={(event) => setQuantity(Number(event.target.value))} /></label>
-        <button type="submit" className="apple-action min-h-11 px-4 text-sm" disabled={add.isPending}>등록</button>
+        <button type="submit" className="apple-action-primary min-h-11 px-4 text-sm" disabled={add.isPending}>등록</button>
       </form>
     </section>
   )
@@ -160,7 +160,7 @@ function ManagerLoans({ onChanged, fail }: { onChanged: () => void; fail: (err: 
             <span>{loan.memberName ? <MemberLink profileId={loan.memberProfileId} name={loan.memberName} generation={loan.memberGeneration} dense /> : '회원'} · {loan.equipmentName} · {loan.startDate} ~ {loan.dueDate} · <b className={loan.overdue ? 'bk-late' : ''}>{statusText(loan)}</b>{loan.note ? ` · ${loan.note}` : ''}</span>
             <span className="flex gap-2">
               {loan.status === 'REQUESTED' && <>
-                <button type="button" className="apple-action min-h-11 px-3 text-sm" onClick={() => decide.mutate({ id: loan.id, action: 'approve' })}>승인 {loan.memberName}</button>
+                <button type="button" className="apple-action-primary min-h-11 px-3 text-sm" onClick={() => decide.mutate({ id: loan.id, action: 'approve' })}>승인 {loan.memberName}</button>
                 <button type="button" className="apple-action-secondary min-h-11 px-3 text-sm" onClick={() => decide.mutate({ id: loan.id, action: 'reject' })}>거절 {loan.memberName}</button>
               </>}
               {loan.status === 'APPROVED' && <button type="button" className="apple-action-secondary min-h-11 px-3 text-sm" onClick={() => decide.mutate({ id: loan.id, action: 'return' })}>반납 처리 {loan.memberName}</button>}
