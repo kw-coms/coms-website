@@ -143,7 +143,7 @@ function RecordsPanel() {
               {record.status === 'PENDING' && <button type="button" onClick={() => review.mutate({ record, approve: true })} disabled={review.isPending} className={action} aria-label={`${record.title} 승인`}><Check size={14} aria-hidden="true" /> 승인</button>}
               {record.status === 'PENDING' && <button type="button" onClick={() => review.mutate({ record, approve: false })} disabled={review.isPending} className={action} aria-label={`${record.title} 반려`}><X size={14} aria-hidden="true" /> 반려</button>}
               <button type="button" onClick={() => setEditing(record)} className={action} aria-label={`${record.title} 수정`}><Pencil size={14} aria-hidden="true" /> 수정</button>
-              {record.hasPhoto && <button type="button" onClick={() => removePhoto.mutate(record)} className={action} aria-label={`${record.title} 사진 빼기`}><ImageOff size={14} aria-hidden="true" /> 사진 빼기</button>}
+              {record.hasPhoto && <button type="button" onClick={async () => { if (await confirmDialog({ message: `'${record.title}' 기록의 사진을 지울까요?`, confirmText: '지우기', tone: 'danger' })) removePhoto.mutate(record) }} className={action} aria-label={`${record.title} 사진 빼기`}><ImageOff size={14} aria-hidden="true" /> 사진 빼기</button>}
               <button type="button" onClick={() => remove(record)} className={action} aria-label={`${record.title} 삭제`}><Trash2 size={14} aria-hidden="true" /> 삭제</button>
             </div>
           </RecordCard>
@@ -204,7 +204,7 @@ function CohortEditor({ card }: { card: CohortCard }) {
           <button type="submit" disabled={save.isPending} className={primary}>저장</button>
           <input ref={file} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(event) => { const picked = event.target.files?.[0]; if (picked) cover.mutate(picked); event.target.value = '' }} />
           <button type="button" onClick={() => file.current?.click()} disabled={cover.isPending} className={action}><Upload size={14} aria-hidden="true" /> 대표 사진</button>
-          {card.hasCover && <button type="button" onClick={() => cover.mutate(null)} disabled={cover.isPending} className={action}><ImageOff size={14} aria-hidden="true" /> 사진 빼기</button>}
+          {card.hasCover && <button type="button" onClick={async () => { if (await confirmDialog({ message: `${card.generation}기 대표 사진을 지울까요?`, confirmText: '지우기', tone: 'danger' })) cover.mutate(null) }} disabled={cover.isPending} className={action}><ImageOff size={14} aria-hidden="true" /> 사진 빼기</button>}
         </div>
       </div>
     </form>

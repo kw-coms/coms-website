@@ -5,6 +5,8 @@ import { confirmDialog } from '../../components/common/ConfirmDialog'
 import { deadlineText, deleteClubForm, FORM_CATEGORIES, getClubFormAggregates, isFormCategory, listAdminClubForms, listClubFormResponses, QUESTION_KINDS, saveClubForm, type ClubForm, type ClubFormWrite, type FormCategory, type Question, type QuestionKind } from '../../services/clubFormApi'
 import { listAdminHackathonEvents } from '../../services/hackathonApi'
 import { useAuth } from '../../contexts/useAuth'
+import { useUnsavedGuard } from './useUnsavedGuard'
+import { confirmLeave } from '../../hooks/useLeaveGuard'
 
 const action = 'apple-action-secondary inline-flex min-h-10 items-center px-3 text-sm'
 const input = 'mt-1 w-full rounded-lg border border-[var(--app-hairline-strong)] bg-[var(--app-bg)] px-3 py-2 text-sm text-[var(--app-text)]'
@@ -33,6 +35,9 @@ function FormEditor({ initial, eventId, category, schemaLocked, studyOnly, onSav
   initial?: ClubForm; eventId: number | null; category: FormCategory; schemaLocked: boolean; studyOnly: boolean; onSaved: (form: ClubForm) => void
 }) {
   const [draft, setDraft] = useState<ClubFormWrite>(() => initial ?? initialForm(category, eventId))
+  const [kept, setKept] = useState(draft)
+  useUnsavedGuard(JSON.stringify(draft) !== JSON.stringify(kept), { name: 'club-form' })
+  const startFrom = async (template: ClubFormWrite) => { if (await confirmLeave('club-form')) { setDraft(template); setKept(template) } }
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   const events = useQuery({ queryKey: ['admin', 'hackathon', 'events'], queryFn: listAdminHackathonEvents, enabled: draft.category === 'HACKATHON' })
@@ -53,8 +58,8 @@ function FormEditor({ initial, eventId, category, schemaLocked, studyOnly, onSav
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h3 className="font-bold">{initial ? '양식 수정' : '새 양식 만들기'}</h3>
       {!initial && !studyOnly && <div className="flex flex-wrap gap-2">
-        <button type="button" className={action} onClick={() => setDraft(initialForm('HACKATHON', eventId))} disabled={pending}>해커톤 신청 양식</button>
-        <button type="button" className={action} onClick={() => setDraft(initialForm('TEAM_PROJECT', null))} disabled={pending}>팀프 수요조사 양식</button>
+        <button type="button" className={action} onClick={() => void startFrom(initialForm('HACKATHON', eventId))} disabled={pending}>해커톤 신청 양식</button>
+        <button type="button" className={action} onClick={() => void startFrom(initialForm('TEAM_PROJECT', null))} disabled={pending}>팀프 수요조사 양식</button>
       </div>}
     </div>
     <fieldset disabled={pending} className="grid min-w-0 gap-4">
@@ -161,7 +166,7 @@ export default function AdminClubForms() {
   return <section aria-label="신청·수요조사 관리" className="space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div><h2 className="text-xl font-bold">신청·수요조사</h2><p className="mt-2 text-sm text-[var(--app-muted)]">질문과 접수 기간을 정하고, 회원 응답을 확인할 수 있습니다.</p></div>
-      <button type="button" className={action} onClick={() => { setEditor(editor === 'new' ? null : 'new'); setNotice(''); setError('') }}>{editor === 'new' ? '작성 닫기' : '새 양식 만들기'}</button>
+      <button type="button" className={action} onClick={async () => { if (!await confirmLeave('club-form')) return; setEditor(editor === 'new' ? null : 'new'); setNotice(''); setError('') }}>{editor === 'new' ? '작성 닫기' : '새 양식 만들기'}</button>
     </div>
     {notice && <p role="status" className="text-sm">{notice}</p>}
     {error && <p role="alert" className="text-sm text-[var(--verdict-wrong)]">{error}</p>}
@@ -169,13 +174,13 @@ export default function AdminClubForms() {
     {list.isPending && <p role="status">양식을 불러오는 중…</p>}
     {list.isError && <p role="alert">양식을 불러오지 못했습니다. <button type="button" className="underline" onClick={() => void list.refetch()}>다시 불러오기</button></p>}
     {list.data?.length === 0 && <p className="text-sm">아직 만든 양식이 없습니다.</p>}
-    {Boolean(list.data?.length) && <label className={label}>관리할 양식<select className={input} value={selected ?? ''} onChange={e => { setSelected(Number(e.target.value) || null); setPage(0); setEditor(null); setNotice(''); setError('') }}>
+    {Boolean(list.data?.length) && <label className={label}>관리할 양식<select className={input} value={selected ?? ''} onChange={async e => { const next = Number(e.target.value) || null; if (!await confirmLeave('club-form')) return; setSelected(next); setPage(0); setEditor(null); setNotice(''); setError('') }}>
       <option value="">선택</option>{list.data?.map(form => <option key={form.id} value={form.id}>{form.title} · {FORM_CATEGORIES[form.category]}</option>)}
     </select></label>}
     {current && editor !== 'new' && <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <p className="mr-2 text-sm">{current.open ? '접수 중' : '접수 닫힘'} · {deadlineText(current.closesAt)}</p>
-        <button type="button" className={action} onClick={() => setEditor(editor === 'edit' ? null : 'edit')}>{editor === 'edit' ? '편집 닫기' : '편집'}</button>
+        <button type="button" className={action} onClick={async () => { if (await confirmLeave('club-form')) setEditor(editor === 'edit' ? null : 'edit') }}>{editor === 'edit' ? '편집 닫기' : '편집'}</button>
         {current.open && <Link to={'/forms/' + current.id} className={action}>양식 열기</Link>}
         <button type="button" className={action} onClick={() => void copy(current)}>링크 복사</button>
         {responses.data?.total === 0 && <button type="button" disabled={deleting} className={action} onClick={() => void remove(current)}>양식 삭제</button>}

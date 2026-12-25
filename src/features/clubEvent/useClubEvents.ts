@@ -36,5 +36,5 @@ export function useClubEvents(loadErrorMessage) {
     queryClient.setQueryData(CLUB_EVENTS_QUERY_KEY, (prev) => (Array.isArray(prev) ? prev.filter((item) => item.id !== id) : []))
   }
 
-  return { user, authLoading, events, loading, loadError, prependEvent, mergeEvent, removeEvent }
+  return { user, authLoading, events, loading, loadError, retry: () => { void query.refetch() }, prependEvent, mergeEvent, removeEvent }
 }

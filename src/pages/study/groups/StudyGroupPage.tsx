@@ -22,6 +22,7 @@ import './studyGroups.css'
 // 소모임 tabs. A study's members get their own room (StudyRoom); everyone else in a study gets the intro alone.
 type Tab = '소개' | '공지' | '대화' | '일정' | '회차/출석' | '사진첩' | '멤버' | '관리'
 const tabs: Tab[] = ['소개', '공지', '대화', '일정', '회차/출석', '사진첩', '멤버', '관리']
+const tabSlug: Record<Tab, string> = { 소개: 'info', 공지: 'notices', 대화: 'chat', 일정: 'schedule', '회차/출석': 'rounds', 사진첩: 'albums', 멤버: 'members', 관리: 'manage' }
 const cardClass = 'study-group-panel'
 
 function RoundCard({ group, session, canEditRounds, refresh }: { group: GroupView; session: StudySession; canEditRounds: boolean; refresh: () => void }) {
@@ -97,15 +98,15 @@ export default function StudyGroupPage() {
   const id = Number(useParams().groupId)
   const tabsId = useId()
   // A notice notification opens the group with ?notice=<id>: land on the notice tab and bring that notice into view.
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   // An invite code travels in the address fragment, which the browser never sends to a server. It is read once and dropped from the address.
   const [invite] = useState(() => new URLSearchParams(window.location.hash.replace(/^#/, '')).get('invite') ?? '')
   useEffect(() => { if (window.location.hash.includes('invite=')) window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search) }, [])
   const noticeParam = Number(params.get('notice'))
   const focusNotice = Number.isSafeInteger(noticeParam) && noticeParam > 0 ? noticeParam : undefined
-  const [picked, setPicked] = useState<{ tab: Tab; notice?: number }>({ tab: '소개' })
-  const tab: Tab = focusNotice && picked.notice !== focusNotice ? '공지' : picked.tab
-  const setTab = (next: Tab) => setPicked({ tab: next, notice: focusNotice })
+  // The open tab is kept in the address, so Back from an album or a reload lands on it.
+  const tab: Tab = focusNotice ? '공지' : tabs.find(item => tabSlug[item] === params.get('tab')) ?? '소개'
+  const setTab = (next: Tab) => setParams(next === '소개' ? {} : { tab: tabSlug[next] }, { replace: true })
   const client = useQueryClient()
   const { user } = useAuth()
   const { can } = usePermissions()

@@ -50,6 +50,8 @@ import MemberLink from '../components/MemberLink'
 import { memberLabel } from '../utils/memberProfile'
 import ErrorState from '../components/common/ErrorState'
 import { Skeleton, SkeletonGroup } from '../components/common/Skeleton'
+import { josa } from '../utils/josa'
+import { useLeaveGuard } from '../hooks/useLeaveGuard'
 
 /**
  * Meeting polls ("일정 조율"): a member opens a poll over a few dates and a daily time window,
@@ -323,6 +325,7 @@ function PollView({ id }: { id: string }) {
   const [draft, setDraft] = useState<string | null>(null)
   const mySlots = draft ?? savedSlots
   const dirty = draft !== null && draft !== savedSlots
+  const release = useLeaveGuard(dirty, '칠한 시간을 아직 저장하지 않았습니다. 떠나면 사라집니다.')
   const [focusIndex, setFocusIndex] = useState<number | null>(null)
 
   const apply = (next: MeetingPollDetail) => {
@@ -364,6 +367,7 @@ function PollView({ id }: { id: string }) {
       // A group's schedule panel lists this poll too; drop its copy so no dead link stays.
       void queryClient.invalidateQueries({ queryKey: ['study'] })
       showToast({ message: '일정 조율을 지웠습니다.' })
+      release()
       navigate('/meet')
     },
     onError: (err: Error) => showToast({ message: err.message || '지우지 못했습니다.', tone: 'error' }),
@@ -403,7 +407,7 @@ function PollView({ id }: { id: string }) {
   const handleRegister = async (range: BestRange) => {
     if (!poll || registerMutation.isPending) return
     const when = `${formatPollDate(range.date)} ${formatMinute(range.startMinute)} ~ ${formatMinute(range.endMinute)}`
-    if (!(await confirmDialog({ message: `"${poll.title}"을(를) ${when} 일정으로 동아리 캘린더에 등록할까요?` }))) return
+    if (!(await confirmDialog({ message: `"${poll.title}"${josa(poll.title, '을', '를')} ${when} 일정으로 동아리 캘린더에 등록할까요?` }))) return
     registerMutation.mutate(range)
   }
 

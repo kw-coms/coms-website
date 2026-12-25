@@ -1,6 +1,7 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import { UNSAFE_NavigationContext as NavigationContext } from 'react-router-dom'
 import { confirmDialog } from '../components/common/ConfirmDialog'
+import { confirmLeave } from './useLeaveGuard'
 import { draftFieldsEqual, removeDraft, writeDraft, type DraftFields } from '../utils/editorDraft'
 import { isMemberSessionCurrent, memberSessionEpoch, subscribeMemberSession } from '../utils/memberSession'
 
@@ -11,7 +12,7 @@ type SaveState = 'saved' | 'failed' | 'none'
 let activeLeaveCheck: (() => Promise<boolean>) | null = null
 
 export function confirmEditorLeave(): Promise<boolean> {
-  return activeLeaveCheck?.() ?? Promise.resolve(true)
+  return activeLeaveCheck?.() ?? confirmLeave()
 }
 
 function leaveMessage(state: SaveState) {

@@ -14,11 +14,14 @@ import StudyRounds from './StudyRounds'
 import { useRounds } from './groupHooks'
 import { STUDY_LIST } from './studyGroupHelpers'
 import { dayText, isHttps, listOf, nextMeeting, openHomework, nowKst } from './roundHelpers'
+import { confirmLeave } from '../../../hooks/useLeaveGuard'
 
 type Tab = '홈' | '회차' | '대화' | '멤버'
 const tabs: Tab[] = ['홈', '회차', '대화', '멤버']
 const views = { notices: '공지 전체', schedule: '날짜 투표', albums: '사진첩', info: '모임 정보' } as const
 type View = keyof typeof views | ''
+// How each tab is written in the address (?tab=chat); a page opened from 홈 uses its own key there.
+const tabSlug: Record<Tab, string> = { 홈: '', 회차: 'rounds', 대화: 'chat', 멤버: 'members' }
 type Picked = { tab: Tab; view: View; round?: number; creating?: boolean; link: string }
 
 const positive = (value: string | null) => { const number = Number(value); return Number.isSafeInteger(number) && number > 0 ? number : undefined }
@@ -80,17 +83,27 @@ export default function StudyRoom({ group, invite, refresh }: { group: GroupView
   const { can } = usePermissions()
   const client = useQueryClient()
   // A notification opens the room with ?notice=<id> or ?round=<id>; a later click inside the room wins until the address changes.
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   const notice = positive(params.get('notice'))
   const roundParam = positive(params.get('round'))
   const link = notice ? `notice:${notice}` : roundParam ? `round:${roundParam}` : ''
-  const [picked, setPicked] = useState<Picked>({ tab: '홈', view: '', link: '' })
+  const [picked, setPicked] = useState<Picked>(() => {
+    const slug = params.get('tab') ?? ''
+    return { tab: tabs.find(tab => tabSlug[tab] === slug) ?? '홈', view: Object.hasOwn(views, slug) ? slug as View : '', link: '' }
+  })
+  if (!link && picked.link) setPicked({ ...picked, link: '' })
   const current: Picked = link && picked.link !== link
     ? notice ? { tab: '홈', view: 'notices', link } : { tab: '회차', view: '', round: roundParam, link }
     : picked
   const [managing, setManaging] = useState(false)
   // Leaving the tab drops the form: a round it already saved is in the list, and an empty form would post it twice.
-  const go = (next: Partial<Picked> & { tab: Tab }) => setPicked({ view: '', creating: next.tab === current.tab && current.creating, ...next, link })
+  // The address follows (no history entry), so Back from an album or a reload lands on the same tab.
+  const go = async (next: Partial<Picked> & { tab: Tab }) => {
+    if ((next.tab !== current.tab || (next.view ?? '') !== current.view) && !(await confirmLeave())) return
+    setPicked({ view: '', creating: next.tab === current.tab && current.creating, ...next, link })
+    const slug = next.view || tabSlug[next.tab]
+    setParams(slug ? { tab: slug } : {}, { replace: true })
+  }
   const back = useRef<HTMLButtonElement>(null)
   const opener = useRef<string>('')
   useEffect(() => {

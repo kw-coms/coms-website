@@ -217,7 +217,7 @@ export function WriteForm({ onCancel, onSave, initialFile }: {
         )}
       </div>
 
-      {error && <p className="ui-error">{error}</p>}
+      {error && <p role="alert" className="ui-error">{error}</p>}
       <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:justify-end">
         <button
           type="submit"

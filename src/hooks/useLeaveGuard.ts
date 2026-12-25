@@ -1,0 +1,119 @@
+import { useCallback, useContext, useEffect, useRef, type ContextType } from 'react'
+import { UNSAFE_NavigationContext as NavigationContext } from 'react-router-dom'
+import { confirmDialog } from '../components/common/ConfirmDialog'
+import { memberSessionEpoch } from '../utils/memberSession'
+
+type Navigator = ContextType<typeof NavigationContext>['navigator']
+type Guard = { message: string; epoch: number; name: string }
+
+/** A filter or an opened layer in the address keeps the form; another page or tab throws it away. */
+const samePlace = (next: URL, here: URL) => next.pathname === here.pathname && next.searchParams.get('tab') === here.searchParams.get('tab')
+const guards = new Set<Guard>()
+let watched: Navigator | null = null
+let asking = false
+
+// After a logout there is nobody left who could save.
+const active = () => [...guards].filter((guard) => guard.epoch === memberSessionEpoch())
+
+async function ask(message: string) {
+  asking = true
+  const leave = await confirmDialog({ message, confirmText: '떠나기', cancelText: '계속 작성', tone: 'danger' })
+  // Cleared a moment later: the Back that closed the question must not raise it again.
+  window.setTimeout(() => { asking = false }, 0)
+  return leave
+}
+
+/** Asks before something on this page is thrown away, or only the form called `name`. True at once when nothing would be lost. */
+export async function confirmLeave(name?: string): Promise<boolean> {
+  const held = active().filter((guard) => name === undefined || guard.name === name)
+  if (!held.length) return true
+  const leave = await ask(held[0].message)
+  // Agreed to once: the move that follows must not ask again.
+  if (leave) for (const guard of held) guards.delete(guard)
+  return leave
+}
+
+// Where the page stood when it was last moved; read while a guard is up.
+let here: URL
+let index: number | undefined
+function arrive() {
+  here = new URL(window.location.href)
+  index = window.history.state?.idx
+}
+const inTheWay = (next: URL) => samePlace(next, here) ? undefined : active()[0]
+
+// BrowserRouter has no blocker, so its navigator is wrapped once.
+function watch(navigator: Navigator) {
+  arrive()
+  if (watched === navigator) return
+  watched = navigator
+  for (const kind of ['push', 'replace'] as const) {
+    const original = navigator[kind]
+    navigator[kind] = (to, state, options) => {
+      const run = () => {
+        original.call(navigator, to, state, options)
+        arrive()
+      }
+      const next = typeof to === 'string' ? to : `${to.pathname ?? here.pathname}${to.search ?? ''}`
+      const guard = inTheWay(new URL(next, window.location.href))
+      if (!guard) return run()
+      void ask(guard.message).then((leave) => { if (leave) run() })
+    }
+  }
+}
+
+// Back has already changed the address when it is heard. It is undone first, and done again after a yes.
+let undoing: { message: string; delta: number } | null = null
+let approved = false
+function onBack(event: PopStateEvent) {
+  if (undoing) {
+    event.stopImmediatePropagation()
+    const { message, delta } = undoing
+    undoing = null
+    if (asking) return
+    void ask(message).then((leave) => {
+      if (!leave) return
+      approved = true
+      window.history.go(delta)
+    })
+    return
+  }
+  const guard = approved || !guards.size ? undefined : inTheWay(new URL(window.location.href))
+  const delta = window.history.state?.idx - (index ?? NaN)
+  approved = false
+  if (!guard || !delta) return arrive()
+  event.stopImmediatePropagation()
+  undoing = { message: guard.message, delta }
+  window.history.go(-delta)
+}
+// The window calls its popstate listeners in the order they were added, capture or not. This one has to be there before
+// the router's, so it is added as the module loads: the header imports it (through useEditorDraft) before the app mounts.
+if (typeof window !== 'undefined') window.addEventListener('popstate', onBack)
+
+/**
+ * While `dirty`, asks before a link, Back, a reload or closing the tab throws away what was typed.
+ * Returns `release`: call it when the text is saved and the page moves on by itself.
+ */
+export function useLeaveGuard(dirty: boolean, message = '저장하지 않은 내용이 있습니다. 떠나면 사라집니다.', name = '') {
+  // Without a router around it (a component test) there are no links to hold, only the tab.
+  const navigator = useContext(NavigationContext)?.navigator
+  const own = useRef<Guard | null>(null)
+  useEffect(() => {
+    if (!dirty) return undefined
+    if (navigator) watch(navigator)
+    const guard = { message, epoch: memberSessionEpoch(), name }
+    own.current = guard
+    guards.add(guard)
+    const warn = (event: BeforeUnloadEvent) => {
+      if (!guards.has(guard)) return
+      event.preventDefault()
+      event.returnValue = ''
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => {
+      guards.delete(guard)
+      window.removeEventListener('beforeunload', warn)
+    }
+  }, [dirty, message, name, navigator])
+  return useCallback(() => { if (own.current) guards.delete(own.current) }, [])
+}
