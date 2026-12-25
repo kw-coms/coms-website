@@ -4,7 +4,6 @@ import { useAuth } from '../contexts/useAuth'
 import { companionReturnTo } from './companionReturnTo'
 import PageShell from '../components/PageShell'
 import { memberProfilePath } from '../utils/memberProfile'
-import { scrollToTopInstant } from '../utils/themeColors'
 import { ROOM_CHECK_IN_ENABLED } from '../hooks/useRoomPresence'
 
 const Archive = lazy(() => import('../pages/Archive'))
@@ -278,10 +277,7 @@ export function RecruitNoticePage() {
   const navigate = useNavigate()
   const location = useLocation()
   const from = location.state?.from || '/'
-  const goApply = () => {
-    scrollToTopInstant()
-    navigate('/recruit')
-  }
+  const goApply = () => navigate('/recruit')
 
   return (
     <PageShell wide full>

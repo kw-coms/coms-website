@@ -1,6 +1,7 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import { UNSAFE_NavigationContext as NavigationContext } from 'react-router-dom'
 import { confirmDialog } from '../components/common/ConfirmDialog'
+import { confirmLeave } from './useLeaveGuard'
 import { draftFieldsEqual, removeDraft, writeDraft, type DraftFields } from '../utils/editorDraft'
 import { isMemberSessionCurrent, memberSessionEpoch, subscribeMemberSession } from '../utils/memberSession'
 
@@ -11,7 +12,7 @@ type SaveState = 'saved' | 'failed' | 'none'
 let activeLeaveCheck: (() => Promise<boolean>) | null = null
 
 export function confirmEditorLeave(): Promise<boolean> {
-  return activeLeaveCheck?.() ?? Promise.resolve(true)
+  return activeLeaveCheck?.() ?? confirmLeave()
 }
 
 function leaveMessage(state: SaveState) {
@@ -142,7 +143,7 @@ export function useEditorDraft({ storageKey, baseRevision, baseline, current, ha
     let leaving = false
     const guard = (kind: 'push' | 'replace') => (...args: Parameters<typeof navigator.push>) => {
       const run = () => original[kind].apply(navigator, args as never)
-      if (leaving || isSameAddress(args[0] as NavigateTarget) || !sessionValid()) return run()
+      if (leaving || !alive || isSameAddress(args[0] as NavigateTarget) || !sessionValid()) return run()
       if (approvedNavigation.current) {
         approvedNavigation.current = false
         return run()

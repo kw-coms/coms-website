@@ -59,12 +59,15 @@ assert.equal(
 // --- List filter survives Back -------------------------------------------------------------
 // App.tsx keys the routed page by pathname, so list -> detail -> Back remounts the list. Both
 // lists read their filter from the query string on mount and mirror it there with replace.
+// Reading and writing the address is shared (src/utils/listAddress.ts, tested with values in listAddress.test.mjs).
 for (const [name, source] of [['notices', notices], ['archive', archive]]) {
-  assert.match(source, /useState\(\(\) => searchParams\.get\('q'\) \?\? ''\)/, `${name} should restore the search text from the URL`)
-  assert.match(source, /searchParams\.get\('category'\)/, `${name} should restore the category from the URL`)
+  assert.match(source, /listView\(searchParams, /, `${name} should read its category, search, order and length from the URL`)
+  assert.match(source, /useState\(startView\.query\)/, `${name} should restore the search text from the URL`)
+  assert.match(source, /useState\(startView\.category\)/, `${name} should restore the category from the URL`)
+  assert.match(source, /useState\(startView\.sort\)/, `${name} should restore the order from the URL`)
   assert.match(
     source,
-    /setSearchParams\(params, \{ replace: true \}\)/,
+    /setSearchParams\(listParams\([\s\S]*?\), \{ replace: true \}\)/,
     `${name} should mirror the filter into the URL without adding history entries`,
   )
 }

@@ -4,6 +4,8 @@ import { apiUrl } from '../../services/apiClient'
 import type { Submission, SubmissionDraft, SubmissionTiming } from '../../services/teamProjectApi'
 import { formatBytes, formatWhen, megabytes, STATUS_LABEL, submissionStatusLabel } from './teamProjects'
 import { MarkdownEditor, MarkdownText } from './markdown'
+import { useLeaveGuard } from '../../hooks/useLeaveGuard'
+import { josa } from '../../utils/josa'
 
 export function StatusChip({ status, timing }: { status: keyof typeof STATUS_LABEL; timing?: SubmissionTiming | null }) {
   return <span className="tp-chip" data-status={status}>{submissionStatusLabel(status, timing)}</span>
@@ -42,11 +44,15 @@ type EditorProps = {
   onDelete?: () => void
 }
 
+/** The name the server keeps (TeamProjectService.safeFilename), to find a file again in what it stored. */
+const storedName = (name: string) => name.replace(/[\p{Cc}\p{Cf}]/gu, '').replace(/["<>:*?|]/g, '_').trim()
 const fileKey = (file: File) => `${file.name}\u0000${file.size}\u0000${file.lastModified}`
 
 /** Text, any number of links, up to `maxFiles` files of any type. New files are added; existing ones can be taken off. */
 export function SubmissionEditor({ title, submission, busy, progress, limits, onSave, onCancelUpload, onDelete }: EditorProps) {
   const maxFiles = limits.maxFiles ?? 10 // an older server may not send it
+  // The saved submission this editor started from. A newer one is taken over only while nothing here is unsaved.
+  const [base, setBase] = useState(submission)
   const [body, setBody] = useState(submission?.body ?? '')
   const [links, setLinks] = useState<string[]>(submission?.links.length ? submission.links : [''])
   const [newFiles, setNewFiles] = useState<File[]>([])
@@ -55,16 +61,32 @@ export function SubmissionEditor({ title, submission, busy, progress, limits, on
   const [pickNotice, setPickNotice] = useState('')
   const keptFiles = (submission?.files ?? []).filter(file => !removeFileIds.includes(file.id))
   const cleanLinks = links.map(link => link.trim()).filter(Boolean)
+  const unsaved = body !== (base?.body ?? '') || JSON.stringify(cleanLinks) !== JSON.stringify(base?.links ?? []) || newFiles.length > 0 || removeFileIds.length > 0
+  useLeaveGuard(unsaved && !busy)
+  const newer = submission?.updatedAt !== base?.updatedAt
+  if (newer && !busy) {
+    // A save whose answer got lost may still have stored files: sending them again would double them.
+    const stored = (submission?.files ?? []).filter(file => !base?.files.some(old => old.id === file.id))
+    const left = newFiles.filter(file => !stored.some(item => item.originalName === storedName(file.name) && item.fileSize === file.size))
+    if (left.length !== newFiles.length) setNewFiles(left)
+    else if (!unsaved || (body === (submission?.body ?? '') && left.length === 0 && JSON.stringify(cleanLinks) === JSON.stringify(submission?.links ?? [])
+      && !submission?.files.some(file => removeFileIds.includes(file.id)))) {
+      setBase(submission)
+      setBody(submission?.body ?? '')
+      setLinks(submission?.links.length ? submission.links : [''])
+      setRemoveFileIds([])
+    }
+  }
   const empty = !body.trim() && cleanLinks.length === 0 && newFiles.length === 0 && keptFiles.length === 0
   const pick = (picked: File[]) => {
     const notices: string[] = []
     const next = [...newFiles]
     let total = next.reduce((sum, file) => sum + file.size, 0)
     for (const file of picked) {
-      if (next.some(existing => fileKey(existing) === fileKey(file))) { notices.push(`${file.name}은(는) 이미 선택했습니다.`); continue }
-      if (keptFiles.length + next.length >= maxFiles) { notices.push(`${file.name}을(를) 더하면 파일이 ${maxFiles}개를 넘습니다.`); continue }
-      if (file.size > limits.maxFileBytes) { notices.push(`${file.name}(${formatBytes(file.size)})은(는) 파일 하나당 최대 ${megabytes(limits.maxFileBytes)}MB를 넘어 올릴 수 없습니다.`); continue }
-      if (total + file.size > limits.maxRequestBytes) { notices.push(`${file.name}을(를) 더하면 한 번에 올릴 수 있는 전체 크기(${megabytes(limits.maxRequestBytes)}MB)를 넘습니다. 나눠서 저장해 주세요.`); continue }
+      if (next.some(existing => fileKey(existing) === fileKey(file))) { notices.push(`${file.name}${josa(file.name, '은', '는')} 이미 선택했습니다.`); continue }
+      if (keptFiles.length + next.length >= maxFiles) { notices.push(`${file.name}${josa(file.name, '을', '를')} 더하면 파일이 ${maxFiles}개를 넘습니다.`); continue }
+      if (file.size > limits.maxFileBytes) { notices.push(`${file.name}(${formatBytes(file.size)}) 파일은 하나당 최대 ${megabytes(limits.maxFileBytes)}MB를 넘어 올릴 수 없습니다.`); continue }
+      if (total + file.size > limits.maxRequestBytes) { notices.push(`${file.name}${josa(file.name, '을', '를')} 더하면 한 번에 올릴 수 있는 전체 크기(${megabytes(limits.maxRequestBytes)}MB)를 넘습니다. 나눠서 저장해 주세요.`); continue }
       next.push(file)
       total += file.size
     }
@@ -74,9 +96,10 @@ export function SubmissionEditor({ title, submission, busy, progress, limits, on
   }
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    if (await onSave({ body, links: cleanLinks, newFiles, removeFileIds })) { setNewFiles([]); setRemoveFileIds([]); setPickNotice(''); setPickerKey(key => key + 1) }
+    if (await onSave({ body, links: cleanLinks, newFiles, removeFileIds: removeFileIds.filter(id => submission?.files.some(file => file.id === id)) })) { setNewFiles([]); setRemoveFileIds([]); setPickNotice(''); setPickerKey(key => key + 1) }
   }
   return <form onSubmit={submit} aria-label={`${title} 제출`} className="space-y-4">
+    {newer && !busy && <p role="status" className="text-sm font-semibold">쓰는 사이에 이 제출이 바뀌었습니다. 저장하면 지금 화면에 쓴 내용으로 바뀝니다.</p>}
     <MarkdownEditor label="내용" rows={8} maxLength={20000} value={body} onChange={setBody} placeholder="주제, 계획, 진행 상황 등 자유롭게 적어 주세요." />
     <fieldset className="space-y-2"><legend className="text-sm font-semibold">링크</legend>
       {links.map((link, index) => <div key={index} className="flex gap-2">

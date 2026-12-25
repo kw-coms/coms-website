@@ -1,61 +1,47 @@
 import { useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import MemberLink from '../../components/MemberLink'
+import { useModalFocus } from '../../hooks/useModalFocus'
 import { ChevronLeft, ChevronRight, Trash2, X } from 'lucide-react'
 import { photoUrl, type AlbumPhoto } from '../../services/albumApi'
 
 const SWIPE_PX = 50
 
 /** Full-size viewer: arrow keys and swipes move, Escape closes, focus returns to the grid. */
-export default function PhotoViewer({ photos, index, canDelete, onIndex, onClose, onDelete }: {
+export default function PhotoViewer({ photos, index, canDelete, onStep, onClose, onDelete }: {
   photos: AlbumPhoto[]
   index: number
   canDelete: (photo: AlbumPhoto) => boolean
-  onIndex: (next: number) => void
+  /** One photo on (1) or back (-1); at either end nothing happens. */
+  onStep: (step: number) => void
   onClose: () => void
   onDelete: (photo: AlbumPhoto) => void
 }) {
   const photo = photos[index]
   const closeRef = useRef<HTMLButtonElement>(null)
   const touchStart = useRef<number | null>(null)
-  const go = (step: number) => {
-    const next = index + step
-    if (next >= 0 && next < photos.length) onIndex(next)
-  }
-  // The key handler is registered once; it reads the latest callbacks from here.
-  const latest = useRef({ go, onClose })
-  useEffect(() => { latest.current = { go, onClose } })
+  const viewer = useModalFocus(true, onClose, { initialFocusRef: closeRef })
+  // The key handler is registered once; it reads the latest callback from here.
+  const latest = useRef(onStep)
+  useEffect(() => { latest.current = onStep })
 
   useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null
-    closeRef.current?.focus()
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') latest.current.onClose()
-      else if (event.key === 'ArrowLeft') latest.current.go(-1)
-      else if (event.key === 'ArrowRight') latest.current.go(1)
-      else if (event.key === 'Tab') {
-        // Two controls always stay in the dialog; keep Tab inside it.
-        const focusable = Array.from(document.querySelectorAll<HTMLElement>('.album-viewer button:not([disabled])'))
-        if (focusable.length === 0) return
-        const first = focusable[0]
-        const last = focusable[focusable.length - 1]
-        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus() }
-        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
-      }
+      const step = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0
+      const at = document.activeElement
+      // An arrow button that turned disabled leaves the focus on the page; a question over the photo has it itself.
+      if (step && (at === document.body || viewer.current?.contains(at))) latest.current(step)
     }
     document.addEventListener('keydown', onKey)
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      document.body.style.overflow = previousOverflow
-      opener?.focus?.()
-    }
-  }, [])
+    return () => document.removeEventListener('keydown', onKey)
+  }, [viewer])
 
   if (!photo) return null
   const date = new Date(photo.createdAt).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' })
-  return (
+  // Outside the page: a layer inside it stays under the site header, which then covers the buttons at the top.
+  return createPortal(
     <div
+      ref={viewer}
       className="album-viewer"
       role="dialog"
       aria-modal="true"
@@ -66,7 +52,7 @@ export default function PhotoViewer({ photos, index, canDelete, onIndex, onClose
         touchStart.current = null
         if (start === null) return
         const delta = (event.changedTouches[0]?.clientX ?? start) - start
-        if (Math.abs(delta) >= SWIPE_PX) go(delta < 0 ? 1 : -1)
+        if (Math.abs(delta) >= SWIPE_PX) onStep(delta < 0 ? 1 : -1)
       }}
     >
       <div className="album-viewer-bar">
@@ -83,15 +69,16 @@ export default function PhotoViewer({ photos, index, canDelete, onIndex, onClose
         </div>
       </div>
       <div className="album-viewer-stage">
-        <button type="button" className="album-viewer-nav is-prev" onClick={() => go(-1)} disabled={index === 0} aria-label="이전 사진">
+        <button type="button" className="album-viewer-nav is-prev" onClick={() => onStep(-1)} disabled={index === 0} aria-label="이전 사진">
           <ChevronLeft size={26} aria-hidden="true" />
         </button>
         <img key={photo.id} src={photoUrl(photo.id, 'image')} alt={photo.uploaderName ? `${photo.uploaderName}님이 올린 사진` : `사진 ${index + 1}`} className="album-viewer-image" />
-        <button type="button" className="album-viewer-nav is-next" onClick={() => go(1)} disabled={index === photos.length - 1} aria-label="다음 사진">
+        <button type="button" className="album-viewer-nav is-next" onClick={() => onStep(1)} disabled={index === photos.length - 1} aria-label="다음 사진">
           <ChevronRight size={26} aria-hidden="true" />
         </button>
       </div>
       <p className="album-viewer-meta">{photo.uploaderName ? <><MemberLink profileId={photo.uploaderProfileId} name={photo.uploaderName} generation={photo.uploaderGeneration} dense /> · {date}</> : date}</p>
-    </div>
+    </div>,
+    document.body,
   )
 }

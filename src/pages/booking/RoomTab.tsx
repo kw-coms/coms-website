@@ -173,7 +173,7 @@ export default function RoomTab({ manager }: { manager: boolean }) {
 
       <section aria-label="내 예약">
         <h2 className="text-base font-bold">이 주의 내 예약</h2>
-        {mineThisWeek.length === 0 ? <p className="mt-1 text-sm text-[var(--app-muted)]">이 주에는 예약이 없습니다.</p> : (
+        {mineThisWeek.length === 0 ? <p className="mt-1 text-sm text-[var(--app-muted)]">{query.data ? '이 주에는 예약이 없습니다.' : '예약 현황을 불러오면 여기에 보입니다.'}</p> : (
           <ul className="mt-2 grid gap-2">
             {mineThisWeek.map((b) => (
               <li key={b.id} className="bk-line">

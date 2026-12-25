@@ -8,13 +8,14 @@ import CommunityPostRow from './CommunityPostRow'
 import { useBookmarkMutation } from './useBookmarkMutation'
 import { Skeleton, SkeletonGroup } from '../../components/common/Skeleton'
 import { useScrollReveal } from '../../hooks/useScrollReveal'
+import ErrorState from '../../components/common/ErrorState'
 
 export default function CommunityBookmarks({ onBack }: { onBack: () => void }) {
   const navigate = useNavigate()
   const bookmarkMutation = useBookmarkMutation()
   useScrollReveal()
 
-  const { data, isPending, error } = useQuery({
+  const { data, isPending, error, refetch } = useQuery({
     queryKey: queryKeys.community.bookmarks(),
     queryFn: async () => {
       const result = await listBookmarkedPosts()
@@ -35,9 +36,9 @@ export default function CommunityBookmarks({ onBack }: { onBack: () => void }) {
         <PageHeading back={{ onClick: onBack, label: '커뮤니티' }}>내 스크랩</PageHeading>
 
         {error && (
-          <p className="mx-4 mt-4 ui-error ui-error--box sm:mx-8">
-            {error?.message || '스크랩한 글을 불러오지 못했습니다.'}
-          </p>
+          <div className="mx-4 mt-4 sm:mx-8">
+            <ErrorState message={error?.message || '스크랩한 글을 불러오지 못했습니다.'} onRetry={() => void refetch()} />
+          </div>
         )}
 
         <div className="m-4 space-y-3 sm:m-8">

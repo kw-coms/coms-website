@@ -188,6 +188,13 @@ export default function TiptapTextEditor({ initialBlocks, apiRef, onReady, onErr
     editor.chain().focus().insertContentAt(editor.state.selection.to, node).run()
   }, [editor])
 
+  // A preview holds the whole picked file in memory until it is released.
+  const previews = useRef<string[]>([])
+  useEffect(() => {
+    const made = previews.current
+    return () => { for (const url of made.splice(0)) URL.revokeObjectURL(url) }
+  }, [])
+
   const insertFile = useCallback((file: File) => {
     if (!editor) return
     const { type, error } = validateUploadBlock(file, currentBlocks(), isAllowedFile, uploadLimits)
@@ -196,6 +203,7 @@ export default function TiptapTextEditor({ initialBlocks, apiRef, onReady, onErr
 
     const id = localId()
     const preview = type !== 'file' ? URL.createObjectURL(file) : undefined
+    if (preview) previews.current.push(preview)
     insertPmBlock({
       type,
       id,

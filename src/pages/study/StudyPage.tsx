@@ -203,7 +203,7 @@ function StudyBody({ id, studentId }: { id: string; studentId: string }) {
   }, [html, id, navigate])
 
   return (
-    <div className="study-page cine-root" data-reader-size={readerSettings.size} data-reader-wide={readerSettings.wide || undefined}>
+    <div role="main" className="study-page cine-root" data-reader-size={readerSettings.size} data-reader-wide={readerSettings.wide || undefined}>
       <div className="study-back">
         <Link to="/study"><ArrowLeft size={14} aria-hidden="true" /> 스터디 자료</Link>
         <Link to={`/study/units/${id}`}>Unit 상세 · 평점</Link>
@@ -240,7 +240,7 @@ function StudyGuest({ id }: { id: string }) {
     return () => { cancelled = true }
   }, [id])
   return (
-    <div className="study-page">
+    <div role="main" className="study-page">
       <div className="study-back">
         <Link to="/study"><ArrowLeft size={14} aria-hidden="true" /> 스터디 자료</Link>
       </div>
@@ -262,8 +262,8 @@ export default function StudyPage() {
   const { id } = useParams()
   const { user, loading, authError } = useAuth()
   if (!findStudy(id)) return <NotFoundPage />
-  if (loading) return <div className="study-page"><p className="study-loading" role="status">불러오는 중...</p></div>
-  if (!user && authError) return <div className="study-page"><AuthCheckFailed /></div>
+  if (loading) return <div role="main" className="study-page"><p className="study-loading" role="status">불러오는 중...</p></div>
+  if (!user && authError) return <div role="main" className="study-page"><AuthCheckFailed /></div>
   if (!user) return <StudyGuest key={id} id={id!} />
   return <StudyBody key={`${user.studentId}:${id}`} id={id!} studentId={String(user.studentId ?? '')} />
 }

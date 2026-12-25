@@ -4,7 +4,7 @@ import { ChevronDown, LogOut, Menu, MessageCircle, Search, UserRound } from 'luc
 import { getLogoAsset } from '../utils/logoAssets'
 import { useAuth } from '../contexts/useAuth'
 import { navGroups, navItemPages, navPages, type NavItem } from '../data/homeContent'
-import { scrollToTopInstant } from '../utils/themeColors'
+import { scrollToTopIfHere } from '../utils/themeColors'
 import { isFullPageLink } from '../utils/fullPageLink'
 import { countNavVisit, frequentNavPaths, navPathFor, readNavVisits } from '../utils/navVisits'
 import NotificationButton from './NotificationButton'
@@ -17,6 +17,7 @@ import { usePermissions } from '../contexts/usePermissions'
 import { confirmEditorLeave } from '../hooks/useEditorDraft'
 import { openAsk, useAskObstacle } from './ask/askObstacles'
 import { TOUR_SURFACE_EVENT, type TourSurface } from './tour/tourState'
+import { scrollBehavior } from '../utils/motion'
 
 const floatingBarBaseClass = 'apple-topbar border-b border-[var(--app-hairline)]'
 
@@ -224,7 +225,7 @@ export default function GlobalNavigation() {
       window.location.assign(to)
       return
     }
-    scrollToTopInstant()
+    scrollToTopIfHere(to)
     navigate(to, options)
   }
 
@@ -327,7 +328,7 @@ export default function GlobalNavigation() {
     <button
       type="button"
       // Leave the button before it hides at the top: focus would otherwise stay on a transparent, aria-hidden button.
-      onClick={(event) => { event.currentTarget.blur(); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
+      onClick={(event) => { event.currentTarget.blur(); window.scrollTo({ top: 0, behavior: scrollBehavior() }) }}
       className={`coms-to-top ${showTop ? 'is-visible' : ''} ${readingOn ? 'is-reading-on' : ''}`}
       aria-label="맨 위로"
       // At the top of the page the button is transparent: keep it out of the Tab order there, or focus vanishes.

@@ -28,7 +28,7 @@ const mocks = {
     {id:'learn',label:'배움',sub:'Learn',items:[{id:'study',path:'/study',label:'스터디 자료',sub:'Study',icon:Icon},{id:'lab',path:'/lab/',label:'회로 Lab',sub:'Lab',icon:Icon}]},
     {id:'members',label:'멤버',sub:'Members',items:[{id:'notices',path:'/notices',label:'공지',sub:'Notices',icon:Icon}]},
   ]; export const navItemPages=(item)=>item.tabs??[item]; export const navPages=navGroups.flatMap((group)=>group.items).flatMap(navItemPages)`,
-  '../utils/themeColors': 'export const scrollToTopInstant=()=>{}',
+  '../utils/themeColors': 'export const scrollToTopIfHere=()=>{}',
   '../utils/fullPageLink': 'export const isFullPageLink=()=>false',
   '../utils/navVisits': 'export const countNavVisit=()=>{}; export const frequentNavPaths=()=>[]; export const navPathFor=(path,paths)=>paths.includes(path)?path:null; export const readNavVisits=()=>({})',
   './NotificationButton': 'export default function NotificationButton(){return null}',

@@ -17,7 +17,7 @@ function isTyping(target: EventTarget | null) {
 
 /** Another dialog is up (a confirmation, an editor): quick jump stays out of its way. */
 function anotherDialogOpen() {
-  return Boolean(document.querySelector('[role="dialog"][aria-modal="true"], [role="alertdialog"]'))
+  return Boolean(document.querySelector('[role="dialog"][aria-modal="true"], [role="alertdialog"], dialog[open]:not([aria-modal="false"])'))
 }
 
 /**

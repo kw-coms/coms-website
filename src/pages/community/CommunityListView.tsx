@@ -98,6 +98,7 @@ export default function CommunityListView({
   bookmarkPending?: boolean
 }) {
   const { permissions } = usePermissions()
+  const emptyText = searchQuery.trim() ? '검색 결과가 없습니다.' : '등록된 글이 없습니다.'
   const commentCountSuffix = (post) => {
     const count = Number(post?.commentCount || 0)
     return count > 0 ? `[${count.toLocaleString('ko-KR')}]` : ''
@@ -315,7 +316,7 @@ export default function CommunityListView({
           </SkeletonGroup>
         )}
         {!loading && filteredPosts.length === 0 && (
-          <div className="rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)] px-4 py-12 text-center text-sm font-semibold text-[var(--app-muted)]">등록된 글이 없습니다.</div>
+          <div className="rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)] px-4 py-12 text-center text-sm font-semibold text-[var(--app-muted)]">{emptyText}</div>
         )}
         {visiblePosts.map(renderPostCard)}
       </div>
@@ -348,7 +349,7 @@ export default function CommunityListView({
               </tr>
             ))}
             {!loading && filteredPosts.length === 0 && (
-              <tr><td colSpan={7} className="px-4 py-16 text-center text-[var(--app-muted)]">등록된 글이 없습니다.</td></tr>
+              <tr><td colSpan={7} className="px-4 py-16 text-center text-[var(--app-muted)]">{emptyText}</td></tr>
             )}
             {visiblePosts.map((post) => {
               const open = () => onOpenPost(post)

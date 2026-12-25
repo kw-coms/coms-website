@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore }
 import { Link, useLocation } from 'react-router-dom'
 import { Check, ChevronDown, ChevronUp, Compass, Moon, Sun, X } from 'lucide-react'
 import { accentSwatches, navGroups } from '../data/homeContent'
-import { APPEARANCE_THEMES, normalizeHex, scrollToTopInstant, type AppearanceTheme, type IntroStyle, type AccentStrength } from '../utils/themeColors'
+import { APPEARANCE_THEMES, normalizeHex, scrollToTopIfHere, type AppearanceTheme, type IntroStyle, type AccentStrength } from '../utils/themeColors'
 import { isFullPageLink } from '../utils/fullPageLink'
 import { useAuth } from '../contexts/useAuth'
 import MemberLock from './MemberLock'
@@ -592,7 +592,7 @@ export default function AppearanceControl({
                         if (item.auth && authLoading) { event.preventDefault(); return }
                         // A modified or non-primary click opens elsewhere: leave this page where it is.
                         if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return
-                        scrollToTopInstant()
+                        scrollToTopIfHere(item.path)
                       }}
                       className="coms-footer-link gap-1.5 rounded-sm text-[var(--app-muted)] hover:text-[var(--app-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)]"
                     >

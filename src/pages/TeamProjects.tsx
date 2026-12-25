@@ -76,6 +76,8 @@ function Timeline({ milestones, now, submissions }: { milestones: Milestone[]; n
 function MilestoneSubmission({ program, team, milestone, submission, now }: { program: TeamProjectDetail; team: Team; milestone: Milestone; submission?: Submission; now: Date }) {
   const client = useQueryClient()
   const [editing, setEditing] = useState(!submission)
+  // 삭제한 뒤에는 빈 편집기로 새로 시작한다. 그 밖에는 목록을 다시 읽어도 쓰던 글이 남도록 편집기를 바꾸지 않는다.
+  const [deleted, setDeleted] = useState(0)
   const [progress, setProgress] = useState<number | null>(null)
   const controller = useRef<AbortController | null>(null)
   const save = useMutation({
@@ -90,7 +92,7 @@ function MilestoneSubmission({ program, team, milestone, submission, now }: { pr
   })
   const remove = useMutation({
     mutationFn: () => deleteSubmission(program.id, team.id, milestone.id),
-    onSuccess: () => { showToast('제출을 삭제했습니다.'); setEditing(true) },
+    onSuccess: () => { showToast('제출을 삭제했습니다.'); setEditing(true); setDeleted(count => count + 1) },
     onSettled: () => client.invalidateQueries({ queryKey: ['team-projects', 'submissions', program.id, team.id] }),
   })
   const error = save.error ?? remove.error
@@ -108,7 +110,7 @@ function MilestoneSubmission({ program, team, milestone, submission, now }: { pr
       {canEdit && <button type="button" className="apple-action-secondary min-h-11 px-4 text-sm" onClick={() => setEditing(true)}>수정하기</button>}
     </>}
     {!submission && !canEdit && <p className="text-sm text-[var(--app-muted)]">제출한 내용이 없습니다.</p>}
-    {canEdit && editing && <SubmissionEditor key={`${submission?.id ?? 'new'}-${submission?.updatedAt ?? ''}`} title={milestone.title} submission={submission} busy={save.isPending || remove.isPending} progress={progress} limits={program}
+    {canEdit && editing && <SubmissionEditor key={deleted} title={milestone.title} submission={submission} busy={save.isPending || remove.isPending} progress={progress} limits={program}
       onCancelUpload={() => controller.current?.abort()}
       onSave={async draft => { try { await save.mutateAsync(draft); return true } catch { return false } }}
       onDelete={submission && program.open ? async () => { if (await confirmDialog({ title: '제출 삭제', message: `${milestone.title} 제출을 삭제할까요? 올린 파일도 함께 삭제됩니다.`, confirmText: '삭제', tone: 'danger' })) remove.mutate() } : undefined} />}

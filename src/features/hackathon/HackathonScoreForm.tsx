@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { useLeaveGuard } from '../../hooks/useLeaveGuard'
 import type { Scores } from '../../services/hackathonApi'
 import { CRITERIA } from './hackathon'
 
@@ -14,6 +15,9 @@ export default function HackathonScoreForm({ projectId, onSubmit, initial, disab
   const [feedback, setFeedback] = useState(initial?.feedback ?? '')
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
+  const written = JSON.stringify([scores, feedback])
+  const [kept, setKept] = useState(written)
+  useLeaveGuard(written !== kept && !pending, '저장하지 않은 평가가 있습니다. 떠나면 사라집니다.')
   const selected = CRITERIA.filter(({ key }) => scores[key] !== '').length
   const total = CRITERIA.reduce((sum, { key }) => sum + Number(scores[key]), 0)
   const submit = async (event: FormEvent) => {
@@ -24,6 +28,7 @@ export default function HackathonScoreForm({ projectId, onSubmit, initial, disab
     try {
       const values = Object.fromEntries(CRITERIA.map(({ key }) => [key, Number(scores[key])])) as Scores
       await onSubmit({ ...values, feedback: feedback.trim() })
+      setKept(written)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : '평가를 저장하지 못했습니다. 다시 시도해 주세요.')
     } finally { setPending(false) }

@@ -3,6 +3,7 @@ import { listBannedStudents, banStudent, unbanStudent } from '../../services/adm
 import { showToast } from '../../components/common/Toast'
 import { confirmDialog } from '../../components/common/ConfirmDialog'
 import { Skeleton, SkeletonGroup } from '../../components/common/Skeleton'
+import ErrorState from '../../components/common/ErrorState'
 
 const BAN_DURATIONS = [
   { value: '6H', label: '6시간' },
@@ -24,14 +25,14 @@ export default function AdminBan({ formatDateTime }: { formatDateTime: (value: s
   const [duration, setDuration] = useState(BAN_DURATIONS[0].value)
   const [error, setError] = useState('')
 
-  // A list that failed to load is not an empty list. Swallowed, the failure read as
+  // A list that failed to load is not an empty list: without this it read as
   // "차단된 학번이 없습니다".
-  const reportLoadFailure = (err) => {
-    showToast({ message: err?.message || '차단 목록을 불러오지 못했습니다.', tone: 'error' })
-  }
+  const [loadError, setLoadError] = useState('')
+  const reportLoadFailure = (err) => setLoadError(err?.message || '차단 목록을 불러오지 못했습니다.')
 
   const load = () => {
-    listBannedStudents()
+    setLoadError('')
+    return listBannedStudents()
       .then(setBanned)
       .catch(reportLoadFailure)
       .finally(() => setLoading(false))
@@ -109,6 +110,8 @@ export default function AdminBan({ formatDateTime }: { formatDateTime: (value: s
             ))}
           </div>
         </SkeletonGroup>
+      ) : loadError ? (
+        <ErrorState message={loadError} onRetry={() => { setLoading(true); void load() }} />
       ) : banned.length === 0 ? (
         <p className="text-sm text-[var(--theme-body-muted)]">차단된 학번이 없습니다.</p>
       ) : (

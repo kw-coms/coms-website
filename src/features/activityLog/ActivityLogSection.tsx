@@ -18,6 +18,7 @@ import { usePermissions } from '../../contexts/usePermissions'
 import { useActivityAlbums } from '../albums/useActivityAlbums'
 import { showToast } from '../../components/common/Toast'
 import { scrollToTopInstant } from '../../utils/themeColors'
+import { useLayerParam } from '../../hooks/useLayerParam'
 
 type FormKey = number | 'new'
 
@@ -43,7 +44,7 @@ function ActivityLogSection({ compact = false }: { compact?: boolean }) {
   const navigate = useNavigate()
   const location = useLocation()
   const [params, setParams] = useSearchParams()
-  const { user, authLoading, records, loading, loadError, prependActivity, mergeActivity, removeActivity } = useClubActivities('활동 기록을 불러오지 못했습니다.')
+  const { user, authLoading, records, loading, loadError, prependActivity, mergeActivity, removeActivity, retry } = useClubActivities('활동 기록을 불러오지 못했습니다.')
   const { permissions } = usePermissions()
   const categories = useClubActivityCategories()
   const [viewedIds] = useState(() => new Set())
@@ -51,7 +52,7 @@ function ActivityLogSection({ compact = false }: { compact?: boolean }) {
   const error = submitError || loadError
   const [categoryManagerOpen, setCategoryManagerOpen] = useState(false)
   const [activityNotice, setActivityNotice] = useState('')
-  const [selectedActivityId, setSelectedActivityId] = useState(null)
+  const detail = useLayerParam('activity')
 
   const allActivityItems = (user ? records || [] : []).filter((item) => item.kind === 'ACTIVITY')
   const {
@@ -66,7 +67,7 @@ function ActivityLogSection({ compact = false }: { compact?: boolean }) {
     visibleItems,
     hasActiveFilters,
   } = useActivityFilters(allActivityItems, compact)
-  const selectedActivity = allActivityItems.find((item) => item.id === selectedActivityId) || null
+  const selectedActivity = allActivityItems.find((item) => item.id === detail.value) || null
   const isLocked = !authLoading && !user
   const isAdmin = canManageContent(permissions)
   const albums = useActivityAlbums()
@@ -85,8 +86,9 @@ function ActivityLogSection({ compact = false }: { compact?: boolean }) {
     return () => { shownForm.current = null }
   }, [formKey])
   const closeForm = () => {
-    const back = (location.state as { back?: string } | null)?.back
-    if (back) navigate(back, { replace: true })
+    const state = location.state as { back?: string; fromDetail?: boolean } | null
+    if (state?.fromDetail) navigate(-1)
+    else if (state?.back) navigate(state.back, { replace: true })
     else setParams({}, { replace: true })
   }
   useEffect(() => { if (formOpen) scrollToTopInstant() }, [formOpen])
@@ -104,17 +106,16 @@ function ActivityLogSection({ compact = false }: { compact?: boolean }) {
   }
 
   const openActivityDetail = (item) => {
-    setSelectedActivityId(item.id)
     setSubmitError('')
-    registerActivityView(item)
-  }
-
-  const closeActivityDetail = () => {
-    setSelectedActivityId(null)
+    detail.open(item.id)
   }
 
   const detailOpen = Boolean(selectedActivity) && !formOpen
-  const activityModalRef = useModalFocus(detailOpen, closeActivityDetail)
+  const activityModalRef = useModalFocus(detailOpen, detail.close)
+  // However it was opened: from the list, by its address, or by Forward.
+  const viewedId = detailOpen ? selectedActivity.id : null
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (viewedId !== null) void registerActivityView(selectedActivity) }, [viewedId])
 
   return (
     <>
@@ -223,6 +224,7 @@ function ActivityLogSection({ compact = false }: { compact?: boolean }) {
               <div>
                 <h3>활동 기록을 불러오지 못했습니다.</h3>
                 <p>{error}</p>
+                <button type="button" onClick={() => { setSubmitError(''); void retry() }} className="apple-action-secondary mt-3 min-h-11 px-4 text-sm">다시 불러오기</button>
               </div>
             </div>
           ) : visibleItems.length > 0 ? (
@@ -264,8 +266,8 @@ function ActivityLogSection({ compact = false }: { compact?: boolean }) {
           user={user}
           isAdmin={isAdmin}
           modalRef={activityModalRef}
-          onClose={closeActivityDetail}
-          onEdit={() => setParams({ edit: String(selectedActivity.id) })}
+          onClose={detail.close}
+          onEdit={() => setParams({ edit: String(selectedActivity.id) }, { state: { fromDetail: true } })}
           mergeActivity={mergeActivity}
           removeActivity={removeActivity}
           setSubmitError={setSubmitError}

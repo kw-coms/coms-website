@@ -24,6 +24,7 @@ import { confirmDialog } from '../components/common/ConfirmDialog'
 import ErrorState from '../components/common/ErrorState'
 import PhotoViewer from '../features/albums/PhotoViewer'
 import { sortPhotos } from '../features/albums/photoFiles'
+import { useLayerParam } from '../hooks/useLayerParam'
 
 /**
  * Event photo albums ("사진첩"). `/albums` lists them, `/albums/:id` is one. Private albums are for
@@ -165,10 +166,14 @@ function AlbumView({ id }: { id: string }) {
     retry: false,
   })
   // The viewer follows the photo, not its position, so a refresh or a delete never swaps the picture under it.
-  const [viewingId, setViewingId] = useState<number | null>(null)
+  const viewer = useLayerParam('photo')
   const detail = query.data?.pages[0]
   const photos = useMemo(() => query.data?.pages.flatMap((page) => page.photos) ?? [], [query.data])
-  const viewing = viewingId === null ? -1 : photos.findIndex((photo) => photo.id === viewingId)
+  const viewing = viewer.value === null ? -1 : photos.findIndex((photo) => photo.id === viewer.value)
+  // An address can name a photo further down than the first page of the album.
+  const { hasNextPage, isFetching, isError, fetchNextPage } = query
+  const missing = viewer.value !== null && viewing < 0 && hasNextPage && !isFetching && !isError
+  useEffect(() => { if (missing) void fetchNextPage() }, [missing, fetchNextPage])
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: detailKey(id) })
@@ -180,7 +185,9 @@ function AlbumView({ id }: { id: string }) {
     try {
       await deleteAlbumPhoto(photo.id)
       const at = photos.findIndex((item) => item.id === photo.id)
-      setViewingId((photos[at + 1] ?? photos[at - 1])?.id ?? null)
+      const next = photos[at + 1] ?? photos[at - 1]
+      if (next) viewer.show(next.id)
+      else viewer.close()
       refresh()
     } catch (error) {
       showToast({ message: (error as Error).message || '사진을 지우지 못했습니다.', tone: 'error' })
@@ -227,6 +234,7 @@ function AlbumView({ id }: { id: string }) {
           {hidden ? '없거나 정회원만 볼 수 있는 사진첩이에요.' : '사진첩을 불러오지 못했습니다.'}
         </p>
         <div className="flex gap-2">
+          {!hidden && <button type="button" onClick={() => void query.refetch()} className="apple-action-secondary min-h-11 px-5 text-sm">다시 불러오기</button>}
           {hidden && !user && <Link to="/login" state={{ from: { pathname: `/albums/${id}` } }} className="apple-action-primary inline-flex min-h-11 items-center px-5 text-sm">로그인</Link>}
         </div>
       </div>
@@ -262,7 +270,7 @@ function AlbumView({ id }: { id: string }) {
             <ul className="album-grid" aria-label="사진 목록">
               {photos.map((photo, index) => (
                 <li key={photo.id}>
-                  <button type="button" className="album-thumb" onClick={() => setViewingId(photo.id)}
+                  <button type="button" className="album-thumb" onClick={() => viewer.open(photo.id)}
                     aria-label={`${photo.uploaderName ? `${photo.uploaderName}님이 올린 ` : ''}사진 ${index + 1} 크게 보기`}>
                     <img src={photoUrl(photo.id, 'thumb')} alt="" loading="lazy" decoding="async" width={240} height={240} />
                   </button>
@@ -288,8 +296,12 @@ function AlbumView({ id }: { id: string }) {
           photos={photos}
           index={viewing}
           canDelete={(photo) => photo.mine || detail.canModeratePhotos}
-          onIndex={(next) => setViewingId(photos[next]?.id ?? null)}
-          onClose={() => setViewingId(null)}
+          onStep={(step) => {
+            const at = photos.findIndex((photo) => photo.id === viewer.latest())
+            const next = at < 0 ? undefined : photos[at + step]
+            if (next) viewer.show(next.id)
+          }}
+          onClose={viewer.close}
           onDelete={removePhoto}
         />
       )}

@@ -8,6 +8,8 @@ import {
   createGroupNotice, deleteGroupMessage, deleteGroupNotice, listGroupMessages, listGroupNotices, postGroupMessage,
   updateGroupNotice, type GroupMessage, type GroupNotice, type GroupView, type NoticeWrite,
 } from '../../../services/studyGroupApi'
+import { useLeaveGuard } from '../../../hooks/useLeaveGuard'
+import { confirmDialog } from '../../../components/common/ConfirmDialog'
 
 // Chat and notices belong to the leader and approved members only; an officer who is not a member gets a 404 from the server.
 const canRead = (group: GroupView) => group.myMembership?.status === 'APPROVED'
@@ -36,8 +38,8 @@ function NoticeForm({ initial, busy, error, onSubmit, onCancel }: { initial?: Gr
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     onSubmit({ title, body, pinned })
-    if (!initial) { setTitle(''); setBody(''); setPinned(false) }
   }
+  useLeaveGuard(title !== (initial?.title ?? '') || body !== (initial?.body ?? ''))
   return <form className="study-group-form" onSubmit={submit}>
     <h2>{initial ? '공지 수정' : '공지 쓰기'}</h2>
     <label>제목 <input required maxLength={120} value={title} onChange={event => setTitle(event.target.value)} /></label>
@@ -54,13 +56,15 @@ export function NoticesPanel({ group, focusId }: { group: GroupView; focusId?: n
   const client = useQueryClient()
   const query = useNotices(group)
   const [editing, setEditing] = useState<number | null>(null)
+  // Bumped once a notice is up, for an empty form. A failed one keeps its text.
+  const [posted, setPosted] = useState(0)
   const [error, setError] = useState('')
   const [more, setMore] = useState<GroupNotice[]>([])
   const [moreHasMore, setMoreHasMore] = useState<boolean | null>(null)
   const reload = () => { setMore([]); setMoreHasMore(null); void client.invalidateQueries({ queryKey: ['study', group.id, user?.studentId, 'notices'] }) }
   const save = useMutation({
     mutationFn: ({ id, value }: { id?: number; value: NoticeWrite }) => id ? updateGroupNotice(group.id, id, value) : createGroupNotice(group.id, value),
-    onSuccess: () => { setError(''); setEditing(null); reload() },
+    onSuccess: (_, { id }) => { setError(''); if (id) setEditing(null); else setPosted(count => count + 1); reload() },
     onError: cause => setError(errorText(cause)),
   })
   const remove = useMutation({
@@ -87,7 +91,7 @@ export function NoticesPanel({ group, focusId }: { group: GroupView; focusId?: n
   const gone = focusId !== undefined && query.isSuccess && !found && !hasMore
   if (!canRead(group)) return <section className="study-group-panel">참여가 승인되면 공지를 볼 수 있습니다.</section>
   return <div className="study-group-stack">
-    {group.manager && <NoticeForm busy={save.isPending} error={editing === null ? error : ''} onSubmit={value => save.mutate({ value })} />}
+    {group.manager && <NoticeForm key={`new-${posted}`} busy={save.isPending} error={editing === null ? error : ''} onSubmit={value => save.mutate({ value })} />}
     {query.isPending && <p role="status">공지를 불러오는 중…</p>}
     {query.isError && <ErrorState title="공지를 불러오지 못했습니다." retryLabel="다시 불러오기" onRetry={() => void query.refetch()} />}
     {gone && <p role="status" className="study-group-panel">삭제된 공지예요.</p>}
@@ -99,7 +103,7 @@ export function NoticesPanel({ group, focusId }: { group: GroupView; focusId?: n
         <p className="study-group-description">{notice.body}</p>
         {group.manager && <div className="study-group-actions">
           <button type="button" className="apple-action-secondary" onClick={() => { setEditing(notice.id); setError('') }}>수정</button>
-          <button type="button" className="apple-action-secondary" disabled={remove.isPending} onClick={() => remove.mutate(notice.id)}>삭제</button>
+          <button type="button" className="apple-action-secondary" disabled={remove.isPending} onClick={async () => { if (await confirmDialog({ message: `'${notice.title}' 공지를 삭제할까요?`, confirmText: '삭제', tone: 'danger' })) remove.mutate(notice.id) }}>삭제</button>
         </div>}
       </article>)}
     {hasMore && <button type="button" className="apple-action-secondary" disabled={older.isPending} onClick={() => older.mutate()}>공지 더 보기</button>}
@@ -157,8 +161,9 @@ export function ChatPanel({ group, onRead }: { group: GroupView; onRead: () => v
   }, [lastId])
   const send = useMutation({
     mutationFn: (body: string) => postGroupMessage(group.id, body),
-    onSuccess: message => {
-      setText(''); setError('')
+    onSuccess: (message, sent) => {
+      // What was typed while it was on its way stays.
+      setText(current => current === sent ? '' : current); setError('')
       client.setQueryData<GroupMessage[]>(key, previous => mergeMessages(previous ?? [], [message], tombs.current, false))
       stick.current = true
     },
@@ -198,7 +203,7 @@ export function ChatPanel({ group, onRead }: { group: GroupView; onRead: () => v
       {items.map(message => <div key={message.id} className={`group-chat-message${message.authorProfileId === user?.profileId ? ' is-mine' : ''}`}>
         <div className="group-chat-meta">{!message.deleted && <strong><MemberLink profileId={message.authorProfileId} name={message.authorName ?? ''} generation={message.authorGeneration} /></strong>}<span>{when(message.createdAt)}</span>
           {!message.deleted && !ended && (message.authorProfileId === user?.profileId || group.manager) &&
-            <button type="button" className="group-chat-delete" disabled={remove.isPending} onClick={() => remove.mutate(message.id)} aria-label={`${message.authorName}의 메시지 삭제`}>삭제</button>}
+            <button type="button" className="group-chat-delete" disabled={remove.isPending} onClick={async () => { if (await confirmDialog({ message: '이 메시지를 삭제할까요?', confirmText: '삭제', tone: 'danger' })) remove.mutate(message.id) }} aria-label={`${message.authorName}의 메시지 삭제`}>삭제</button>}
         </div>
         {message.deleted ? <p className="group-chat-deleted">삭제된 메시지입니다</p> : <p className="group-chat-body">{message.body}</p>}
       </div>)}

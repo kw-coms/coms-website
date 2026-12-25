@@ -6,6 +6,7 @@ import { ListSearch } from '../components/common/ListTools'
 import { generationLabel, groupByDecade, termMatches, type OfficerView, type TermView } from '../features/clubOfficers/clubOfficers'
 import { listClubOfficers } from '../services/clubOfficerApi'
 import '../styles/officers.css'
+import { scrollBehavior } from '../utils/motion'
 
 function Names({ title, officers }: { title: string; officers: OfficerView[] }) {
   return <div className="of-role">
@@ -41,7 +42,7 @@ export default function Officers() {
   const filtered = useMemo(() => (terms.data ?? []).filter((term) => termMatches(query, term)), [terms.data, query])
   const groups = useMemo(() => groupByDecade(filtered), [filtered])
   const searching = query.trim().length > 0
-  const jump = (decade: number) => document.getElementById(`of-decade-${decade}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const jump = (decade: number) => document.getElementById(`of-decade-${decade}`)?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
   return <div className="site-page"><main className="site-page-inner of-page">
     <PageHeading note="카드의 ‘대’는 회장단 임기, 이름 옆 ‘기’는 가입 기수예요.">역대 회장단</PageHeading>
     <div className="of-tools">

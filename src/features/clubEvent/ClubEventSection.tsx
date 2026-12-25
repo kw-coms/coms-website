@@ -16,15 +16,17 @@ import { normalizeRichTextForSubmit } from '../../shared/homeUi'
 import ClubEventDetail from './ClubEventDetail'
 import ClubEventForm from './ClubEventForm'
 import ClubEventListCard from './ClubEventListCard'
-import { CLUB_EVENT_RSVP_OPTIONS, sortClubEvents, toEventDateTime } from './clubEventUtils'
+import { CLUB_EVENT_RSVP_OPTIONS, EMPTY_CLUB_EVENT_ENTRY_FORM, sortClubEvents, toEventDateTime } from './clubEventUtils'
 import { useClubEventEntryForm } from './useClubEventEntryForm'
 import { useClubEvents } from './useClubEvents'
 import { canManageContent } from '../../utils/roleAccess'
 import { usePermissions } from '../../contexts/usePermissions'
+import { josa } from '../../utils/josa'
+import { useLeaveGuard } from '../../hooks/useLeaveGuard'
 
 function ClubEventSection() {
   const navigate = useNavigate()
-  const { user, authLoading, events, loading, loadError, prependEvent, mergeEvent, removeEvent } = useClubEvents('이벤트를 불러오지 못했습니다.')
+  const { user, authLoading, events, loading, loadError, prependEvent, mergeEvent, removeEvent, retry } = useClubEvents('이벤트를 불러오지 못했습니다.')
   const { permissions } = usePermissions()
   const { id: idParam } = useParams()
   const [writing, setWriting] = useState(false)
@@ -50,6 +52,11 @@ function ClubEventSection() {
     removeEntryFileAt,
     handleEntryDrop,
   } = useClubEventEntryForm()
+  // What was written for one event is not for the next one.
+  const [entryEventId, setEntryEventId] = useState(selectedEventId)
+  if (!Object.is(entryEventId, selectedEventId)) { setEntryEventId(selectedEventId); resetEntryForm() }
+  const release = useLeaveGuard(mode === 'detail' ? entryFiles.length > 0 || JSON.stringify(entryForm) !== JSON.stringify(EMPTY_CLUB_EVENT_ENTRY_FORM)
+    : mode === 'write' && Object.values(eventForm).some(Boolean))
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const [savingEvent, setSavingEvent] = useState(false)
@@ -115,12 +122,25 @@ function ClubEventSection() {
       setSelectedSnapshot(created)
       setWriting(false)
       resetEventForm()
+      release()
       navigate(`/activity-events/${created.id}`)
       setNotice('이벤트를 열었습니다.')
     } catch (err) {
       setError(err.message || '이벤트를 만들지 못했습니다.')
     } finally {
       setSavingEvent(false)
+    }
+  }
+
+  // The change is saved by now: a failed reload must not read as a failed change.
+  const reloadEvent = async (id, done) => {
+    try {
+      const detail = await getClubEvent(id)
+      mergeEvent(detail)
+      setSelectedSnapshot(detail)
+      setNotice(done)
+    } catch {
+      setNotice(`${done} 화면을 새로 불러오지 못했으니 새로고침해 주세요.`)
     }
   }
 
@@ -142,12 +162,9 @@ function ClubEventSection() {
         externalUrl: entryForm.externalUrl.trim(),
         files: entryFiles,
       })
-      const detail = await getClubEvent(selectedEvent.id)
-      mergeEvent(detail)
-      setSelectedSnapshot(detail)
       resetEntryForm()
       form.reset()
-      setNotice('작품을 이벤트에 등록했습니다.')
+      await reloadEvent(selectedEvent.id, '작품을 이벤트에 등록했습니다.')
     } catch (err) {
       setError(err.message || '회지 글을 등록하지 못했습니다.')
     } finally {
@@ -182,7 +199,7 @@ function ClubEventSection() {
       mergeEvent(updated)
       setSelectedSnapshot(updated)
       const label = CLUB_EVENT_RSVP_OPTIONS.find((option) => option.value === status)?.label || ''
-      setNotice(`참석 여부를 '${label}'(으)로 표시했습니다.`)
+      setNotice(`참석 여부를 '${label}'${josa(label, '으로', '로')} 표시했습니다.`)
     } catch (err) {
       setError(err.message || '참석 여부를 저장하지 못했습니다.')
     } finally {
@@ -199,6 +216,7 @@ function ClubEventSection() {
       removeEvent(item.id)
       if (selectedEventId === item.id) {
         setSelectedSnapshot(null)
+        release()
         navigate('/activity-events')
       }
     } catch (err) {
@@ -214,9 +232,7 @@ function ClubEventSection() {
     setError('')
     try {
       await deleteClubEventEntry(selectedEvent.id, entry.id)
-      const detail = await getClubEvent(selectedEvent.id)
-      mergeEvent(detail)
-      setSelectedSnapshot(detail)
+      await reloadEvent(selectedEvent.id, '작품을 삭제했습니다.')
     } catch (err) {
       setError(err.message || '작품을 삭제하지 못했습니다.')
     } finally {
@@ -258,6 +274,7 @@ function ClubEventSection() {
                   <div>
                     <h3>이벤트를 불러오지 못했습니다.</h3>
                     <p>{visibleError}</p>
+                    <button type="button" onClick={() => { setError(''); retry() }} className="apple-action-secondary mt-3 min-h-11 px-4 text-sm">다시 불러오기</button>
                   </div>
                 </div>
               ) : eventItems.length > 0 ? (

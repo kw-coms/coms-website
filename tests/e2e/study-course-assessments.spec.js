@@ -96,6 +96,8 @@ test('course and certification practice have no serious accessibility violations
     await page.goto(path)
     if (path.includes('certifications')) await page.getByRole('button', { name: '필기 연습' }).click()
     await expect(page.locator('.study-practice-question').first()).toBeVisible()
+    // The pressed tab fades to its color; a scan halfway reads a mix that is never shown for long.
+    await page.evaluate(() => Promise.allSettled(document.getAnimations().filter((each) => each instanceof CSSTransition).map((each) => each.finished)))
     const scan = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
     expect(scan.violations.filter((item) => ['serious', 'critical'].includes(item.impact)), path).toEqual([])
   }

@@ -277,6 +277,33 @@ for (const width of [320, 390, 1280]) test(`chair can publish an announcement be
   expect(accessibility.violations.map(violation => violation.id)).toEqual([])
 })
 
+test('moving to another event drops a half written new event only after a yes', async ({ page }) => {
+  await mockAdminApis(page)
+  const first = { ...legacyEvent, open: false, status: 'DONE' }
+  const second = { ...futureEvent, open: false, status: 'DONE' }
+  await page.route('**/api/admin/hackathon/events', route => route.fulfill({ json: [adminSummary(first), adminSummary(second)] }))
+  await page.route(/\/api\/admin\/hackathon\/events\/\d+(?:\/.*)?$/, route => {
+    const { pathname } = new URL(route.request().url())
+    if (['reviews', 'members'].some(value => pathname.endsWith('/' + value))) return route.fulfill({ json: [] })
+    return route.fulfill({ json: Number(pathname.split('/')[5]) === 1 ? first : second })
+  })
+  await page.goto('/admin?tab=hackathon&event=1')
+  const section = page.getByRole('region', { name: '해커톤 평가 관리' })
+  const select = section.getByRole('combobox', { name: '관리할 해커톤' })
+  const draft = section.getByRole('form', { name: '새 해커톤 작성' })
+  const question = page.locator('.coms-confirm-card')
+  await section.getByRole('button', { name: '새 해커톤 작성' }).click()
+  await draft.getByLabel('해커톤 이름').fill('내년 봄 해커톤')
+  await select.selectOption('2')
+  await question.getByRole('button', { name: '계속 작성' }).click()
+  await expect(draft.getByLabel('해커톤 이름')).toHaveValue('내년 봄 해커톤')
+  await expect(select).toHaveValue('1')
+  await select.selectOption('2')
+  await question.getByRole('button', { name: '떠나기' }).click()
+  await expect(select).toHaveValue('2')
+  await expect(draft).toHaveCount(0)
+})
+
 test('switching cached events clears unsaved team, material and chair drafts', async ({ page }) => {
   await mockAdminApis(page)
   const first = { ...legacyEvent, open: false, status: 'DONE' }
@@ -308,6 +335,8 @@ test('switching cached events clears unsaved team, material and chair drafts', a
   await materialDraft.getByLabel('표시 이름').fill('EVENT_A_FILE_LABEL')
   await section.getByRole('form', { name: 'chair-wargether 채점' }).locator('select').first().selectOption('19')
   await select.selectOption('2')
+  // An unsaved draft is not thrown away without a word any more.
+  await page.locator('.coms-confirm-card').getByRole('button', { name: '떠나기', exact: true }).click()
   await expect(section.getByRole('form', { name: 'future-team 채점' })).toBeVisible()
   await section.locator('summary').getByText('새 팀 등록', { exact: true }).click()
   await expect(section.getByRole('form', { name: '새 팀 등록' }).getByLabel('작품 이름')).toHaveValue('')

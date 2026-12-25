@@ -3,9 +3,10 @@ import { useState } from 'react'
 // Tiny client-side incremental rendering helper. Renders `step` items at a time
 // and reveals another `step` on each loadMore(). Pass a `resetKey` (e.g. the
 // active search/filter signature) so the visible window snaps back to `step`
-// whenever the underlying list changes.
-export function useVisibleCount(total: number, step = 20, resetKey?: unknown) {
-  const [visible, setVisible] = useState(step)
+// whenever the underlying list changes. `initial` starts further down, for a
+// list that was already opened up before.
+export function useVisibleCount(total: number, step = 20, resetKey?: unknown, initial = step) {
+  const [visible, setVisible] = useState(initial)
   const [lastKey, setLastKey] = useState(resetKey)
 
   // Reset during render (React's recommended pattern over a setState effect):

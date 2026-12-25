@@ -13,7 +13,9 @@ assert.match(adminSource, /role="tabpanel"[\s\S]*?aria-labelledby=\{`admin-tab-\
 
 assert.match(deletedPostModalSource, /aria-modal="true"[\s\S]*?aria-labelledby="deleted-post-detail-title"/)
 assert.match(deletedPostModalSource, /const closeButtonRef = useRef\(null\)/)
-assert.match(deletedPostModalSource, /previousActiveElement\?\.focus\?\.\(\)/)
+// Focus trap, Escape and the return of focus come from the shared dialog hook.
+assert.match(deletedPostModalSource, /useModalFocus\(true, onClose/)
+assert.match(readFileSync('src/hooks/useModalFocus.ts', 'utf8'), /previous\w*\??\.focus/)
 assert.match(deletedPostModalSource, /ref=\{closeButtonRef\}/)
 
 assert.match(adminMembersSource, /\{createError && <p[^>]*(role="alert"|aria-live="assertive"|aria-live="polite")/)

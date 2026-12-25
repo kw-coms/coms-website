@@ -2,7 +2,7 @@ import FilterToggle from '../../../components/FilterToggle'
 import PageHeading from '../../../components/PageHeading'
 import Chip from '../../../components/ui/Chip'
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
-import { useIsFetching, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { Check, ExternalLink, FilePlus2, FolderOpen, History, RotateCcw, Settings2, Share2, Swords, Trophy } from 'lucide-react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import MemberLock from '../../../components/MemberLock'
@@ -10,7 +10,7 @@ import { useAuth } from '../../../contexts/useAuth'
 import { useFavorites } from '../../../hooks/useFavorites'
 import FavoriteButton from '../../../components/FavoriteButton'
 import { algorithmChallenges } from './algorithmChallenges'
-import { useJudgeProgress, shareJudgeResult } from './judgeProgress'
+import { useJudgeProgressQuery, shareJudgeResult } from './judgeProgress'
 import { JudgePagination } from './JudgePagination'
 import { TierProgress } from './TierProgress'
 import { JudgeTierBadge } from './JudgeTierBadge'
@@ -61,9 +61,8 @@ export default function AlgorithmPage() {
   const catalogStats = statsQuery.data?.stats
   const tierOf = (problem: Parameters<typeof algorithmTier>[0], number: number) => algorithmTier(problem, number, catalogStats)
   const location = useLocation()
-  const verified = useJudgeProgress(Boolean(user))
+  const { progress: verified, loading: progressFetching } = useJudgeProgressQuery(Boolean(user))
   // Until the first answer, "아직 푼 문제가 없어요" would be a guess.
-  const progressFetching = useIsFetching({ queryKey: ['judge-progress'] }) > 0
   const progressLoading = verified === null && progressFetching
   const saved = useProgress()
   const favorites = useFavorites('algorithm', user ? String(user.studentId) : null)
@@ -119,7 +118,8 @@ export default function AlgorithmPage() {
     return { family, label: JUDGE_TIER_FAMILIES.find(({ value }) => value === family)?.label ?? family, total: inFamily.length, solved: inFamily.filter(({ number }) => solvedNumbers.has(number)).length }
   })
   const solvedCount = verified ? verified.solved.length : solvedNumbers.size
-  const progressSummary = !solvedCount ? '아직 푼 문제가 없어요. 아래에서 하나를 골라 시작해 보세요.'
+  const progressSummary = !solvedCount && user && !verified ? '풀이 기록을 불러오지 못했어요. 새로고침하면 다시 불러와요.'
+    : !solvedCount ? '아직 푼 문제가 없어요. 아래에서 하나를 골라 시작해 보세요.'
     : [`${solvedCount}문제를 풀었어요.`, verified?.solvedToday ? `오늘 ${verified.solvedToday}문제를 풀었고` : '', verified?.streak ? `${verified.streak}일 연속으로 풀고 있어요.` : '', verified ? '' : '(이 브라우저의 기록 기준)'].filter(Boolean).join(' ')
 
   return <main className="study-page ex-page judge-catalog">

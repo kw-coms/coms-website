@@ -4,6 +4,7 @@ import { listMembers } from '../../services/adminApi'
 import { getHackathonProjectMembers, type HackathonProject, type HackathonProjectWrite } from '../../services/hackathonApi'
 import WorkFields from '../../features/hackathon/WorkFields'
 import { workDraft } from '../../features/hackathon/workDraft'
+import { useUnsavedGuard } from './useUnsavedGuard'
 
 type Person = { id: number; name: string; studentId: string }
 const input = 'hackathon-input mt-2'
@@ -20,6 +21,8 @@ function ProjectForm({ project, initialMembers, busy, guarded, save }: {
   const [search, setSearch] = useState('')
   const people = useQuery({ queryKey: ['admin', 'hackathon', 'member-directory'], queryFn: async () => await listMembers() as Person[], enabled: Boolean(search.trim() || memberIds.length) })
   const results = search.trim() ? (people.data ?? []).filter(person => !memberIds.includes(person.id) && (person.name + ' ' + person.studentId).includes(search.trim())).slice(0, 10) : []
+  const [kept] = useState(() => JSON.stringify([work, teamName, published, position, memberIds]))
+  useUnsavedGuard(JSON.stringify([work, teamName, published, position, memberIds]) !== kept, { name: project ? `project-${project.projectId}` : 'new-project' })
   const changedOnServer = work.version !== project?.version
   const ready = (published || Boolean(teamName.trim())) && (!published || [work.title, work.author, work.description].every(value => value.trim()))
 

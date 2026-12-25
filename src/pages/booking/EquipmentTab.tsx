@@ -9,6 +9,7 @@ import {
   type EquipmentItem, type Loan,
 } from '../../services/bookingApi'
 import { addDays, MAX_DAYS_AHEAD, seoulToday } from '../../utils/bookingTime'
+import { josa } from '../../utils/josa'
 
 const STATUS: Record<Loan['status'], string> = { REQUESTED: '승인 대기', APPROVED: '빌려 감', REJECTED: '거절됨', RETURNED: '반납 완료', CANCELLED: '취소됨' }
 const statusText = (loan: Loan) => (loan.overdue ? '반납 지연' : STATUS[loan.status])
@@ -113,7 +114,7 @@ function ItemEditor({ item, onChanged, fail }: { item: EquipmentItem; onChanged:
       <label className="bk-field">수량<input type="number" min={1} max={999} className="ui-field w-24" value={quantity} onChange={(event) => setQuantity(Number(event.target.value))} /></label>
       <label className="inline-flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" className="h-[18px] w-[18px]" checked={available} onChange={(event) => setAvailable(event.target.checked)} />대여 가능</label>
       <button type="button" className="apple-action-secondary min-h-11 px-3 text-sm" onClick={() => save.mutate()} disabled={save.isPending}>저장</button>
-      <button type="button" className="apple-action-secondary min-h-11 px-3 text-sm" onClick={async () => { if (await confirmDialog({ message: `${item.name}을(를) 지울까요?`, tone: 'danger' })) remove.mutate() }}>삭제</button>
+      <button type="button" className="apple-action-secondary min-h-11 px-3 text-sm" onClick={async () => { if (await confirmDialog({ message: `${item.name}${josa(item.name, '을', '를')} 지울까요?`, tone: 'danger' })) remove.mutate() }}>삭제</button>
     </div>
   )
 }

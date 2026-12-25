@@ -6,6 +6,7 @@ import { createCommunityPost, listCommunityPosts } from '../../../services/commu
 import { escapeHtml, MAX_TITLE_LENGTH } from '../../community/postEditorUtils'
 import { MiniMarkdown } from './markdown'
 import './problem-help.css'
+import { josa } from '../../../utils/josa'
 
 type Question = {
   id: number
@@ -93,7 +94,7 @@ export default function ProblemHelp({ number, title, hints, kind = 'algorithm' }
     </div>}
     <div className="judge-help-discussion">
       <div className="judge-help-discussion-head">
-        <div><h3>이 문제 질문</h3><p>{title}을 풀다가 막힌 부분을 동아리원에게 물어보세요.</p></div>
+        <div><h3>이 문제 질문</h3><p>{title}{josa(title, '을', '를')} 풀다가 막힌 부분을 동아리원에게 물어보세요.</p></div>
         <button type="button" aria-expanded={open} aria-controls="judge-help-questions" onClick={() => setOpen((value) => !value)}>{open ? '질문 닫기' : '질문 보기'}</button>
       </div>
       {open && <div id="judge-help-questions">

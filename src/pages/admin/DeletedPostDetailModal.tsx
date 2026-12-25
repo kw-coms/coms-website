@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { RotateCcw, X } from 'lucide-react'
 import { getDeletedCommunityPost } from '../../services/adminApi'
 import DeletedPostBody from './DeletedPostBody'
@@ -9,6 +10,7 @@ import {
   deletedPostIdentity,
   formatDateTime,
 } from './deletedCommunityPostUtils'
+import { useModalFocus } from '../../hooks/useModalFocus'
 import { Skeleton, SkeletonGroup } from '../../components/common/Skeleton'
 
 type DeletedPostDetail = {
@@ -50,39 +52,7 @@ export default function DeletedPostDetailModal({ post, onClose, onRestore, resto
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const closeButtonRef = useRef(null)
-  const dialogRef = useRef(null)
-
-  useEffect(() => {
-    if (typeof document === 'undefined') return undefined
-    const previousActiveElement = document.activeElement as HTMLElement | null
-    closeButtonRef.current?.focus()
-    return () => {
-      previousActiveElement?.focus?.()
-    }
-  }, [])
-
-  useEffect(() => {
-    if (typeof document === 'undefined') return undefined
-    const onKeyDown = (event) => {
-      if (event.key !== 'Tab') return
-      const focusable = dialogRef.current?.querySelectorAll(
-        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-      )
-      if (!focusable || focusable.length === 0) return
-      const first = focusable[0]
-      const last = focusable[focusable.length - 1]
-      const activeEl = document.activeElement
-      if (event.shiftKey && (activeEl === first || !dialogRef.current?.contains(activeEl))) {
-        event.preventDefault()
-        last.focus()
-      } else if (!event.shiftKey && activeEl === last) {
-        event.preventDefault()
-        first.focus()
-      }
-    }
-    document.addEventListener('keydown', onKeyDown, true)
-    return () => document.removeEventListener('keydown', onKeyDown, true)
-  }, [])
+  const dialogRef = useModalFocus(true, onClose, { initialFocusRef: closeButtonRef })
 
   useEffect(() => {
     let mounted = true
@@ -93,28 +63,23 @@ export default function DeletedPostDetailModal({ post, onClose, onRestore, resto
     return () => { mounted = false }
   }, [post.id])
 
-  useEffect(() => {
-    const onKey = (event) => { if (event.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
-
   // Detail comes from the API once loaded; restore status always tracks the live parent row.
   const full = { ...(detail || post), restoredPostId: post.restoredPostId, restoredAt: post.restoredAt }
   const commentTree = buildDeletedCommentTree(full.commentInfos || [])
 
-  return (
+  // Outside the page: a layer inside it stays under the site header, which then covers the buttons at the top.
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4 sm:p-8"
+      className="fixed inset-0 z-[90] flex items-start justify-center overflow-y-auto bg-black/50 p-4 sm:p-8"
       role="dialog"
       aria-modal="true"
       aria-labelledby="deleted-post-detail-title"
       onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}
     >
       <div ref={dialogRef} className="my-auto w-full max-w-3xl overflow-hidden rounded-2xl bg-[var(--app-surface)] shadow-2xl">
-        <div className="flex items-center justify-between gap-3 border-b border-[var(--app-hairline)] bg-[#f7f9ff] px-5 py-3">
+        <div className="flex items-center justify-between gap-3 border-b border-[var(--app-hairline)] bg-[var(--app-surface-soft)] px-5 py-3">
           <div className="min-w-0">
-            <p id="deleted-post-detail-title" className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#3b4890]">삭제 보관함 · 원문 보기</p>
+            <p id="deleted-post-detail-title" className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--app-accent-text)]">삭제 보관함 · 원문 보기</p>
             <p className="truncate text-xs text-[var(--theme-body-muted)]">#{full.originalPostId} · {deletedCategoryLabel(full.category)}</p>
           </div>
           <button
@@ -122,26 +87,26 @@ export default function DeletedPostDetailModal({ post, onClose, onRestore, resto
             type="button"
             onClick={onClose}
             aria-label="닫기"
-            className="inline-flex shrink-0 items-center justify-center rounded-full p-2.5 text-[var(--theme-body-muted)] transition hover:bg-black/5 hover:text-[var(--theme-body-dark)] sm:p-1.5"
+            className="inline-flex shrink-0 items-center justify-center rounded-full p-2.5 text-[var(--theme-body-muted)] transition hover:bg-[var(--app-surface-soft)] hover:text-[var(--theme-body-dark)] sm:p-1.5"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
         <div className="max-h-[calc(100vh-10rem)] overflow-y-auto">
-          <div className="border-b border-[var(--app-hairline)] bg-amber-50/70 px-5 py-3 text-xs leading-5 text-amber-900">
+          <div className="border-b border-[var(--app-hairline)] bg-[color-mix(in_srgb,#f59e0b_12%,var(--app-surface))] px-5 py-3 text-xs leading-5 text-[var(--app-text)]">
             <div className="grid gap-1 sm:grid-cols-2">
               <span><strong>삭제자</strong> {deletedPostIdentity(full.deletedByName, full.deletedByStudentId)}{full.deletedByRole ? ` · ${full.deletedByRole}` : ''}</span>
               <span><strong>삭제 시각</strong> {formatDateTime(full.deletedAt)}</span>
               <span className="sm:col-span-2 whitespace-pre-wrap break-words"><strong>사유</strong> {full.deletionReason || '-'}</span>
             </div>
             {full.latestAppealStatus && (
-              <div className="mt-2 border-t border-amber-900/15 pt-2">
+              <div className="mt-2 border-t border-[var(--app-hairline)] pt-2">
                 <span className="font-semibold">복원 요청({deletedAppealStatusLabel(full.latestAppealStatus)})</span>
                 {full.latestAppealRequesterName && <span> · {deletedPostIdentity(full.latestAppealRequesterName, full.latestAppealRequesterStudentId)}</span>}
                 {full.latestAppealCreatedAt && <span> · {formatDateTime(full.latestAppealCreatedAt)}</span>}
-                {full.latestAppealMessage && <p className="mt-1 whitespace-pre-wrap break-words text-amber-900/90">{full.latestAppealMessage}</p>}
-                {full.latestAppealResolutionNote && <p className="mt-1 whitespace-pre-wrap break-words text-amber-900/80">처리 메모: {full.latestAppealResolutionNote}</p>}
+                {full.latestAppealMessage && <p className="mt-1 whitespace-pre-wrap break-words">{full.latestAppealMessage}</p>}
+                {full.latestAppealResolutionNote && <p className="mt-1 whitespace-pre-wrap break-words text-[var(--app-muted)]">처리 메모: {full.latestAppealResolutionNote}</p>}
               </div>
             )}
           </div>
@@ -194,7 +159,7 @@ export default function DeletedPostDetailModal({ post, onClose, onRestore, resto
               type="button"
               onClick={() => onRestore(full)}
               disabled={restoreDisabled}
-              className="shape-cut-sm mr-auto inline-flex items-center gap-1.5 border border-[#3b4890]/20 bg-[#f4f6ff] px-3 py-2 text-xs font-semibold text-[#3b4890] transition hover:bg-[#e8ecff] disabled:opacity-50"
+              className="apple-action-secondary mr-auto inline-flex min-h-11 items-center gap-1.5 px-4 text-sm disabled:opacity-50"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               {restoring ? '복원 중...' : '커뮤니티로 되돌리기'}
@@ -203,13 +168,14 @@ export default function DeletedPostDetailModal({ post, onClose, onRestore, resto
           <button
             type="button"
             onClick={onClose}
-            className="shape-cut-sm border border-[var(--app-hairline)] bg-[var(--app-surface)] px-3 py-2 text-xs font-semibold text-[var(--theme-body-dark)] transition hover:bg-black/5"
+            className="apple-action-secondary min-h-11 px-4 text-sm"
           >
             닫기
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
@@ -222,7 +188,7 @@ function renderDeletedComment(comment, level) {
   return (
     <div key={comment.originalCommentId}>
       <div
-        className={`rounded-md px-3 py-2 text-sm ${level > 0 ? 'border-l-2 border-[#3b4890]/20 bg-black/[0.02]' : 'bg-black/[0.015]'}`}
+        className={`rounded-md px-3 py-2 text-sm ${level > 0 ? 'border-l-2 border-[var(--app-hairline)] bg-[var(--app-surface-soft)]' : 'bg-[var(--app-surface-soft)]'}`}
         style={{ marginLeft: indent }}
       >
         <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">

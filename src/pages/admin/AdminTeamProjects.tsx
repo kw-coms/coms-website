@@ -19,6 +19,7 @@ import {
   type Team, type TeamProjectDetail, type TeamProjectWrite, type TeamWrite,
 } from '../../services/teamProjectApi'
 import '../../styles/team-projects.css'
+import { josa } from '../../utils/josa'
 
 const errorText = (cause: unknown) => cause instanceof Error ? cause.message : '요청을 처리하지 못했습니다.'
 const actionClass = 'apple-action-secondary min-h-11 px-4 text-sm'
@@ -298,7 +299,7 @@ export default function AdminTeamProjects() {
     } catch (cause) { (onError ?? setError)(errorText(cause)); return false } finally { setPending(false) }
   }
   const removeProgram = async () => {
-    if (program && await confirmDialog({ title: '팀프 삭제', message: `${program.title}을(를) 삭제할까요? 일정, 팀, 제출 내용과 올라온 파일이 모두 삭제되며 복구할 수 없습니다.`, confirmText: '삭제', tone: 'danger' })) await act(() => deleteTeamProject(program.id), '팀프를 삭제했습니다.')
+    if (program && await confirmDialog({ title: '팀프 삭제', message: `${program.title}${josa(program.title, '을', '를')} 삭제할까요? 일정, 팀, 제출 내용과 올라온 파일이 모두 삭제되며 복구할 수 없습니다.`, confirmText: '삭제', tone: 'danger' })) await act(() => deleteTeamProject(program.id), '팀프를 삭제했습니다.')
   }
   if (programs.isPending) return <p role="status">팀프 목록을 불러오는 중…</p>
   if (programs.isError) return <div role="alert">팀프 목록을 불러오지 못했습니다. <button className={actionClass} onClick={() => programs.refetch()}>다시 불러오기</button></div>

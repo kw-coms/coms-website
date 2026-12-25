@@ -165,7 +165,7 @@ function ClubRoomSection({ cardClass, helperTextClass }: { cardClass: string; he
     <div className={`${cardClass}`}>
       <h3 className="text-base font-bold">동아리방</h3>
       <p className={helperTextClass}>동아리방 출입 비밀번호는 회원에게만 표시됩니다. 외부에 공유하지 마세요.</p>
-      {error && <p className="ui-error mt-2">{error}</p>}
+      {error && <p role="alert" className="ui-error mt-2">{error}</p>}
       {!error && doorCode !== null && (
         doorCode === '' ? (
           <p className="mt-3 text-sm font-semibold text-[var(--app-subtle)]">아직 등록된 비밀번호가 없습니다.</p>

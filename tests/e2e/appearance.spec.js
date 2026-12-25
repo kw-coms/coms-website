@@ -128,7 +128,8 @@ test('footer has the three Korean sitemap groups and keeps external destinations
   await expect(page).toHaveURL(/\/resources$/)
   await expect(page.getByRole('heading', { name: '자료실', exact: true })).toBeVisible()
   await expect(page.locator('[data-members-gate]')).toHaveCount(0)
-  expect(listRequests).toBeGreaterThan(0)
+  // The heading is painted before the list is asked for, so the request may still be on its way.
+  await expect.poll(() => listRequests).toBeGreaterThan(0)
 })
 
 test('signed-in footer removes locks and internal links stay in the SPA', async ({ page }) => {

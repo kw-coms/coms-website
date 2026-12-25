@@ -83,7 +83,7 @@ function ExerciseCatalog({ id }: { id: string }) {
   const topic = topics.includes(rawTopic) ? rawTopic : ''
   const mixedLangs = new Set(problems.map((p) => ('langs' in p ? p.langs.join('/') : 'web'))).size > 1
   const visible = problems.filter((p) => (!chapter || chapterOf(p, id) === chapter) && (!topic || p.topics.includes(topic)) && (!level || p.level === Number(level)) && (!status || stateOf(progress[p.id]).key === status))
-  return <div className="study-page ex-page"><div className="ex-container">
+  return <div role="main" className="study-page ex-page"><div className="ex-container">
     <Link to={`/study/${id}`}>← {study.title} 자료</Link>
     <header className="ex-head"><div className="ex-head-copy"><PageHeading>{study.title} 실습 문제</PageHeading>
       <p>{id === 'arduino' ? 'Circuit Lab에서 회로를 만들고 미션에 도전해 보세요.' : '직접 코드를 작성하고, 테스트를 통과하며 한 걸음씩 익혀 보세요.'}</p></div>

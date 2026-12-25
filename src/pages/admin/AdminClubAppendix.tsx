@@ -26,7 +26,7 @@ export default function AdminClubAppendix() {
   const saved = bylaws.data?.text ?? ''
   const text = draft ?? saved
   const dirty = draft !== null && draft !== saved
-  useUnsavedGuard(dirty, true)
+  useUnsavedGuard(dirty, { survivesTabSwitch: true })
 
   const save = useMutation({
     mutationFn: saveClubBylaws,

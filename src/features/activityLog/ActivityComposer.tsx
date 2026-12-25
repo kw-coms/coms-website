@@ -18,6 +18,7 @@ import {
   type ActivityCategoryOption, type ActivityDraft, type ActivityRecord,
 } from './activityForm'
 import './activity-form.css'
+import { useLeaveGuard } from '../../hooks/useLeaveGuard'
 
 // An iPhone turns its HEIC photos into JPEG itself, but only while HEIC is not asked for.
 const PHOTO_ACCEPT = `image/jpeg,image/png,image/webp,image/gif${/iPhone|iPad|iPod/.test(navigator.userAgent) ? '' : ',image/heic,image/heif,.heic,.heif'}`
@@ -74,6 +75,8 @@ export default function ActivityComposer({ item = null, records = [], categories
   const [target, setTarget] = useState<ActivityRecord | null>(item)
   const [continuing, setContinuing] = useState(false)
   const [draft, setDraft] = useState<ActivityDraft>(() => draftFor(item))
+  // What the server already has, to tell whether anything here would be lost.
+  const [kept, setKept] = useState(draft)
   const [photos, setPhotos] = useState<File[]>([])
   const [files, setFiles] = useState<File[]>([])
   const [notes, setNotes] = useState<string[]>([])
@@ -87,6 +90,10 @@ export default function ActivityComposer({ item = null, records = [], categories
     mounted.current = true
     return () => { mounted.current = false }
   }, [])
+
+  // An upload under way goes on after leaving, so only text and photos not sent yet hold the page.
+  const release = useLeaveGuard(!finished && !busy && (photos.length > 0 || files.length > 0 || JSON.stringify(draft) !== JSON.stringify(kept)),
+    '올리지 않은 활동 글이나 사진이 있습니다. 떠나면 사라집니다.')
 
   const patch = (next: Partial<ActivityDraft>) => setDraft((prev) => ({ ...prev, ...next }))
   // The list is refreshed after attachments change, so what is already attached is read from there.
@@ -122,7 +129,9 @@ export default function ActivityComposer({ item = null, records = [], categories
     if (written && !(await confirmDialog({ message: '지금까지 쓴 글을 지우고 새로 쓸까요? 고른 사진은 남아요.', tone: 'danger' }))) return
     setTarget(record)
     setContinuing(Boolean(record))
-    setDraft(draftFor(record, Boolean(record)))
+    const next = draftFor(record, Boolean(record))
+    setDraft(next)
+    setKept(next)
     setError('')
   }
 
@@ -175,6 +184,7 @@ export default function ActivityComposer({ item = null, records = [], categories
       return
     }
     setTarget(saved)
+    setKept(draft)
     setContinuing(false)
     if (photos.length > 0 || files.length > 0) {
       const { problems, photosLeft, filesLeft } = await sendAttachments(saved.id, photos, files, setSent)
@@ -193,6 +203,7 @@ export default function ActivityComposer({ item = null, records = [], categories
     }
     setBusy(false)
     setFinished(true)
+    release()
     onDone(item ? '활동을 고쳤어요.' : '활동을 올렸어요.')
   }
 

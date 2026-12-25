@@ -13,6 +13,7 @@ import {
   listDuesCandidates, listDuesPeriods, remindDues, removeDuesTargets, updateDuesPeriod, updateDuesRecords,
   type DuesPeriod, type DuesStatus, type DuesWriteStatus,
 } from '../../services/duesApi'
+import { josa } from '../../utils/josa'
 
 // same pill shape and height as the ListSearch/ListSelect controls in the same screen
 const input = 'min-h-10 max-sm:min-h-11 rounded-full border border-[var(--app-hairline)] bg-white/70 px-4 text-sm'
@@ -72,7 +73,9 @@ function PeriodPanel({ period }: { period: DuesPeriod }) {
   const candidates = useQuery({ queryKey: ['dues', 'candidates', period.id], queryFn: () => listDuesCandidates(period.id) })
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['dues'] })
   const run = <A = void, T = unknown>(fn: (arg: A) => Promise<T>, ok: string) => ({ mutationFn: fn, onSuccess: () => { refresh(); showToast(ok) }, onError: (error: unknown) => { setSelected([]); refresh(); showToast(message(error)) } })
-  const apply = useMutation(run(() => updateDuesRecords(period.id, { recordIds: visibleSelected, status, paidOn: status === 'PAID' && paidOn ? paidOn : null, memo: clearMemo ? null : memo || null, clearMemo }), '변경했습니다.'))
+  const apply = useMutation({ ...run(() => updateDuesRecords(period.id, { recordIds: visibleSelected, status, paidOn: status === 'PAID' && paidOn ? paidOn : null, memo: clearMemo ? null : memo || null, clearMemo }), '변경했습니다.'),
+    // The next change starts clean: a memo left in the field would be written over other members' memos.
+    onSuccess: () => { setSelected([]); setMemo(''); setClearMemo(false); setPaidOn(''); refresh(); showToast('변경했습니다.') } })
   // The removed rows are gone: keep their ids out of the next bulk edit.
   const remove = useMutation({ ...run(() => removeDuesTargets(period.id, visibleSelected), '대상에서 뺐습니다.'), onSuccess: () => { setSelected([]); refresh(); showToast('대상에서 뺐습니다.') } })
   const add = useMutation(run(async () => addDuesTargets(period.id, [Number(pick)]), '대상에 더했습니다.'))
@@ -123,7 +126,7 @@ function PeriodPanel({ period }: { period: DuesPeriod }) {
         <label className="grid gap-1 text-xs font-semibold">메모(운영진만 봄)<input className={input} maxLength={500} value={memo} disabled={clearMemo} onChange={(e) => setMemo(e.target.value)} /></label>
         <label className="flex min-h-11 items-center gap-2 text-xs font-semibold"><input type="checkbox" className="h-5 w-5" checked={clearMemo} onChange={(e) => setClearMemo(e.target.checked)} />메모 지우기</label>
         <p className="basis-full text-xs text-[var(--app-muted)]">메모를 적으면 선택한 모든 회원의 기존 메모를 덮어씁니다. 비워 두면 메모는 그대로입니다.</p>
-        <button type="button" className={button} disabled={visibleSelected.length === 0 || apply.isPending} onClick={async () => { if (await confirmDialog({ message: `'${period.name}' 기간에서 선택한 ${visibleSelected.length}명의 납부 상태를 '${DUES_STATUS_LABEL[status]}'(으)로 바꿉니다.`, confirmText: '적용' })) apply.mutate() }}>선택 {visibleSelected.length}명 적용</button>
+        <button type="button" className={button} disabled={visibleSelected.length === 0 || apply.isPending} onClick={async () => { if (await confirmDialog({ message: `'${period.name}' 기간에서 선택한 ${visibleSelected.length}명의 납부 상태를 '${DUES_STATUS_LABEL[status]}'${josa(DUES_STATUS_LABEL[status], '으로', '로')} 바꿉니다.${clearMemo ? ' 적혀 있던 메모는 지웁니다.' : memo ? ' 적혀 있던 메모는 새 메모로 바뀝니다.' : ''}`, confirmText: '적용' })) apply.mutate() }}>선택 {visibleSelected.length}명 적용</button>
         <button type="button" className={button} disabled={visibleSelected.length === 0 || remove.isPending} onClick={async () => { if (await confirmDialog({ title: '대상에서 빼기', message: `'${period.name}' 기간의 납부 대상에서 선택한 ${visibleSelected.length}명을 뺍니다.`, confirmText: '빼기', tone: 'danger' })) remove.mutate() }}>대상에서 빼기</button>
       </div>
       <div className="flex flex-wrap items-end gap-2">

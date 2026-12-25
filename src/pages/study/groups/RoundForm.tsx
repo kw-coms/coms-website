@@ -4,6 +4,7 @@ import { useAuth } from '../../../contexts/useAuth'
 import { createStudySession, updateStudySession, uploadStudyMaterial, type GroupView, type SessionWrite, type StudySession } from '../../../services/studyGroupApi'
 import { todayKst } from './roundHelpers'
 import { GROUPS_KEY } from './studyGroupHelpers'
+import { confirmLeave, useLeaveGuard } from '../../../hooks/useLeaveGuard'
 
 type Saved = { id: number; version: number; json: string; hadDue: boolean }
 type Pending = { key: number; file: File; error?: string }
@@ -32,6 +33,10 @@ export default function RoundForm({ group, session, onClose, onDone }: { group: 
   }))
   const [saved, setSaved] = useState<Saved | null>(() => session ? { id: session.id, version: session.version, json: JSON.stringify(payload(value, session.homeworkDueAt)), hadDue: Boolean(session.homeworkDueAt) } : null)
   const [files, setFiles] = useState<Pending[]>([])
+  // Compared as it would be sent, so an opened but empty row is nothing to lose.
+  const written = JSON.stringify(payload(value, session?.homeworkDueAt))
+  const [opened] = useState(written)
+  useLeaveGuard(files.length > 0 || written !== opened, undefined, 'round')
   const [shown, setShown] = useState({ links: value.links.length > 0, files: false, homework: Boolean(value.homework) })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -119,7 +124,7 @@ export default function RoundForm({ group, session, onClose, onDone }: { group: 
     {failed.length > 0 && !busy && <p role="alert" className="ui-error">회차는 저장됐어요. 올리지 못한 파일: {failed.map(item => `${item.file.name} (${item.error})`).join(', ')}</p>}
     <div className="study-group-actions">
       <button className="apple-action-primary" disabled={busy}>{busy ? '저장 중…' : failed.length ? '파일 다시 올리기' : session ? '저장' : '올리기'}</button>
-      <button type="button" className="apple-action-secondary" disabled={busy} onClick={onClose}>{(saved && !session) || failed.length ? '닫기' : '취소'}</button>
+      <button type="button" className="apple-action-secondary" disabled={busy} onClick={async () => { if (await confirmLeave('round')) onClose() }}>{(saved && !session) || failed.length ? '닫기' : '취소'}</button>
     </div>
   </form>
 }

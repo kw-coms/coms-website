@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { listMembers } from '../../services/adminApi'
 import { useModalFocus } from '../../hooks/useModalFocus'
 import { authorChangePayload } from '../../utils/contentEditing'
@@ -28,7 +29,8 @@ export default function AuthorChangeDialog({ name = '', allowMemberSelection, on
     return () => { active = false }
   }, [allowMemberSelection])
   const filtered = members.filter(member => `${member.name} ${member.studentId}`.toLowerCase().includes(query.toLowerCase()))
-  return <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4">
+  // Outside the page: a layer inside it stays under the site header, which then covers the buttons at the top.
+  return createPortal(<div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4">
     <form ref={ref} role="dialog" aria-modal="true" aria-label="작성자 변경" className="apple-soft-panel max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto p-5" onSubmit={async event => {
       event.preventDefault()
       setError('')
@@ -62,5 +64,5 @@ export default function AuthorChangeDialog({ name = '', allowMemberSelection, on
         <button type="submit" className="apple-action-primary px-4 py-2" disabled={saving || (mode === 'member' && !selected)}>{saving ? '변경 중…' : mode === 'member' ? '소유권 변경 확인' : '표시 이름 변경'}</button>
       </div>
     </form>
-  </div>
+  </div>, document.body)
 }

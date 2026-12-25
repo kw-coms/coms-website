@@ -6,7 +6,7 @@ import { listNotices } from '../../services/noticeApi'
 import { listClubActivityTimeline } from '../../services/clubActivityApi'
 import { latestCompletedActivity, nextActivity } from '../../data/nextActivity'
 import { defaultSiteSettings, getPublicSiteSettings } from '../../services/siteSettingsApi'
-import { scrollToTopInstant } from '../../utils/themeColors'
+import { scrollToTopIfHere } from '../../utils/themeColors'
 import { isFullPageLink } from '../../utils/fullPageLink'
 import { useAuth } from '../../contexts/useAuth'
 import { useCalm } from '../../hooks/useCalm'
@@ -129,7 +129,7 @@ export default function HomeView() {
       window.location.assign(to)
       return
     }
-    scrollToTopInstant()
+    scrollToTopIfHere(to)
     navigate(to, options)
   }
   const locationPath = () => `${location.pathname}${location.search}${location.hash}`

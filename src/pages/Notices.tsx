@@ -28,6 +28,7 @@ const NOTICE_SORT_OPTIONS = [
   { value: 'upvotes', label: '추천순' },
 ]
 import { useVisibleCount } from '../hooks/useVisibleCount'
+import { LIST_STEP, listParams, listView, type ListView } from '../utils/listAddress'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import RichBodyEditor from '../components/richEditor/RichBodyEditor'
 import { UPLOAD_RICH_FEATURES } from '../components/richEditor/richBodyFeatures'
@@ -269,6 +270,7 @@ function NoticeEditor({ initialNotice, defaultCategory, onCancel, onSave }: Noti
       <input
         value={formData.title}
         onChange={(e) => setFormData((p) => ({ ...p, title: e.target.value }))}
+        maxLength={255}
         placeholder="제목"
         aria-label="제목"
         {...fieldErrorProps(titleInvalid && Boolean(error), 'notice-editor-error')}
@@ -335,23 +337,23 @@ function NoticeBoard() {
   // input during Korean IME composition.
   const [searchParams, setSearchParams] = useSearchParams()
   const location = useLocation()
-  const [activeCategory, setActiveCategory] = useState(() => {
-    const category = searchParams.get('category')
-    return NOTICE_FILTERS.some((filter) => filter.value === category) ? category : 'ALL'
-  })
-  const [searchQuery, setSearchQuery] = useState(() => searchParams.get('q') ?? '')
+  const [startView] = useState(() => listView(searchParams, NOTICE_FILTERS.map((filter) => filter.value), NOTICE_SORT_OPTIONS.map((option) => option.value)))
+  const [activeCategory, setActiveCategory] = useState(startView.category)
+  const [searchQuery, setSearchQuery] = useState(startView.query)
+  const [sortKey, setSortKey] = useState(startView.sort)
+  // A change of filter or order starts the list over at its first page.
+  const writeAddress = (next: Partial<ListView>) => {
+    try {
+      setSearchParams(listParams({ category: activeCategory, query: searchQuery, sort: sortKey, shown: LIST_STEP, ...next }), { replace: true })
+    } catch {
+      // Safari throws once replaceState is called 100+ times in a few seconds (a held key).
+      // What was picked is already applied; only the URL misses this keystroke.
+    }
+  }
   const updateListFilter = (category, query) => {
     setActiveCategory(category)
     setSearchQuery(query)
-    const params = new URLSearchParams()
-    if (category !== 'ALL') params.set('category', category)
-    if (query) params.set('q', query)
-    try {
-      setSearchParams(params, { replace: true })
-    } catch {
-      // Safari throws once replaceState is called 100+ times in a few seconds (a held key).
-      // The filter above is already applied; only the URL misses this keystroke.
-    }
+    writeAddress({ category, query })
   }
 
   useScrollReveal([notices?.length, loading])
@@ -362,8 +364,8 @@ function NoticeBoard() {
     const byCategory = activeCategory === 'ALL'
       ? notices
       : notices.filter((notice) => (notice.category || 'GENERAL') === activeCategory)
-    if (!searchQuery.trim()) return byCategory
-    const q = searchQuery.toLowerCase()
+    const q = searchQuery.trim().toLowerCase()
+    if (!q) return byCategory
     return byCategory.filter((notice) =>
       (notice.title || '').toLowerCase().includes(q) ||
       noticeContentSearchText(notice.content).toLowerCase().includes(q) ||
@@ -371,7 +373,6 @@ function NoticeBoard() {
       noticeCategoryMeta(notice.category || 'GENERAL').label.toLowerCase().includes(q)
     )
   }, [activeCategory, notices, searchQuery])
-  const [sortKey, setSortKey] = useState('default')
   const sortedNotices = useMemo(() => {
     if (sortKey === 'newest') return sortedBy(filteredNotices, (a, b) => compareDate(a.createdAt, b.createdAt, 'desc'))
     if (sortKey === 'oldest') return sortedBy(filteredNotices, (a, b) => compareDate(a.createdAt, b.createdAt, 'asc'))
@@ -381,8 +382,9 @@ function NoticeBoard() {
   }, [filteredNotices, sortKey])
   const { visible, canLoadMore, loadMore, total } = useVisibleCount(
     filteredNotices.length,
-    20,
+    LIST_STEP,
     `${activeCategory}|${searchQuery}|${sortKey}`,
+    startView.shown,
   )
   const visibleNotices = sortedNotices.slice(0, visible)
   // "최신" is the newest by date; the server order puts pinned notices first, so an old pinned
@@ -605,7 +607,7 @@ function NoticeBoard() {
                     className="h-11 w-full rounded-full border border-[var(--app-hairline)] bg-[var(--app-surface)] py-2 pl-8 pr-3 text-sm text-[var(--app-text)] placeholder:text-[var(--app-subtle)] outline-none focus:ring-2 focus:ring-[var(--app-accent)]/24 sm:h-10 sm:w-64"
                   />
                 </div>
-                <ListSelect value={sortKey} onChange={setSortKey} options={NOTICE_SORT_OPTIONS} label="공지 정렬" />
+                <ListSelect value={sortKey} onChange={(sort) => { setSortKey(sort); writeAddress({ sort }) }} options={NOTICE_SORT_OPTIONS} label="공지 정렬" />
                 <span className="shrink-0 text-xs font-semibold text-[var(--app-subtle)]">{filteredNotices.length}개</span>
                 {unreadCount > 0 && (
                   <button type="button" onClick={() => { setReadState((prev) => markAllNoticesRead(prev, Date.now())); showToast({ message: '모든 공지를 읽음으로 표시했습니다.', duration: 2500 }) }} className="apple-action-secondary shrink-0 px-3 py-1.5 text-xs">
@@ -672,7 +674,7 @@ function NoticeBoard() {
               <ErrorState className="mx-5 my-5 sm:mx-7 sm:mb-7" message={error} onRetry={refreshNotices} />
             )}
             {!loading && !error && filteredNotices.length === 0 && (
-              <div className="mx-5 my-5 rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)] px-4 py-12 text-center text-sm font-semibold text-[var(--app-muted)] sm:mx-7 sm:mb-7">등록된 글이 없습니다.</div>
+              <div className="mx-5 my-5 rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)] px-4 py-12 text-center text-sm font-semibold text-[var(--app-muted)] sm:mx-7 sm:mb-7">{notices.length > 0 ? '조건에 맞는 글이 없습니다.' : '등록된 글이 없습니다.'}</div>
             )}
             {!loading && !error && filteredNotices.length > 0 && (
               <>
@@ -763,7 +765,7 @@ function NoticeBoard() {
                   {canLoadMore && (
                     <button
                       type="button"
-                      onClick={loadMore}
+                      onClick={() => { loadMore(); writeAddress({ shown: visible + LIST_STEP }) }}
                       className="apple-action-secondary inline-flex min-h-11 items-center justify-center px-6 text-sm sm:min-h-10"
                     >
                       더 보기
