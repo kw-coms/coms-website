@@ -1,7 +1,6 @@
 package com.coms.backend.service;
 
 import com.coms.backend.domain.Member;
-import com.coms.backend.domain.StudyGroup;
 import com.coms.backend.domain.StudyGroupMember;
 import com.coms.backend.dto.StudyCourseProgressDto.*;
 import com.coms.backend.repository.MemberRepository;
@@ -180,9 +179,9 @@ public class StudyCourseProgressService {
 
     public List<GroupMember> groupProgress(Long groupId, String courseId, String actorId) {
         requireCourse(courseId);
-        StudyGroup group = groups.requireStudy(groupId);
+        groups.requireStudy(groupId);
         Member actor = groups.requireMember(actorId);
-        if (!actor.getRole().isAtLeast(Member.Role.USER) || !actorId.equals(group.getLeaderStudentId())
+        if (!actor.getRole().isAtLeast(Member.Role.USER) || !groups.runs(groupId, actorId)
                 || !groups.isApprovedMember(groupId, actorId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "스터디장만 수강 현황을 볼 수 있습니다.");
         }

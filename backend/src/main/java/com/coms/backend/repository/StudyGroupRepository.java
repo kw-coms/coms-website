@@ -23,7 +23,7 @@ public interface StudyGroupRepository extends JpaRepository<StudyGroup, Long> {
     long countByCreatedByAndCreatedAtAfter(String createdBy, java.time.LocalDateTime since);
     long countByCreatedByAndStatusNot(String createdBy, StudyGroup.Status status);
     List<StudyGroup> findTop20ByStatusAndHiddenFalseOrderByCreatedAtDescIdDesc(StudyGroup.Status status);
-    List<StudyGroup> findByLeaderStudentIdAndStatusNotOrderByNameAsc(String leaderStudentId, StudyGroup.Status status);
+    boolean existsByIdAndKindAndLeaderStudentId(Long id, StudyGroup.Kind kind, String leaderStudentId);
     List<StudyGroup> findByStatusOrderByCreatedAtDescIdDesc(StudyGroup.Status status);
     /** Call only while holding {@link #findByIdForUpdate}; native so the entity's @Version stays untouched. */
     @Modifying

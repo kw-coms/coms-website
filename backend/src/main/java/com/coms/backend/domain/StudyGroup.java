@@ -24,6 +24,9 @@ public class StudyGroup {
     @Column(name = "online_url", length = 300) private String onlineUrl;
     @Enumerated(EnumType.STRING) @Column(length = 20) private StudyInterest.Level level;
     @Column(name = "roadmap_node_id", length = 80) private String roadmapNodeId;
+    @Column(length = 500) private String audience;
+    @Column(length = 1000) private String preparation;
+    @Column(name = "materials_open", nullable = false) private boolean materialsOpen;
     @Column(name = "invite_code", length = 64) private String inviteCode;
     @Column(nullable = false) private boolean hidden;
     @Column(nullable = false, length = 40) private String term;
@@ -61,6 +64,12 @@ public class StudyGroup {
     public void setLevel(StudyInterest.Level value) { level = value; }
     public String getRoadmapNodeId() { return roadmapNodeId; }
     public void setRoadmapNodeId(String value) { roadmapNodeId = value; }
+    public String getAudience() { return audience; }
+    public void setAudience(String value) { audience = value; }
+    public String getPreparation() { return preparation; }
+    public void setPreparation(String value) { preparation = value; }
+    public boolean isMaterialsOpen() { return materialsOpen; }
+    public void setMaterialsOpen(boolean value) { materialsOpen = value; }
     public String getInviteCode() { return inviteCode; }
     public void setInviteCode(String value) { inviteCode = value; }
     public boolean isHidden() { return hidden; }

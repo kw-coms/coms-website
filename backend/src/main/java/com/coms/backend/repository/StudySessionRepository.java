@@ -28,6 +28,31 @@ public interface StudySessionRepository extends JpaRepository<StudySession, Long
             """)
     List<StudyInterestRepository.GroupCount> countOpenHomework(@Param("groupIds") java.util.Collection<Long> groupIds, @Param("studentId") String studentId);
 
+    @Query("select s.groupId as groupId, count(s) as count from StudySession s where s.groupId in :groupIds and s.date <= :today group by s.groupId")
+    List<StudyInterestRepository.GroupCount> countDone(@Param("groupIds") java.util.Collection<Long> groupIds, @Param("today") java.time.LocalDate today);
+
+    interface OwnAttendance {
+        Long getGroupId();
+        long getEligible();
+        long getAttended();
+    }
+
+    /** One member's own attendance per group, by the rule of StudyAttendanceService.rates; it can read nobody else's. */
+    @Query("""
+            select s.groupId as groupId, count(c) as eligible, count(r) as attended
+            from StudySession s join AttendanceSession c on c.studySessionId = s.id
+              join StudyGroupMember m on m.groupId = s.groupId and m.studentId = :studentId
+                and m.status = com.coms.backend.domain.StudyGroupMember.Status.APPROVED
+              left join AttendanceRecord r on r.sessionId = c.id and r.studentId = m.studentId
+                and r.status <> com.coms.backend.domain.AttendanceRecord.Status.ABSENT
+            where s.groupId in :groupIds and s.date <= :today and c.firstOpenedAt <= :now and c.firstOpenedAt >= m.joinedAt
+            group by s.groupId
+            """)
+    List<OwnAttendance> countOwnAttendance(@Param("groupIds") java.util.Collection<Long> groupIds, @Param("studentId") String studentId,
+                                           @Param("today") java.time.LocalDate today, @Param("now") LocalDateTime now);
+
+    List<StudySession> findByGroupIdAndDateLessThanEqualOrderByDateDescRoundNoDesc(Long groupId, java.time.LocalDate today);
+
     @Query("""
             select s.id from StudySession s, StudyGroup g where g.id = s.groupId and g.hidden = false
               and g.kind = com.coms.backend.domain.StudyGroup.Kind.STUDY

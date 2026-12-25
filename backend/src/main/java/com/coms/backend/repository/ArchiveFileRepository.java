@@ -34,7 +34,9 @@ public interface ArchiveFileRepository extends JpaRepository<ArchiveFile, Long> 
                 and (:activityWriter = true or
                   exists (select g.id from StudyGroup g where g.id = a.studyGroupId and g.leaderStudentId = :studentId) or
                   exists (select m.id from StudyGroupMember m where m.groupId = a.studyGroupId
-                    and m.studentId = :studentId and m.status = com.coms.backend.domain.StudyGroupMember.Status.APPROVED))))
+                    and m.studentId = :studentId and m.status = com.coms.backend.domain.StudyGroupMember.Status.APPROVED) or
+                  (a.studySessionId is not null and exists (select o.id from StudyGroup o where o.id = a.studyGroupId
+                    and o.kind = com.coms.backend.domain.StudyGroup.Kind.STUDY and o.materialsOpen = true and o.hidden = false)))))
               and (:studyGroupId is null or a.studyGroupId = :studyGroupId)
               and (:studySessionId is null or a.studySessionId = :studySessionId)
             order by a.uploadedAt desc
@@ -43,6 +45,10 @@ public interface ArchiveFileRepository extends JpaRepository<ArchiveFile, Long> 
                                   @Param("admin") boolean admin, @Param("activityWriter") boolean activityWriter,
                                   @Param("studyGroupId") Long studyGroupId, @Param("studySessionId") Long studySessionId,
                                   Pageable pageable);
+
+    /** Files per round; the key is the round's id. */
+    @Query("select a.studySessionId as groupId, count(a) as count from ArchiveFile a where a.studySessionId in :sessionIds group by a.studySessionId")
+    List<StudyInterestRepository.GroupCount> countByRounds(@Param("sessionIds") java.util.Collection<Long> sessionIds);
 
     /** A deleted round leaves its materials in the group. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)

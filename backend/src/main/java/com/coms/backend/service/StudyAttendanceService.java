@@ -2,6 +2,7 @@ package com.coms.backend.service;
 
 import com.coms.backend.domain.*;
 import com.coms.backend.dto.StudyAttendanceDto;
+import com.coms.backend.dto.StudyLogDto;
 import com.coms.backend.repository.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -74,6 +75,27 @@ public class StudyAttendanceService {
         return view(require(groupId, sessionId, actor), group, manager, actor);
     }
 
+    /** The study log: every full member reads it, member of the study or not. Nothing else about a round goes out here. */
+    @Transactional(readOnly = true)
+    public List<StudyLogDto.Entry> log(Long groupId, String actor) {
+        StudyGroup group = access.requireStudy(groupId);
+        if (group.isHidden() && !access.canReadMaterials(groupId, actor)) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "스터디를 찾을 수 없습니다.");
+        if (!access.requireMember(actor).getRole().isAtLeast(Member.Role.USER)) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "정회원부터 스터디 일지를 볼 수 있습니다.");
+        List<StudySession> rounds = sessions.findByGroupIdAndDateLessThanEqualOrderByDateDescRoundNoDesc(groupId, today());
+        List<Long> ids = rounds.stream().map(StudySession::getId).toList();
+        Map<Long, Long> checks = attendanceSessions.findByStudySessionIdIn(ids).stream()
+                .collect(Collectors.toMap(AttendanceSession::getStudySessionId, AttendanceSession::getId));
+        Map<Long, Long> present = records.findBySessionIdIn(checks.values()).stream().filter(row -> row.getStatus() != AttendanceRecord.Status.ABSENT)
+                .collect(Collectors.groupingBy(AttendanceRecord::getSessionId, Collectors.counting()));
+        Map<Long, Long> files = materials.countByRounds(ids).stream()
+                .collect(Collectors.toMap(StudyInterestRepository.GroupCount::getGroupId, StudyInterestRepository.GroupCount::getCount));
+        return rounds.stream().map(round -> {
+            Long check = checks.get(round.getId());
+            return new StudyLogDto.Entry(round.getId(), round.getRoundNo(), round.getDate(), round.getTopic(), round.getLog(),
+                    check == null ? null : present.getOrDefault(check, 0L).intValue(), files.getOrDefault(round.getId(), 0L));
+        }).toList();
+    }
+
     public StudyAttendanceDto.Session create(Long groupId, StudyAttendanceDto.Write write, String actor) {
         StudyGroup group = lockGroupForRoundChanges(groupId, actor);
         StudySession round = add(group, write);
@@ -88,7 +110,7 @@ public class StudyAttendanceService {
     /** The round of a meeting that was just confirmed. The caller sends its own notice, so none goes out here. */
     Long createForMeeting(Long groupId, GroupEvent event, String actor) {
         return add(lockGroupForRoundChanges(groupId, actor), new StudyAttendanceDto.Write(event.getStartsAt().toLocalDate(), event.getTitle(), null, null,
-                event.getStartsAt().toLocalTime().truncatedTo(ChronoUnit.MINUTES).toString(), event.getPlace(), null, null, null, null)).getId();
+                event.getStartsAt().toLocalTime().truncatedTo(ChronoUnit.MINUTES).toString(), event.getPlace(), null, null, null, null, null)).getId();
     }
 
     private StudySession add(StudyGroup group, StudyAttendanceDto.Write write) {
@@ -104,8 +126,8 @@ public class StudyAttendanceService {
     public StudyAttendanceDto.Session edit(Long groupId, Long sessionId, StudyAttendanceDto.Write write, String actor) {
         StudyGroup group = lockGroupForRoundChanges(groupId, actor);
         StudySession session = require(groupId, sessionId, actor);
-        // Editing also rewrites the confirmed meeting, so only the current leader may do it.
-        if (!groupEvents.findByStudySessionId(sessionId).isEmpty() && !access.isLeader(groupId, actor)) {
+        // Editing also rewrites the confirmed meeting, so only whoever runs the group may do it.
+        if (!groupEvents.findByStudySessionId(sessionId).isEmpty() && !access.runs(groupId, actor)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "확정된 모임 회차는 리더만 고칠 수 있습니다.");
         }
         if (write.version() == null || write.version() != session.getVersion()) {
@@ -286,6 +308,11 @@ public class StudyAttendanceService {
         }
         if (write.place() != null) session.setPlace(clean(write.place()));
         if (write.links() != null) session.setLinks(write.links().stream().map(StudyAttendanceService::link).toList());
+        if (write.log() != null) {
+            String log = clean(write.log());
+            if (log != null && group.getKind() == StudyGroup.Kind.CLUB) throw badRequest("스터디 일지는 스터디에만 쓸 수 있습니다.");
+            session.setLog(log);
+        }
         applyHomework(group, session, write);
     }
 
@@ -419,9 +446,9 @@ public class StudyAttendanceService {
                 open && manager ? check.getCode() : null, round.getVersion(),
                 round.getStartTime(), round.getPlace(), List.copyOf(round.getLinks()), round.getHomework(), round.getHomeworkDueAt(),
                 (int) done.stream().filter(row -> assigned.contains(row.getStudentId())).count(), round.getHomework() == null ? 0 : assigned.size(),
-                // Only the viewer's own note: everyone else's is read by the leader through the homework list.
+                // Only the viewer's own note: everyone else's is read by whoever runs the study through the homework list.
                 done.stream().filter(row -> row.getStudentId().equals(actor)).findFirst()
-                        .map(row -> new StudyAttendanceDto.MyHomework(row.getNote(), row.getDoneAt(), row.isLate(round.getHomeworkDueAt()))).orElse(null));
+                        .map(row -> new StudyAttendanceDto.MyHomework(row.getNote(), row.getDoneAt(), row.isLate(round.getHomeworkDueAt()))).orElse(null), round.getLog());
     }
 
     private static String idFor(String studentId, boolean manager, String actor) {

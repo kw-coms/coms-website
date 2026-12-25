@@ -25,7 +25,9 @@ public final class StudyGroupDto {
                         @Schema(description = "HH:mm; null keeps, blank clears") String startTime,
                         @Schema(description = "https URL; null keeps, blank clears") String onlineUrl,
                         @Schema(description = "null keeps; NONE clears") String level,
-                        @Schema(description = "STUDY only: course id on the /study roadmap; null keeps, blank clears") String roadmapNodeId) {}
+                        @Schema(description = "STUDY only: course id on the /study roadmap; null keeps, blank clears") String roadmapNodeId,
+                        @Schema(description = "STUDY only: who it is for; null keeps, blank clears") String audience,
+                        @Schema(description = "STUDY only: what to prepare; null keeps, blank clears") String preparation) {}
     @Schema(name = "StudyGroupCard")
     public record Card(Long id, String name, List<String> topicTags, String schedule, String leaderName,
                        StudyGroup.Status status, @JsonInclude(JsonInclude.Include.NON_NULL) Long interestCount,
@@ -37,7 +39,15 @@ public final class StudyGroupDto {
                        @Schema(description = "null for a guest, an outsider or an account below USER") MyStatus myStatus,
                        @Schema(description = "Members of a group that has not ended only") NextRound nextRound,
                        @Schema(description = "Members of a group that has not ended only; always 0 for the leader") Long openHomeworkCount,
-                       @Schema(description = "true only when the leader removed the caller, who therefore cannot apply") @JsonInclude(JsonInclude.Include.NON_NULL) Boolean removed) {}
+                       @Schema(description = "true only when the leader removed the caller, who therefore cannot apply") @JsonInclude(JsonInclude.Include.NON_NULL) Boolean removed,
+                       String term,
+                       @Schema(description = "Empty for a guest") List<CoLeader> coLeaders,
+                       @Schema(description = "Rounds dated today or earlier; null for a guest or an account below USER") Long roundsDone,
+                       @Schema(description = "The viewer's own, in a group they are an approved member of, ended ones included") Attendance myAttendance) {}
+    @Schema(name = "StudyGroupCoLeader")
+    public record CoLeader(String name, String profileId, @JsonInclude(JsonInclude.Include.NON_NULL) String generation) {}
+    @Schema(name = "StudyGroupMyAttendance")
+    public record Attendance(long attended, long eligible) {}
     public enum MyStatus { LEADER, APPROVED, PENDING }
     @Schema(name = "StudyGroupNextRound")
     public record NextRound(Long id, int roundNo, LocalDate date, String startTime, String topic, String place) {}
@@ -68,11 +78,18 @@ public final class StudyGroupDto {
                        @Schema(description = "Only for managers") String inviteCode, boolean hidden,
                        @JsonInclude(JsonInclude.Include.NON_NULL) String leaderGeneration,
                        @JsonInclude(JsonInclude.Include.NON_NULL) String leaderProfileId,
-                       boolean leader) {}
+                       boolean leader, String audience, String preparation,
+                       @Schema(description = "true lets every full member read the files of the rounds") boolean materialsOpen,
+                       List<CoLeader> coLeaders,
+                       @Schema(description = "The viewer runs the study as a co-leader") boolean coLeader) {}
     @Schema(name = "StudyGroupJoinWrite")
     public record JoinWrite(@Size(max = 100) String invite) {}
     @Schema(name = "StudyGroupHiddenWrite")
     public record HiddenWrite(@NotNull Boolean hidden) {}
+    @Schema(name = "StudyGroupMaterialsOpenWrite")
+    public record MaterialsOpenWrite(@NotNull Boolean open) {}
+    @Schema(name = "StudyGroupCoLeaderWrite")
+    public record CoLeaderWrite(@NotNull Boolean coLeader) {}
     @Schema(name = "StudyGroupLeaderWrite")
     public record LeaderWrite(@NotBlank @Size(max = 50) String studentId) {}
     @Schema(name = "StudyGroupMembershipDecision")

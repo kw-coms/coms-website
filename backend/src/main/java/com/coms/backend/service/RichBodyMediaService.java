@@ -149,7 +149,7 @@ public class RichBodyMediaService {
             var reader = studentId == null ? null : members.findByStudentId(studentId).orElse(null);
             archiveFiles.findById(media.getOwnerId()).filter(file -> file.isVisibleTo(reader,
                             file.getStudyGroupId() != null && reader != null
-                                    && studyAccess.canReadMaterials(file.getStudyGroupId(), reader.getStudentId())))
+                                    && studyAccess.canReadFile(file, reader.getStudentId())))
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         } else if (media.getScope() == RichBodyMedia.Scope.NOTICE && studentId == null) {
             notices.findById(media.getOwnerId()).filter(Notice::isPublicVisible)

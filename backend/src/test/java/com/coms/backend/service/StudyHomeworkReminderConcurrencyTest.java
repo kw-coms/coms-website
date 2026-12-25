@@ -99,7 +99,7 @@ class StudyHomeworkReminderConcurrencyTest extends StudyConcurrencyDatabase {
     }
 
     private StudyAttendanceDto.Write write(String text, LocalDateTime dueAt, Long version) {
-        return new StudyAttendanceDto.Write(due.toLocalDate(), "회차", null, version, null, null, null, text, dueAt, null);
+        return new StudyAttendanceDto.Write(due.toLocalDate(), "회차", null, version, null, null, null, text, dueAt, null, null);
     }
 
     private long received(String text) {
