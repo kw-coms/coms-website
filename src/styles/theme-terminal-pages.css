@@ -208,6 +208,28 @@
 		white-space: pre;
 	}
 
+	/* The tag and the wide letters need more room: a wider box, and on a phone the button under the message. */
+	@media (min-width: 640px) {
+		& .coms-toast-host {
+			max-width: 29rem;
+		}
+	}
+
+	@media (max-width: 639px) {
+		& .coms-toast {
+			flex-wrap: wrap;
+		}
+
+		& .coms-toast-message {
+			flex-basis: 0;
+		}
+
+		& .coms-toast-action {
+			order: 1;
+			flex: 1 0 100%;
+		}
+	}
+
 	& .coms-toast-success::before {
 		content: '[ OK ]';
 	}

@@ -27,7 +27,7 @@ async function within(task: Promise<unknown>, milliseconds: number) {
 export function createChunkRecovery(
   build: string,
   appScope: string,
-  browser: Pick<Window, 'sessionStorage' | 'location' | 'caches' | 'confirm'>,
+  browser: Pick<Window, 'sessionStorage' | 'location' | 'caches' | 'confirm' | 'fetch'>,
   worker: ServiceWorkerContainer | undefined,
   workerWaitMs = WORKER_WAIT_MS,
 ) {
@@ -136,15 +136,29 @@ export function createChunkRecovery(
     browser.location.reload()
   }
 
+  // Whether this page already runs the deployed version. Unknown (offline) counts as yes: nothing to load then.
+  async function isDeployed() {
+    try {
+      return (await (await browser.fetch(appScope)).text()).includes(new URL(build).pathname)
+    } catch {
+      return true
+    }
+  }
+
   // Every deploy ships a new worker, which takes over the open pages. The page itself still runs the old version, so it
   // reloads as soon as that loses nothing: now if the visitor has not touched it, otherwise when they open another page.
   // busy: work that a page change does not end, or that raises no event in this document.
   function followWorker(onWaiting: () => void, busy: () => boolean) {
     isBusy = busy
-    worker?.addEventListener('controllerchange', () => {
+    // No controller means a first visit, whose first worker brings nothing new, or a hard refresh, which loads the page
+    // past the worker already installed.
+    let hardRefreshed = false
+    if (!controller) getAppRegistration().then((registration) => { hardRefreshed = Boolean(registration?.active) }, () => {})
+    worker?.addEventListener('controllerchange', async () => {
       const first = !controller
       controller = worker.controller
-      if (first || status !== 'idle') return
+      if (first && (!hardRefreshed || await isDeployed())) return
+      if (status !== 'idle') return
       updated = true
       if (touched || isBusy()) onWaiting()
       else refresh()

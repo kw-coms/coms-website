@@ -8,6 +8,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { AuthContext } from '../src/contexts/useAuth.ts'
 import { setTourSurface } from '../src/components/tour/tourState.ts'
 import AskWidget from '../src/components/ask/AskWidget.tsx'
+import { openAsk } from '../src/components/ask/askObstacles.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 globalThis.MutationObserver = window.MutationObserver
@@ -67,6 +68,10 @@ assert.equal(host.querySelectorAll('.coms-ask-faq button').length, 3)
 await act(async () => document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })))
 assert.equal(Boolean(dialog()), false, 'Escape closes the FAQ dialog')
 assert.equal(document.activeElement === launcher, true, 'Escape restores focus to the launcher')
+await act(async () => openAsk())
+assert.ok(dialog(), 'the top bar button of a phone opens the same panel')
+await act(async () => document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })))
+assert.equal(Boolean(dialog()), false)
 const tour = document.createElement('div')
 tour.className = 'coms-tour'
 tour.dataset.tourStep = 'questions'
@@ -83,6 +88,7 @@ await click(preview.querySelector('.coms-ask-faq button'))
 assert.equal(preview.querySelectorAll('.coms-ask-faq button').length, 3, 'programmatic clicks cannot advance an inert preview')
 assert.equal(mailCalls, 0)
 await click(launcher)
+await act(async () => openAsk())
 assert.equal(dialog(), null, 'tour spotlight cannot open a nested chat dialog')
 await act(async () => setTourSurface('menu'))
 assert.equal(Boolean(host.querySelector('#coms-ask-panel')), false, 'other tour surfaces close only preview')

@@ -341,15 +341,45 @@ test('phone launcher stays above a keyboard opened in another form', async ({ pa
     const box = await opener.boundingBox()
     return box.y + box.height
   }).toBeLessThanOrEqual(420)
-  const box = await opener.boundingBox()
-  expect(box.y).toBeGreaterThanOrEqual(104)
-  expect(box.y + box.height).toBeLessThanOrEqual(420)
+  await expectInTopBar(page)
   await opener.click()
   await expect(page.getByRole('dialog', { name: "COM's 질문하기" })).toBeVisible()
 })
 
+// On a phone the question button is an icon in the top bar: it is inside the bar, 44px, and nothing floats for it.
+async function expectInTopBar(page) {
+  const opener = page.getByRole('button', { name: '질문하기' })
+  await expect(opener).toHaveCount(1)
+  await expect(opener).toBeVisible()
+  await expect(page.locator('.coms-ask-trigger')).toBeHidden()
+  const [button, bar] = [await opener.boundingBox(), await page.locator('.apple-global-nav').boundingBox()]
+  expect([button.width, button.height]).toEqual([44, 44])
+  expect(button.y).toBeGreaterThanOrEqual(bar.y - 1)
+  expect(button.y + button.height).toBeLessThanOrEqual(bar.y + bar.height + 1)
+  // What a finger hits there is the button itself.
+  expect(await opener.evaluate((element) => {
+    const box = element.getBoundingClientRect()
+    return element.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2))
+  })).toBe(true)
+}
+
 async function expectClearRightCorner(page, width) {
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  if (width < 768) {
+    await expectInTopBar(page)
+    // The back-to-top button has the corner to itself and stays off the same page controls.
+    await expect.poll(() => page.evaluate(() => {
+      const shown = (element) => { const style = getComputedStyle(element); return style.display !== 'none' && style.visibility !== 'hidden' && Number(style.opacity) > 0 && element.getBoundingClientRect().width > 0 }
+      const top = document.querySelector('.coms-to-top.is-visible')
+      if (!top || !shown(top)) return []
+      const box = top.getBoundingClientRect()
+      return [...document.querySelectorAll('.scene-rail, .scene-opening__ticker, .section-tabs, .appearance-actions, .coms-toast, .coms-perf-notice')].filter(shown).filter((other) => {
+        const rect = other.getBoundingClientRect()
+        return box.left < rect.right && box.right > rect.left && box.top < rect.bottom && box.bottom > rect.top
+      }).map((other) => other.className)
+    })).toEqual([])
+    return
+  }
   const trigger = page.locator('.coms-ask-trigger')
   await expect(trigger).toBeVisible()
   await expect.poll(() => trigger.evaluate((element) => {
@@ -404,8 +434,7 @@ for (const width of [1440, 390]) for (const theme of ['light', 'dark']) {
         }
         await page.locator('.appearance-actions').scrollIntoViewIfNeeded()
         await expectClearRightCorner(page, width)
-        const trigger = page.locator('.coms-ask-trigger')
-        await trigger.click()
+        await page.getByRole('button', { name: '질문하기' }).click()
         const dialog = page.getByRole('dialog', { name: "COM's 질문하기" })
         await expect(dialog).toBeVisible()
         const panel = await dialog.boundingBox()
@@ -467,7 +496,7 @@ for (const width of [1440, 390]) for (const theme of ['light', 'dark']) {
   })
 }
 
-test('crowded phone keyboard keeps the launcher below the header and clears stacked toasts', async ({ page }) => {
+test('a crowded phone keyboard leaves the question button in the top bar', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.addInitScript(() => Object.defineProperty(window, 'visualViewport', {
     configurable: true,
@@ -476,7 +505,7 @@ test('crowded phone keyboard keeps the launcher below the header and clears stac
   await mockOptionalApis(page)
   await page.route('**/api/site-settings', (route) => route.fulfill({ json: { askEnabled: true } }))
   await page.goto('/activities')
-  await expect(page.locator('.coms-ask-trigger')).toBeVisible()
+  await expect(page.getByRole('button', { name: '질문하기' })).toBeVisible()
   await page.locator('.appearance-actions').scrollIntoViewIfNeeded()
   await page.evaluate(() => {
     document.body.style.paddingBottom = '500px'
@@ -498,19 +527,17 @@ test('crowded phone keyboard keeps the launcher below the header and clears stac
     window.visualViewport.dispatchEvent(new Event('resize'))
   })
   await expectClearRightCorner(page, 390)
-  const box = await page.locator('.coms-ask-trigger').boundingBox()
-  expect(box.y).toBeGreaterThanOrEqual(104)
-  expect(box.y + box.height).toBeLessThanOrEqual(420)
   await expect(page.getByRole('button', { name: '맨 위로' })).toBeHidden()
-  await page.locator('.coms-ask-trigger').click()
+  await page.getByRole('button', { name: '질문하기' }).click()
   await expect(page.getByRole('dialog', { name: "COM's 질문하기" })).toBeVisible()
 })
 
 // The footer controls are in the page flow. Content above them can vanish (a filter, a late load)
 // and pull them under the button with no scroll and no resize event: only the page height changes.
-// (At 1440 the controls and the button never share a column, so only the phone width can overlap.)
+// (At 1440 the controls and the button never share a column, and on a phone the button is in the top bar: a small
+// tablet is where they can overlap.)
 test('launcher clears footer controls that move up without scroll or resize', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 })
+  await page.setViewportSize({ width: 768, height: 844 })
   await page.addInitScript(() => {
     localStorage.setItem('coms.tour.guest.seen:v1', '1')
     sessionStorage.setItem('coms.intro.played:v1', '1')
@@ -531,48 +558,48 @@ test('launcher clears footer controls that move up without scroll or resize', as
   expect(await page.evaluate(() => scrollY)).toBe(0)
   const controlsBox = await page.locator('.appearance-actions').boundingBox()
   expect(controlsBox.y, 'the footer controls are now on the first screen').toBeLessThan(844)
-  await expectClearRightCorner(page, 390)
+  const launcherBox = await page.locator('.coms-ask-trigger').boundingBox()
+  expect(controlsBox.x + controlsBox.width, 'they share a column with the button').toBeGreaterThan(launcherBox.x)
+  await expectClearRightCorner(page, 768)
 })
 
-// ---- Phone width: the launcher never covers content (re-audit B1) ----------------------------
+// ---- Phone width: the question button never covers content (re-audit B1) ---------------------
+// It is in the top bar there, so it is over no text or link at any scroll position, in any theme or home layout.
 test.describe('ask button on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
-  // At phone width the floating "질문하기" button must never sit over something the visitor can tap, must
-  // share one slot with "맨 위로", and must step aside while the page moves.
 
-  const ASK_TAPPABLE = 'a[href], button, input:not([type="hidden"]), select, textarea, label, summary, [role="button"], [tabindex]:not([tabindex="-1"])'
+  const TAPPABLE = 'a[href], button, input:not([type="hidden"]), select, textarea, label, summary, [role="button"], [tabindex]:not([tabindex="-1"])'
 
-  async function prepareMobileAsk(page) {
-    await page.addInitScript(() => {
+  async function prepareMobileAsk(page, theme = '', layout = '') {
+    await page.addInitScript(([theme, layout]) => {
       localStorage.setItem('coms.tour.guest.seen:v1', '1')
       localStorage.setItem('coms.tour.member.seen:v1', '1')
       sessionStorage.setItem('coms.intro.played:v1', '1')
-    })
+      if (theme) localStorage.setItem('kwcoms-appearance-theme:v1', theme)
+      if (layout) localStorage.setItem('kwcoms-home-layout:v1', layout)
+    }, [theme, layout])
     await mockOptionalApis(page)
     await page.route('**/api/site-settings', (route) => route.fulfill({ json: { askEnabled: true } }))
     await page.route('**/api/notifications**', (route) => route.fulfill({ json: [] }))
   }
 
-  const settleAsk = (page) => page.evaluate(() => new Promise((resolve) => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(resolve)), 400)))
+  const settle = (page) => page.evaluate(() => new Promise((resolve) => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(resolve)), 400)))
 
-  // Tappable elements the button covers, as seen by a real tap: an element counts when it is the thing
-  // found at a point inside the button's box.
-  const coveredByAsk = (page) => page.evaluate((selector) => {
-    const trigger = document.querySelector('.coms-ask-trigger')
-    const box = trigger.getBoundingClientRect()
+  // Tappable elements under a floating button, as seen by a real tap: the things found at points inside its box.
+  const coveredBy = (page, name) => page.evaluate(([name, selector]) => {
+    const button = document.querySelector(name)
+    const box = button.getBoundingClientRect()
     const hits = new Set()
     for (const x of [box.left + 2, box.left + box.width / 2, box.right - 2]) {
       for (const y of [box.top + 2, box.top + box.height / 2, box.bottom - 2]) {
         for (const node of document.elementsFromPoint(x, y)) {
-          if (node === trigger || trigger.contains(node)) continue
+          if (button.contains(node)) continue
           if (node.closest(selector) && !node.closest('.coms-ask-root')) hits.add(node.closest(selector).outerHTML.slice(0, 80))
         }
       }
     }
-    const top = document.querySelector('.coms-to-top.is-visible')
-    const sharing = top ? top.getBoundingClientRect() : null
-    return { hits: [...hits], stacksWithTop: Boolean(sharing && box.left < sharing.right && box.right > sharing.left && box.top < sharing.bottom && box.bottom > sharing.top) }
-  }, ASK_TAPPABLE)
+    return [...hits]
+  }, [name, TAPPABLE])
 
   const boardPost = (index) => ({
     id: index + 1, title: `모바일 게시글 ${index + 1}`, content: '본문', category: 'GENERAL', authorName: '작성자', authorDisplayName: '작성자',
@@ -584,7 +611,7 @@ test.describe('ask button on a phone', () => {
     ['community list', '/community', (page) => page.getByText('모바일 게시글 1', { exact: true }).first()],
     ['booking page', '/booking', (page) => page.getByRole('heading', { name: '예약·대여', level: 1 })],
   ]) {
-    test(`the ask button covers nothing tappable at the bottom of the ${name}`, async ({ page }) => {
+    test(`the floating buttons cover nothing tappable at the bottom of the ${name}`, async ({ page }) => {
       await prepareMobileAsk(page)
       await asMember(page)
       await page.route('**/api/community/posts{,?*}', (route) => route.fulfill({ json: Array.from({ length: 30 }, (_, i) => boardPost(i)) }))
@@ -594,54 +621,48 @@ test.describe('ask button on a phone', () => {
       await page.goto(path)
       await expect(ready(page)).toBeVisible()
       await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }))
-      await settleAsk(page)
+      await settle(page)
       await expect(page.locator('.coms-to-top.is-visible')).toBeVisible()
-      const trigger = page.locator('.coms-ask-trigger')
-      await expect(trigger).toBeVisible()
-      const box = await trigger.boundingBox()
-      expect(box.width).toBeGreaterThanOrEqual(44)
-      expect(box.height).toBeGreaterThanOrEqual(44)
-      await expect(trigger.locator('span')).toBeHidden()
-      await expect(trigger).toHaveAccessibleName('질문하기')
-      const { hits, stacksWithTop } = await coveredByAsk(page)
-      expect(hits, 'tappable things under the button').toEqual([])
-      expect(stacksWithTop, 'the back-to-top button shares the slot instead of stacking').toBe(false)
+      expect(await coveredBy(page, '.coms-to-top'), 'tappable things under the back-to-top button').toEqual([])
+      await expectInTopBar(page)
     })
   }
 
-  test('the ask button steps aside while the page scrolls and returns after it stops', async ({ page }) => {
-    await prepareMobileAsk(page)
-    await page.goto('/about')
-    const trigger = page.locator('.coms-ask-trigger')
-    await expect(trigger).toBeVisible()
-    const opacity = () => trigger.evaluate((node) => Number(getComputedStyle(node).opacity))
-    await expect.poll(opacity).toBe(1)
-    await page.waitForFunction(() => document.documentElement.scrollHeight > window.innerHeight + 300)
-    await page.evaluate(() => window.scrollBy({ top: 300, behavior: 'instant' }))
-    await expect(trigger).toHaveCSS('opacity', '0')
-    await expect(trigger).toHaveCSS('pointer-events', 'none')
-    await expect(trigger).toHaveCSS('opacity', '1', { timeout: 3000 })
-    await expect(trigger).toHaveCSS('pointer-events', 'auto')
-    await trigger.click()
-    await expect(page.getByRole('dialog', { name: "COM's 질문하기" })).toBeVisible()
-  })
+  for (const theme of ['', 'terminal', 'retro', 'blueprint', 'room403', 'folio']) for (const layout of ['compact', 'scenes']) {
+    test(`the question button stays in the top bar of the ${theme || 'default'} home (${layout})`, async ({ page }) => {
+      await prepareMobileAsk(page, theme, layout)
+      await page.setViewportSize({ width: 320, height: 640 })
+      await page.goto('/')
+      await expect(page.locator('h1').first()).toBeVisible()
+      await expectInTopBar(page)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+      const boxes = await page.locator('.apple-global-nav :is(.apple-global-nav-brand, .coms-quick-open, .apple-global-nav-menu)').evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect()).map(({ left, right }) => ({ left, right })))
+      expect(boxes).toHaveLength(4)
+      for (let i = 1; i < boxes.length; i += 1) expect(boxes[i].left, 'nothing in the bar overlaps').toBeGreaterThanOrEqual(boxes[i - 1].right - 0.5)
+      await page.evaluate(() => window.scrollBy({ top: 300, behavior: 'instant' }))
+      await expectInTopBar(page)
+      await page.getByRole('button', { name: '질문하기' }).click()
+      await expect(page.getByRole('dialog', { name: "COM's 질문하기" })).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('button', { name: '질문하기' })).toBeFocused()
+    })
+  }
 
   for (const [label, setup] of [
     ['reduced motion', (page) => page.emulateMedia({ reducedMotion: 'reduce' })],
     ['lite mode', (page) => page.addInitScript(() => localStorage.setItem('kwcoms-perf-mode:v1', 'lite'))],
   ]) {
-    test(`hide and show are instant in ${label}`, async ({ page }) => {
+    test(`the question button does not move or fade while the page scrolls in ${label}`, async ({ page }) => {
       await prepareMobileAsk(page)
       await setup(page)
       await page.goto('/about')
-      const trigger = page.locator('.coms-ask-trigger')
-      await expect(trigger).toBeVisible()
-      await expect(trigger).toHaveCSS('transition-duration', '0s')
-      // 화면이 아직 짧으면 scrollBy가 아무 일도 하지 않아 scroll 이벤트가 나지 않는다.
+      const opener = page.getByRole('button', { name: '질문하기' })
+      await expect(opener).toBeVisible()
+      const before = await opener.boundingBox()
       await page.waitForFunction(() => document.documentElement.scrollHeight > window.innerHeight + 300)
       await page.evaluate(() => window.scrollBy({ top: 300, behavior: 'instant' }))
-      await expect(trigger).toHaveCSS('opacity', '0')
-      await expect(trigger).toHaveCSS('opacity', '1', { timeout: 3000 })
+      await expect(opener).toHaveCSS('opacity', '1')
+      expect(await opener.boundingBox()).toEqual(before)
     })
   }
 })

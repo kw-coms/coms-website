@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useLocation, type NavigateOptions, type To } from 'react-router-dom'
-import { ChevronDown, LogOut, Menu, Search, UserRound } from 'lucide-react'
+import { ChevronDown, LogOut, Menu, MessageCircle, Search, UserRound } from 'lucide-react'
 import { getLogoAsset } from '../utils/logoAssets'
 import { useAuth } from '../contexts/useAuth'
 import { navGroups, navItemPages, navPages, type NavItem } from '../data/homeContent'
@@ -15,7 +15,7 @@ import { openQuickSearch } from '../utils/quickSearch'
 import { ROLE_LABELS, canAccessOperationsPanel } from '../utils/roleAccess'
 import { usePermissions } from '../contexts/usePermissions'
 import { confirmEditorLeave } from '../hooks/useEditorDraft'
-import { useAskObstacle } from './ask/askObstacles'
+import { openAsk, useAskObstacle } from './ask/askObstacles'
 import { TOUR_SURFACE_EVENT, type TourSurface } from './tour/tourState'
 
 const floatingBarBaseClass = 'apple-topbar border-b border-[var(--app-hairline)]'
@@ -457,6 +457,9 @@ export default function GlobalNavigation() {
         )}
 
         <div className="flex items-center lg:hidden">
+          <button type="button" onClick={openAsk} className="coms-quick-open coms-ask-open" aria-label="질문하기" aria-haspopup="dialog">
+            <MessageCircle size={19} aria-hidden="true" />
+          </button>
           <button type="button" onClick={openQuickSearch} data-tour="quick-search" className="coms-quick-open" aria-label="빠른 이동 열기">
             <Search size={19} aria-hidden="true" />
           </button>

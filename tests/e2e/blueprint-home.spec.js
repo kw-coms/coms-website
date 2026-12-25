@@ -144,13 +144,14 @@ test('a phone shows when the next activity is', async ({ page }) => {
   expect((await note.boundingBox()).width).toBeGreaterThan(60)
 })
 
-test('the round question button does not cover the recruit buttons on the first screen of an iPhone', async ({ page }) => {
+test('nothing floats over the recruit buttons on the first screen of an iPhone', async ({ page }) => {
   await page.setViewportSize({ width: 402, height: 714 }) // measured: iPhone 17, Safari, bars shown
   await openHome(page)
-  const ask = await page.locator('button, a').filter({ hasText: '질문하기' }).last().boundingBox()
+  await expect(page.locator('.coms-ask-trigger')).toBeHidden()
+  const ask = await page.getByRole('button', { name: '질문하기' }).boundingBox()
   for (const link of await page.locator('.bp-actions a').all()) {
     const box = await link.boundingBox()
-    expect(box.y + box.height).toBeLessThanOrEqual(ask.y)
+    expect(box.y, 'the question button is in the top bar').toBeGreaterThanOrEqual(ask.y + ask.height)
   }
 })
 

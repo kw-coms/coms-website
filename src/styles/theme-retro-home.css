@@ -4,7 +4,9 @@
 :root[data-appearance-theme='retro'] {
 	/* no taskbar on this desktop: the floating buttons keep the place they have on every other page */
 	&:has(.rs-home) .coms-ask-trigger { bottom: 20px; }
-	&:has(.rs-home) .coms-to-top { bottom: 76px; }
+	@media (min-width: 768px) {
+		&:has(.rs-home) .coms-to-top { bottom: 76px; }
+	}
 
 	& .rs-home__desk {
 		position: relative;

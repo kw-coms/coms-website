@@ -11,7 +11,7 @@ const scope = 'https://coms.kw.ac.kr/'
 const appCache = `workbox-precache-v2-${scope}`
 const failure = new TypeError('Failed to fetch dynamically imported module: /assets/Admin-old.js')
 
-function openPage({ stored = new Map(), build = 'old', storageError, answer = false, workerOptions = {} } = {}) {
+function openPage({ stored = new Map(), build = 'old', deployed, storageError, answer = false, workerOptions = {} } = {}) {
   const events = []
   const worker = Object.assign(new EventTarget(), {
     controller: {},
@@ -19,6 +19,7 @@ function openPage({ stored = new Map(), build = 'old', storageError, answer = fa
       assert.equal(url, scope)
       return {
         scope,
+        active: workerOptions.active ? {} : null,
         installing: workerOptions.installing ? {} : null,
         waiting: null,
         async update() {
@@ -46,6 +47,11 @@ function openPage({ stored = new Map(), build = 'old', storageError, answer = fa
       }
     },
     location: { reload() { events.push('reload') } },
+    async fetch(url) {
+      assert.equal(url, scope)
+      if (!deployed) throw new TypeError('offline')
+      return { text: async () => `<script type="module" src="${deployed}"></script>` }
+    },
     caches: {
       async keys() { return [appCache, 'coms-lazy-chunks', 'another-app', `${appCache}lab/`] },
       async delete(key) { events.push(`delete ${key}`); return true },
@@ -241,6 +247,43 @@ test('the first worker, a running recovery, a second deploy within a minute and 
   blocked.recovery.followWorker(assert.fail, () => false)
   deploy(blocked)
   assert.deepEqual(blocked.events, [])
+})
+
+test('a hard-refreshed page, which no worker controls, still follows the next version', async () => {
+  const open = async (options) => {
+    const page = openPage({ build: `${scope}assets/index-old.js`, workerOptions: { active: true }, ...options })
+    page.worker.controller = null
+    page.recovery = createChunkRecovery(`${scope}assets/index-old.js`, scope, page.window, page.worker, 12)
+    page.notices = 0
+    page.recovery.followWorker(() => page.notices++, () => false)
+    await setImmediate()
+    return page
+  }
+  const idle = await open({ deployed: '/assets/index-new.js' })
+  deploy(idle)
+  await setImmediate()
+  assert.deepEqual(idle.events, ['reload'])
+
+  const used = await open({ deployed: '/assets/index-new.js' })
+  used.recovery.markTouched()
+  deploy(used)
+  await setImmediate()
+  assert.deepEqual([used.events, used.notices], [[], 1], 'work in progress waits, as on any other page')
+  used.recovery.pageChanged()
+  assert.deepEqual(used.events, ['reload'])
+
+  for (const deployed of ['/assets/index-old.js', undefined]) {
+    const current = await open({ deployed })
+    deploy(current)
+    await setImmediate()
+    current.recovery.pageChanged()
+    assert.deepEqual([current.events, current.notices], [[], 0], 'already the deployed version, or no network to tell')
+  }
+
+  const first = await open({ deployed: '/assets/index-new.js', workerOptions: {} })
+  deploy(first)
+  await setImmediate()
+  assert.deepEqual(first.events, [], 'a first visit has no installed worker')
 })
 
 // Exercise the integration module with Vite's compile-time values and a fake browser.

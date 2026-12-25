@@ -154,20 +154,23 @@ test('a wide screen shows the chapter outline in the margin once the stepper is 
   await expect(outline).toBeHidden()
 })
 
-test('on a phone the floating buttons stay away from the text until the chapter end, then clear it', async ({ page }) => {
+test('on a phone the back-to-top button stays away from the text until the chapter end, then clears it', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await open(page, '#values')
   await page.evaluate(() => window.scrollTo(0, 900))
   await page.waitForTimeout(400)
-  const floating = page.locator('.coms-ask-trigger, .coms-to-top')
+  // The question button is in the top bar on a phone: there at any point of the chapter, over no text.
+  const ask = page.getByRole('button', { name: '질문하기' })
+  await expect(ask).toBeInViewport()
+  await expect(ask).toHaveCSS('opacity', '1')
+  await expect(page.locator('.coms-ask-trigger')).toBeHidden()
   // Away from the eye and the pointer (transparent, not clickable) but still in the Tab order: visibility:hidden
-  // used to take them out of it, so a keyboard user could not ask until the chapter end.
+  // used to take it out of it.
   const look = (node) => node.evaluate((el) => ({ opacity: getComputedStyle(el).opacity, pointer: getComputedStyle(el).pointerEvents }))
-  for (const node of await floating.all()) await expect.poll(() => look(node)).toEqual({ opacity: '0', pointer: 'none' })
-  const ask = page.locator('.coms-ask-trigger')
   const top = page.locator('.coms-to-top.is-visible')
-  // Each is reached with the Tab key (a round trip through its neighbour) and shows while focused.
-  for (const button of [ask, top]) {
+  await expect.poll(() => look(top)).toEqual({ opacity: '0', pointer: 'none' })
+  // It is reached with the Tab key (a round trip through its neighbour) and shows while focused.
+  for (const button of [top]) {
     await button.focus()
     await page.keyboard.press('Shift+Tab')
     await page.keyboard.press('Tab')
@@ -179,8 +182,8 @@ test('on a phone the floating buttons stay away from the text until the chapter 
     await expect.poll(() => look(button)).toEqual({ opacity: '0', pointer: 'none' })
   }
   await current(page).locator('.step-end').evaluate((el) => el.scrollIntoView({ block: 'end', behavior: 'instant' }))
-  // toBeVisible() counts opacity 0 as visible: check that they really come back at the chapter end.
-  for (const button of [ask, top]) await expect.poll(() => look(button)).toEqual({ opacity: '1', pointer: 'auto' })
+  // toBeVisible() counts opacity 0 as visible: check that it really comes back at the chapter end.
+  await expect.poll(() => look(top)).toEqual({ opacity: '1', pointer: 'auto' })
   await page.waitForTimeout(400)
   const overlaps = await page.evaluate(() => {
     const hits = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top

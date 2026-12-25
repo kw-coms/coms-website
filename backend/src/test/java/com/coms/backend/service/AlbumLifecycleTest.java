@@ -151,14 +151,18 @@ class AlbumLifecycleTest extends StudyConcurrencyDatabase {
         Set<String> stored = albumFiles();
 
         AlbumDtos.UploadResult again = service.upload(auth(uploader), album.getId(), List.of(file(jpeg())));
-        AlbumDtos.UploadResult byOther = service.upload(auth(other), album.getId(), List.of(file(jpeg())));
 
         assertThat(again.rejected()).isEmpty();
         assertThat(again.uploaded()).extracting(AlbumDtos.Photo::id).containsExactly(first);
-        assertThat(byOther.uploaded()).extracting(AlbumDtos.Photo::id).containsExactly(first);
-        assertThat(byOther.uploaded().get(0).mine()).isFalse();
         assertThat(photos.findByAlbumIdOrderByCreatedAtDescIdDesc(album.getId())).hasSize(1);
         assertThat(albumFiles()).isEqualTo(stored);
+
+        // The same picture from another member is theirs: it stays when the first member deletes their own.
+        AlbumDtos.Photo byOther = service.upload(auth(other), album.getId(), List.of(file(jpeg()))).uploaded().get(0);
+        assertThat(byOther.id()).isNotEqualTo(first);
+        assertThat(byOther.mine()).isTrue();
+        service.deletePhoto(auth(uploader), first);
+        assertThat(photos.findByAlbumIdOrderByCreatedAtDescIdDesc(album.getId())).extracting(AlbumPhoto::getId).containsExactly(byOther.id());
 
         // A different picture still goes in, and an album with no activity keeps every photo sent.
         service.upload(auth(uploader), album.getId(), List.of(file(jpegWithOtherPixels())));
@@ -170,14 +174,13 @@ class AlbumLifecycleTest extends StudyConcurrencyDatabase {
 
     @Test
     void twoIdenticalUploadsAtOnceInsertOnePhoto() throws Exception {
-        Member first = member(Member.Role.USER);
-        Member second = member(Member.Role.USER);
-        Album album = activityAlbum(first);
+        Member uploader = member(Member.Role.USER);
+        Album album = activityAlbum(uploader);
         CountDownLatch start = new CountDownLatch(1);
         ExecutorService pool = Executors.newFixedThreadPool(2);
         try {
-            List<Future<AlbumDtos.UploadResult>> results = java.util.stream.Stream.of(first, second)
-                    .map(uploader -> pool.submit(() -> {
+            List<Future<AlbumDtos.UploadResult>> results = java.util.stream.Stream.of("sent", "sent again")
+                    .map(attempt -> pool.submit(() -> {
                         start.await();
                         return service.upload(auth(uploader), album.getId(), List.of(file(jpeg())));
                     })).toList();

@@ -79,11 +79,15 @@ body:has(.coms-tour, .coms-ask-backdrop[data-tour-preview='true'], .coms-quick, 
 .coms-ask-panel :focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
 .coms-ask-trigger:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
 
+/* A phone has no free corner: the question button is in the top bar there (GlobalNavigation), and this one only keeps
+   the place that AskWidget measures for the back-to-top button. */
+@media (min-width: 768px) {
+  .coms-ask-open { display: none; }
+}
 @media (max-width: 767px) {
-  .coms-ask-trigger { padding: 0; transition: opacity 180ms ease, transform 180ms ease; }
+  .coms-ask-trigger { padding: 0; visibility: hidden; }
   .coms-ask-trigger span { display: none; }
-  .coms-ask-trigger[data-scrolling='true']:not(:focus-visible) { opacity: 0; pointer-events: none; }
-  /* The last row of the page can always be scrolled clear of the button. */
+  /* The last row of the page can always be scrolled clear of the back-to-top button. */
   body:has(.coms-ask-trigger) { padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
 }
 @media (max-width: 639px) {
@@ -111,10 +115,8 @@ body:has(.coms-tour, .coms-ask-backdrop[data-tour-preview='true'], .coms-quick, 
   bottom: calc(var(--coms-ask-bottom, max(1rem, env(safe-area-inset-bottom))) + 56px);
   visibility: var(--coms-ask-top-visibility, visible);
 }
-/* On phones they share one slot: back-to-top sits left of the launcher, never above it. */
 @media (max-width: 767px) {
   :root:has(.coms-ask-trigger) .coms-to-top {
-    right: calc(1.1rem + 44px + 0.5rem);
     bottom: var(--coms-ask-bottom, max(1rem, env(safe-area-inset-bottom)));
   }
 }
