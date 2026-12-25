@@ -76,7 +76,7 @@ function UnitBody({ id }: { id: string }) {
   const inCategory = (category: string) => linked.filter((c) => c.category === category).length
   const solvedIn = (category: string) => linked.filter((c) => c.category === category && ctf.solved.has(c.id)).length
   return (
-    <div className="study-hub unit-page">
+    <div role="main" className="study-hub unit-page">
       <div className="study-hub-inner">
         <nav className="unit-crumbs" aria-label="현재 위치">
           <Link to="/study"><ArrowLeft size={14} aria-hidden="true" /> 스터디 자료</Link>

@@ -75,7 +75,7 @@ function WorkDetail({ workId }: { workId: number }) {
   const files = Array.isArray(work?.files) ? work.files : []
 
   return (
-    <div className="site-page">
+    <div role="main" className="site-page">
       <div className="site-page-inner page-read">
         <PageHeading back={WORKS}>{loadState === 'notfound' ? NOT_FOUND : loadState === 'ready' && work ? work.title : '작품'}</PageHeading>
         {loadState === 'loading' && <p role="status" className="mt-8 text-[var(--app-muted)]">작품을 불러오는 중...</p>}
@@ -120,8 +120,8 @@ export default function WorkDetailPage() {
   const { workId } = useParams()
   const { user, loading } = useAuth()
   if (!workId || !/^[1-9]\d*$/.test(workId) || !Number.isSafeInteger(Number(workId))) {
-    return <div className="site-page"><div className="site-page-inner page-read"><PageHeading back={WORKS}>{NOT_FOUND}</PageHeading><p role="alert" className="text-base text-[var(--app-muted)]">{NOT_FOUND_HINT}</p></div></div>
+    return <div role="main" className="site-page"><div className="site-page-inner page-read"><PageHeading back={WORKS}>{NOT_FOUND}</PageHeading><p role="alert" className="text-base text-[var(--app-muted)]">{NOT_FOUND_HINT}</p></div></div>
   }
-  if (loading && !user) return <div className="site-page"><div className="site-page-inner page-read"><PageHeading back={WORKS}>작품</PageHeading><p role="status">로그인 상태를 확인하는 중...</p></div></div>
+  if (loading && !user) return <div role="main" className="site-page"><div className="site-page-inner page-read"><PageHeading back={WORKS}>작품</PageHeading><p role="status">로그인 상태를 확인하는 중...</p></div></div>
   return <WorkDetail key={`${workId}:${workViewerKey(user)}`} workId={Number(workId)} />
 }

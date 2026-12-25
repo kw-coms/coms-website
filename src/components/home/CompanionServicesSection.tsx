@@ -10,6 +10,7 @@ import { workViewerKey } from '../../utils/workViewerKey'
 import { useSiteLayout } from '../../utils/siteLayout'
 import WorkEditor from './WorkEditor'
 import { showToast } from '../common/Toast'
+import { scrollBehavior } from '../../utils/motion'
 
 function groupByCategory(projects, categories) {
   const order = categories.length > 0 ? categories : []
@@ -102,7 +103,7 @@ function ViewerProjects({ user }) {
   const shown = filter === 'all' ? foundGroups : foundGroups.filter((group) => group.key === filter)
 
   return (
-    <div className="site-page apps-directory">
+    <div role="main" className="site-page apps-directory">
       <div className="site-page-inner">
         <PageHeading action={user && <button type="button" className="apple-action-primary inline-flex min-h-11 items-center px-4 text-sm" onClick={() => { setEditing(null); setShowEditor(true) }}>작품 올리기</button>}>작품</PageHeading>
         {siteLayout === 'works' && <section className="apps-layout-feature" aria-label="회로 Lab 미리보기">
@@ -162,7 +163,7 @@ function ViewerProjects({ user }) {
                     {group.projects.map((project) => (
                       <AppProjectCard key={project.id} project={project} linkState={linkStateOf(project, user ? linkStatuses : [])}
                         detailTo={'/apps/' + project.id}
-                        editWork={user && project.canEdit ? () => { setEditing(project); setShowEditor(true); window.scrollTo({ top: 0, behavior: 'smooth' }) } : undefined} />
+                        editWork={user && project.canEdit ? () => { setEditing(project); setShowEditor(true); window.scrollTo({ top: 0, behavior: scrollBehavior() }) } : undefined} />
                     ))}
                   </div>
                 </section>

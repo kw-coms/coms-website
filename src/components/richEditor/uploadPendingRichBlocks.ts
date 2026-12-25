@@ -1,5 +1,6 @@
 import { optimizeImageFile } from '../../pages/community/postEditorUtils'
 import { uploadRichMedia, type RichMediaScope, type RichMediaKind } from '../../services/richMediaApi'
+import { josa } from '../../utils/josa'
 
 type Block = { type?: string; status?: string; id?: string; file?: File; name?: string; mediaId?: number; fileId?: number; [key: string]: unknown }
 
@@ -25,7 +26,7 @@ export async function uploadPendingRichBlocks(blocks: Block[], scope: RichMediaS
     if (!['image', 'video', 'file'].includes(kind) || block.status !== 'pending') { result.push(block); continue }
     const key = kind === 'file' ? 'fileId' : 'mediaId'
     if (Number.isSafeInteger(block[key]) && Number(block[key]) > 0) { result.push({ ...block, status: 'saved' }); continue }
-    if (!(block.file instanceof File)) throw new Error(`${block.name || '첨부파일'}을(를) 다시 선택해주세요.`)
+    if (!(block.file instanceof File)) throw new Error(`${block.name || '첨부파일'}${josa(block.name || '첨부파일', '을', '를')} 다시 선택해주세요.`)
     try {
       const file = kind === 'image' ? await optimizeImageFile(block.file) : block.file
       const uploaded = await uploadRichMedia(scope, kind, file)

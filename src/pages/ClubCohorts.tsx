@@ -14,6 +14,7 @@ import {
   type CohortCard,
   type Highlight,
 } from '../services/clubRecordApi'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 /** 기수 아카이브: `/cohorts` has one card per 기수 with its numbers, `/cohorts/:generation` its highlights. */
 export default function ClubCohorts() {
@@ -101,6 +102,7 @@ function HighlightList({ items }: { items: Highlight[] }) {
 }
 
 function CohortView({ generation }: { generation: string }) {
+  useDocumentTitle(`${generation}기`)
   const { user } = useAuth()
   const query = useQuery({ queryKey: [...COHORTS_KEY, 'detail', generation, audienceOf(user)], queryFn: () => getCohort(generation), retry: false })
   const detail = query.data

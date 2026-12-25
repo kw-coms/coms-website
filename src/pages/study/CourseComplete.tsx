@@ -5,6 +5,7 @@ import { UNITS, pathOfUnit } from './units'
 import { chapters as exerciseChapters } from './exercises/chapters'
 import { hasCoursePractice } from './practice/coursePracticeIds'
 import type { StepChapter } from './stepReader'
+import { josa } from '../../utils/josa'
 
 /** The panel under the last chapter once it is finished: what was done, where to practise, and the next course on the same path. */
 export default function CourseComplete({ courseId, chapters, done, onJump }: { courseId: string; chapters: StepChapter[]; done: ReadonlySet<string>; onJump: (index: number) => void }) {
@@ -19,7 +20,7 @@ export default function CourseComplete({ courseId, chapters, done, onJump }: { c
     <div>
       <h3 id="step-complete-title">{study?.title} 과정을 마쳤어요</h3>
       <p>{missing.length === 0 ? `${chapters.length}개 장을 모두 읽었어요.` : `마지막 장까지 왔어요. 아직 완료로 표시하지 않은 장이 ${missing.length}개 있어요.`}</p>
-      {missing.length > 0 && <button type="button" className="step-skip" onClick={() => onJump(missing[0].i)}>{missing[0].chapter.title}로 가기</button>}
+      {missing.length > 0 && <button type="button" className="step-skip" onClick={() => onJump(missing[0].i)}>{missing[0].chapter.title}{josa(missing[0].chapter.title, '으로', '로')} 가기</button>}
     </div>
     <ul className="step-complete-links">
       {practice && <li><Link to={`/study/${courseId}/practice`}><strong>실습 문제 풀기</strong><span>배운 내용을 직접 풀어 봐요</span><ArrowRight size={16} aria-hidden="true" /></Link></li>}

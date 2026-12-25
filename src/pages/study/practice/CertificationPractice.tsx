@@ -11,6 +11,7 @@ import { StudyMaterial } from './CertificationMaterial'
 import { WrittenPractice, type WrittenScope } from './CertificationWritten'
 import './certification.css'
 import './practice.css'
+import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
 
 function PracticalPractice({ track, hidden, solved, onSolved }: { track: CertificationTrack; hidden: boolean; solved: readonly string[]; onSolved: (id: string) => void }) {
   const [answers, setAnswers] = useState<Record<string, string>>({})
@@ -59,6 +60,7 @@ export function CertificationPractice({ trackId, owner }: { trackId?: string; ow
   const { progress, recordAnswers, recordPractical } = useCertProgress(owner, trackId ?? '')
   const load = trackId ? certificationLoaders[trackId] : undefined
   const loaded = useQuery({ queryKey: ['certification-track', trackId], queryFn: () => load!(), enabled: Boolean(load), staleTime: Infinity, retry: 1 })
+  useDocumentTitle(loaded.data?.title)
   const track = loaded.data
   if (trackId && !load) return <p role="alert">해당 자격증 자료를 찾지 못했습니다. <Link to="/study/certifications">목록 보기</Link></p>
   if (!trackId) return <CertificationHub owner={owner} />

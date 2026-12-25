@@ -139,7 +139,7 @@ export default function StudyHubPage() {
   const resumable = studiesWithResume()
   const hasProgress = resumable.size > 0
   return (
-    <div className="study-hub">
+    <div className="study-hub" role="main">
       <div className="study-hub-inner">
         <div className="study-hub-head">
           <div className="study-hub-title">

@@ -10,6 +10,7 @@ import { RatingText, TierChip } from './parts'
 import { useAllProgress, useCtf, useUnitRatings, useViewer } from './useLearning'
 import '../study.css'
 import './unit.css'
+import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
 
 const DIFFICULTY = ['매우 쉬운 난이도', '쉬운 난이도', '보통 난이도', '어려운 난이도', '매우 어려운 난이도']
 
@@ -17,6 +18,7 @@ function PathBody({ id }: { id: string }) {
   const path = findPath(id)!
   const { memberId } = useViewer()
   const { query, byCourse } = useAllProgress()
+  useDocumentTitle(path.title)
   const waiting = Boolean(memberId) && query.isPending
   const ctf = useCtf()
   const ratings = useUnitRatings()
@@ -39,7 +41,7 @@ function PathBody({ id }: { id: string }) {
     el.scrollBy({ left: dir * Math.max(280, el.clientWidth * 0.8), behavior: reduce ? 'auto' : 'smooth' })
   }
   return (
-    <div className="study-hub unit-page unit-path-page">
+    <div role="main" className="study-hub unit-page unit-path-page">
       <div className="study-hub-inner">
         <nav className="unit-crumbs" aria-label="현재 위치"><Link to="/study"><ArrowLeft size={14} aria-hidden="true" /> 스터디 자료</Link></nav>
         <div className="path-grid">

@@ -14,7 +14,7 @@ export default function CertificationPracticePage() {
   // A certification page has one header of its own (breadcrumb, name, facts), so the page title and back link
   // appear only on the list and in the signed-out states.
   const own = Boolean(track) && (loading || Boolean(user))
-  return <div className="study-page"><div className="study-practice-shell">
+  return <div role="main" className="study-page"><div className="study-practice-shell">
     {!own && <PageHeading back={{ to: '/study', label: '스터디 자료' }}>자격증 스터디</PageHeading>}
     {loading ? <p role="status">회원 상태를 확인하는 중…</p>
       : user ? <Suspense fallback={<p role="status">자료를 불러오는 중…</p>}><CertificationPractice key={`${user.studentId}:${track ?? ''}`} trackId={track} owner={user.studentId} /></Suspense>

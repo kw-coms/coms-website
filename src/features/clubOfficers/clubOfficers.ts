@@ -94,10 +94,10 @@ export function parseOfficerPaste(text: string): ParseResult {
     const vices = splitNames(viceCell, warn)
     if (presidents.length === 0 && vices.length === 0) return fail('회장과 부회장 이름이 모두 비어 있습니다.')
     for (const [title, names] of [['회장', presidents], ['부회장', vices]] as const) {
-      if (names.length > MAX_NAMES_PER_ROLE) return fail(`${title}은(는) ${MAX_NAMES_PER_ROLE}명까지 입력할 수 있습니다.`)
+      if (names.length > MAX_NAMES_PER_ROLE) return fail(`${title}은 ${MAX_NAMES_PER_ROLE}명까지 입력할 수 있습니다.`)
       if (names.some((name) => name.length > MAX_NAME)) return fail(`${title} 이름은 ${MAX_NAME}자까지 입력할 수 있습니다.`)
     }
-    if (seen.has(label)) return fail(`임기 이름 '${label}'이(가) ${seen.get(label)}번째 줄과 겹칩니다.`)
+    if (seen.has(label)) return fail(`임기 이름 '${label}' 줄이 ${seen.get(label)}번째 줄과 겹칩니다.`)
     seen.set(label, line)
     rows.push({ label, year, presidents, vices })
   })

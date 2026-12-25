@@ -51,7 +51,7 @@ export default function RecruitAlertSignup({ heading }: { heading: string }) {
               <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={254} autoComplete="email"
                 aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? 'recruit-alert-email-error' : undefined}
                 className="ui-field mt-1 w-full" />
-              {errors.email && <span id="recruit-alert-email-error" className="ui-error mt-1 block">{errors.email}</span>}
+              {errors.email && <span id="recruit-alert-email-error" role="alert" className="ui-error mt-1 block">{errors.email}</span>}
             </label>
             <label className="text-sm font-semibold text-[var(--app-text)]">
               이름 (선택)
@@ -59,13 +59,14 @@ export default function RecruitAlertSignup({ heading }: { heading: string }) {
             </label>
           </div>
           <label className="flex items-start gap-2 text-sm text-[var(--app-text)]">
-            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 size-4 shrink-0 accent-[var(--app-accent)]" />
+            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)}
+              aria-invalid={Boolean(errors.consent)} aria-describedby={errors.consent ? 'recruit-alert-consent-error' : undefined} className="mt-1 size-4 shrink-0 accent-[var(--app-accent)]" />
             <span>
               모집 알림 발송을 위한 이메일(과 이름) 수집·이용에 동의합니다. 신청 1년 뒤 삭제하며, 메일의 링크로 언제든 삭제할 수 있습니다.{' '}
               <Link to="/privacy" className="font-semibold text-[var(--app-accent-text)] underline">개인정보처리방침</Link>
             </span>
           </label>
-          {errors.consent && <p className="ui-error -mt-1">{errors.consent}</p>}
+          {errors.consent && <p id="recruit-alert-consent-error" role="alert" className="ui-error -mt-1">{errors.consent}</p>}
           {serverError && <p role="alert" className="ui-error">{serverError}</p>}
           <div>
             <button type="submit" disabled={busy} className="apple-action-primary inline-flex min-h-11 items-center justify-center px-5 text-sm disabled:opacity-60">

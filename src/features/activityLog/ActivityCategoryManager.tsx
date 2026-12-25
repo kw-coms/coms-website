@@ -149,8 +149,8 @@ function ActivityCategoryManager({ categories, onClose }) {
           </li>
         ))}
       </ul>
-      {categoryNotice && <p className="activity-community-notice mt-3">{categoryNotice}</p>}
-      {categoryError && <p className="community-compose-error mt-3 text-sm font-semibold text-red-500">{categoryError}</p>}
+      {categoryNotice && <p role="status" className="activity-community-notice mt-3">{categoryNotice}</p>}
+      {categoryError && <p role="alert" className="community-compose-error mt-3 text-sm font-semibold text-red-500">{categoryError}</p>}
     </div>
   )
 }
