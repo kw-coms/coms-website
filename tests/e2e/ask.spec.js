@@ -628,6 +628,33 @@ test.describe('ask button on a phone', () => {
     })
   }
 
+  test('the back-to-top button hides while the visitor reads on, and returns on the way up and at the end', async ({ page }) => {
+    await prepareMobileAsk(page)
+    await page.goto('/about')
+    await page.waitForFunction(() => document.documentElement.scrollHeight > window.innerHeight + 1200)
+    const top = page.locator('.coms-to-top')
+    const scrollBy = (by) => page.evaluate((by) => window.scrollBy({ top: by, behavior: 'instant' }), by)
+    await scrollBy(900)
+    await expect(top).toHaveClass(/is-visible/)
+    await expect(top).toHaveCSS('opacity', '0')
+    await expect(top).toHaveCSS('pointer-events', 'none')
+    await scrollBy(-40)
+    await expect(top).toHaveCSS('opacity', '1')
+    await scrollBy(80)
+    await expect(top).toHaveCSS('opacity', '0')
+    // A keyboard still reaches it: it shows while focused.
+    await top.focus()
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Tab')
+    await expect(top).toBeFocused()
+    await expect(top).toHaveCSS('opacity', '1')
+    await top.blur()
+    await scrollBy(100000)
+    await expect(top).toHaveCSS('opacity', '1')
+    await top.click()
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+  })
+
   for (const theme of ['', 'terminal', 'retro', 'blueprint', 'room403', 'folio']) for (const layout of ['compact', 'scenes']) {
     test(`the question button stays in the top bar of the ${theme || 'default'} home (${layout})`, async ({ page }) => {
       await prepareMobileAsk(page, theme, layout)

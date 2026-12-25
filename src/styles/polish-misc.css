@@ -151,6 +151,7 @@
 	font-weight: 600;
 	line-height: 1.45;
 	word-break: keep-all;
+	overflow-wrap: anywhere;
 	animation: coms-toast-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .coms-toast.is-leaving {
