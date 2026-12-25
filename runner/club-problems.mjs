@@ -16,7 +16,7 @@ const fail = (status, message) => { throw new ClubError(status, message); };
 const bytes = value => Buffer.byteLength(value, 'utf8');
 const cleanText = (value, max) => typeof value === 'string' && value.trim().length <= max ? value.trim() : null;
 
-function validateDraft(value) {
+function validateDraft(value, { curated = false } = {}) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) fail(400, '문제 내용을 확인해 주세요.');
   const title = cleanText(value.title, 100);
   const statement = cleanText(value.statement, 12_000);
@@ -29,9 +29,9 @@ function validateDraft(value) {
       !Array.isArray(value.examples) || value.examples.length < 1 || value.examples.length > 3 ||
       !Array.isArray(value.tests) || value.tests.length < 5 || value.tests.length > 7 ||
       value.examples.length + value.tests.length > 10 ||
-      !value.reference || typeof value.reference !== 'object' || Array.isArray(value.reference) ||
+      (!curated && (!value.reference || typeof value.reference !== 'object' || Array.isArray(value.reference) ||
       !LANGUAGES.includes(value.reference.lang) || typeof value.reference.code !== 'string' ||
-      !value.reference.code.trim() || bytes(value.reference.code) > MAX_CODE_BYTES ||
+      !value.reference.code.trim() || bytes(value.reference.code) > MAX_CODE_BYTES)) ||
       !['tokens', 'lines'].includes(value.compare)) {
     fail(400, '제목·설명·난이도·예제 1~3개·비공개 테스트 5~7개와 기준 답안을 확인해 주세요.');
   }
@@ -50,7 +50,8 @@ function validateDraft(value) {
     topics: value.topics.map(topic => topic.trim()),
     examples: value.examples.map(({ stdin, expected }) => ({ stdin, expected })),
     tests: value.tests.map(({ stdin, expected }) => ({ stdin, expected })),
-    reference: { lang: value.reference.lang, code: value.reference.code }, compare: value.compare,
+    ...(!curated && { reference: { lang: value.reference.lang, code: value.reference.code } }),
+    compare: value.compare,
     ...explicitLimits(value),
   };
 }
@@ -125,7 +126,7 @@ function judgeProblem(proposal) {
   };
 }
 
-export function createClubProblems({ store, numberedProblems, now = Date.now }) {
+export function createClubProblems({ store, numberedProblems, catalog = [], now = Date.now }) {
   if (!store?.read || !store?.update || !numberedProblems || typeof now !== 'function') {
     throw new TypeError('Problem store, numbered bank, and clock are required');
   }
@@ -142,6 +143,22 @@ export function createClubProblems({ store, numberedProblems, now = Date.now }) 
     numberedProblems[proposal.number] = judgeProblem(proposal);
   };
 
+  // Curated numbers precede the member proposal sequence, which starts at 90000.
+  const curated = catalog.map(({ number, ...value }) => {
+    if (!Number.isInteger(number) || number < 80_000 || number >= 90_000 || Object.hasOwn(numberedProblems, number)) {
+      throw new Error(`Invalid curated problem number: ${number}`);
+    }
+    if (['reference', 'solution', 'explain', 'answer'].some(key => Object.hasOwn(value, key))) {
+      throw new Error(`Curated answers must stay on the server: ${number}`);
+    }
+    if (!Array.isArray(value.hints) || !value.hints.every(hint => cleanText(hint, 2000))) {
+      throw new Error(`Invalid curated hints: ${number}`);
+    }
+    const proposal = { number, draft: validateDraft(value, { curated: true }) };
+    register(proposal);
+    return { number, problem: { ...publicExercise(proposal), hints: value.hints } };
+  });
+
   return {
     async hydrate() {
       const state = await store.read();
@@ -154,9 +171,9 @@ export function createClubProblems({ store, numberedProblems, now = Date.now }) 
       }
       if (body.action === 'problem-catalog') {
         const state = await store.read();
-        return { problems: state.proposals.filter(item => item.status === 'published')
+        return { problems: curated.concat(state.proposals.filter(item => item.status === 'published')
           .map(item => ({ number: item.number, problem: publicExercise(item) }))
-          .sort((a, b) => a.number - b.number) };
+          .sort((a, b) => a.number - b.number)) };
       }
       if (body.action === 'problem-list') {
         const state = await store.read();

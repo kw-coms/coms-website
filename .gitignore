@@ -38,6 +38,7 @@ uploads/
 # Members-only material: lives in kw-coms/coms-content, placed by scripts/private-content.sh (docs/private-content.md)
 backend/src/main/resources/study-lessons/
 backend/src/main/resources/ctf/
+runner/algorithms/
 backend/src/main/resources/.private-content
 # Local AI-assistant settings and memories (machine-specific paths; not project code)
 .codex/

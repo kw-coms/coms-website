@@ -29,7 +29,7 @@ const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 // Downloadable puzzle data: holds intended PEM blocks, so only the private-key-block and key-file rules skip it.
 const PUZZLE_DATA_PREFIX = 'backend/src/main/resources/ctf/files/'
 // Members-only material: it lives in the private repository kw-coms/coms-content and is git-ignored here (docs/private-content.md).
-const MEMBERS_ONLY_FOLDERS = ['backend/src/main/resources/study-lessons', 'backend/src/main/resources/ctf']
+const MEMBERS_ONLY_FOLDERS = ['backend/src/main/resources/study-lessons', 'backend/src/main/resources/ctf', 'runner/algorithms']
 export const isMembersOnly = (path) => MEMBERS_ONLY_FOLDERS.some((folder) => path.toLowerCase().startsWith(`${folder}/`))
 export const membersOnlyFindings = (files) => files.filter(({ path }) => isMembersOnly(path)).map(({ path }) => ({ file: path, line: 0, rule: 'members-only', match: '(members only)' }))
 const BINARY_EXTENSIONS =
