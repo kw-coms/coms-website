@@ -221,6 +221,31 @@ test('the leader may delete any file and ends the study after one confirmation; 
   expect(sent.ended).toBe(1)
 })
 
+test('a removed member is told to ask the leader instead of getting an apply button', async ({ page }) => {
+  await room(page, study({ myMembership: membership('MEMBER', 'REMOVED') }))
+  await page.route('**/api/study-groups', (route) => route.fulfill({ json: [{ id: 42, name: '웹 스터디', topicTags: [], status: 'RECRUITING', capacity: 8, memberCount: 1, removed: true }] }))
+  for (const [path, told] of [['/study/groups', '리더가 내보내서 신청할 수 없어요. 리더에게 문의해 주세요.'], ['/study/groups/42', '리더가 멤버에서 제거했습니다. 리더가 복원해야 다시 참여할 수 있습니다.']]) {
+    await page.goto(path)
+    await expect(page.getByText(told)).toBeVisible()
+    await expect(page.getByRole('button', { name: /신청|바로 참여/ })).toHaveCount(0)
+  }
+})
+
+test('join requests that cannot be loaded say so and can be retried', async ({ page }) => {
+  await room(page, study(asLeader))
+  let fail = true
+  await page.route('**/api/study-groups/42/members', (route) => fail
+    ? route.fulfill({ status: 500, json: { message: '서버 오류' } })
+    : route.fulfill({ json: [{ ...membership(), studentId: 'p9', name: '박신청', status: 'PENDING' }] }))
+  await page.goto('/study/groups/42')
+  const failed = page.getByRole('region', { name: '가입 요청' })
+  await expect(failed).toContainText('가입 요청을 불러오지 못했어요.')
+  fail = false
+  await failed.getByRole('button', { name: '다시 시도' }).click()
+  await expect(page.getByRole('button', { name: /가입 요청 1건/ })).toBeVisible()
+  await expect(failed).toHaveCount(0)
+})
+
 test('홈 shows the nearest meeting of the rounds and the confirmed meetings', async ({ page }) => {
   await room(page, study(), {
     sessions: [round({ date: kst(-1), topic: '지난 회차' }), round({ id: 8, roundNo: 2, date: kst(5), topic: '다음 회차' })],

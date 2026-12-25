@@ -8,10 +8,11 @@ import { asMember, mockActivityTimeline, mockOptionalApis, trackPageErrors } fro
 const seoulDay = (offset) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul', dateStyle: 'short' }).format(Date.now() + offset * 86_400_000)
 const happening = (title, offset, resolvedStatus) => [{ id: 1, title, kind: 'ACTIVITY', kindLabel: '행사', resolvedStatus, eventDate: seoulDay(offset), dateLabel: seoulDay(offset), timelineTerm: '2026 2학기' }]
 
-async function openHome(page, { theme = 'blueprint', mode = 'dark', lead = 'intro', member = false, timeline } = {}) {
+async function openHome(page, { theme = 'blueprint', mode = 'dark', lead = 'intro', member = false, timeline, title } = {}) {
   await mockOptionalApis(page)
   await mockActivityTimeline(page)
   if (timeline) await page.route('**/api/club-activities/timeline', (route) => route.fulfill({ json: timeline }))
+  if (title) await page.route('**/api/site-settings', (route) => route.fulfill({ json: { semesterLabel: 's', recruitmentStatus: '60기 모집 중', recruitmentPeriod: '상시 접수', recruitRoom: '복지관 403호', homeHeroTitle: title, homeHeroCopy: '배우고, 만들고, 성장하는 동아리.', contactLinks: [] } }))
   if (member) {
     await asMember(page)
     await page.route('**/api/weekly', (route) => route.fulfill({ json: { weekStart: '2026-12-21', weekEnd: '2026-12-27', sections: [] } }))
@@ -179,4 +180,39 @@ test('links are finger sized on a wide touch screen', async ({ browser }) => {
   await openHome(page, { member: true })
   expect(await page.locator('.bp-home a').evaluateAll((links) => links.filter((link) => link.getBoundingClientRect().height < 44).map((link) => link.textContent))).toEqual([])
   await context.close()
+})
+
+for (const member of [false, true]) {
+  test(`the works layout shows the circuit photo and still fits a desktop (${member ? 'member' : 'guest'})`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await openHome(page, { lead: 'works', member })
+    const photo = page.getByRole('img', { name: /회로 Lab에서 아두이노/ })
+    await expect(photo).toBeInViewport({ ratio: 1 })
+    expect(await photo.evaluate((image) => image.decode().then(() => image.naturalWidth))).toBeGreaterThan(0)
+    const foot = await page.locator('.bp-tb').boundingBox()
+    expect(foot.y + foot.height).toBeLessThanOrEqual(900)
+  })
+}
+
+test('the date of the activity does not end under the question button on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openHome(page, { timeline: happening('종강총회', -3, 'DONE') })
+  const note = await page.locator('main [data-id="event"] small').boundingBox()
+  expect(note.x + note.width).toBeLessThanOrEqual((await page.locator('.coms-ask-trigger').boundingBox()).x)
+})
+
+test('the question button is the round icon where the drawing reaches its corner', async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 800 })
+  await openHome(page)
+  expect((await page.locator('.coms-ask-trigger').boundingBox()).width).toBeLessThanOrEqual(48)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await expect(page.locator('.coms-ask-trigger span')).toBeVisible()
+})
+
+test('the longest club name still leaves the title block on the first screen', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openHome(page, { title: '가'.repeat(120) })
+  await expect(page.locator('h1')).toHaveText('가'.repeat(120))
+  const block = await page.locator('.bp-tb').boundingBox()
+  expect(block.y + block.height).toBeLessThanOrEqual(900)
 })

@@ -10,6 +10,7 @@ import com.coms.backend.domain.RichBodyMedia;
 import com.coms.backend.repository.MemberRepository;
 import com.coms.backend.repository.RichBodyMediaRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -46,6 +47,7 @@ class SponsorServiceTest {
             (byte) 0xEF, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, (byte) 0xAE, 0x42, 0x60, (byte) 0x82};
     private static final byte[] EXECUTABLE_BYTES = {0x4D, 0x5A, (byte) 0x90, 0x00, 0x03, 0x00, 0x00, 0x00};
 
+    @Autowired private EntityManager entityManager;
     @Autowired
     private SponsorService sponsorService;
     @Autowired private org.springframework.jdbc.core.JdbcTemplate jdbc;
@@ -134,6 +136,7 @@ class SponsorServiceTest {
         sponsorService.create(sponsor("나", tierId, b -> b.untilDate(LocalDate.of(2098, 1, 1))));
         sponsorService.create(sponsor("가", tierId, b -> b.untilDate(LocalDate.of(2099, 1, 1))));
         jdbc.update("UPDATE sponsors SET sort_order = 0");
+        entityManager.clear(); // read the new order back
 
         assertThat(sponsorService.publicList(true).get(0).sponsors()).extracting("untilDate")
                 .containsExactly(LocalDate.of(2099, 1, 1), LocalDate.of(2098, 1, 1));
@@ -151,6 +154,7 @@ class SponsorServiceTest {
         sponsorService.create(sponsor("같은 날 첫째", silver, b -> b.sinceDate(LocalDate.of(2020, 1, 1))));
         jdbc.update("UPDATE sponsors SET sort_order = 5");
         jdbc.update("UPDATE sponsors SET sort_order = 1 WHERE name = '같은 날 첫째'");
+        entityManager.clear();
 
         assertThat(sponsorService.publicList(true)).singleElement().satisfies(group -> {
             assertThat(group.id()).isNull();
@@ -165,6 +169,22 @@ class SponsorServiceTest {
             assertThat(group.sponsors()).extracting("tierId").containsOnlyNulls();
         });
         assertThat(sponsorService.page().tierCount()).isZero();
+    }
+
+    @Test
+    void anAnonymousSponsorsPlaceDoesNotTellItsName() {
+        Long gold = tier("골드");
+        // By name the hidden sponsor would stand first on one day and between the other two on the next.
+        for (int year : new int[]{2020, 2021}) {
+            LocalDate day = LocalDate.of(year, 1, 1);
+            sponsorService.create(sponsor(year == 2020 ? "가" : "마", gold, b -> b.sinceDate(day).anonymous(true)));
+            sponsorService.create(sponsor("사", gold, b -> b.sinceDate(day)));
+            sponsorService.create(sponsor("다", gold, b -> b.sinceDate(day)));
+        }
+        jdbc.update("UPDATE sponsors SET sort_order = 0");
+        entityManager.clear();
+        assertThat(sponsorService.publicList(true).get(0).sponsors()).extracting("name")
+                .containsExactly("다", "사", "익명 후원자", "다", "사", "익명 후원자");
     }
 
     @Test

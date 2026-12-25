@@ -101,3 +101,11 @@ test('the windows open once, and not at all under reduced motion', async ({ page
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect(page.locator('.rs-home')).not.toHaveAttribute('data-motion', 'on')
 })
+
+test('a phone says that the outside events are the ones that close this week', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openHome(page)
+  const note = page.locator('.rs-home [data-id="opportunities"] small')
+  await expect(note).toHaveText('7일 내 신청 마감 보기')
+  expect((await note.boundingBox()).width).toBeGreaterThan(60)
+})

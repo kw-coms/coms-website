@@ -36,7 +36,8 @@ public final class StudyGroupDto {
                        Integer capacity, @Schema(description = "Approved members, the leader included") long memberCount,
                        @Schema(description = "null for a guest, an outsider or an account below USER") MyStatus myStatus,
                        @Schema(description = "Members of a group that has not ended only") NextRound nextRound,
-                       @Schema(description = "Members of a group that has not ended only; always 0 for the leader") Long openHomeworkCount) {}
+                       @Schema(description = "Members of a group that has not ended only; always 0 for the leader") Long openHomeworkCount,
+                       @Schema(description = "true only when the leader removed the caller, who therefore cannot apply") @JsonInclude(JsonInclude.Include.NON_NULL) Boolean removed) {}
     public enum MyStatus { LEADER, APPROVED, PENDING }
     @Schema(name = "StudyGroupNextRound")
     public record NextRound(Long id, int roundNo, LocalDate date, String startTime, String topic, String place) {}

@@ -71,8 +71,8 @@ test('a planned activity is written up in place, and a failed photo is sent agai
 
   await form.getByLabel('날짜', { exact: true }).fill('2026-12-22')
   await form.getByRole('textbox', { name: '내용' }).fill('한 학기를 마무리했어요.')
-  await form.getByLabel('사진', { exact: true }).setInputFiles([jpeg('first.jpg'), jpeg('second.jpg'), { name: 'old.heic', mimeType: 'image/heic', buffer: PHOTO }])
-  await expect(form.getByRole('alert')).toContainText('old.heic: JPEG와 PNG만 올릴 수 있어요.')
+  await form.getByLabel('사진', { exact: true }).setInputFiles([jpeg('first.jpg'), jpeg('second.jpg'), { name: 'old.heic', mimeType: 'image/heic', buffer: Buffer.from('not a picture') }])
+  await expect(form.getByRole('alert')).toContainText('old.heic: 이 브라우저에서 열 수 없는 사진이에요.')
   server.failPhoto = 'first.jpg'
   await form.getByRole('button', { name: '올리기' }).click()
 
@@ -95,6 +95,42 @@ test('a planned activity is written up in place, and a failed photo is sent agai
   await row.getByRole('button').click()
   await expect(page.getByRole('dialog').getByRole('link', { name: /사진첩 보기 \(2장\)/ })).toHaveAttribute('href', '/albums/9')
   await expect(page.getByRole('dialog').locator('.activity-album-strip img')).toHaveCount(2)
+})
+
+test('WEBP and GIF go up as JPEG, with white where there was nothing', async ({ page }) => {
+  await mockAdminApis(page)
+  const server = await fakeServer(page)
+  const sent = []
+  page.on('request', (request) => { if (request.url().endsWith('/api/albums/9/photos')) sent.push(request) })
+  await page.goto('/activity-log?write=1')
+  // Fully transparent, drawn here so no picture is committed.
+  const webp = await page.evaluate(() => Object.assign(document.createElement('canvas'), { width: 8, height: 8 }).toDataURL('image/webp').split(',')[1])
+  const gif = 'R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
+  const form = page.getByRole('form', { name: '활동 올리기' })
+  await form.getByLabel('제목').fill('가을 세미나')
+  await form.getByLabel('날짜', { exact: true }).fill('2026-11-20')
+  await expect(form.getByText('GIF는 움직이지 않는')).toHaveCount(0)
+  await form.getByLabel('사진', { exact: true }).setInputFiles([
+    { name: 'clear.webp', mimeType: 'image/webp', buffer: Buffer.from(webp, 'base64') },
+    { name: 'broken.webp', mimeType: 'image/webp', buffer: Buffer.from('not a picture') },
+    { name: 'moving.gif', mimeType: 'image/gif', buffer: Buffer.from(gif, 'base64') },
+  ])
+  await expect(form.getByRole('alert')).toContainText('broken.webp: 이 브라우저에서 열 수 없는 사진이에요.')
+  await expect(form.getByRole('list', { name: '올릴 사진' }).getByRole('img')).toHaveCount(2)
+  await expect(form.getByText('GIF는 움직이지 않는 사진 한 장으로 올라가요.')).toBeVisible()
+  await form.getByRole('button', { name: '올리기' }).click()
+  await expect(page).toHaveURL(/\/activity-log$/)
+  expect(server.photos).toEqual(['moving.jpg', 'clear.jpg'])
+
+  const body = sent[1].postDataBuffer()
+  const jpegBytes = body.subarray(body.indexOf(Buffer.from([0xff, 0xd8, 0xff])), body.lastIndexOf(Buffer.from([0xff, 0xd9])) + 2)
+  const pixel = await page.evaluate(async (base64) => {
+    const bitmap = await createImageBitmap(await (await fetch(`data:image/jpeg;base64,${base64}`)).blob())
+    const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')
+    context.drawImage(bitmap, 0, 0)
+    return [...context.getImageData(4, 4, 1, 1).data]
+  }, jpegBytes.toString('base64'))
+  expect(pixel).toEqual([255, 255, 255, 255])
 })
 
 test('a new post that loses its photo becomes an edit of the same post', async ({ page }) => {

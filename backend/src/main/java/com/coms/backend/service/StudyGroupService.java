@@ -114,7 +114,8 @@ public class StudyGroupService {
             return card(g, names, leaders, signedIn ? interestCounts.getOrDefault(id, 0L) : null, joined.contains(id) && full ? unread.getOrDefault(id, 0L) : null,
                     memberCounts.getOrDefault(id, 0L), status,
                     round == null ? null : new NextRound(round.getId(), round.getRoundNo(), round.getDate(), round.getStartTime(), round.getTopic(), round.getPlace()),
-                    !running.contains(id) ? null : leader ? 0L : openHomework.getOrDefault(id, 0L));
+                    !running.contains(id) ? null : leader ? 0L : openHomework.getOrDefault(id, 0L),
+                    full && mine.get(id) == StudyGroupMember.Status.REMOVED ? true : null);
         }).toList();
         if (!signedIn || !"interest".equals(sort)) return result;
         return result.stream().sorted(Comparator.comparingLong((Card c) -> c.interestCount() == null ? 0 : c.interestCount()).reversed().thenComparing(Card::id)).toList();
@@ -181,9 +182,8 @@ public class StudyGroupService {
         leader.setJoinedAt(LocalDateTime.now(clock));
         memberships.save(leader);
         if (group.getStatus() == StudyGroup.Status.PROPOSED) {
-            // Same audience as a new recruit application (the president), and only who may approve it.
-            Set<String> approvers = members.findByRole(Member.Role.ADMIN).stream().filter(admin -> permissions.has(admin, Permission.ACTIVITY_WRITE))
-                    .map(Member::getStudentId).collect(Collectors.toSet());
+            // Everyone approve() lets through.
+            Set<String> approvers = Set.copyOf(permissions.studentIdsWith(Permission.ACTIVITY_WRITE));
             notifications.notifyStudyMembers(approvers, actorId, group.getId(), leaderAccount.getName() + "님이 스터디를 제안했습니다: " + group.getName());
         }
         return view(group.getId(), actorId);
@@ -454,7 +454,7 @@ public class StudyGroupService {
     }
 
     private Card card(StudyGroup group, Map<String, String> leaderNames, Map<String, MemberGenerations.Person> leaders, Long interestCount, Long unread,
-                      long memberCount, MyStatus myStatus, NextRound nextRound, Long openHomeworkCount) {
+                      long memberCount, MyStatus myStatus, NextRound nextRound, Long openHomeworkCount, Boolean removed) {
         String leaderId = group.getLeaderStudentId();
         String leaderName = leaderId == null ? "리더 없음" : leaderNames.getOrDefault(leaderId, "탈퇴한 회원");
         return new Card(group.getId(), group.getName(), tags(group.getTopicTags()), group.getSchedule(),
@@ -462,7 +462,7 @@ public class StudyGroupService {
                 group.getKind(), unread, group.getJoinMode(), group.getLevel(), group.isHidden(),
                 // identity of the leader only for signed-in viewers: guests got the leader's name and nothing more on main
                 interestCount != null ? MemberGenerations.pid(leaders, leaderId) : null, interestCount != null ? MemberGenerations.gen(leaders, leaderId) : null,
-                group.getCapacity(), memberCount, myStatus, nextRound, openHomeworkCount);
+                group.getCapacity(), memberCount, myStatus, nextRound, openHomeworkCount, removed);
     }
 
     private static Map<Long, Long> counts(List<StudyInterestRepository.GroupCount> rows) {

@@ -53,6 +53,7 @@ class CalendarFeedIntegrationTest {
     @Autowired StudyGroupRepository groups;
     @Autowired StudyGroupMemberRepository memberships;
     @Autowired StudySessionRepository sessions;
+    @Autowired com.coms.backend.repository.GroupEventRepository groupEvents;
     @Autowired BannedStudentService banned;
     @Autowired com.coms.backend.service.AdminService adminService;
     @Autowired com.coms.backend.service.AuthService authService;
@@ -190,6 +191,48 @@ class CalendarFeedIntegrationTest {
         adminService.deleteMember(members.findByStudentId(ME).orElseThrow().getId());
         assertThat(tokenRepository.count()).isZero();
         feed(token).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void studyRoundsCarryTheirTimeAndPlaceAndAMeetingAtTheSameTimeIsListedOnce() throws Exception {
+        String token = create(ME);
+        StudyGroup group = groups.findAll().stream().filter(g -> "내 스터디".equals(g.getName())).findFirst().orElseThrow();
+        StudySession round = sessions.findByGroupIdOrderByRoundNoAsc(group.getId()).get(0);
+        round.setStartTime("19:00");
+        round.setPlace("새빛관 101, 2층");
+        sessions.saveAndFlush(round);
+        LocalDate day = round.getDate();
+        String date = day.format(java.time.format.DateTimeFormatter.BASIC_ISO_DATE);
+        String uid = "UID:study-" + round.getId() + "@coms.kw.ac.kr";
+
+        String body = feed(token).andReturn().getResponse().getContentAsString();
+        assertThat(body).contains(uid, "DTSTART;TZID=Asia/Seoul:" + date + "T190000",
+                "DTEND;TZID=Asia/Seoul:" + date + "T210000", "LOCATION:새빛관 101\\, 2층");
+
+        com.coms.backend.domain.GroupEvent meeting = new com.coms.backend.domain.GroupEvent();
+        meeting.setGroupId(group.getId());
+        meeting.setTitle("같은 시각 모임");
+        meeting.setStartsAt(day.atTime(19, 0));
+        groupEvents.saveAndFlush(meeting);
+        assertThat(feed(token).andReturn().getResponse().getContentAsString())
+                .contains("같은 시각 모임").doesNotContain(uid);
+
+        meeting.setStartsAt(day.atTime(10, 0));
+        groupEvents.saveAndFlush(meeting);
+        assertThat(feed(token).andReturn().getResponse().getContentAsString()).contains("같은 시각 모임", uid);
+
+        // A meeting that names another round never hides this one, whatever its time.
+        StudySession other = new StudySession();
+        other.setGroupId(group.getId());
+        other.setRoundNo(round.getRoundNo() + 90);
+        other.setDate(day);
+        other.setTopic("확정된 회차");
+        sessions.saveAndFlush(other);
+        meeting.setStartsAt(day.atTime(19, 0));
+        meeting.setStudySessionId(other.getId());
+        groupEvents.saveAndFlush(meeting);
+        assertThat(feed(token).andReturn().getResponse().getContentAsString())
+                .contains("같은 시각 모임", uid).doesNotContain("UID:study-" + other.getId() + "@");
     }
 
     @Test

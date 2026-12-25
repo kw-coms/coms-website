@@ -129,6 +129,82 @@ class AlbumLifecycleTest extends StudyConcurrencyDatabase {
         }
     }
 
+    private Album activityAlbum(Member creator) {
+        ClubActivity activity = new ClubActivity();
+        activity.setTitle("가을 MT");
+        activity.setCategory("EVENT");
+        activity.setCreatedBy(creator.getStudentId());
+        activity.setCreatedByName(creator.getName());
+        activity.setCreatedAt(LocalDateTime.now());
+        activity.setUpdatedAt(LocalDateTime.now());
+        Album album = album(creator, false);
+        album.setActivityId(activities.saveAndFlush(activity).getId());
+        return albums.saveAndFlush(album);
+    }
+
+    @Test
+    void sendingTheSameFileAgainReturnsThePhotoAlreadyInTheActivity() {
+        Member uploader = member(Member.Role.USER);
+        Member other = member(Member.Role.USER);
+        Album album = activityAlbum(uploader);
+        Long first = service.upload(auth(uploader), album.getId(), List.of(file(jpeg()))).uploaded().get(0).id();
+        Set<String> stored = albumFiles();
+
+        AlbumDtos.UploadResult again = service.upload(auth(uploader), album.getId(), List.of(file(jpeg())));
+        AlbumDtos.UploadResult byOther = service.upload(auth(other), album.getId(), List.of(file(jpeg())));
+
+        assertThat(again.rejected()).isEmpty();
+        assertThat(again.uploaded()).extracting(AlbumDtos.Photo::id).containsExactly(first);
+        assertThat(byOther.uploaded()).extracting(AlbumDtos.Photo::id).containsExactly(first);
+        assertThat(byOther.uploaded().get(0).mine()).isFalse();
+        assertThat(photos.findByAlbumIdOrderByCreatedAtDescIdDesc(album.getId())).hasSize(1);
+        assertThat(albumFiles()).isEqualTo(stored);
+
+        // A different picture still goes in, and an album with no activity keeps every photo sent.
+        service.upload(auth(uploader), album.getId(), List.of(file(jpegWithOtherPixels())));
+        assertThat(photos.findByAlbumIdOrderByCreatedAtDescIdDesc(album.getId())).hasSize(2);
+        Album loose = album(uploader, false);
+        service.upload(auth(uploader), loose.getId(), List.of(file(jpeg()), file(jpeg())));
+        assertThat(photos.findByAlbumIdOrderByCreatedAtDescIdDesc(loose.getId())).hasSize(2);
+    }
+
+    @Test
+    void twoIdenticalUploadsAtOnceInsertOnePhoto() throws Exception {
+        Member first = member(Member.Role.USER);
+        Member second = member(Member.Role.USER);
+        Album album = activityAlbum(first);
+        CountDownLatch start = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            List<Future<AlbumDtos.UploadResult>> results = java.util.stream.Stream.of(first, second)
+                    .map(uploader -> pool.submit(() -> {
+                        start.await();
+                        return service.upload(auth(uploader), album.getId(), List.of(file(jpeg())));
+                    })).toList();
+            start.countDown();
+            Set<Long> ids = new HashSet<>();
+            for (Future<AlbumDtos.UploadResult> result : results) {
+                ids.add(result.get(30, TimeUnit.SECONDS).uploaded().get(0).id());
+            }
+            assertThat(ids).hasSize(1);
+        } finally {
+            pool.shutdownNow();
+        }
+        assertThat(photos.findByAlbumIdOrderByCreatedAtDescIdDesc(album.getId())).hasSize(1);
+    }
+
+    private static byte[] jpegWithOtherPixels() {
+        try {
+            BufferedImage image = new BufferedImage(64, 48, BufferedImage.TYPE_INT_RGB);
+            image.createGraphics().fillRect(0, 0, 32, 48);
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            ImageIO.write(image, "jpg", out);
+            return out.toByteArray();
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     @Test
     void exifAndGpsNeverReachTheStoredFiles() throws Exception {
         Member uploader = member(Member.Role.USER);

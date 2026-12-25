@@ -180,14 +180,20 @@ public class CalendarFeedService {
         // A confirmed meeting's round is shown once, as the timed event.
         Set<Long> linked = confirmed.stream().map(GroupEvent::getStudySessionId).filter(Objects::nonNull).collect(Collectors.toSet());
         List<IcsBuilder.Event> out = new ArrayList<>();
+        // So is an unlinked meeting of the same group at the very same day and time.
+        Set<String> meetingTimes = confirmed.stream().filter(e -> e.getStudySessionId() == null).map(e -> e.getGroupId() + " " + e.getStartsAt()).collect(Collectors.toSet());
         sessions.findByGroupIdIn(groupIds).stream()
                 .filter(s -> byId.containsKey(s.getGroupId()) && !linked.contains(s.getId())
                         && !s.getDate().isBefore(from) && !s.getDate().isAfter(to))
                 .forEach(s -> {
                     StudyGroup g = byId.get(s.getGroupId());
+                    LocalTime time = parseTime(s.getStartTime());
+                    if (time != null && meetingTimes.contains(g.getId() + " " + s.getDate().atTime(time))) return;
+                    LocalDateTime end = time == null ? null : s.getDate().atTime(time).plusHours(2);
                     out.add(new IcsBuilder.Event("study-" + s.getId() + UID_DOMAIN,
                             "[" + g.getName() + "] " + s.getRoundNo() + "회차 " + s.getTopic(),
-                            null, g.getPlace(), link(groupPath(g)), s.getDate(), null, null, null));
+                            null, s.getPlace() == null || s.getPlace().isBlank() ? g.getPlace() : s.getPlace(), link(groupPath(g)),
+                            s.getDate(), end == null ? null : end.toLocalDate(), time, end == null ? null : end.toLocalTime()));
                 });
         for (GroupEvent e : confirmed) {
             LocalDate day = e.getStartsAt().toLocalDate();

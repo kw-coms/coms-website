@@ -10,5 +10,5 @@ if ! command -v node >/dev/null 2>&1; then
   echo 'leak-guard: node가 없어 검사할 수 없으므로 push를 멈춥니다. node를 쓸 수 있는 터미널에서 push해 주세요.' >&2
   exit 1
 fi
-# The empty argument is the default base: everything no origin/* branch has.
-exec node scripts/leak-guard.mjs new '' $tips
+# The empty argument is the default base: everything that neither origin nor the remote pushed to ($1) has.
+LEAK_GUARD_REMOTE=$1 exec node scripts/leak-guard.mjs new '' $tips

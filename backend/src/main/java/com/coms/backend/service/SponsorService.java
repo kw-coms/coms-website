@@ -115,10 +115,13 @@ public class SponsorService {
     @Transactional(readOnly = true)
     public List<SponsorTierResponse> publicList(boolean member) {
         LocalDate today = today();
-        // The sort is stable over the repository order (sortOrder, name, id), so members keep that for ties.
-        // Guests only see placeholders: ties go by sortOrder then id, so the name order cannot leak.
-        Comparator<Sponsor> order = Comparator.comparing(Sponsor::getSinceDate, Comparator.nullsLast(Comparator.naturalOrder()));
-        if (!member) order = order.thenComparingInt(Sponsor::getSortOrder).thenComparing(Sponsor::getId);
+        // Ties go by name only between sponsors this viewer sees by name. The others follow them in id order,
+        // so a placeholder's position says nothing about the name behind it.
+        Comparator<Sponsor> order = Comparator.comparing(Sponsor::getSinceDate, Comparator.nullsLast(Comparator.<LocalDate>naturalOrder()))
+                .thenComparingInt(Sponsor::getSortOrder)
+                .thenComparing(sponsor -> !member || sponsor.isAnonymous())
+                .thenComparing(sponsor -> !member || sponsor.isAnonymous() ? "" : sponsor.getName())
+                .thenComparing(Sponsor::getId);
         List<SponsorResponse> sponsors = sponsorRepository.findAllByOrderBySortOrderAscNameAscIdAsc().stream()
                 .filter(sponsor -> sponsor.isPubliclyVisible(today))
                 .sorted(order)

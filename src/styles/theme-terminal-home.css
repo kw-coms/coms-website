@@ -75,8 +75,30 @@
 	& .tmh-recruit p { margin-top: 2px; color: var(--tm-dim); font-size: 0.875rem; }
 	& .tmh-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
 
-	& .tmh-news ul { border: 1px solid var(--tm-edge); }
-	& .tmh-news li + li { border-top: 1px dashed var(--tm-line); }
+	/* works first: a picture in the phosphor's colour, in its own colours under the pointer (as in the scroll home) */
+	& .tm-home .tmh-photo { margin: 0; }
+	& .tmh-photo img {
+		display: block;
+		box-sizing: border-box;
+		width: 100%;
+		height: auto;
+		max-height: 260px;
+		object-fit: cover;
+		object-position: top;
+		border: 1px solid var(--tm-edge);
+		filter: grayscale(1) sepia(1) hue-rotate(75deg) saturate(2.4) brightness(0.9) contrast(1.1);
+		transition: filter 0.3s;
+	}
+	& .tmh-photo:hover img { filter: none; }
+	&:not([data-theme-mode='dark']) .tmh-photo:not(:hover) img { filter: grayscale(1) contrast(1.2); mix-blend-mode: multiply; }
+	& .tmh-photo figcaption { margin-top: 6px; color: var(--tm-dim); font-size: 0.8125rem; }
+	& .tm-home[data-lead='works'] .tmh-hero { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 0.8fr); }
+
+	& .tmh-news > ul { border: 1px solid var(--tm-edge); }
+	& .tmh-news > ul > li + li { border-top: 1px dashed var(--tm-line); }
+	/* the card that says who is in room 403 (RoomNowCard) wears the frame of the list above it */
+	& .tm-home .room-now { margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(--tm-edge); border-radius: 0; background: none; }
+	& .tm-home .room-now :is(li, button) { border-radius: 0; }
 
 	/* ------------------------------------------------------------------ ls: a box per folder, its name on the border */
 	& .tmh-dirs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 18px; margin-top: 16px; }
@@ -198,6 +220,9 @@
 	}
 
 	@media (max-width: 1199px) {
+		& .tm-home[data-lead='works'] .tmh-hero { grid-template: auto auto / minmax(0, 1.08fr) minmax(0, 1fr); }
+		& .tm-home[data-lead='works'] .tmh-cube { grid-row: 1 / 3; }
+		& .tm-home .tmh-photo { grid-column: 2; }
 		& .tmh-dirs { gap: 24px 12px; }
 		& .tmh-dirs #members ul { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 	}
@@ -219,7 +244,9 @@
 		& .tm-scroll.tm-home { --tmh-pad: 14px; padding: calc(var(--tm-nav) + 8px) 8px 76px; }
 		&:not([data-theme-mode='dark']) .tm-scroll.tm-home { padding-inline: 30px; --tmh-pad: 10px; }
 		& .tmh-body { padding-block: 10px 14px; }
-		& .tmh-hero { grid-template-columns: minmax(0, 1fr); gap: 8px; min-height: 0; padding-block: 0 14px; }
+		& .tm-home .tmh-hero,
+		& .tm-home[data-lead='works'] .tmh-hero { grid-template: none / minmax(0, 1fr); gap: 8px; min-height: 0; padding-block: 0 14px; }
+		& .tm-home[data-lead='works'] :is(.tmh-cube, .tmh-photo) { grid-area: auto; }
 		& .tmh-cube { height: 204px; }
 		& .tm-home .tm-mark { width: min(100%, 17rem); }
 		& .tmh-copy { margin-top: 12px; font-size: 1rem; }
@@ -233,6 +260,7 @@
 		& .tmh-dirs { grid-template-columns: minmax(0, 1fr); gap: 20px; margin-top: 14px; }
 		& .tmh-dirs section { padding: 9px 4px 2px; }
 		& .tmh-dirs ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+		& .tmh-dirs li[data-id='event'] { grid-column: 1 / -1; } /* its date must not end under the round question button */
 		& .tm-home .tmh-prompt #tmh-input { scroll-margin-bottom: 84px; } /* above the round buttons */
 	}
 

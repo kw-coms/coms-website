@@ -8,7 +8,8 @@ import { CLUB_ACTIVITIES_QUERY_KEY } from '../../shared/homeUi'
 import { RichTextComposer } from '../../shared/RichText'
 import { confirmDialog } from '../../components/common/ConfirmDialog'
 import { showToast } from '../../components/common/Toast'
-import { sortPhotos } from '../albums/photoFiles'
+import { fromGif, needsJpeg, preparePhotos, sortPhotos } from '../albums/photoFiles'
+import { trackWrite } from '../../utils/pendingWrites'
 import { useActivityAlbums } from '../albums/useActivityAlbums'
 import { activityTemplates } from './activityTemplates'
 import { selectedTerm, termForDate } from './activityTimelineForm'
@@ -17,6 +18,9 @@ import {
   type ActivityCategoryOption, type ActivityDraft, type ActivityRecord,
 } from './activityForm'
 import './activity-form.css'
+
+// An iPhone turns its HEIC photos into JPEG itself, but only while HEIC is not asked for.
+const PHOTO_ACCEPT = `image/jpeg,image/png,image/webp,image/gif${/iPhone|iPad|iPod/.test(navigator.userAgent) ? '' : ',image/heic,image/heif,.heic,.heif'}`
 
 const STATUS_LABELS = { PLANNED: '예정', CONFIRMED: '확정', LIVE: '진행 중', DONE: '완료' }
 
@@ -76,6 +80,7 @@ export default function ActivityComposer({ item = null, records = [], categories
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [sent, setSent] = useState(0)
+  const [preparing, setPreparing] = useState(false)
   const [finished, setFinished] = useState(false)
   const mounted = useRef(false)
   useEffect(() => {
@@ -102,7 +107,7 @@ export default function ActivityComposer({ item = null, records = [], categories
   const photoReach = schedule ? '' : album?.publicAlbum ? ' 사진첩이 공개라서 사진은 누구나 볼 수 있어요.'
     : target && !albums ? '' : ' 사진은 정회원만 볼 수 있어요.'
 
-  const droppable = finished || (item !== null && !busy && !error && photos.length === 0 && files.length === 0)
+  const droppable = finished || (item !== null && !busy && !preparing && !error && photos.length === 0 && files.length === 0)
   useEffect(() => {
     if (!shown && droppable) onDrop?.()
   }, [shown, droppable, onDrop])
@@ -121,10 +126,16 @@ export default function ActivityComposer({ item = null, records = [], categories
     setError('')
   }
 
-  const addPhotos = (list: FileList | null) => {
-    const { sendable, skipped } = sortPhotos(Array.from(list ?? []))
-    setPhotos((prev) => [...prev, ...sendable])
-    setNotes(skipped)
+  const addPhotos = async (list: FileList | null) => {
+    const picked = Array.from(list ?? [])
+    const add = ({ sendable, skipped }: ReturnType<typeof sortPhotos>) => {
+      setPhotos((prev) => [...prev, ...sendable])
+      setNotes(skipped)
+    }
+    if (!picked.some(needsJpeg)) return add(sortPhotos(picked))
+    setPreparing(true)
+    add(await preparePhotos(picked))
+    setPreparing(false)
   }
 
   const removeAttached = async (name: string, remove: () => Promise<unknown>) => {
@@ -139,7 +150,7 @@ export default function ActivityComposer({ item = null, records = [], categories
 
   const submit = async (event: SyntheticEvent) => {
     event.preventDefault()
-    if (busy) return
+    if (busy || preparing) return
     const problem = draftProblem(draft)
     setError(problem)
     if (problem) return
@@ -185,10 +196,11 @@ export default function ActivityComposer({ item = null, records = [], categories
     onDone(item ? '활동을 고쳤어요.' : '활동을 올렸어요.')
   }
 
-  const saveLabel = !busy ? (item ? '수정 저장' : '올리기') : sent < photos.length ? `사진 올리는 중 (${sent}/${photos.length})` : '저장 중...'
+  const saveLabel = preparing ? '사진 준비 중...' : !busy ? (item ? '수정 저장' : '올리기') : sent < photos.length ? `사진 올리는 중 (${sent}/${photos.length})` : '저장 중...'
 
+  // The whole save counts as a write: between its requests a reload after a deploy would drop the photos still waiting.
   return (
-    <form onSubmit={submit} noValidate className="activity-form" aria-label={item ? '활동 고치기' : '활동 올리기'}>
+    <form onSubmit={(event) => trackWrite(submit(event))} noValidate className="activity-form" aria-label={item ? '활동 고치기' : '활동 올리기'}>
       <div className="activity-form-fields" inert={busy}>
       {planned.length > 0 && (
         <div className="activity-form-planned" role="group" aria-label="예정된 활동에 이어 쓰기">
@@ -246,11 +258,12 @@ export default function ActivityComposer({ item = null, records = [], categories
           <label className="activity-form-pick apple-action-secondary">
             <ImagePlus size={16} aria-hidden="true" />
             {photos.length > 0 ? '사진 더 고르기' : '사진 고르기'}
-            <input type="file" aria-label="사진" accept="image/jpeg,image/png" multiple className="sr-only"
-              onChange={(event) => { addPhotos(event.target.files); event.target.value = '' }} />
+            <input type="file" aria-label="사진" accept={PHOTO_ACCEPT} multiple disabled={preparing} className="sr-only"
+              onChange={(event) => { void addPhotos(event.target.files); event.target.value = '' }} />
           </label>
           <small>
             여러 장을 한 번에 고를 수 있어요. 맨 앞 사진이 대표 사진이 돼요.
+            {photos.some((file) => fromGif.has(file)) && ' GIF는 움직이지 않는 사진 한 장으로 올라가요.'}
             {album && <> 사진첩에 {album.photoCount}장이 있어요. <Link to={`/albums/${album.id}`}>사진첩 보기</Link></>}
           </small>
         </div>
@@ -371,7 +384,7 @@ export default function ActivityComposer({ item = null, records = [], categories
       )}
 
       <div className="activity-form-actions">
-        <button type="submit" disabled={busy} className="apple-action-primary min-h-11 px-6 text-sm disabled:opacity-50">{saveLabel}</button>
+        <button type="submit" disabled={busy || preparing} className="apple-action-primary min-h-11 px-6 text-sm disabled:opacity-50">{saveLabel}</button>
         <button type="button" disabled={busy} onClick={() => { if (target && !continuing) setFinished(true); onCancel() }} className="apple-action-secondary min-h-11 px-5 text-sm">취소</button>
       </div>
     </form>

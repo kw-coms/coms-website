@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
@@ -128,6 +129,29 @@ class SchoolCalendarTest {
         assertThat(moved.school(day("2026-05-20"), day("2026-05-20"))).extracting("title").doesNotContain("개교기념일");
         assertThat(moved.school(day("2026-05-21"), day("2026-05-21"))).extracting("title").contains("개교기념일");
         assertThat(repository.count()).isEqualTo(77);
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void movedEventsAreSavedAndRemovedTogetherOrNotAtAll() {
+        Instant start = Instant.parse("2026-05-20T00:00:00Z");
+        var before = new ExternalContest("KWU", "2026-before");
+        before.update("개교기념일", start, start.plusSeconds(86400), ExternalContestService.SCHOOL_PAGE, "SCHOOL", start);
+        repository.save(before);
+        var after = new ExternalContest("KWU", "2026-after");
+        after.update("개교기념일", start, start.plusSeconds(86400), ExternalContestService.SCHOOL_PAGE, "SCHOOL", start);
+        var broken = new ExternalContest("KWU", "2026-broken"); // 제목이 없어 저장할 수 없다
+
+        try {
+            assertThatThrownBy(() -> repository.replace(List.of(after, broken), List.of(before))).isInstanceOf(RuntimeException.class);
+            assertThat(repository.findBySource("KWU")).extracting("externalId").containsExactly("2026-before");
+            var moved = new ExternalContest("KWU", "2026-moved");
+            moved.update("개교기념일", start, start.plusSeconds(86400), ExternalContestService.SCHOOL_PAGE, "SCHOOL", start);
+            repository.replace(List.of(moved), List.of(before));
+            assertThat(repository.findBySource("KWU")).extracting("externalId").containsExactly("2026-moved");
+        } finally {
+            repository.deleteAll();
+        }
     }
 
     @Test
