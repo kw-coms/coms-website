@@ -131,7 +131,7 @@ test('CTF: 난이도 투표 refreshes the list tier, 후기 mirrors the algorith
   expect(puts).toEqual([{ tier: 18 }])
   await expect(page.locator('.pj-head .judge-tier')).toContainText('플래티넘 III')
   await expect(page.locator('.pj-head .judge-tier')).toContainText('투표')
-  expect(listCalls).toBeGreaterThan(before)
+  await expect.poll(() => listCalls).toBeGreaterThan(before)
 
   store.solver = false
   await page.reload()
