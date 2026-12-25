@@ -1,4 +1,3 @@
-import { useEffect } from 'react'
 import { Compass, LogOut, UserRound, X } from 'lucide-react'
 import { getLogoAsset } from '../utils/logoAssets'
 import { useAuth } from '../contexts/useAuth'
@@ -29,13 +28,6 @@ export default function MobileNavMenu({ frequent, activePath, onGo, onLogout, on
   const { user, loading: authLoading } = useAuth()
   const { permissions } = usePermissions()
   const containerRef = useModalFocus(!guidedPreview, onClose)
-
-  useEffect(() => {
-    if (guidedPreview) return undefined
-    const previous = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => { document.body.style.overflow = previous }
-  }, [guidedPreview])
 
   const row = (item: NavItem) => (
     <li key={item.id}>

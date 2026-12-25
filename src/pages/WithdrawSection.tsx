@@ -6,6 +6,7 @@ import { useAuth } from '../contexts/useAuth'
 import { showToast } from '../components/common/Toast'
 import { clearMemberDrafts } from '../utils/memberDrafts'
 import { clearNoticeReadState } from '../utils/noticeReads'
+import { useModalFocus } from '../hooks/useModalFocus'
 
 const GENERIC_ERROR = '탈퇴하지 못했습니다. 잠시 후 다시 시도해주세요.'
 
@@ -21,7 +22,8 @@ function WithdrawDialog({ busy, error, wrongPassword, password, onPasswordChange
   onCancel: () => void
 }) {
   const passwordRef = useRef<HTMLInputElement>(null)
-  const cardRef = useRef<HTMLDivElement>(null)
+  // 처음 초점은 비밀번호 입력란에 둔다. 탈퇴하는 중에는 Esc 로 닫히지 않는다.
+  const cardRef = useModalFocus(true, () => { if (!busy) onCancel() }, { initialFocusRef: passwordRef })
   const confirmRef = useRef<HTMLButtonElement>(null)
 
   // 요청 중에는 버튼이 비활성이라 초점이 사라진다. 실패로 다시 활성이 되면 키보드 사용자가 이어서 누를 수 있게 돌려놓는다.
@@ -34,28 +36,6 @@ function WithdrawDialog({ busy, error, wrongPassword, password, onPasswordChange
     if (wrongPassword === 0) return
     passwordRef.current?.focus()
   }, [wrongPassword])
-
-  useEffect(() => {
-    const restore = document.activeElement as HTMLElement | null
-    // 입력란이 있어도 처음 초점은 되돌릴 수 있는 쪽인 비밀번호 입력란에 둔다.
-    passwordRef.current?.focus()
-    return () => restore?.focus?.()
-  }, [])
-
-  const onKeyDown = (event: React.KeyboardEvent) => {
-    if (event.key === 'Escape') {
-      event.stopPropagation()
-      if (!busy) onCancel()
-      return
-    }
-    if (event.key !== 'Tab') return
-    const items = [...(cardRef.current?.querySelectorAll<HTMLElement>('input:not(:disabled), button:not(:disabled)') ?? [])]
-    if (items.length === 0) return
-    const first = items[0]
-    const last = items[items.length - 1]
-    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus() }
-    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
-  }
 
   return createPortal(
     <div
@@ -70,7 +50,6 @@ function WithdrawDialog({ busy, error, wrongPassword, password, onPasswordChange
         aria-modal="true"
         aria-labelledby="withdraw-title"
         aria-describedby="withdraw-message"
-        onKeyDown={onKeyDown}
       >
         <p id="withdraw-title" className="coms-confirm-title">정말 탈퇴할까요?</p>
         <p id="withdraw-message" className="coms-confirm-message">

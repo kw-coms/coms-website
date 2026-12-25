@@ -328,7 +328,7 @@ export default function RichBodyEditor({
             type="text"
             value={youtubeQuery}
             onChange={(e) => setYoutubeQuery(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleYoutubeSearch() } }}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); handleYoutubeSearch() } }}
             placeholder="YouTube 영상 검색"
             className="min-h-10 flex-1 rounded border border-black/15 px-3 text-sm outline-none focus:border-[var(--app-accent-border)]"
           />

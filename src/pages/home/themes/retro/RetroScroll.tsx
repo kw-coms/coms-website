@@ -4,6 +4,7 @@ import { ArrowRight, ArrowUpRight } from 'lucide-react'
 import { type SiteSettings } from '../../../../services/siteSettingsApi'
 import { photoUrl, type AlbumSummary } from '../../../../services/albumApi'
 import { useCalm } from '../../../../hooks/useCalm'
+import { lockPageScroll } from '../../../../utils/scrollLock'
 import { projectAddressLabel, projectImageHref, safeProjectLinkUrl } from '../../../../utils/appProjectUrls'
 import { FOUNDED_YEAR, STATUS_LABEL, studyMap } from '../../kit/summaries'
 import { Count } from '../../kit/Count'
@@ -255,9 +256,7 @@ export default function RetroScroll({ member, settings, activity, recentActivity
   }, [menu])
 
   useEffect(() => {
-    if (!full) return
-    document.body.style.overflow = 'hidden'
-    return () => { document.body.style.overflow = '' }
+    return full ? lockPageScroll() : undefined
   }, [full])
 
   const raise = useCallback((id: Id) => {

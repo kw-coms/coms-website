@@ -1,6 +1,7 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { INTRO_SESSION_KEY, SCREEN_ON_EVENT, type ScreenOnDetail } from '../../utils/screenOn'
 import { getPerfState, subscribePerf } from '../../utils/perfMode'
+import { lockPageScroll } from '../../utils/scrollLock'
 import { getStoredIntroStyle, type IntroStyle } from '../../utils/themeColors'
 import { captureError } from '../../services/observability'
 
@@ -70,13 +71,12 @@ export default function ComsIntro({ introStyle, preview = false, onComplete }: I
         // The module flag still gates SPA returns.
       }
     }
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+    const unlockScroll = lockPageScroll()
     let finished = false
     const finish = () => {
       if (finished) return
       finished = true
-      document.body.style.overflow = previousOverflow
+      unlockScroll()
       setGone(true)
       window.dispatchEvent(new CustomEvent<ScreenOnDetail>(SCREEN_ON_EVENT, { detail: { y: window.innerHeight / 2 } }))
       complete()
@@ -98,7 +98,7 @@ export default function ComsIntro({ introStyle, preview = false, onComplete }: I
       window.removeEventListener('keydown', finish)
       window.removeEventListener('wheel', finish)
       window.removeEventListener('touchstart', finish)
-      document.body.style.overflow = previousOverflow
+      unlockScroll()
     }
   }, [shouldPlay, gone, style, preview, complete])
 

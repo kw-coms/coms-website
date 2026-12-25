@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { RotateCcw, X } from 'lucide-react'
 import { getDeletedCommunityPost } from '../../services/adminApi'
 import DeletedPostBody from './DeletedPostBody'
@@ -9,6 +10,7 @@ import {
   deletedPostIdentity,
   formatDateTime,
 } from './deletedCommunityPostUtils'
+import { useModalFocus } from '../../hooks/useModalFocus'
 import { Skeleton, SkeletonGroup } from '../../components/common/Skeleton'
 
 type DeletedPostDetail = {
@@ -50,39 +52,7 @@ export default function DeletedPostDetailModal({ post, onClose, onRestore, resto
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const closeButtonRef = useRef(null)
-  const dialogRef = useRef(null)
-
-  useEffect(() => {
-    if (typeof document === 'undefined') return undefined
-    const previousActiveElement = document.activeElement as HTMLElement | null
-    closeButtonRef.current?.focus()
-    return () => {
-      previousActiveElement?.focus?.()
-    }
-  }, [])
-
-  useEffect(() => {
-    if (typeof document === 'undefined') return undefined
-    const onKeyDown = (event) => {
-      if (event.key !== 'Tab') return
-      const focusable = dialogRef.current?.querySelectorAll(
-        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-      )
-      if (!focusable || focusable.length === 0) return
-      const first = focusable[0]
-      const last = focusable[focusable.length - 1]
-      const activeEl = document.activeElement
-      if (event.shiftKey && (activeEl === first || !dialogRef.current?.contains(activeEl))) {
-        event.preventDefault()
-        last.focus()
-      } else if (!event.shiftKey && activeEl === last) {
-        event.preventDefault()
-        first.focus()
-      }
-    }
-    document.addEventListener('keydown', onKeyDown, true)
-    return () => document.removeEventListener('keydown', onKeyDown, true)
-  }, [])
+  const dialogRef = useModalFocus(true, onClose, { initialFocusRef: closeButtonRef })
 
   useEffect(() => {
     let mounted = true
@@ -93,19 +63,14 @@ export default function DeletedPostDetailModal({ post, onClose, onRestore, resto
     return () => { mounted = false }
   }, [post.id])
 
-  useEffect(() => {
-    const onKey = (event) => { if (event.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
-
   // Detail comes from the API once loaded; restore status always tracks the live parent row.
   const full = { ...(detail || post), restoredPostId: post.restoredPostId, restoredAt: post.restoredAt }
   const commentTree = buildDeletedCommentTree(full.commentInfos || [])
 
-  return (
+  // Outside the page: a layer inside it stays under the site header, which then covers the buttons at the top.
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4 sm:p-8"
+      className="fixed inset-0 z-[90] flex items-start justify-center overflow-y-auto bg-black/50 p-4 sm:p-8"
       role="dialog"
       aria-modal="true"
       aria-labelledby="deleted-post-detail-title"
@@ -209,7 +174,8 @@ export default function DeletedPostDetailModal({ post, onClose, onRestore, resto
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 

@@ -125,6 +125,16 @@
 	min-height: 44px;
 	margin: 0;
 }
+/* Several controls on a phone take the line below when they do not fit: the title would break letter by letter. */
+@media (max-width: 639px) {
+	:root .page-title-row:has(.page-action > :nth-child(2), .page-action > div > :nth-child(2)) {
+		flex-wrap: wrap;
+	}
+	:root .page-title-row > .page-action:has(> :nth-child(2), > div > :nth-child(2)) {
+		flex: 0 1 auto;
+		flex-wrap: wrap;
+	}
+}
 :root .page-action:empty {
 	display: none;
 }

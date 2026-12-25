@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useModalFocus } from '../../hooks/useModalFocus'
+import { isComposingKey } from '../../utils/composing'
 
 // ─── Dependency-free confirm / prompt modal ──────────────────────────────────
 // Promise-based replacement for window.confirm / window.prompt: non-blocking,
@@ -126,7 +127,7 @@ function DialogCard({ state }: { state: ConfirmState }) {
             aria-label={state.title || state.message}
             onChange={(event) => setValue(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === 'Enter') {
+              if (event.key === 'Enter' && !isComposingKey(event.nativeEvent)) {
                 event.preventDefault()
                 onConfirm()
               }
@@ -157,8 +158,13 @@ export function ConfirmHost() {
 
   useEffect(() => {
     listeners.add(setState)
+    // Back leaves the page the question was about: answer it with "cancel". Capture, so a question that
+    // another popstate listener asks right after this stays open.
+    const onBack = () => settle(current?.kind === 'prompt' ? null : false)
+    window.addEventListener('popstate', onBack, true)
     return () => {
       listeners.delete(setState)
+      window.removeEventListener('popstate', onBack, true)
     }
   }, [])
 

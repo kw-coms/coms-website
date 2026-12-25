@@ -52,9 +52,14 @@ assert.match(
   'the phone menu should trap focus and close on Escape',
 )
 
+// The menu is a useModalFocus dialog; the lock lives in the shared layer since several dialogs can be open.
+const modalFocus = readFileSync('src/hooks/useModalFocus.ts', 'utf8')
+const scrollLock = readFileSync('src/utils/scrollLock.ts', 'utf8')
+assert.match(mobileMenu, /useModalFocus\(/, 'the phone menu should use the shared dialog behaviour')
+assert.match(modalFocus, /lockPageScroll\(\)/, 'an open dialog should hold the page behind it still')
 assert.match(
-  mobileMenu,
-  /document\.body\.style\.overflow = 'hidden'[\s\S]*?document\.body\.style\.overflow = previous/,
+  scrollLock,
+  /body\.style\.overflow = 'hidden'[\s\S]*?body\.style\.overflow = /,
   'the page behind the phone menu should not scroll, and be released on close',
 )
 
