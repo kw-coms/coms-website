@@ -502,6 +502,7 @@ test('a pick ends when someone else takes its start, and a lost release does not
   await page.goto('/booking')
   const form = page.getByRole('form', { name: '예약 요청하기' })
   // A system menu can take the release: the pointer then moves with no button held.
+  await cellAt(page, day, '15:00').scrollIntoViewIfNeeded()
   const start = await centre(cellAt(page, day, '15:00'))
   await page.mouse.move(start.x, start.y)
   await page.mouse.down()
