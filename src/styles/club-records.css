@@ -37,6 +37,7 @@
 .record-search:focus-within { border-color: var(--app-accent); outline: 2px solid var(--appearance-focus, var(--app-accent)); outline-offset: 2px; }
 .record-search input:focus-visible { outline: 0 !important; box-shadow: none !important; }
 @media (max-width: 639px) { .record-search { width: 100%; } .record-search input { width: 100%; } }
+@media (hover: none), (pointer: coarse) { .record-search { min-height: 46px; } .record-search input { min-height: 44px; } }
 
 /* Year groups and cards */
 .record-year-title { display: flex; align-items: baseline; gap: 0.5rem; margin: 0 0 0.5rem; font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; }

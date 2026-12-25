@@ -257,6 +257,7 @@ test.describe('editor chunk held back', () => {
       await page.getByRole('textbox', { name: '보기 1' }).fill('김밥')
       await page.getByRole('textbox', { name: '보기 2' }).fill('라면')
       await page.getByRole('button', { name: '본문에 추가' }).click()
+      await page.getByRole('button', { name: '코드', exact: true }).click()
       const title = page.locator('.community-compose-title')
       await title.fill('투표 글')
       await page.getByRole('button', { name: '글 등록' }).click()
@@ -266,6 +267,10 @@ test.describe('editor chunk held back', () => {
       const poll = page.locator('.community-editor-figure[data-type="poll"]')
       await expect(poll).toHaveCount(1)
       await expect(poll).toContainText('점심 메뉴 투표')
+      // The code block goes in after the poll, in the order they were added.
+      const body = page.locator('.ProseMirror')
+      await expect(body.locator('pre')).toHaveCount(1)
+      expect(await body.evaluate((el) => Boolean(el.querySelector('[data-type="poll"]').compareDocumentPosition(el.querySelector('pre')) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true)
       await expect(title).toBeFocused()
       await title.press('End')
       await page.keyboard.type('입니다')

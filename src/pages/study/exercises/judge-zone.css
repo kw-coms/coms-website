@@ -60,26 +60,9 @@
 /* Reserved room for the lazy parts, so the page does not jump when they arrive. */
 .judge-zone .judge-live { margin: 0 0 40px; }
 .judge-zone .judge-live-hold { min-height: 520px; }
-/* The problem map's header row and held place. They live here, not in problem-map.css: the stand-in is on screen before the map's chunk and its styles arrive. */
-.judge-zone .pm { margin: 0 0 40px; }
-.judge-zone .pm-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; margin-bottom: 12px; }
-.judge-zone .pm-head h2 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -.03em; }
-/* While the map loads, its place is held at the height the board takes once it is there (chips + one board), per kind, so neither the arrival nor a short board leaves a gap. */
-.judge-zone .pm-skeleton, .judge-zone .pm-hold { min-height: 100px; border-radius: 10px; background: var(--app-surface-soft); }
-.judge-zone .pm[data-kind='algorithm'] .pm-skeleton, .judge-zone .pm[data-kind='algorithm'] .pm-hold { min-height: 480px; }
-@media (max-width: 640px) {
-  .judge-zone .pm .pm-skeleton, .judge-zone .pm .pm-hold { min-height: 124px; }
-  .judge-zone .pm[data-kind='algorithm'] .pm-skeleton, .judge-zone .pm[data-kind='algorithm'] .pm-hold { min-height: 684px; }
-}
 .judge-zone .pm-fold { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--app-muted); font: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .judge-zone .pm-fold:hover { color: var(--app-text); }
 .judge-zone .pm-fold:focus-visible { outline: 2px solid var(--zone-acc, var(--app-accent)); outline-offset: 2px; border-radius: 4px; }
-/* Folded: the header row alone, in the map's place, with its toggle beside the title. */
-.judge-zone .pm--folded { margin-bottom: 24px; }
-.judge-zone .pm--folded .pm-head { margin-bottom: 0; gap: 0 16px; }
-/* The toggle sits at the row's right edge, folded or not (the view toggle, when shown, takes the free space and the toggle follows it). */
-.judge-zone .pm-head > .pm-fold { margin-left: auto; }
-.judge-zone .pm-head > .pm-view + .pm-fold { margin-left: 0; }
 
 /* Tier badges keep their light-on-dark colors inside a dark island, also when the page itself is light. */
 :root .judge-zone .zone-island .judge-tier[data-family='bronze'] { color: #c78960; }

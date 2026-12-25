@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
+import './map-fold.css'
 
 /** True only inside the commit where a focused fold toggle was removed, so the toggle mounted in its place takes focus. */
 let handOver = false

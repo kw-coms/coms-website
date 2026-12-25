@@ -376,11 +376,19 @@ select {
 }
 
 /* Safari on an iPhone or iPad zooms the whole page in when a field with text under 16px gets the focus, and leaves it zoomed.
-   Only Safari there knows -webkit-touch-callout. The three fields left out are larger than 16px; a select does not zoom. */
+   Only Safari there knows -webkit-touch-callout. The three fields left out are larger than 16px; a select does not zoom.
+   The live judge draws its code and line numbers beside a see-through field: they follow it, or the caret drifts away from the
+   letters. The code editor (CodeMirror) reads its smallest size from --editor-min-size. */
 @supports (-webkit-touch-callout: none) {
 	input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file'], .coms-attend-input, .coms-quick-input, .text-2xl),
-	textarea {
+	textarea,
+	[contenteditable='true']:not(.cm-content),
+	.lj-ed :is(.lj-hl, .lj-gut) {
 		font-size: 16px !important;
+	}
+
+	:root {
+		--editor-min-size: 16px;
 	}
 }
 

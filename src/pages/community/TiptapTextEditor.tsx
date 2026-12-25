@@ -234,7 +234,10 @@ export default function TiptapTextEditor({ initialBlocks, apiRef, onReady, onErr
       insertFiles: (files: File[]) => files.forEach(insertFile),
       insertExternalEmbed,
       insertPoll,
-      insertCodeBlock: () => editor?.chain().focus().setCodeBlock().run(),
+      insertCodeBlock: () => {
+        // With a poll, image or file selected there is no paragraph to turn into code: put the block after it.
+        if (!editor.chain().focus().setCodeBlock().run()) editor.chain().focus().insertContentAt(editor.state.selection.to, { type: 'codeBlock' }).run()
+      },
       formatBlock: (command: string, value: unknown = null) => {
         if (!editor) return
         let chain = editor.chain().focus()

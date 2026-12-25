@@ -540,7 +540,7 @@ test('the A4 tokens stay inside .judge-zone and the zone wraps only the algorith
   for (const selector of selectors) {
     for (const part of selector.replace(/:is\([^)]*\)/g, ':is()').split(',')) assert.match(part.trim(), /^(:root(\[[^\]]*\])? )?\.judge-zone\b/, `unscoped selector: ${part.trim()}`)
   }
-  for (const file of ['liveJudge/live-judge.css', 'liveJudge/problem-map.css']) {
+  for (const file of ['liveJudge/live-judge.css', 'liveJudge/problem-map.css', 'liveJudge/map-fold.css']) {
     const text = read(`src/pages/study/exercises/${file}`).replace(/\/\*[\s\S]*?\*\//g, '').replace(/@keyframes[^{]+\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '')
     for (const m of text.matchAll(/(?:^|\})\s*([^{}@]+)\{/g)) {
       for (const part of m[1].split(',')) assert.match(part.trim(), /^(:root[^ ]* )?\.judge-zone\b/, `${file}: unscoped selector: ${part.trim()}`)
