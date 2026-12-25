@@ -72,6 +72,16 @@ export const ARCHIVE_CATEGORIES = [
   { value: ArchiveCategory.ACADEMIC_JOURNAL, label: ARCHIVE_CATEGORY_LABELS[ArchiveCategory.ACADEMIC_JOURNAL] },
 ]
 
+export const ARCHIVE_SORT_OPTIONS = [
+  { value: 'default', label: '기본 순서' },
+  { value: 'newest', label: '최신순' },
+  { value: 'oldest', label: '오래된순' },
+  { value: 'name', label: '이름순' },
+  { value: 'size', label: '큰 파일순' },
+  { value: 'views', label: '조회순' },
+  { value: 'upvotes', label: '추천순' },
+]
+
 export const WRITABLE_ARCHIVE_CATEGORIES = ARCHIVE_CATEGORIES.filter((item) => item.value !== 'ALL')
 
 export function categoryLabel(value) {

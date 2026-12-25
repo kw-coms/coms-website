@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { scrollToTopInstant } from '../utils/themeColors'
+import { scrollToTopIfHere } from '../utils/themeColors'
 import { ghostActionBtnClass, solidActionBtnClass } from '../shared/homeUi'
 
 export type NextStep = { label: string; to: string }
@@ -10,7 +10,7 @@ export default function NextSteps({ steps }: { steps: NextStep[] }) {
     <nav aria-label="다음에 할 일" className="coms-sec coms-sec-low">
       <div className="coms-sec-inner flex flex-wrap justify-center gap-3">
         {steps.map((step, index) => (
-          <Link key={step.to} to={step.to} onClick={scrollToTopInstant} className={index === 0 ? solidActionBtnClass : ghostActionBtnClass}>
+          <Link key={step.to} to={step.to} onClick={() => scrollToTopIfHere(step.to)} className={index === 0 ? solidActionBtnClass : ghostActionBtnClass}>
             {step.label}
           </Link>
         ))}

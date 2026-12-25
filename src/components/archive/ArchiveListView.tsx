@@ -5,18 +5,8 @@ import { ListSelect } from '../common/ListTools'
 import { downloadUrl } from '../../services/archiveApi'
 import { richBodyToPlainText } from '../richEditor/renderRichBody'
 import { CategorySegment } from './CategorySegment'
-import { ARCHIVE_CATEGORIES, ARCHIVE_VISIBILITY_LABELS, archiveAttachments, archiveFileSize, categoryLabel, clickableCell, formatDate, formatSize, openRowWithKeyboard } from './archiveUtils'
+import { ARCHIVE_CATEGORIES, ARCHIVE_SORT_OPTIONS, ARCHIVE_VISIBILITY_LABELS, archiveAttachments, archiveFileSize, categoryLabel, clickableCell, formatDate, formatSize, openRowWithKeyboard } from './archiveUtils'
 import type { ArchiveVisibility } from '../../services/archiveApi'
-
-const ARCHIVE_SORT_OPTIONS = [
-  { value: 'default', label: '기본 순서' },
-  { value: 'newest', label: '최신순' },
-  { value: 'oldest', label: '오래된순' },
-  { value: 'name', label: '이름순' },
-  { value: 'size', label: '큰 파일순' },
-  { value: 'views', label: '조회순' },
-  { value: 'upvotes', label: '추천순' },
-]
 
 // The edge cover of .coms-scroll-x must match the card this table sits on; a layout rule sets it to the page colour for board shells.
 const SCROLL_COVER = { '--scroll-cover': 'var(--app-surface)' } as CSSProperties
@@ -164,7 +154,7 @@ export function ArchiveListView({
           </>
         ) : filteredFiles.length === 0 ? (
           <div className="flex min-h-[12rem] items-center justify-center px-5 py-12 text-center text-sm font-medium text-[var(--app-muted)] sm:min-h-[14rem]">
-            {searchQuery ? '검색 결과가 없습니다.' : '등록된 자료가 없습니다.'}
+            {error ? '자료를 불러오면 여기에 보여요.' : searchQuery.trim() || activeCategory !== 'ALL' ? '조건에 맞는 자료가 없습니다.' : '등록된 자료가 없습니다.'}
           </div>
         ) : (
           <>

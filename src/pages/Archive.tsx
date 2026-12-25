@@ -9,13 +9,14 @@ import { useVisibleCount } from '../hooks/useVisibleCount'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { FileUp, FolderOpen } from 'lucide-react'
 import { compareDate, compareNumber, compareText, sortedBy } from '../utils/listTools'
+import { LIST_STEP, listParams, listView, type ListView } from '../utils/listAddress'
 import { deleteFile, listFiles, voteArchiveFile, updateArchiveAuthor } from '../services/archiveApi'
 import { useAuth } from '../contexts/useAuth'
 import { richBodyToPlainText } from '../components/richEditor/renderRichBody'
 import { ArchiveDetailView } from '../components/archive/ArchiveDetailView'
 import { ArchiveListView } from '../components/archive/ArchiveListView'
 import { WriteForm } from '../components/archive/WriteForm'
-import { ARCHIVE_CATEGORIES, archiveFileSize, categoryLabel } from '../components/archive/archiveUtils'
+import { ARCHIVE_CATEGORIES, ARCHIVE_SORT_OPTIONS, archiveFileSize, categoryLabel } from '../components/archive/archiveUtils'
 import { PERMISSIONS } from '../utils/roleAccess'
 import { usePermissions } from '../contexts/usePermissions'
 import { showToast } from '../components/common/Toast'
@@ -48,23 +49,24 @@ function ArchiveContent({ onBack }: { onBack: () => void }) {
   // landed on an unfiltered list. State stays the source of truth for the search box.
   const [searchParams, setSearchParams] = useSearchParams()
   const location = useLocation()
-  const [searchQuery, setSearchQuery] = useState(() => searchParams.get('q') ?? '')
-  const [activeCategory, setActiveCategory] = useState(() => {
-    const category = searchParams.get('category')
-    return ARCHIVE_CATEGORIES.some((item) => item.value === category) ? category : 'ALL'
-  })
+  const [startView] = useState(() => listView(searchParams, ARCHIVE_CATEGORIES.map((item) => item.value), ARCHIVE_SORT_OPTIONS.map((option) => option.value)))
+  const [searchQuery, setSearchQuery] = useState(startView.query)
+  const [activeCategory, setActiveCategory] = useState(startView.category)
+  // "default" is the order the server sends.
+  const [sortKey, setSortKey] = useState(startView.sort)
+  // A change of filter or order starts the list over at its first page.
+  const writeAddress = (next: Partial<ListView>) => {
+    try {
+      setSearchParams(listParams({ category: activeCategory, query: searchQuery, sort: sortKey, shown: LIST_STEP, ...next }), { replace: true })
+    } catch {
+      // Safari throws once replaceState is called 100+ times in a few seconds (a held key).
+      // What was picked is already applied; only the URL misses this keystroke.
+    }
+  }
   const updateListFilter = (category, query) => {
     setActiveCategory(category)
     setSearchQuery(query)
-    const params = new URLSearchParams()
-    if (category !== 'ALL') params.set('category', category)
-    if (query) params.set('q', query)
-    try {
-      setSearchParams(params, { replace: true })
-    } catch {
-      // Safari throws once replaceState is called 100+ times in a few seconds (a held key).
-      // The filter above is already applied; only the URL misses this keystroke.
-    }
+    writeAddress({ category, query })
   }
 
   useScrollReveal([files.length, loading])
@@ -95,8 +97,8 @@ function ArchiveContent({ onBack }: { onBack: () => void }) {
     const byCategory = activeCategory === 'ALL'
       ? files
       : files.filter((f) => (f.category || 'GENERAL') === activeCategory)
-    if (!searchQuery.trim()) return byCategory
-    const q = searchQuery.toLowerCase()
+    const q = searchQuery.trim().toLowerCase()
+    if (!q) return byCategory
     return byCategory.filter((f) =>
       (f.title || f.originalName || '').toLowerCase().includes(q) ||
       richBodyToPlainText(f.description).toLowerCase().includes(q) ||
@@ -105,8 +107,6 @@ function ArchiveContent({ onBack }: { onBack: () => void }) {
     )
   }, [activeCategory, files, searchQuery])
 
-  // "default" is the order the server sends.
-  const [sortKey, setSortKey] = useState('default')
   const sortedFiles = useMemo(() => {
     if (sortKey === 'newest') return sortedBy(filteredFiles, (a, b) => compareDate(a.uploadedAt, b.uploadedAt, 'desc'))
     if (sortKey === 'oldest') return sortedBy(filteredFiles, (a, b) => compareDate(a.uploadedAt, b.uploadedAt, 'asc'))
@@ -119,8 +119,9 @@ function ArchiveContent({ onBack }: { onBack: () => void }) {
 
   const { visible, canLoadMore, loadMore, total } = useVisibleCount(
     filteredFiles.length,
-    20,
+    LIST_STEP,
     `${activeCategory}|${searchQuery}|${sortKey}`,
+    startView.shown,
   )
   const visibleFiles = sortedFiles.slice(0, visible)
 
@@ -246,7 +247,7 @@ function ArchiveContent({ onBack }: { onBack: () => void }) {
             onSearchChange={(query) => updateListFilter(activeCategory, query)}
             filteredFiles={filteredFiles}
             sortKey={sortKey}
-            onSortChange={setSortKey}
+            onSortChange={(sort) => { setSortKey(sort); writeAddress({ sort }) }}
             notice={notice}
             error={error}
             onReload={() => loadFiles()}
@@ -254,7 +255,7 @@ function ArchiveContent({ onBack }: { onBack: () => void }) {
             visibleFiles={visibleFiles}
             total={total}
             canLoadMore={canLoadMore}
-            loadMore={loadMore}
+            loadMore={() => { loadMore(); writeAddress({ shown: visible + LIST_STEP }) }}
             onOpenFile={openFile}
           />
         )}

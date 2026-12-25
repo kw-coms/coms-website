@@ -6,10 +6,11 @@ import { isFullPageLink } from '../utils/fullPageLink'
 import { openQuickSearch } from '../utils/quickSearch'
 import { getLogoAsset } from '../utils/logoAssets'
 import { ghostActionBtnClass, solidActionBtnClass } from '../shared/homeUi'
-import { scrollToTopInstant } from '../utils/themeColors'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 export default function NotFoundPage() {
   const navigate = useNavigate()
+  useDocumentTitle('페이지를 찾을 수 없음')
   // Keep unknown addresses out of search results while this page is up.
   useEffect(() => {
     const meta = document.createElement('meta')
@@ -29,7 +30,7 @@ export default function NotFoundPage() {
           주소가 바뀌었거나 사라진 페이지일 수 있어요. 홈으로 돌아가 다시 찾아보세요.
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <button type="button" onClick={() => { scrollToTopInstant(); navigate('/') }} className={solidActionBtnClass}>홈으로</button>
+          <button type="button" onClick={() => navigate('/')} className={solidActionBtnClass}>홈으로</button>
           <button type="button" onClick={() => navigate(-1)} className={ghostActionBtnClass}>이전으로</button>
           <button type="button" onClick={openQuickSearch} className={ghostActionBtnClass}>빠른 검색</button>
         </div>
@@ -42,7 +43,7 @@ export default function NotFoundPage() {
                   <li key={item.id}>
                     {isFullPageLink(item.path)
                       ? <a href={item.path} className="text-sm text-[var(--app-muted)] hover:text-[var(--app-text)]">{item.label}</a>
-                      : <Link to={item.path} onClick={scrollToTopInstant} className="text-sm text-[var(--app-muted)] hover:text-[var(--app-text)]">{item.label}</Link>}
+                      : <Link to={item.path} className="text-sm text-[var(--app-muted)] hover:text-[var(--app-text)]">{item.label}</Link>}
                   </li>
                 ))}
               </ul>

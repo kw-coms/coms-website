@@ -219,3 +219,12 @@ export function scrollToTopInstant() {
   window.scrollTo(0, 0)
   root.style.scrollBehavior = previousBehavior
 }
+
+/**
+ * For a link: the page already open goes back to its top. Another page opens at its top by itself (ScrollToTop),
+ * and scrolling this one first would lose the place Back returns to.
+ */
+export function scrollToTopIfHere(to: string | { pathname?: string }) {
+  const path = typeof to === 'string' ? to : to.pathname ?? ''
+  if (new URL(path, window.location.href).pathname === window.location.pathname) scrollToTopInstant()
+}

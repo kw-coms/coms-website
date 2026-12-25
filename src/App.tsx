@@ -25,7 +25,7 @@ import {
   getAccentTokens,
   getAppearanceAccent,
   normalizeHex,
-  scrollToTopInstant,
+  scrollToTopIfHere,
   storeAppearanceAccent,
   storeValue,
   type AppearanceTheme,
@@ -274,8 +274,8 @@ function App() {
   }
 
   const openAccountSettings = () => {
+    scrollToTopIfHere('/settings')
     navigate('/settings')
-    scrollToTopInstant()
   }
 
   return (

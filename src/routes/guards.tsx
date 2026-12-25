@@ -1,5 +1,5 @@
-import { useEffect, useState, type PropsWithChildren } from 'react'
-import { Navigate, useLocation } from 'react-router-dom'
+import { useEffect, useLayoutEffect, useState, type PropsWithChildren } from 'react'
+import { Navigate, useLocation, useNavigationType } from 'react-router-dom'
 import { useAuth } from '../contexts/useAuth'
 import PageShell from '../components/PageShell'
 import { scrollToTopInstant } from '../utils/themeColors'
@@ -7,11 +7,49 @@ import { canAccessOperationsPanel } from '../utils/roleAccess'
 import { usePermissions } from '../contexts/usePermissions'
 import MembersGate, { AuthCheckFailed } from '../components/MembersGate'
 
+// Where each history entry was left, so Back and Forward land there again.
+const leftAt = new Map<string, number>()
+const RESTORE_WAIT_MS = 3000
+
+/** Scrolls down once the page has grown tall enough (its list may still be loading), unless the visitor moves first. */
+function restoreScroll(top: number) {
+  const until = performance.now() + RESTORE_WAIT_MS
+  const inputs = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
+  let frame = 0
+  const stop = () => {
+    cancelAnimationFrame(frame)
+    for (const input of inputs) window.removeEventListener(input, stop)
+  }
+  const step = () => {
+    if (document.documentElement.scrollHeight - window.innerHeight >= top) {
+      window.scrollTo({ top, behavior: 'instant' })
+      stop()
+    } else if (performance.now() < until) frame = requestAnimationFrame(step)
+    else stop()
+  }
+  for (const input of inputs) window.addEventListener(input, stop, { passive: true })
+  frame = requestAnimationFrame(step)
+  return stop
+}
+
+/** A new page opens at its top; Back and Forward return to where that page was left. */
 export function ScrollToTop() {
-  const { pathname } = useLocation()
+  const { pathname, key } = useLocation()
+  const arrival = useNavigationType()
+
+  // Before the paint: the scroll event of a page that got shorter belongs to the entry just opened.
+  useLayoutEffect(() => {
+    const save = () => { leftAt.set(key, window.scrollY) }
+    window.addEventListener('scroll', save, { passive: true })
+    return () => window.removeEventListener('scroll', save)
+  }, [key])
 
   useEffect(() => {
+    const top = arrival === 'POP' ? leftAt.get(key) : 0
     scrollToTopInstant()
+    return top ? restoreScroll(top) : undefined
+    // Only a change of page moves the scroll: a filter or a tab in the address does not.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname])
 
   return null
