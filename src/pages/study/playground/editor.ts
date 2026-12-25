@@ -115,6 +115,7 @@ export interface PgEditor {
 export interface EditorOptions {
   parent: HTMLElement
   lang: BlockLang
+  /** Read once the language has loaded. A getter here (and for `appearance`) picks up what changed during that wait. */
   doc: string
   label: string
   onChange(value: string): void

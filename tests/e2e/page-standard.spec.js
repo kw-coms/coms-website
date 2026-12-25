@@ -185,15 +185,3 @@ test('the sign-in card and the member gate stay narrow and centred', async ({ pa
     expect(Math.abs(box.x + box.width / 2 - 640), route).toBeLessThanOrEqual(8)
   }
 })
-
-// Safari ignores min-height on a select, so the height itself has to come from the base layer.
-test('a select is as tall as the fields beside it without a min-height', async ({ page }) => {
-  await mockOptionalApis(page)
-  await page.goto('/contact')
-  await expect(page.locator('#main-content h1').first()).toBeVisible()
-  expect(await page.evaluate(() => {
-    const select = document.createElement('select')
-    document.querySelector('#main-content').append(select)
-    return getComputedStyle(select).height
-  })).toBe('44px')
-})

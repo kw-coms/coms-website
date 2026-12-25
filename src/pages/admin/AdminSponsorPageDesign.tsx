@@ -50,7 +50,9 @@ export default function AdminSponsorPageDesign({ settings, onSaved }: {
 
   const submit = async (event) => {
     event.preventDefault()
-    const blocks = introEditorRef.current?.getBlocks() || []
+    // Without the editor there is no body to read: saving now would store an empty introduction.
+    if (!introEditorRef.current) { showToast({ message: '편집기를 불러오는 중입니다. 잠시 후 저장해주세요.', tone: 'error' }); return }
+    const blocks = introEditorRef.current.getBlocks()
     setSaving(true)
     try {
       const uploaded = await uploadPendingRichBlocks(blocks, 'sponsor', (id, patch) => introEditorRef.current?.updateFigureMeta(id, patch))

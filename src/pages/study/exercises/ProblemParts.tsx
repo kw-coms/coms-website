@@ -12,15 +12,16 @@ export function CodePane({ lang, initial, appearance, editorRef, onChange, onRun
   onChange(value: string): void; onRun(): void; onSubmit(): void
 }) {
   const host = useRef<HTMLDivElement>(null)
-  const firstDoc = useRef(initial)
-  const firstAppearance = useRef(appearance)
+  const latest = useRef({ initial, appearance })
   const handlers = useRef({ onChange, onRun, onSubmit })
+  useEffect(() => { latest.current = { initial, appearance } }, [initial, appearance])
   useEffect(() => { handlers.current = { onChange, onRun, onSubmit } }, [onChange, onRun, onSubmit])
   useEffect(() => {
     let disposed = false
     let editor: PgEditor | null = null
     if (host.current) void createEditor({
-      parent: host.current, lang, doc: firstDoc.current, label: `${LANG_NAMES[lang]} 코드 편집기`, appearance: firstAppearance.current,
+      parent: host.current, lang, label: `${LANG_NAMES[lang]} 코드 편집기`,
+      get doc() { return latest.current.initial }, get appearance() { return latest.current.appearance },
       onChange: (value) => handlers.current.onChange(value),
       onRun: () => handlers.current.onRun(), onSubmit: () => handlers.current.onSubmit(),
     }).then((instance) => {

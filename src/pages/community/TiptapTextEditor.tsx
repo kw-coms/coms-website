@@ -74,9 +74,11 @@ function findFigureNodePosition(doc: ProseMirrorNode, id: string) {
   return found
 }
 
-export default function TiptapTextEditor({ initialBlocks, apiRef, onError, isAllowedFile = isAllowedArchiveFile, uploadLimits }: {
+export default function TiptapTextEditor({ initialBlocks, apiRef, onReady, onError, isAllowedFile = isAllowedArchiveFile, uploadLimits }: {
   initialBlocks: EditorBlock[]
   apiRef?: EditorApiRef | null
+  /** Called once `apiRef` answers, and again whenever it is replaced. */
+  onReady?: () => void
   onError?: (message: string) => void
   isAllowedFile?: (file: File) => boolean
   uploadLimits?: UploadLimits
@@ -88,6 +90,8 @@ export default function TiptapTextEditor({ initialBlocks, apiRef, onError, isAll
   // must NOT recreate the editor (that wipes inserted blocks). Read the latest via ref.
   const onErrorRef = useRef(onError)
   useEffect(() => { onErrorRef.current = onError }, [onError])
+  const onReadyRef = useRef(onReady)
+  useEffect(() => { onReadyRef.current = onReady }, [onReady])
   const [selectedFigure, setSelectedFigure] = useState<SelectedFigure>(null)
   // ponytail: placeholder via isEmpty overlay — no @tiptap/extension-placeholder dep.
   // Seed from initial blocks; onTransaction keeps it live thereafter.
@@ -257,6 +261,7 @@ export default function TiptapTextEditor({ initialBlocks, apiRef, onError, isAll
       getBlocks: currentBlocks,
       updateFigureMeta: (id: string, changes: Record<string, unknown>) => updateFigureNodeAttrs(id, changes),
     }
+    onReadyRef.current?.()
     return () => { apiRef.current = null }
   }, [apiRef, currentBlocks, editor, insertExternalEmbed, insertFile, insertPoll, updateFigureNodeAttrs])
 

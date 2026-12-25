@@ -420,7 +420,7 @@
 }
 
 .rich-composer-select-label select {
-	min-height: 2rem;
+	height: 2rem;
 	width: 7.75rem;
 	border: 0;
 	background: transparent;

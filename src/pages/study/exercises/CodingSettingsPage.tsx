@@ -40,9 +40,9 @@ function CodingSettingsForm({ studentId }: { studentId: string }) {
     if (editorHost.current) void createEditor({
       parent: editorHost.current,
       lang: language,
-      doc: latestSettings.current.templates[language] ?? '',
+      get doc() { return latestSettings.current.templates[language] ?? '' },
       label: `${LANG_NAMES[language]} 기본 템플릿 편집기`,
-      appearance: latestSettings.current.appearance,
+      get appearance() { return latestSettings.current.appearance },
       onChange: (value) => {
         setSettings((current) => ({ ...current, templates: { ...current.templates, [language]: value } }))
         setStatus('')

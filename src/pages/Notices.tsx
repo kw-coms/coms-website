@@ -230,7 +230,8 @@ function NoticeEditor({ initialNotice, defaultCategory, onCancel, onSave }: Noti
   const save = async () => {
     if (!formData.title.trim()) { setTitleInvalid(true); setError('제목을 입력해주세요.'); return }
     setTitleInvalid(false)
-    const blocks = editorApiRef.current?.getBlocks() || []
+    if (!editorApiRef.current) { setError('편집기를 불러오는 중입니다. 잠시 후 저장해주세요.'); return }
+    const blocks = editorApiRef.current.getBlocks()
     if (!richBodyPlainText(blocks) && !blocks.some((b) => ['image', 'video', 'file', 'externalEmbed'].includes(b.type))) { setError('내용을 입력해주세요.'); return }
     setSaving(true)
     setError('')

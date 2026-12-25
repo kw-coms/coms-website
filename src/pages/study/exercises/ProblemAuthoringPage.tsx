@@ -101,7 +101,7 @@ function ReferenceCodeEditor({ lang, value, readOnly, onChange }: {
     let disposed = false
     let instance: PgEditor | null = null
     void createEditor({
-      parent: host.current, lang, doc: initialValue.current,
+      parent: host.current, lang, get doc() { return initialValue.current },
       label: '기준 코드', readOnly, appearance,
       onChange: (code) => onChangeRef.current(code), onRun: () => {},
     }).then((created) => {

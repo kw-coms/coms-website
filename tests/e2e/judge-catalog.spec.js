@@ -183,12 +183,16 @@ test.describe('map chunk held back', () => {
     await mockOptionalApis(page)
     let release
     const held = new Promise((resolve) => { release = resolve })
-    await page.route(/\/assets\/ProblemMap-[^/]+\.js$/, async (route) => { await held; await route.continue() })
+    // Its styles too: the stand-in must not need them.
+    await page.route(/\/assets\/ProblemMap-[^/]+\.(js|css)$/, async (route) => { await held; await route.continue() })
     try {
       await page.goto('/study/algorithms')
       const fold = page.locator('#problem-map .pm-fold')
       await expect(fold).toHaveAttribute('aria-expanded', 'true')
       await expect(page.locator('#pm-title')).toHaveCount(0)
+      // The stand-in already has the map's header row: its toggle sits at the right edge, where the map's own will be.
+      const gap = () => fold.evaluate((el) => Math.abs(el.closest('.pm-head').getBoundingClientRect().right - el.getBoundingClientRect().right))
+      expect(await gap()).toBeLessThanOrEqual(1)
       await fold.focus()
       await fold.press('Enter')
       await expect(fold).toHaveAttribute('aria-expanded', 'false')
@@ -196,6 +200,7 @@ test.describe('map chunk held back', () => {
       await expect(page.locator('#pm-title')).toHaveCount(1)
       expect(await fold.evaluate((el) => el === document.activeElement)).toBe(true)
       await expect(fold).toHaveAttribute('aria-expanded', 'false')
+      expect(await gap()).toBeLessThanOrEqual(1)
     } finally {
       release()
     }

@@ -29,9 +29,12 @@ body {
    off the right edge. With 0 the track keeps to the container and the text breaks inside it. It sits in the base
    layer with zero specificity, so a min-w-* utility or any other rule that sets a min-width still wins. */
 @layer base {
-	/* Safari on a Mac ignores min-height on a select: it drew them 21-24px tall beside 44px fields. It does follow height. */
-	select:not([multiple], [size]) {
-		height: 44px;
+	/* Safari on a Mac ignores min-height on a select: it drew them 21-24px tall beside 44px fields. It does follow height, and
+	   padding. Only Safari there passes both tests. A compact select in a toolbar brings its own height or padding. */
+	@supports (font: -apple-system-body) and (not (-webkit-touch-callout: none)) {
+		select:not([multiple], [size], [class*='py-']) {
+			height: 44px;
+		}
 	}
 
 	:where(#main-content) :where(.grid, .tp-milestone, .club-sets-grid) > :where(*) {
@@ -373,9 +376,9 @@ select {
 }
 
 /* Safari on an iPhone or iPad zooms the whole page in when a field with text under 16px gets the focus, and leaves it zoomed.
-   Only Safari there knows -webkit-touch-callout. The two fields left out are larger than 16px; a select does not zoom. */
+   Only Safari there knows -webkit-touch-callout. The three fields left out are larger than 16px; a select does not zoom. */
 @supports (-webkit-touch-callout: none) {
-	input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file'], .coms-attend-input, .coms-quick-input),
+	input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file'], .coms-attend-input, .coms-quick-input, .text-2xl),
 	textarea {
 		font-size: 16px !important;
 	}
