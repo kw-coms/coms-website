@@ -765,32 +765,15 @@
 		box-shadow: var(--rs-raise), 0 0 0 1px var(--rs-edge);
 	}
 
-	/* phone: windows go full width and keep their title bar; the floating ask button leaves the content alone */
+	/* phone: windows go full width and keep their title bar */
 	@media (max-width: 699px) {
 
-		& .coms-ask-trigger {
-			width: 44px;
-			min-width: 0;
-			padding: 0;
-			justify-content: center;
-		}
-
-		/* the home's fixed taskbar is an ask obstacle (askObstacles.ts): the widget lifts the button above it and still follows the keyboard */
-		&:has(.rs-scroll) .coms-ask-trigger {
-			z-index: 95;
-		}
-
-		&:has(.rs-win[data-full]) .coms-ask-trigger,
 		&:has(.rs-win[data-full]) .coms-to-top {
 			display: none;
 		}
 
 		& body {
 			padding-bottom: 56px;
-		}
-
-		& .coms-ask-trigger :is(span, .coms-ask-label) {
-			display: none;
 		}
 	}
 }

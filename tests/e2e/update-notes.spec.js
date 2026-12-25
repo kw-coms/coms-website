@@ -75,3 +75,32 @@ test('the update toast opens the notes in the same document', async ({ page }) =
   await expect(page.getByRole('heading', { level: 1, name: '업데이트 소식' })).toBeVisible()
   await expect(toast(page)).toHaveCount(0)
 })
+
+for (const theme of ['', 'terminal', 'retro', 'blueprint', 'room403', 'folio']) {
+  test.describe(`update toast on a phone, ${theme || 'default'} theme`, () => {
+    test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+    test('it is in the middle of the screen and its button text is in the middle of the button', async ({ page }) => {
+      await mockOptionalApis(page)
+      await page.addInitScript(([key, value, theme]) => {
+        localStorage.setItem(key, value)
+        if (theme) localStorage.setItem('kwcoms-appearance-theme:v1', theme)
+      }, [seenKey, oldNote, theme])
+      await page.goto('/about')
+      const box = await toast(page).boundingBox()
+      expect(Math.abs(box.x - (390 - box.x - box.width)), 'the same gap on both sides').toBeLessThanOrEqual(1)
+      for (const part of [toast(page).getByRole('link'), toast(page).getByRole('button')]) {
+        const { height, width, x, y } = await part.evaluate((node) => {
+          const range = document.createRange()
+          range.selectNodeContents(node)
+          const [text, button] = [range.getBoundingClientRect(), node.getBoundingClientRect()]
+          return { height: button.height, width: button.width, x: text.left + text.width / 2 - button.left - button.width / 2, y: text.top + text.height / 2 - button.top - button.height / 2 }
+        })
+        expect(Math.min(height, width)).toBeGreaterThanOrEqual(44)
+        expect(Math.abs(y), 'vertical middle').toBeLessThanOrEqual(2)
+        expect(Math.abs(x), 'horizontal middle').toBeLessThanOrEqual(2)
+      }
+      const message = await toast(page).locator('.coms-toast-message').evaluate((node) => node.getBoundingClientRect().height / parseFloat(getComputedStyle(node).lineHeight))
+      expect(Math.round(message), 'the message is on one line').toBe(1)
+    })
+  })
+}

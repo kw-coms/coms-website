@@ -305,14 +305,14 @@ test('the key plan keeps clear of the reference photos', async ({ page }) => {
   expect(gap).toBeGreaterThan(0)
 })
 
-test('on a phone the ask button is the 44px icon at the corner, as in the default theme', async ({ page }) => {
+test('on a phone the ask button is the 44px icon in the top bar, as in the default theme', async ({ page }) => {
   await setup(page)
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
-  const box = await page.locator('.coms-ask-trigger').evaluate((el) => { const r = el.getBoundingClientRect(); return { w: r.width, h: r.height, right: innerWidth - r.right, bottom: innerHeight - r.bottom } })
-  expect([box.w, box.h]).toEqual([44, 44])
-  expect(Math.round(box.right)).toBe(18)
-  expect(box.bottom).toBe(16)
+  await expect(page.locator('.coms-ask-trigger')).toBeHidden()
+  const [ask, search] = [await page.getByRole('button', { name: '질문하기' }).boundingBox(), await page.getByRole('button', { name: '빠른 이동 열기' }).boundingBox()]
+  expect([ask.width, ask.height]).toEqual([44, 44])
+  expect([ask.x + ask.width, ask.y]).toEqual([search.x, search.y])
 })
 
 // Lite look (effects off): the page must still be a finished composition at both sizes, with no page error.

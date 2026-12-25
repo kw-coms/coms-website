@@ -1960,10 +1960,6 @@
 	}
 
 	@media (max-width: 699px) {
-		& .rs-taskbar {
-			padding-right: 52px;
-		}
-
 		& .rs-scroll[data-mode='flow'] .rs-win[data-full] {
 			position: fixed;
 			inset: var(--apple-nav-height, 44px) 0 44px;

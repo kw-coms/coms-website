@@ -9,6 +9,13 @@ export const UPDATE_NOTE_SEEN_KEY = 'kwcoms-update-note-seen:v1'
 // Keep IDs stable and use an increasing two-digit suffix for notes on the same day.
 export const UPDATE_NOTES: readonly UpdateDay[] = [
   {
+    date: '2026-12-26',
+    notes: [
+      { id: '02', category: 'improvement', text: '휴대폰에서 「질문하기」 버튼이 맨 위 줄로 옮겨 갔어요. 돋보기 왼쪽의 말풍선이에요. 이제 메뉴나 글을 가리지 않아요. 「맨 위로」 버튼도 아래로 읽는 동안에는 숨고, 위로 올리거나 끝까지 내리면 나와요.' },
+      { id: '01', category: 'fix', text: '휴대폰에서 「사이트가 업데이트됐어요」 상자를 화면 가운데에 맞추고, 버튼 글자가 위로 치우쳐 보이던 것을 고쳤어요. 같은 활동에 두 사람이 똑같은 사진을 올려도 이제 각자의 사진으로 남아요. 강제로 새로고침한 화면도 업데이트되면 저절로 새 버전으로 바뀌어요.' },
+    ],
+  },
+  {
     date: '2026-12-25',
     notes: [
       { id: '25', category: 'improvement', text: '활동 올리기에서 WEBP, GIF, HEIC 사진도 고를 수 있어요. JPEG로 바꿔 올리고 GIF는 멈춘 사진이 돼요. 올리다 끊겨 다시 올려도 같은 사진이 두 장 생기지 않아요.' },

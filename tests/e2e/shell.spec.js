@@ -69,7 +69,7 @@ test.describe('mobile tap targets', () => {
     await expect(top).not.toBeFocused()
   })
 
-  test('the last activities card can scroll above both floating buttons', async ({ page }) => {
+  test('the last activities card can scroll above the floating button', async ({ page }) => {
     await mockActivityTimeline(page)
     await page.route('**/api/site-settings', (route) => route.fulfill({ json: {} }))
     await page.goto('/activities')
@@ -81,8 +81,7 @@ test.describe('mobile tap targets', () => {
     await expect(page.getByRole('button', { name: '질문하기' })).toBeVisible()
     await expect.poll(() => card.evaluate((node) => {
       const top = document.querySelector('.coms-to-top.is-visible')
-      const chat = document.querySelector('.coms-ask-trigger')
-      return node.getBoundingClientRect().bottom <= Math.min(top.getBoundingClientRect().top, chat.getBoundingClientRect().top)
+      return node.getBoundingClientRect().bottom <= top.getBoundingClientRect().top
     })).toBe(true)
   })
 })

@@ -1181,6 +1181,8 @@
   body:has(.study-page[data-lesson]:not([data-at-end])) :is(.coms-ask-trigger, .coms-to-top):not(:focus-visible) { opacity: 0; pointer-events: none; transition: opacity 0.18s; }
   .study-page[data-lesson] .step-end { padding-bottom: 72px; }
 }
+/* The end of a chapter is an end to the reader, though the page goes on: a phone shows the back-to-top button there too. */
+body:has(.study-page[data-lesson][data-at-end]) .coms-to-top.is-visible.is-reading-on { opacity: 1; pointer-events: auto; }
 @media (prefers-reduced-motion: reduce) {
   body:has(.study-page[data-lesson]) :is(.coms-ask-trigger, .coms-to-top) { transition: none !important; }
 }

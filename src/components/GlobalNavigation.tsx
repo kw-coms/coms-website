@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useLocation, type NavigateOptions, type To } from 'react-router-dom'
-import { ChevronDown, LogOut, Menu, Search, UserRound } from 'lucide-react'
+import { ChevronDown, LogOut, Menu, MessageCircle, Search, UserRound } from 'lucide-react'
 import { getLogoAsset } from '../utils/logoAssets'
 import { useAuth } from '../contexts/useAuth'
 import { navGroups, navItemPages, navPages, type NavItem } from '../data/homeContent'
@@ -15,7 +15,7 @@ import { openQuickSearch } from '../utils/quickSearch'
 import { ROLE_LABELS, canAccessOperationsPanel } from '../utils/roleAccess'
 import { usePermissions } from '../contexts/usePermissions'
 import { confirmEditorLeave } from '../hooks/useEditorDraft'
-import { useAskObstacle } from './ask/askObstacles'
+import { openAsk, useAskObstacle } from './ask/askObstacles'
 import { TOUR_SURFACE_EVENT, type TourSurface } from './tour/tourState'
 
 const floatingBarBaseClass = 'apple-topbar border-b border-[var(--app-hairline)]'
@@ -58,6 +58,7 @@ export default function GlobalNavigation() {
   const [frequent, setFrequent] = useState<NavItem[]>([])
   const [scrolled, setScrolled] = useState(false)
   const [showTop, setShowTop] = useState(false)
+  const [readingOn, setReadingOn] = useState(false)
   const groupToggleRefs = useRef<Record<string, HTMLButtonElement | null>>({})
   const groupNavRef = useRef<HTMLElement | null>(null)
   const panelRef = useRef<HTMLDivElement | null>(null)
@@ -100,6 +101,7 @@ export default function GlobalNavigation() {
   // toggle the back-to-top button.
   useEffect(() => {
     let raf = 0
+    let last = window.scrollY
     const onScroll = () => {
       if (raf) return
       raf = requestAnimationFrame(() => {
@@ -108,6 +110,9 @@ export default function GlobalNavigation() {
         setScrolled(y > 8)
         setShowTop(y > 600)
         const max = document.documentElement.scrollHeight - window.innerHeight
+        // Down the page and not at its end: a phone hides the button meanwhile (home-interactions.css).
+        if (y !== last) setReadingOn(y > last && y < max - 8)
+        last = y
         // On the bar itself: a custom property changed on <html> restyles the whole document.
         progressRef.current?.style.setProperty('--scroll-progress', (max > 0 ? y / max : 0).toFixed(4))
       })
@@ -315,7 +320,7 @@ export default function GlobalNavigation() {
       type="button"
       // Leave the button before it hides at the top: focus would otherwise stay on a transparent, aria-hidden button.
       onClick={(event) => { event.currentTarget.blur(); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
-      className={`coms-to-top ${showTop ? 'is-visible' : ''}`}
+      className={`coms-to-top ${showTop ? 'is-visible' : ''} ${readingOn ? 'is-reading-on' : ''}`}
       aria-label="맨 위로"
       // At the top of the page the button is transparent: keep it out of the Tab order there, or focus vanishes.
       tabIndex={showTop ? undefined : -1}
@@ -457,6 +462,9 @@ export default function GlobalNavigation() {
         )}
 
         <div className="flex items-center lg:hidden">
+          <button type="button" onClick={openAsk} className="coms-quick-open coms-ask-open" aria-label="질문하기" aria-haspopup="dialog">
+            <MessageCircle size={19} aria-hidden="true" />
+          </button>
           <button type="button" onClick={openQuickSearch} data-tour="quick-search" className="coms-quick-open" aria-label="빠른 이동 열기">
             <Search size={19} aria-hidden="true" />
           </button>

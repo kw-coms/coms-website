@@ -6,6 +6,10 @@ import { useEffect } from 'react'
 export const ASK_OBSTACLES_EVENT = 'coms:ask-obstacles'
 export const ASK_OBSTACLE_SELECTOR = '.appearance-actions, .scene-opening__ticker, .scene-rail, .coms-toast, .coms-perf-notice, .rs-taskbar, .tm-status'
 
+// On a phone the question button is in the top bar (GlobalNavigation), where it covers nothing.
+export const ASK_OPEN_EVENT = 'coms:ask-open'
+export const openAsk = () => { window.dispatchEvent(new window.Event(ASK_OPEN_EVENT)) }
+
 export function useAskObstacle(present = true) {
   useEffect(() => {
     const notify = () => { window.dispatchEvent(new window.Event(ASK_OBSTACLES_EVENT)) }

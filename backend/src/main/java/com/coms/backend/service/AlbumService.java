@@ -282,7 +282,7 @@ public class AlbumService {
                     }
                     albums.findWithLockById(album.getId()).orElseThrow(AlbumService::notFound);
                     // Looked up under the album lock, so two identical requests cannot both insert.
-                    AlbumPhoto stored = album.getActivityId() == null ? null : sameAsStored(album.getId(), processed, size);
+                    AlbumPhoto stored = album.getActivityId() == null ? null : sameAsStored(album.getId(), uploader.getId(), processed, size);
                     if (stored != null) {
                         return stored;
                     }
@@ -318,12 +318,13 @@ public class AlbumService {
     }
 
     /**
-     * The activity's photo that this upload would store byte for byte, or null. A retry after a lost
-     * answer sends the same file again; the re-encoding is repeatable, so it comes out the same.
+     * The activity's photo of this member that the upload would store byte for byte, or null. A retry after a lost
+     * answer sends the same file again; the re-encoding is repeatable, so it comes out the same. Someone else's
+     * identical photo does not count: it goes when they delete it or leave, and would take this member's with it.
      */
-    private AlbumPhoto sameAsStored(Long albumId, AlbumImageProcessor.Processed processed, long size) {
+    private AlbumPhoto sameAsStored(Long albumId, Long uploaderId, AlbumImageProcessor.Processed processed, long size) {
         for (AlbumPhoto photo : photos.findByAlbumIdOrderByCreatedAtDescIdDesc(albumId)) {
-            if (photo.getSizeBytes() != size) {
+            if (photo.getSizeBytes() != size || !uploaderId.equals(photo.getUploaderMemberId())) {
                 continue;
             }
             try {

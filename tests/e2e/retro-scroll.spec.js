@@ -348,16 +348,20 @@ test('with no public data there is no icon, window, task or sponsors line for th
   await expect(page.locator('#rs-hist, #rs-photos, #rs-msg, [data-task="rs-hist"], [data-task="rs-photos"], [data-task="rs-msg"]')).toHaveCount(0)
 })
 
-test('on a phone the ask button sits above the taskbar, never on it', async ({ page }) => {
+test('on a phone the ask button is in the top bar and the back-to-top button sits above the taskbar', async ({ page }) => {
   await setup(page)
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
   const bar = page.locator('.rs-taskbar')
-  const ask = page.locator('.coms-ask-trigger')
+  const ask = page.getByRole('button', { name: '질문하기' })
+  const top = page.locator('.coms-to-top')
   await expect(bar).toBeVisible()
-  await expect(ask).toBeVisible()
+  await expect(ask).toBeInViewport({ ratio: 1 })
+  await expect(page.locator('.coms-ask-trigger')).toBeHidden()
+  await page.evaluate(() => window.scrollTo({ top: 1200, behavior: 'instant' }))
+  await expect(top).toHaveClass(/is-visible/)
   await expect.poll(async () => {
-    const [a, b] = [await ask.boundingBox(), await bar.boundingBox()]
+    const [a, b] = [await top.boundingBox(), await bar.boundingBox()]
     return Math.round(b.y - (a.y + a.height))
   }).toBeGreaterThanOrEqual(4)
   const size = await ask.boundingBox()

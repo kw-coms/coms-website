@@ -168,13 +168,14 @@ test('a phone shows when the next activity is', async ({ page }) => {
   expect((await note.boundingBox()).width).toBeGreaterThan(60)
 })
 
-test('the round question button does not cover the recruit buttons on the first screen of an iPhone', async ({ page }) => {
+test('nothing floats over the recruit buttons on the first screen of an iPhone', async ({ page }) => {
   await page.setViewportSize({ width: 402, height: 714 }) // measured: iPhone 17, Safari, bars shown
   await openHome(page)
-  const ask = await page.locator('button, a').filter({ hasText: '질문하기' }).last().boundingBox()
+  await expect(page.locator('.coms-ask-trigger')).toBeHidden()
+  const ask = await page.getByRole('button', { name: '질문하기' }).boundingBox()
   for (const link of await page.locator('.tmh-actions a').all()) {
     const box = await link.boundingBox()
-    expect(box.y + box.height).toBeLessThanOrEqual(ask.y)
+    expect(box.y, 'the question button is in the top bar').toBeGreaterThanOrEqual(ask.y + ask.height)
   }
 })
 
@@ -195,9 +196,9 @@ for (const member of [false, true]) {
   })
 }
 
-test('the date of the activity does not end under the question button on a phone', async ({ page }) => {
+test('the date of the activity does not end under the back-to-top button on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await openHome(page, { timeline: happening('종강총회', -3, 'DONE') })
   const note = await page.locator('main [data-id="event"] small').boundingBox()
-  expect(note.x + note.width).toBeLessThanOrEqual((await page.locator('.coms-ask-trigger').boundingBox()).x)
+  expect(note.x + note.width).toBeLessThanOrEqual((await page.locator('.coms-to-top').boundingBox()).x)
 })

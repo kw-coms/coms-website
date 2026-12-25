@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { MessageCircle, X } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
@@ -7,7 +7,7 @@ import { useAuth } from '../../contexts/useAuth'
 import { useModalFocus } from '../../hooks/useModalFocus'
 import { getPublicSiteSettings, type SiteSettings } from '../../services/siteSettingsApi'
 import { sendAsk } from '../../services/askApi'
-import { ASK_OBSTACLES_EVENT, ASK_OBSTACLE_SELECTOR } from './askObstacles'
+import { ASK_OBSTACLES_EVENT, ASK_OBSTACLE_SELECTOR, ASK_OPEN_EVENT } from './askObstacles'
 import { TOUR_SURFACE_EVENT, type TourSurface } from '../tour/tourState'
 
 type Stage = 'faq' | 'answer' | 'question' | 'email' | 'done'
@@ -197,6 +197,13 @@ export default function AskWidget() {
   useEffect(() => {
     window.dispatchEvent(new window.Event(ASK_OBSTACLES_EVENT))
   }, [pathname])
+  const openPanel = useCallback(() => {
+    if (!loading && !document.querySelector('[role="dialog"], [role="alertdialog"], .appearance-popover, #mobile-menu, [data-coms-intro], .coms-tour')) setOpen(true)
+  }, [loading])
+  useEffect(() => {
+    window.addEventListener(ASK_OPEN_EVENT, openPanel)
+    return () => window.removeEventListener(ASK_OPEN_EVENT, openPanel)
+  }, [openPanel])
   useEffect(() => {
     const viewport = window.visualViewport
     let lastBottom = ''
@@ -209,17 +216,15 @@ export default function AskWidget() {
       const button = trigger.getBoundingClientRect()
       const topButton = document.querySelector('.coms-to-top.is-visible')
       const keyboardOpen = keyboardInset > 120
-      // On phones the two buttons share one slot side by side (ask.css); wider screens stack them.
-      const narrow = window.innerWidth < 768
-      const stackHeight = topButton && !keyboardOpen && !narrow ? topButton.getBoundingClientRect().height + 12 : 0
-      const left = narrow && topButton ? Math.min(button.left, topButton.getBoundingClientRect().left) : button.left
+      // On phones this button is hidden (ask.css) and only marks the place of the back-to-top button; wider screens stack them.
+      const stackHeight = topButton && !keyboardOpen && window.innerWidth >= 768 ? topButton.getBoundingClientRect().height + 12 : 0
       const obstacles = [...document.querySelectorAll(ASK_OBSTACLE_SELECTOR)]
         .filter((element) => {
           const style = getComputedStyle(element)
           return style.display !== 'none' && style.visibility !== 'hidden' && Number(style.opacity) > 0
         })
         .map((element) => element.getBoundingClientRect())
-        .filter((box) => box.width > 0 && box.height > 0 && box.bottom > 0 && box.top < window.innerHeight && left < box.right && button.right > box.left)
+        .filter((box) => box.width > 0 && box.height > 0 && box.bottom > 0 && box.top < window.innerHeight && button.left < box.right && button.right > box.left)
         .sort((a, b) => b.bottom - a.bottom)
       let top = button.top
       for (const obstacle of obstacles) {
@@ -245,15 +250,6 @@ export default function AskWidget() {
       if (frame) return
       frame = requestAnimationFrame(() => { frame = 0; measure() })
     }
-    // On phones the button steps aside while the page moves and returns shortly after it stops.
-    let settle = 0
-    const onScrolling = () => {
-      const trigger = triggerRef.current
-      if (!trigger || window.innerWidth >= 768) return
-      trigger.dataset.scrolling = 'true'
-      window.clearTimeout(settle)
-      settle = window.setTimeout(() => { delete trigger.dataset.scrolling }, 600)
-    }
     const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(positionTrigger)
     const onObstacles = () => {
       resize?.disconnect()
@@ -265,7 +261,6 @@ export default function AskWidget() {
     }
     window.addEventListener(ASK_OBSTACLES_EVENT, onObstacles)
     window.addEventListener('scroll', positionTrigger, { passive: true })
-    window.addEventListener('scroll', onScrolling, { passive: true })
     window.addEventListener('resize', positionTrigger)
     viewport?.addEventListener('resize', positionTrigger)
     viewport?.addEventListener('scroll', positionTrigger)
@@ -273,8 +268,6 @@ export default function AskWidget() {
     onObstacles()
     return () => {
       if (frame) cancelAnimationFrame(frame)
-      window.clearTimeout(settle)
-      window.removeEventListener('scroll', onScrolling)
       resize?.disconnect()
       window.removeEventListener(ASK_OBSTACLES_EVENT, onObstacles)
       document.documentElement.style.removeProperty('--coms-ask-bottom')
@@ -287,7 +280,7 @@ export default function AskWidget() {
   }, [])
   return (
     <div className="coms-ask-root">
-      <button ref={triggerRef} type="button" className="coms-ask-trigger" data-tour="ask" data-open={open} aria-hidden={open} tabIndex={open ? -1 : 0} aria-expanded={open} aria-controls="coms-ask-panel" onClick={() => { if (!loading && !document.querySelector('[role="dialog"], [role="alertdialog"], .appearance-popover, #mobile-menu, [data-coms-intro], .coms-tour')) setOpen(true) }} aria-label="질문하기"><MessageCircle size={22} aria-hidden="true" /><span>질문하기</span></button>
+      <button ref={triggerRef} type="button" className="coms-ask-trigger" data-tour="ask" data-open={open} aria-hidden={open} tabIndex={open ? -1 : 0} aria-expanded={open} aria-controls="coms-ask-panel" onClick={openPanel} aria-label="질문하기"><MessageCircle size={22} aria-hidden="true" /><span>질문하기</span></button>
       {open && <AskDialog key={user ? `member:${user.studentId || user.id || 'unknown'}` : 'guest'} onClose={() => setOpen(false)} user={user} askEnabled={Boolean(settings?.askEnabled)} settings={settings} />}
       {!open && tourPreview && <AskDialog key="tour-preview" preview onClose={() => setTourPreview(false)} user={user} askEnabled={Boolean(settings?.askEnabled)} settings={settings} />}
     </div>
