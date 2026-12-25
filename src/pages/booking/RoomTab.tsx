@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import MemberLink from '../../components/MemberLink'
 import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -12,7 +12,7 @@ import {
 } from '../../services/bookingApi'
 import {
   addDays, addMinutes, CLOSE_HOUR, dayLabel, endTimesFrom, halfHours, lengthsFrom, OPEN_HOUR, seoulMinute, seoulToday, timeOf, VIEW_AHEAD_DAYS,
-  minutesBetween, scheduleFrom, VIEW_BACK_DAYS, weekday, weekStart,
+  minutesBetween, scheduleFrom, STEP_MINUTES, stretch, VIEW_BACK_DAYS, weekday, weekStart,
 } from '../../utils/bookingTime'
 
 const TIMES = halfHours(OPEN_HOUR, CLOSE_HOUR)
@@ -28,6 +28,13 @@ export default function RoomTab({ manager }: { manager: boolean }) {
   const [selectedDay, setSelectedDay] = useState(() => weekday(today))
   const [pick, setPick] = useState<string | null>(null)
   const [minutes, setMinutes] = useState(60)
+  // The first press picks a start, the next one an end; after that (or after a drag) a press starts over.
+  const [ended, setEnded] = useState(false)
+  const [dragging, setDragging] = useState(false)
+  const grid = useRef<HTMLDivElement>(null)
+  const lengthField = useRef<HTMLSelectElement>(null)
+  const drag = useRef<{ anchor: string; over: string } | null>(null)
+  const dragged = useRef(false)
   const [purpose, setPurpose] = useState('')
   const [params] = useSearchParams()
   // '' = the member themself; otherwise the id of a group they lead. /booking?group=<id> preselects it.
@@ -55,14 +62,17 @@ export default function RoomTab({ manager }: { manager: boolean }) {
   // Members may look back a week at most; nobody looks more than two months ahead (the server answers 400 beyond that).
   const canGoBack = manager || addDays(from, -1) >= addDays(today, -VIEW_BACK_DAYS)
   const canGoForward = addDays(from, 7) <= addDays(today, VIEW_AHEAD_DAYS)
-  const lengths = pick ? lengthsFrom(pick) : []
-  const length = lengths.includes(minutes) ? minutes : lengths[lengths.length - 1] ?? 30
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['booking', 'room'] })
   const fail = (err: Error) => showToast({ message: err.message || '처리하지 못했습니다.', tone: 'error' })
 
   const book = useMutation({
     mutationFn: bookRoom,
     onSuccess: () => { setPick(null); setPurpose(''); showToast({ message: '요청했습니다. 관리자가 승인하면 예약이 확정됩니다.', tone: 'success' }); refresh() },
+    onError: fail,
+  })
+  const blockPicked = useMutation({
+    mutationFn: blockRoom,
+    onSuccess: () => { setPick(null); setPurpose(''); showToast({ message: '시간을 막았습니다.', tone: 'success' }); refresh() },
     onError: fail,
   })
   const cancel = useMutation({ mutationFn: cancelRoomBooking, onSuccess: () => { showToast({ message: '예약을 취소했습니다.' }); refresh() }, onError: fail })
@@ -76,6 +86,69 @@ export default function RoomTab({ manager }: { manager: boolean }) {
     booking: bookings.find((b) => b.startAt.slice(0, 16) <= slot && slot < b.endAt.slice(0, 16)),
     block: blocks.find((b) => b.startAt.slice(0, 16) <= slot && slot < b.endAt.slice(0, 16)),
   })
+
+  const isFree = (slot: string) => {
+    const { booking, block } = at(slot)
+    return !booking && !block && slot > nowMinute && lengthsFrom(slot).length > 0
+  }
+  // Only lengths that end before the next booking or blocked time are offered.
+  const lengths = pick ? lengthsFrom(pick).filter((m) => stretch(pick, addMinutes(pick, m - STEP_MINUTES), isFree).minutes === m) : []
+  const length = lengths.includes(minutes) ? minutes : lengths[lengths.length - 1] ?? STEP_MINUTES
+  const lastSlot = pick && addMinutes(pick, length - STEP_MINUTES)
+  const choose = (start: string, span: number, done: boolean) => { setPick(start); setMinutes(span); setEnded(done) }
+
+  const press = (slot: string, byKeyboard: boolean) => {
+    // The click that follows a drag released on the slot it began on.
+    if (dragged.current) return
+    const range = pick && !ended && slot >= pick && slot.slice(0, 10) === pick.slice(0, 10) ? stretch(pick, slot, isFree) : null
+    if (range && addMinutes(range.start, range.minutes - STEP_MINUTES) === slot) choose(range.start, range.minutes, true)
+    else choose(slot, 60, false)
+    // The form comes after the whole timetable: the keyboard goes straight to its length field.
+    if (byKeyboard) requestAnimationFrame(() => lengthField.current?.focus())
+  }
+  const begin = (event: React.PointerEvent, slot: string) => {
+    // The last picked slot is the handle: it moves the end. A finger scrolls the page everywhere else.
+    const handle = slot === lastSlot
+    if (event.button !== 0 || (event.pointerType === 'touch' && !handle)) return
+    drag.current = { anchor: handle && pick ? pick : slot, over: slot }
+  }
+  const move = (event: PointerEvent) => {
+    const current = drag.current
+    if (!current) return
+    // Only the height of the pointer counts: the drag stays on its day, and goes on outside the timetable or the window.
+    const column = [...(grid.current?.querySelectorAll<HTMLElement>(`[data-slot^="${current.anchor.slice(0, 10)}"]`) ?? [])]
+    const over = (column.filter((cell) => cell.getBoundingClientRect().top <= event.clientY).at(-1) ?? column[0])?.dataset.slot
+    if (!over || over === current.over) return
+    current.over = over
+    dragged.current = true
+    setDragging(true)
+    const range = stretch(current.anchor, over, isFree)
+    choose(range.start, range.minutes, true)
+  }
+  // The listeners stay on the window for the whole visit and always run the newest `move`, which sees the newest bookings.
+  const latestMove = useRef(move)
+  useEffect(() => { latestMove.current = move })
+  useEffect(() => {
+    const onMove = (event: PointerEvent) => latestMove.current(event)
+    const end = () => {
+      drag.current = null
+      setDragging(false)
+      // The click, if one follows, is delivered before this runs.
+      window.setTimeout(() => { dragged.current = false }, 0)
+    }
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', end)
+    window.addEventListener('pointercancel', end)
+    return () => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', end)
+      window.removeEventListener('pointercancel', end)
+    }
+  }, [])
+  // The form sits at the bottom of the screen: the picked time moves out from under it.
+  useEffect(() => {
+    if (lastSlot && !dragging) grid.current?.querySelector(`[data-slot="${lastSlot}"]`)?.scrollIntoView({ block: 'nearest' })
+  }, [lastSlot, dragging])
 
   const askCancel = async (booking: RoomBooking) => {
     if (await confirmDialog({ message: `${booking.startAt.slice(5, 10)} ${timeOf(booking.startAt)} ${booking.name ?? ''} 예약을 취소할까요?`, tone: 'danger' })) cancel.mutate(booking.id)
@@ -101,7 +174,13 @@ export default function RoomTab({ manager }: { manager: boolean }) {
     }
     if (slot <= nowMinute) return <div className="bk-cell bk-past" aria-hidden="true" />
     if (!canBook || lengthsFrom(slot).length === 0) return <div className="bk-cell bk-free bk-static" aria-hidden="true" />
-    return <button type="button" className={`bk-cell bk-free${pick === slot ? ' bk-picked' : ''}`} aria-label={`${dayLabel(day)} ${time} 예약하기`} onClick={() => setPick(slot)} />
+    const picked = pick !== null && lastSlot !== null && pick <= slot && slot <= lastSlot
+    return (
+      <button type="button" className={`bk-cell bk-free${picked ? ' bk-picked' : ''}${slot === lastSlot ? ' bk-grip' : ''}`} aria-pressed={picked} aria-label={`${dayLabel(day)} ${time} 예약하기`}
+        onPointerDown={(event) => begin(event, slot)} onClick={(event) => press(slot, event.detail === 0)}>
+        {slot === pick && <b>{timeOf(pick)}~{timeOf(addMinutes(pick, length))}</b>}
+      </button>
+    )
   }
 
   const mineThisWeek = all.filter((b) => b.mine)
@@ -114,19 +193,36 @@ export default function RoomTab({ manager }: { manager: boolean }) {
         <p className="text-sm font-bold" aria-live="polite">{dayLabel(days[0])} ~ {dayLabel(days[6])}</p>
       </div>
       <details className="group text-xs text-[var(--app-muted)]">
-        <summary className="flex min-h-11 cursor-pointer items-center gap-1 font-semibold">빈칸을 눌러 예약을 요청해요 · <span className="text-[var(--app-accent-text)] underline underline-offset-4">규칙 보기</span><ChevronDown size={14} aria-hidden="true" className="group-open:rotate-180" /></summary>
+        <summary className="flex min-h-11 cursor-pointer items-center gap-1 font-semibold">시작 칸과 끝 칸을 누르세요<span className="bk-mouse">. 끌어도 돼요</span> · <span className="whitespace-nowrap text-[var(--app-accent-text)] underline underline-offset-4">규칙 보기</span><ChevronDown size={14} aria-hidden="true" className="group-open:rotate-180" /></summary>
         <p>관리자가 승인한 뒤에 확정돼요. 승인 대기 중에도 그 시간은 잡혀 있어요. 09:00~22:00, 30분 단위, 한 번에 최대 3시간, 14일 앞까지, 남은 예약은 한 사람당 3건까지예요. 시작한 예약은 취소할 수 없어요.</p>
       </details>
       {!canBook && query.data && <p className="text-xs text-[var(--app-muted)]">정회원만 예약할 수 있습니다.</p>}
 
+      {query.isError && <ErrorState message="예약 현황을 불러오지 못했습니다." onRetry={() => query.refetch()} />}
+      <div className="bk-daytabs" role="group" aria-label="요일 고르기">
+        {days.map((d, i) => (
+          <button key={d} type="button" aria-pressed={selectedDay === i} onClick={() => setSelectedDay(i)}>{dayLabel(d)}</button>
+        ))}
+      </div>
+      <div ref={grid} className={`bk-grid${dragging ? ' is-dragging' : ''}`} data-testid="room-grid" aria-busy={query.isLoading}>
+        <div className="bk-corner" />
+        {days.map((d, i) => <div key={d} className={`bk-head${selectedDay === i ? ' bk-sel' : ''}`}>{dayLabel(d)}</div>)}
+        {TIMES.map((time) => (
+          <div key={time} className="bk-row">
+            <div className="bk-time">{time.endsWith(':00') ? time : ''}</div>
+            {days.map((d, i) => <div key={d} data-slot={`${d}T${time}`} className={`bk-slot${selectedDay === i ? ' bk-sel' : ''}`}>{cell(d, time)}</div>)}
+          </div>
+        ))}
+      </div>
+
       {pick && canBook && (
-        <form className="bk-pick" aria-label="예약 요청하기" onSubmit={(event) => {
+        <form className={`bk-pick bk-pick-bar${dragging ? ' is-away' : ''}`} aria-label="예약 요청하기" onSubmit={(event) => {
           event.preventDefault()
           if (subjectBlocked) return
           if (pick <= seoulMinute()) { setPick(null); showToast({ message: '이미 시작한 시간은 요청할 수 없습니다. 다른 시간을 골라 주세요.', tone: 'error' }); return }
           book.mutate({ startAt: `${pick}:00`, endAt: `${addMinutes(pick, length)}:00`, purpose: purpose.trim(), groupId: subjectId })
         }}>
-          <p className="font-bold">{pick.slice(5, 10).replace('-', '/')} {timeOf(pick)}부터 {timeOf(addMinutes(pick, length))}까지</p>
+          <p className="font-bold" aria-live="polite">{pick.slice(5, 10).replace('-', '/')} {timeOf(pick)}부터 {timeOf(addMinutes(pick, length))}까지</p>
           {subject !== '' && led.isPending && <p role="status" className="text-sm text-[var(--app-muted)]">예약할 수 있는 그룹을 확인하는 중이에요.</p>}
           {subject !== '' && led.isError && <ErrorState message="내가 이끄는 그룹을 불러오지 못해 요청할 수 없어요." onRetry={() => led.refetch()} />}
           {staleSubject && <p role="alert" className="text-sm font-bold">{subject === groupParam ? '링크의 그룹은' : '고른 그룹은'} 지금 내가 이끄는 그룹이 아니에요. 예약 주체를 직접 골라 주세요. 나를 고르면 개인 예약이 돼요.</p>}
@@ -140,36 +236,20 @@ export default function RoomTab({ manager }: { manager: boolean }) {
             </label>
           )}
           <label className="bk-field">길이
-            <select className="ui-field" value={length} onChange={(event) => setMinutes(Number(event.target.value))}>
+            <select ref={lengthField} className="ui-field" value={length} onChange={(event) => { setMinutes(Number(event.target.value)); setEnded(true) }}>
               {lengths.map((m) => <option key={m} value={m}>{lengthLabel(m)}</option>)}
             </select>
           </label>
           <label className="bk-field bk-grow">목적 (선택)
             <input className="ui-field" value={purpose} maxLength={60} placeholder="예: 스터디 준비" onChange={(event) => setPurpose(event.target.value)} />
           </label>
-          <div className="flex gap-2">
-            <button type="submit" className="apple-action min-h-11 px-4 text-sm" disabled={book.isPending || subjectBlocked}>예약 요청</button>
+          <div className="bk-pick-actions">
+            <button type="submit" className="apple-action-primary min-h-11 px-4 text-sm" disabled={book.isPending || subjectBlocked}>예약 요청</button>
             <button type="button" className="apple-action-secondary min-h-11 px-4 text-sm" onClick={() => setPick(null)}>닫기</button>
+            {manager && <button type="button" className="apple-action-secondary min-h-11 px-4 text-sm" disabled={blockPicked.isPending} onClick={() => blockPicked.mutate({ startAt: `${pick}:00`, endAt: `${addMinutes(pick, length)}:00`, reason: purpose.trim() })}>이 시간 막기</button>}
           </div>
         </form>
       )}
-
-      {query.isError && <ErrorState message="예약 현황을 불러오지 못했습니다." onRetry={() => query.refetch()} />}
-      <div className="bk-daytabs" role="group" aria-label="요일 고르기">
-        {days.map((d, i) => (
-          <button key={d} type="button" aria-pressed={selectedDay === i} onClick={() => setSelectedDay(i)}>{dayLabel(d)}</button>
-        ))}
-      </div>
-      <div className="bk-grid" data-testid="room-grid" aria-busy={query.isLoading}>
-        <div className="bk-corner" />
-        {days.map((d, i) => <div key={d} className={`bk-head${selectedDay === i ? ' bk-sel' : ''}`}>{dayLabel(d)}</div>)}
-        {TIMES.map((time) => (
-          <div key={time} className="bk-row">
-            <div className="bk-time">{time.endsWith(':00') ? time : ''}</div>
-            {days.map((d, i) => <div key={d} className={`bk-slot${selectedDay === i ? ' bk-sel' : ''}`}>{cell(d, time)}</div>)}
-          </div>
-        ))}
-      </div>
 
       <section aria-label="내 예약">
         <h2 className="text-base font-bold">이 주의 내 예약</h2>
@@ -223,7 +303,7 @@ function PendingQueue({ onChanged, fail }: { onChanged: () => void; fail: (err: 
           <li key={b.id} className="bk-line">
             <span>{b.name ? <MemberLink profileId={b.profileId} name={b.name} generation={b.generation} dense /> : '회원'}{b.groupName ? ` (${b.groupName})` : ''} · {b.startAt.slice(5, 10).replace('-', '/')} {timeOf(b.startAt)}~{timeOf(b.endAt)}{b.purpose ? ` · ${b.purpose}` : ''}</span>
             <span className="flex gap-2">
-              <button type="button" className="apple-action min-h-11 px-3 text-sm" disabled={approve.isPending} onClick={() => approve.mutate(b.id)}>승인 {b.name} {slotName(b)}</button>
+              <button type="button" className="apple-action-primary min-h-11 px-3 text-sm" disabled={approve.isPending} onClick={() => approve.mutate(b.id)}>승인 {b.name} {slotName(b)}</button>
               <button type="button" className="apple-action-secondary min-h-11 px-3 text-sm" disabled={reject.isPending} onClick={() => askReject(b)}>거절 {b.name} {slotName(b)}</button>
             </span>
           </li>
@@ -260,7 +340,7 @@ function BlockPanel({ blocks, week, today, onChanged, fail }: { blocks: RoomBloc
         <label className="bk-field">시작<select className="ui-field" value={start} onChange={(event) => setStart(event.target.value)}>{startOptions.map((t) => <option key={t}>{t}</option>)}</select></label>
         <label className="bk-field">끝<select className="ui-field" value={endValue} onChange={(event) => setEnd(event.target.value)}>{endOptions.map((t) => <option key={t}>{t}</option>)}</select></label>
         <label className="bk-field bk-grow">사유<input className="ui-field" value={reason} maxLength={100} placeholder="예: 정기 모임" onChange={(event) => setReason(event.target.value)} /></label>
-        <button type="submit" className="apple-action min-h-11 px-4 text-sm" disabled={add.isPending}>막기</button>
+        <button type="submit" className="apple-action-primary min-h-11 px-4 text-sm" disabled={add.isPending}>막기</button>
       </form>
       {blocks.length > 0 && (
         <ul className="mt-3 grid gap-2" aria-label="막힌 시간">

@@ -413,3 +413,144 @@ test('the page fits 390px without sideways scroll and without serious accessibil
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   await scan()
 })
+
+// Picking a time: a drag with the mouse, two presses on a phone.
+const cellAt = (page, day, time) => page.locator(`[data-slot="${day}T${time}"] button`)
+const centre = async (locator) => { const box = await locator.boundingBox(); return { x: box.x + box.width / 2, y: box.y + box.height / 2 } }
+const dragTo = async (page, from, to) => {
+  await from.scrollIntoViewIfNeeded()
+  const a = await centre(from)
+  const b = await centre(to)
+  await page.mouse.move(a.x, a.y)
+  await page.mouse.down()
+  await page.mouse.move(b.x, b.y, { steps: 6 })
+  await page.mouse.up()
+}
+const booked = (day, start, end) => ({ id: 1, startAt: `${day}T${start}:00`, endAt: `${day}T${end}:00`, name: '김부원', purpose: '', mine: false, status: 'APPROVED', rejectReason: null, requestedAt: '2026-01-01T09:00:00' })
+const label = (day) => `${day.slice(5, 7)}/${day.slice(8, 10)}`
+
+test('a drag picks a time in one go: down or up, on one day, never over a booking or 3 hours', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await asMember(page)
+  const day = seoulDay(1)
+  const state = { bookings: [booked(day, '13:00', '14:00')], blocks: [] }
+  await mockRoom(page, state)
+  await page.goto('/booking')
+  const form = page.getByRole('form', { name: '예약 요청하기' })
+  const grid = page.getByTestId('room-grid')
+  // Upwards, and into the next day's column: it stays on the day it began and stops below the 13:00 booking.
+  await dragTo(page, cellAt(page, day, '15:00'), page.locator(`[data-slot="${seoulDay(2)}T12:00"]`))
+  await expect(form).toContainText(`${label(day)} 14:00부터 15:30까지`)
+  await expect(grid.locator('.bk-picked')).toHaveCount(3)
+  // Far down: 3 hours at most.
+  await dragTo(page, cellAt(page, day, '14:30'), page.locator(`[data-slot="${day}T19:00"]`))
+  await expect(form).toContainText('14:30부터 17:30까지')
+  // The last picked cell is a handle for the end.
+  await dragTo(page, cellAt(page, day, '17:00'), cellAt(page, day, '15:30'))
+  await expect(form).toContainText('14:30부터 16:00까지')
+  await expect(form.getByLabel('길이')).toHaveValue('90')
+  // Back to the cell it began on and released there: one slot, and the click after it does not start a new pick.
+  const start = await centre(cellAt(page, day, '10:00'))
+  await page.mouse.move(start.x, start.y)
+  await page.mouse.down()
+  await page.mouse.move(start.x, start.y + 60, { steps: 3 })
+  // The form is out of the way while the drag goes on.
+  await expect(form).toBeHidden()
+  await page.mouse.move(start.x, start.y, { steps: 3 })
+  await page.mouse.up()
+  await expect(form).toContainText('10:00부터 10:30까지')
+  // The request button looks like a button (its class did not exist once).
+  expect(await form.getByRole('button', { name: '예약 요청' }).evaluate((node) => getComputedStyle(node).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)')
+  await form.getByRole('button', { name: '예약 요청' }).click()
+  await expect.poll(() => state.posted).toMatchObject({ startAt: `${day}T10:00:00`, endAt: `${day}T10:30:00` })
+})
+
+test('two clicks pick a start and an end, and no offered length runs into the next booking', async ({ page }) => {
+  await asMember(page)
+  const day = seoulDay(1)
+  await mockRoom(page, { bookings: [booked(day, '13:00', '14:00')], blocks: [] })
+  await page.goto('/booking')
+  const form = page.getByRole('form', { name: '예약 요청하기' })
+  await cellAt(page, day, '15:00').click()
+  await expect(form).toContainText('15:00부터 16:00까지')
+  await cellAt(page, day, '17:00').click()
+  await expect(form).toContainText('15:00부터 17:30까지')
+  // The pick is complete, so the next click starts over; an earlier cell, or one behind a booking, is a new start too.
+  await cellAt(page, day, '16:00').click()
+  await expect(form).toContainText('16:00부터 17:00까지')
+  await cellAt(page, day, '12:30').click()
+  await expect(form).toContainText('12:30부터 13:00까지')
+  await expect(form.getByLabel('길이').locator('option')).toHaveText(['30분'])
+  await cellAt(page, day, '14:00').click()
+  await expect(form).toContainText('14:00부터 15:00까지')
+  // The keyboard lands in the form, which comes after the whole timetable.
+  await cellAt(page, day, '18:00').focus()
+  await page.keyboard.press('Enter')
+  await expect(form).toContainText('18:00부터 19:00까지')
+  await expect(form.getByLabel('길이')).toBeFocused()
+})
+
+test('an officer can block the picked time from the same form', async ({ page }) => {
+  await asOfficer(page)
+  const day = seoulDay(1)
+  const state = { bookings: [], blocks: [] }
+  await mockRoom(page, state)
+  let blocked = null
+  await page.route('**/api/room-blocks', async (route) => {
+    blocked = route.request().postDataJSON()
+    state.blocks.push({ id: 3, ...blocked })
+    await route.fulfill({ status: 201, json: state.blocks.at(-1) })
+  })
+  await page.goto('/booking')
+  await dragTo(page, cellAt(page, day, '14:00'), cellAt(page, day, '15:30'))
+  const form = page.getByRole('form', { name: '예약 요청하기' })
+  await form.getByLabel(/목적/).fill('정기 모임')
+  await form.getByRole('button', { name: '이 시간 막기' }).click()
+  await expect(page.getByTestId('room-grid').getByText('정기 모임')).toBeVisible()
+  expect(blocked).toEqual({ startAt: `${day}T14:00:00`, endAt: `${day}T16:00:00`, reason: '정기 모임' })
+  await expect(form).toHaveCount(0)
+})
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+  test('two taps pick the time, the last cell drags, and a finger anywhere else scrolls the page', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await asMember(page)
+    const day = seoulDay(1)
+    await mockRoom(page, { bookings: [], blocks: [] })
+    await page.goto('/booking')
+    await page.getByRole('group', { name: '요일 고르기' }).getByRole('button').nth(3).tap()
+    const touch = await page.context().newCDPSession(page)
+    const swipe = async (from, dy) => {
+      const { x, y } = await centre(from)
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+      for (let i = 1; i <= 8; i++) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + (dy * i) / 8 }] })
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    }
+    const form = page.getByRole('form', { name: '예약 요청하기' })
+    await swipe(cellAt(page, day, '12:00'), -200)
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100)
+    await expect(form).toHaveCount(0)
+
+    await cellAt(page, day, '13:00').tap()
+    await expect(form).toContainText('13:00부터 14:00까지')
+    await cellAt(page, day, '15:00').tap()
+    await expect(form).toContainText('13:00부터 15:30까지')
+    // The form is on the screen, holds its fields, and does not cover the picked time.
+    const box = await form.boundingBox()
+    expect(box.y).toBeGreaterThan(58)
+    expect(box.y + box.height).toBeLessThanOrEqual(844)
+    for (const field of [form.getByLabel('길이'), form.getByLabel(/목적/)]) {
+      const inner = await field.boundingBox()
+      expect(inner.x + inner.width).toBeLessThanOrEqual(box.x + box.width)
+    }
+    const last = await cellAt(page, day, '15:00').boundingBox()
+    expect(last.y + last.height).toBeLessThanOrEqual(box.y)
+
+    const before = await page.evaluate(() => window.scrollY)
+    await swipe(cellAt(page, day, '15:00'), -last.height * 2)
+    await expect(form).toContainText('13:00부터 14:30까지')
+    expect(await page.evaluate(() => window.scrollY)).toBe(before)
+  })
+})
