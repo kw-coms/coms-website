@@ -308,6 +308,8 @@ test('switching cached events clears unsaved team, material and chair drafts', a
   await materialDraft.getByLabel('표시 이름').fill('EVENT_A_FILE_LABEL')
   await section.getByRole('form', { name: 'chair-wargether 채점' }).locator('select').first().selectOption('19')
   await select.selectOption('2')
+  // An unsaved draft is not thrown away without a word any more.
+  await page.locator('.coms-confirm-card').getByRole('button', { name: '떠나기', exact: true }).click()
   await expect(section.getByRole('form', { name: 'future-team 채점' })).toBeVisible()
   await section.locator('summary').getByText('새 팀 등록', { exact: true }).click()
   await expect(section.getByRole('form', { name: '새 팀 등록' }).getByLabel('작품 이름')).toHaveValue('')

@@ -338,6 +338,8 @@ test('leaving the tab after a failed file drops the form, so the saved round is 
   await page.getByRole('tab', { name: '회차' }).click()
   await expect(form.getByLabel('주제'), 'the open tab clicked again keeps what was typed').toHaveValue('최단 경로')
   await page.getByRole('tab', { name: '멤버' }).click()
+  // The file is not up yet, so it asks first.
+  await page.locator('.coms-confirm-card').getByRole('button', { name: '떠나기', exact: true }).click()
   await page.getByRole('tab', { name: '회차' }).click()
   await expect(form).toHaveCount(0)
   await expect(page.getByRole('article', { name: '2회 · 최단 경로' })).toBeVisible()
