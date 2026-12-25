@@ -180,6 +180,12 @@
 		& .bph-view h2 small { display: none; }
 	}
 
+	/* a finger needs 44px on a wide screen too */
+	@media (pointer: coarse) {
+		& .bp-scroll.bp-home { --bph-row: 44px; }
+		& .bp-home .bp-actions > a { min-height: 44px; }
+	}
+
 	/* phone: one column. The views no longer fit beside each other, so each letter becomes the mark of its group */
 	@media (max-width: 699px) {
 		& .bp-home .bph-sheet { margin-block: 8px; padding-inline: 8px; }

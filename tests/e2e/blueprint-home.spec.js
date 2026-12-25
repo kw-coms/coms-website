@@ -153,7 +153,28 @@ test('the round question button does not cover the recruit buttons on the first 
   }
 })
 
-test('the site layout decides which group comes first on a phone', async ({ page }) => {
+test('the site layout decides which group comes first on a phone, and the keyboard follows the drawing on a desktop', async ({ page }) => {
+  const order = () => page.locator('.bph-view').evaluateAll((views) => views.map((view) => view.id))
+  await page.setViewportSize({ width: 390, height: 844 })
   await openHome(page, { lead: 'works' })
-  await expect(page.locator('.bph-view').first()).toHaveAttribute('id', 'projects')
+  expect(await order()).toEqual(['projects', 'about', 'activities'])
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await expect.poll(order).toEqual(['activities', 'about', 'projects'])
+})
+
+for (const lead of ['learn', 'works']) {
+  test(`the cube keeps swaying around the face of the ${lead} layout`, async ({ page }) => {
+    await openHome(page, { lead })
+    await page.waitForTimeout(2500) // it has turned to that face by now
+    const first = await picture(page)
+    await expect.poll(() => picture(page)).not.toBe(first)
+  })
+}
+
+test('links are finger sized on a wide touch screen', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1366, height: 1024 }, hasTouch: true, isMobile: true })
+  const page = await context.newPage()
+  await openHome(page, { member: true })
+  expect(await page.locator('.bp-home a').evaluateAll((links) => links.filter((link) => link.getBoundingClientRect().height < 44).map((link) => link.textContent))).toEqual([])
+  await context.close()
 })

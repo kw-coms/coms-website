@@ -99,12 +99,12 @@ test('phone layout lists the zones under a cropped drawing', async ({ page }) =>
 test('other themes never request the hero chunk', async ({ page }) => {
   const chunks = []
   page.on('request', (request) => { if (/Room403Hero/.test(request.url())) chunks.push(request.url()) })
-  for (const theme of ['standard', 'blueprint']) {
+  for (const [theme, home] of [['standard', '홈 한눈에 보기'], ['blueprint', '전체 페이지']]) {
     await page.context().clearCookies()
     await useTheme(page, theme)
     await page.goto('/')
     await expect(page.locator('html')).toHaveAttribute('data-appearance-theme', theme)
-    await expect(page.getByRole('navigation', { name: '홈 한눈에 보기' })).toBeVisible()
+    await expect(page.getByRole('navigation', { name: home })).toBeVisible()
   }
   expect(chunks).toEqual([])
 })

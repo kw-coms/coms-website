@@ -23,11 +23,13 @@ const EDGES = [0, 1, 2].flatMap((axis) => [[-1, -1], [-1, 1], [1, -1], [1, 1]].m
   return { from: end(-1), to: end(1), faces: [[b, p], [c, q]] }
 }))
 
-export default function LineCube({ calm, face }: { calm: boolean; face: Face | null }) {
+/** `face` is pointed at; `front` is the face it rests on (null: the logo's own pose). */
+export default function LineCube({ calm, face, front }: { calm: boolean; face: Face | null; front: Face | null }) {
   const box = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const wanted = useRef(face)
-  useEffect(() => { wanted.current = face }, [face])
+  const resting = useRef(front)
+  useEffect(() => { wanted.current = face; resting.current = front }, [face, front])
 
   useEffect(() => {
     const host = box.current
@@ -38,7 +40,7 @@ export default function LineCube({ calm, face }: { calm: boolean; face: Face | n
     let accent = ''
     const readColors = () => { ink = css.getPropertyValue('--bp-ink').trim(); accent = css.getPropertyValue('--bp-acc').trim() }
     readColors()
-    const turn = createTurn([HOME[0] - 0.7, HOME[1] - 0.2], () => wanted.current)
+    const turn = createTurn([HOME[0] - 0.7, HOME[1] - 0.2], () => wanted.current, () => resting.current)
     const lit: Record<Face, number> = { C: 0, S: 0, M: 0 }
     let began = 0
     let W = 0
@@ -113,7 +115,7 @@ export default function LineCube({ calm, face }: { calm: boolean; face: Face | n
         if (!dt) { paint(1); return }
         began ||= t
         turn.step(t, dt)
-        for (const id of FACES) lit[id] += ((wanted.current === id ? 1 : 0) - lit[id]) * (1 - Math.exp(-dt * 8))
+        for (const id of FACES) lit[id] += (((wanted.current ?? resting.current) === id ? 1 : 0) - lit[id]) * (1 - Math.exp(-dt * 8))
         paint(clamp((t - began) / DRAFT))
       },
     })

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { useCalm } from '../../../../hooks/useCalm'
+import { usePhone } from '../../../../hooks/usePhone'
 import { isFullPageLink } from '../../../../utils/fullPageLink'
 import { FOUNDED_YEAR } from '../../kit/summaries'
 import RoomNowCard from '../../RoomNowCard'
@@ -18,6 +19,7 @@ import { Refs } from './Sheet'
 // free corner. Each view stands next to the pages of its group; pointing at a group turns the cube to that face.
 
 const VIEW: Record<Face, string> = { C: '정면도', S: '평면도', M: '우측면도' }
+const ORDER: Face[] = ['S', 'C', 'M']
 const [X0, Y0, X1, Y1] = INK_BOX
 
 function EntryLink({ entry }: { entry: HomeEntry }) {
@@ -32,9 +34,13 @@ function EntryLink({ entry }: { entry: HomeEntry }) {
 export default function BlueprintHome(props: OneScreenProps) {
   const { member, settings } = props
   const calm = useCalm()
+  const phone = usePhone()
   const { lead, recruit, groups, today, tools } = useOneScreen(props)
   const [face, setFace] = useState<Face | null>(null)
   const front = lead === 'intro' ? null : FACE[groups[0].id] // the site layout's first group faces the visitor
+  // The projection fixes where a view stands, so there the keyboard follows the drawing (top view, front view, right view) and the
+  // layout's first group is the cube's face. A phone stacks the groups in the layout's own order.
+  const views = phone ? groups : [...groups].sort((a, b) => ORDER.indexOf(FACE[a.id]) - ORDER.indexOf(FACE[b.id]))
   const title = settings.homeHeroTitle
   const year = new Date().getFullYear()
   const cohort = `${settings.recruitCohort} ${recruit.label}`.trim()
@@ -78,10 +84,10 @@ export default function BlueprintHome(props: OneScreenProps) {
             </div>
 
             <nav className="bph-views" aria-label="전체 페이지">
-              <LineCube calm={calm} face={face ?? front} />
+              <LineCube calm={calm} face={face} front={front} />
               <i className="bph-proj bph-proj--v" aria-hidden="true" />
               <i className="bph-proj bph-proj--h" aria-hidden="true" />
-              {groups.map((group) => {
+              {views.map((group) => {
                 const letter = FACE[group.id]
                 return (
                   <section
