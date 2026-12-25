@@ -9,6 +9,8 @@ import { BACKGROUND_ART_KEYS, BADGE_ART_KEYS, parseStudentIds, RARITIES, RARITY_
 import { apiUrl } from '../../services/apiClient'
 import { adminRewardsApi, type CustomReward, type GrantResult, type Rarity } from '../../services/memberProfileApi'
 import { queryKeys } from '../../services/queryKeys'
+import { josa } from '../../utils/josa'
+import ErrorState from '../../components/common/ErrorState'
 
 const box = 'rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)] p-4'
 const label = 'text-sm font-semibold text-[var(--app-text)]'
@@ -89,7 +91,7 @@ export default function AdminRewards() {
       </form>
 
       {rewards.isPending && <p role="status" className="text-sm text-[var(--app-muted)]">보상을 불러오는 중…</p>}
-      {rewards.isError && <p role="alert" className="ui-error">보상을 불러오지 못했습니다.</p>}
+      {rewards.isError && <ErrorState message="보상을 불러오지 못했습니다." onRetry={() => void rewards.refetch()} />}
       {rewards.data?.length === 0 && <p className="text-sm text-[var(--app-muted)]">아직 만든 보상이 없어요.</p>}
       <ul className="grid grid-cols-[minmax(0,1fr)] gap-2" aria-label="만든 보상">
         {rewards.data?.map((reward) => (
@@ -181,7 +183,7 @@ function Grants({ reward, onChange }: { reward: CustomReward; onChange: () => vo
             <li key={holder.studentId} className="flex min-h-11 flex-wrap items-center justify-between gap-2 py-1.5 text-sm">
               <span className="min-w-0"><b>{holder.name}</b> <span className="text-[var(--app-muted)]">{holder.studentId} · {rewardDate(holder.grantedAt)}{holder.reason && ` · ${holder.reason}`}</span></span>
               <button type="button" className={action} disabled={revoke.isPending} aria-label={`${holder.name} 회수`} onClick={async () => {
-                if (await confirmDialog({ message: `${holder.name}님의 '${reward.name}'을(를) 회수할까요?`, confirmText: '회수', tone: 'danger' })) revoke.mutate(holder.studentId)
+                if (await confirmDialog({ message: `${holder.name}님의 '${reward.name}'${josa(reward.name, '을', '를')} 회수할까요?`, confirmText: '회수', tone: 'danger' })) revoke.mutate(holder.studentId)
               }}>회수</button>
             </li>
           ))}

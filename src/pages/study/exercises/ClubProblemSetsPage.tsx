@@ -19,6 +19,8 @@ function ProblemSetsBody() {
   const suggestedNumber = Number(search.get('problem'))
   const suggestedExists = catalog.some(({ number }) => number === suggestedNumber)
   const [sets, setSets] = useState<ClubSetView[]>([])
+  // A list that failed to load is not an empty list.
+  const [listed, setListed] = useState(false)
   const [opened, setOpened] = useState<ClubSetView | null>(null)
   const [draft, setDraft] = useState<Draft>(empty)
   const [input, setInput] = useState('')
@@ -33,7 +35,7 @@ function ProblemSetsBody() {
     const requestedSet = search.get('set')
     void Promise.all([
       requestJudgeClub<{ sets: ClubSetView[] }>({ action: 'sets-list' }, controller.signal)
-        .then(({ sets: ownSets }) => { if (!controller.signal.aborted) setSets(ownSets) }),
+        .then(({ sets: ownSets }) => { if (!controller.signal.aborted) { setSets(ownSets); setListed(true) } }),
       requestedSet ? requestJudgeClub<{ set: ClubSetView }>({ action: 'sets-open', id: requestedSet }, controller.signal) : Promise.resolve(null),
     ]).then(([, requested]) => {
       if (controller.signal.aborted) return
@@ -132,7 +134,7 @@ function ProblemSetsBody() {
         <aside className="club-sets-list" aria-label="내 문제집 목록">
           <div className="club-sets-list-title"><h2>내 문제집 목록</h2><button type="button" onClick={() => { setOpened(null); setDraft(empty()); setError(''); setMessage('') }}><Plus size={15} aria-hidden="true" />새 문제집</button></div>
           {loading && <p role="status">문제집을 불러오는 중...</p>}
-          {!loading && sets.length === 0 && <p>저장한 문제집이 없어요. 첫 문제집을 만들어 보세요.</p>}
+          {!loading && listed && sets.length === 0 && <p>저장한 문제집이 없어요. 첫 문제집을 만들어 보세요.</p>}
           <ul>{sets.map((set) => <li key={set.id}><button type="button" aria-current={opened?.id === set.id ? 'true' : undefined} onClick={() => void open(set.id)}><strong>{set.title}</strong><small>{set.problemNumbers.length}문제{set.shared && ' · 공유 중'}</small></button></li>)}</ul>
         </aside>
         <section className="club-sets-editor" aria-label={opened?.owned === false ? '공유된 문제집' : '문제집 편집'}>

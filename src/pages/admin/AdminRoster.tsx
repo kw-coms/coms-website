@@ -14,6 +14,7 @@ import type { TermView } from '../../features/clubOfficers/clubOfficers'
 import { downloadRosterCsv, isGraduateRow } from './rosterCsv'
 import AdminSignupApprovals from './AdminSignupApprovals'
 import '../../styles/admin-roster.css'
+import ErrorState from '../../components/common/ErrorState'
 
 type RosterSortKey = 'studentId' | 'name' | 'generation'
 
@@ -533,7 +534,7 @@ export default function AdminRoster() {
             </div>
           </SkeletonGroup>
         )}
-        {rosterError && <p className="mt-4 shape-cut-sm bg-[color-mix(in_srgb,var(--verdict-wrong)_10%,transparent)] px-4 py-3 text-sm font-semibold text-[var(--verdict-wrong)]">{rosterError}</p>}
+        {rosterError && <div className="mt-4"><ErrorState message={rosterError} onRetry={() => { setLoadingRoster(true); void loadRoster() }} /></div>}
         {!loadingRoster && !rosterError && roster.length === 0 && (
           <p className="mt-4 text-sm text-[var(--theme-body-muted)]">등록된 명부가 없습니다.</p>
         )}

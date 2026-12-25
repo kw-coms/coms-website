@@ -19,6 +19,7 @@ import type { PublicTimelineActivity } from '../../data/activityTimelineMerge'
 import { recruitHeading, recruitSummary } from '../../data/recruitFacts'
 import { defaultSiteSettings, getPublicSiteSettings } from '../../services/siteSettingsApi'
 import { useAuth } from '../../contexts/useAuth'
+import { lockPageScroll } from '../../utils/scrollLock'
 import { listClubActivityTimeline } from '../../services/clubActivityApi'
 import { photoUrl, type AlbumSummary } from '../../services/albumApi'
 import { useActivityAlbums } from '../../features/albums/useActivityAlbums'
@@ -318,6 +319,7 @@ export default function ActivityTimeline({ actions }: { actions?: ReactNode }) {
   const [dbResult, setDbResult] = useState<{ owner: string; items: PublicTimelineActivity[] }>({ owner: '', items: [] })
   const [timelineLoading, setTimelineLoading] = useState(true)
   const [timelineError, setTimelineError] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const memberId = String(user?.studentId ?? '')
 
   const setOpenId = useCallback((id: string | null) => setOpenIdState(id), [])
@@ -327,9 +329,7 @@ export default function ActivityTimeline({ actions }: { actions?: ReactNode }) {
     const dialog = dialogRef.current
     if (!dialog) return undefined
     if (openId && !dialog.open) dialog.showModal()
-    const prev = document.body.style.overflow
-    if (openId) document.body.style.overflow = 'hidden'
-    return () => { document.body.style.overflow = prev }
+    return openId ? lockPageScroll() : undefined
   }, [openId])
 
   useEffect(() => {
@@ -341,7 +341,7 @@ export default function ActivityTimeline({ actions }: { actions?: ReactNode }) {
       .catch(() => { if (active) { setDbResult({ owner: memberId, items: [] }); setTimelineError(true) } })
       .finally(() => { if (active) setTimelineLoading(false) })
     return () => { active = false }
-  }, [loading, memberId])
+  }, [loading, memberId, attempt])
 
   const { sections, upcoming, hasUndatedUpcoming, liveTerms } = useMemo(
     () => mergeActivityTimeline(dbResult.owner === memberId ? dbResult.items : [], now, timelineEvents), [dbResult, memberId, now])
@@ -372,7 +372,8 @@ export default function ActivityTimeline({ actions }: { actions?: ReactNode }) {
           </nav>
         </header>
 
-        {timelineError && <p className="act-note" role="status">활동 일정을 불러오지 못했습니다. 기존 활동 기록은 계속 볼 수 있습니다.</p>}
+        {timelineError && <p className="act-note" role="status">활동 일정을 불러오지 못했습니다. 기존 활동 기록은 계속 볼 수 있습니다.{' '}
+          <button type="button" className="apple-action-secondary min-h-11 px-4 text-sm" onClick={() => { setTimelineError(false); setTimelineLoading(true); setAttempt((count) => count + 1) }}>다시 불러오기</button></p>}
         {timelineLoading && <p className="act-note" role="status">활동 일정을 불러오는 중입니다.</p>}
 
         {!user && !loading && (

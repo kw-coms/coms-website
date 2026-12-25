@@ -4,6 +4,7 @@ import { Download, RefreshCw, RotateCcw } from 'lucide-react'
 import { clearAdminCache, listAuditLogs } from '../../services/adminApi'
 import { Skeleton, SkeletonGroup } from '../../components/common/Skeleton'
 import { auditLogsToCsv } from './auditLogCsv'
+import ErrorState from '../../components/common/ErrorState'
 
 const AUDIT_LOG_LIMITS = [300, 1000, 2000]
 
@@ -213,7 +214,7 @@ export default function AdminAuditLogs({ formatDateTime }: { formatDateTime: (va
           </div>
         </SkeletonGroup>
       )}
-      {error && <p className="shape-cut-sm bg-[color-mix(in_srgb,var(--verdict-wrong)_10%,transparent)] px-4 py-3 text-sm font-semibold text-[var(--verdict-wrong)]">{error}</p>}
+      {error && <ErrorState message={error} onRetry={() => { setLoading(true); void load() }} />}
       {!loading && !error && logs.length === 0 && (
         <p className="text-sm text-[var(--theme-body-muted)]">저장된 로그가 없습니다.</p>
       )}

@@ -106,7 +106,7 @@ export default function Attendance() {
         </div>
 
         {manager && (
-          <ManagerPanel sessions={sessions} openSessions={openSessions} receivedAt={sessionsQuery.dataUpdatedAt} onChanged={refresh} />
+          <ManagerPanel sessions={sessions} loaded={sessionsQuery.isSuccess} openSessions={openSessions} receivedAt={sessionsQuery.dataUpdatedAt} onChanged={refresh} />
         )}
       </section>
     </div>
@@ -180,8 +180,10 @@ function CheckInPanel({ openSessions, loaded, onChecked }: {
   )
 }
 
-function ManagerPanel({ sessions, openSessions, receivedAt, onChanged }: {
+function ManagerPanel({ sessions, loaded, openSessions, receivedAt, onChanged }: {
   sessions: AttendanceSession[]
+  /** False while the list is on its way or failed: then an empty list says nothing. */
+  loaded: boolean
   openSessions: AttendanceSession[]
   /** When the list of sessions arrived: the seconds left in it are counted from then. */
   receivedAt: number
@@ -275,7 +277,7 @@ function ManagerPanel({ sessions, openSessions, receivedAt, onChanged }: {
 
       <h3 className="mt-6 text-sm font-bold text-[var(--app-text)]">지난 출석</h3>
       {pastSessions.length === 0 ? (
-        <p className="mt-2 text-sm text-[var(--app-muted)]">마감된 출석이 아직 없습니다.</p>
+        <p className="mt-2 text-sm text-[var(--app-muted)]">{loaded ? '마감된 출석이 아직 없습니다.' : '출석 목록을 불러오면 여기에 보입니다.'}</p>
       ) : (
         <ul className="mt-2 divide-y divide-[var(--app-hairline)] rounded-lg border border-[var(--app-hairline)]" aria-label="지난 출석">
           {pastSessions.map((session) => (
