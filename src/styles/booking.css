@@ -14,7 +14,7 @@
    floating buttons live in the same corner, so they step aside while it is open. */
 .bk-pick-bar { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 2; background: linear-gradient(var(--app-accent-soft), var(--app-accent-soft)), var(--app-surface); box-shadow: 0 6px 24px color-mix(in srgb, var(--app-text) 18%, transparent); }
 /* The blueprint theme prints a strip of column letters along the bottom of a wide window. */
-@media (min-width: 768px) { body:has(.bp-pg-frame) .bk-pick-bar { bottom: 34px; } }
+@media (min-width: 900px) { body:has(.bp-pg-frame) .bk-pick-bar { bottom: 34px; } }
 /* Hidden, not removed, during a drag: the page keeps its height and the pointer reaches the cells below. */
 .bk-pick-bar.is-away { visibility: hidden; }
 body:has(.bk-pick-bar) :is(.coms-ask-trigger, .coms-to-top) { visibility: hidden; }
