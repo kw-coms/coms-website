@@ -170,6 +170,10 @@ function AlbumView({ id }: { id: string }) {
   const detail = query.data?.pages[0]
   const photos = useMemo(() => query.data?.pages.flatMap((page) => page.photos) ?? [], [query.data])
   const viewing = viewer.value === null ? -1 : photos.findIndex((photo) => photo.id === viewer.value)
+  // An address can name a photo further down than the first page of the album.
+  const { hasNextPage, isFetching, isError, fetchNextPage } = query
+  const missing = viewer.value !== null && viewing < 0 && hasNextPage && !isFetching && !isError
+  useEffect(() => { if (missing) void fetchNextPage() }, [missing, fetchNextPage])
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: detailKey(id) })

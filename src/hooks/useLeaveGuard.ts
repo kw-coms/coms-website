@@ -4,32 +4,40 @@ import { confirmDialog } from '../components/common/ConfirmDialog'
 import { memberSessionEpoch } from '../utils/memberSession'
 
 type Navigator = ContextType<typeof NavigationContext>['navigator']
-type Guard = { message: string; epoch: number; name: string }
+type Guard = { message: string; epoch: number; name: string; passed?: boolean }
 
 /** A filter or an opened layer in the address keeps the form; another page or tab throws it away. */
 const samePlace = (next: URL, here: URL) => next.pathname === here.pathname && next.searchParams.get('tab') === here.searchParams.get('tab')
 const guards = new Set<Guard>()
 let watched: Navigator | null = null
-let asking = false
+let asking: AbortController | null = null
 
 // After a logout there is nobody left who could save.
-const active = () => [...guards].filter((guard) => guard.epoch === memberSessionEpoch())
+const active = () => [...guards].filter((guard) => !guard.passed && guard.epoch === memberSessionEpoch())
 
 async function ask(message: string) {
-  asking = true
-  const leave = await confirmDialog({ message, confirmText: '떠나기', cancelText: '계속 작성', tone: 'danger' })
+  const question = new AbortController()
+  asking = question
+  const leave = await confirmDialog({ message, confirmText: '떠나기', cancelText: '계속 작성', tone: 'danger' }, question.signal)
   // Cleared a moment later: the Back that closed the question must not raise it again.
-  window.setTimeout(() => { asking = false }, 0)
+  window.setTimeout(() => { if (asking === question) asking = null }, 0)
   return leave
 }
 
-/** Asks before something on this page is thrown away, or only the form called `name`. True at once when nothing would be lost. */
-export async function confirmLeave(name?: string): Promise<boolean> {
-  const held = active().filter((guard) => name === undefined || guard.name === name)
+/**
+ * Asks before something on this page is thrown away: every form, only the one called `which`, or those it picks by name.
+ * True at once when nothing would be lost.
+ */
+export async function confirmLeave(which: string | ((name: string) => boolean) = () => true): Promise<boolean> {
+  const held = active().filter((guard) => typeof which === 'string' ? guard.name === which : which(guard.name))
   if (!held.length) return true
   const leave = await ask(held[0].message)
-  // Agreed to once: the move that follows must not ask again.
-  if (leave) for (const guard of held) guards.delete(guard)
+  if (leave) {
+    // Agreed to once: the move that follows right away must not ask again. A form that is still there after it
+    // (the logout failed) is held as before.
+    for (const guard of held) guard.passed = true
+    window.setTimeout(() => { for (const guard of held) guard.passed = false }, 0)
+  }
   return leave
 }
 
@@ -63,14 +71,14 @@ function watch(navigator: Navigator) {
 }
 
 // Back has already changed the address when it is heard. It is undone first, and done again after a yes.
-let undoing: { message: string; delta: number } | null = null
+let undoing: { message: string; delta: number; answered: boolean } | null = null
 let approved = false
 function onBack(event: PopStateEvent) {
   if (undoing) {
     event.stopImmediatePropagation()
-    const { message, delta } = undoing
+    const { message, delta, answered } = undoing
     undoing = null
-    if (asking) return
+    if (asking || answered) return
     void ask(message).then((leave) => {
       if (!leave) return
       approved = true
@@ -83,11 +91,13 @@ function onBack(event: PopStateEvent) {
   approved = false
   if (!guard || !delta) return arrive()
   event.stopImmediatePropagation()
-  undoing = { message: guard.message, delta }
+  // Back on an open question answers it with "stay": the page comes back and nothing is asked again.
+  undoing = { message: guard.message, delta, answered: asking !== null }
+  asking?.abort()
   window.history.go(-delta)
 }
-// The window calls its popstate listeners in the order they were added, capture or not. This one has to be there before
-// the router's, so it is added as the module loads: the header imports it (through useEditorDraft) before the app mounts.
+// Has to be heard before the router's own listener, which would take the page away first. Listeners are called in the order
+// they were added, so this one is added as the module loads: the header imports it (through useEditorDraft) before the app mounts.
 if (typeof window !== 'undefined') window.addEventListener('popstate', onBack)
 
 /**
@@ -105,7 +115,7 @@ export function useLeaveGuard(dirty: boolean, message = '저장하지 않은 내
     own.current = guard
     guards.add(guard)
     const warn = (event: BeforeUnloadEvent) => {
-      if (!guards.has(guard)) return
+      if (!active().includes(guard)) return
       event.preventDefault()
       event.returnValue = ''
     }

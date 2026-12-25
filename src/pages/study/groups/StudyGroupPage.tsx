@@ -106,7 +106,7 @@ export default function StudyGroupPage() {
   const focusNotice = Number.isSafeInteger(noticeParam) && noticeParam > 0 ? noticeParam : undefined
   // The open tab is kept in the address, so Back from an album or a reload lands on it.
   const tab: Tab = focusNotice ? '공지' : tabs.find(item => tabSlug[item] === params.get('tab')) ?? '소개'
-  const setTab = (next: Tab) => setParams(next === '소개' ? {} : { tab: tabSlug[next] }, { replace: true })
+  const setTab = (next: Tab) => { if (next !== tab) setParams(next === '소개' ? {} : { tab: tabSlug[next] }, { replace: true }) }
   const client = useQueryClient()
   const { user } = useAuth()
   const { can } = usePermissions()

@@ -2,7 +2,7 @@ import FilterToggle from '../../../components/FilterToggle'
 import PageHeading from '../../../components/PageHeading'
 import Chip from '../../../components/ui/Chip'
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
-import { useIsFetching, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { Check, ExternalLink, FilePlus2, FolderOpen, History, RotateCcw, Settings2, Share2, Swords, Trophy } from 'lucide-react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import MemberLock from '../../../components/MemberLock'
@@ -10,7 +10,7 @@ import { useAuth } from '../../../contexts/useAuth'
 import { useFavorites } from '../../../hooks/useFavorites'
 import FavoriteButton from '../../../components/FavoriteButton'
 import { algorithmChallenges } from './algorithmChallenges'
-import { useJudgeProgress, shareJudgeResult } from './judgeProgress'
+import { useJudgeProgressQuery, shareJudgeResult } from './judgeProgress'
 import { JudgePagination } from './JudgePagination'
 import { TierProgress } from './TierProgress'
 import { JudgeTierBadge } from './JudgeTierBadge'
@@ -61,9 +61,8 @@ export default function AlgorithmPage() {
   const catalogStats = statsQuery.data?.stats
   const tierOf = (problem: Parameters<typeof algorithmTier>[0], number: number) => algorithmTier(problem, number, catalogStats)
   const location = useLocation()
-  const verified = useJudgeProgress(Boolean(user))
+  const { progress: verified, loading: progressFetching } = useJudgeProgressQuery(Boolean(user))
   // Until the first answer, "아직 푼 문제가 없어요" would be a guess.
-  const progressFetching = useIsFetching({ queryKey: ['judge-progress'] }) > 0
   const progressLoading = verified === null && progressFetching
   const saved = useProgress()
   const favorites = useFavorites('algorithm', user ? String(user.studentId) : null)

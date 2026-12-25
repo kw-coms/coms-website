@@ -59,7 +59,7 @@ assert.match(mobileMenu, /useModalFocus\(/, 'the phone menu should use the share
 assert.match(modalFocus, /lockPageScroll\(\)/, 'an open dialog should hold the page behind it still')
 assert.match(
   scrollLock,
-  /body\.style\.overflow = 'hidden'[\s\S]*?body\.style\.overflow = /,
+  /body\.style\.overflow = 'hidden'[\s\S]*?body\.style\.overflow = before\.overflow/,
   'the page behind the phone menu should not scroll, and be released on close',
 )
 

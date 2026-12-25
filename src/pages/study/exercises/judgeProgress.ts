@@ -13,7 +13,8 @@ export function readJudgeProgress(value: unknown): JudgeProgress | null {
   return { solved, solvedToday, streak }
 }
 
-export function useJudgeProgress(enabled: boolean): JudgeProgress | null {
+/** `loading` is true from the first render on, before the request has even left. */
+export function useJudgeProgressQuery(enabled: boolean): { progress: JudgeProgress | null; loading: boolean } {
   const { user } = useAuth()
   const query = useQuery({
     queryKey: ['judge-progress', sessionGeneration()],
@@ -30,8 +31,10 @@ export function useJudgeProgress(enabled: boolean): JudgeProgress | null {
       return response.ok ? readJudgeProgress(await response.json()) : null
     },
   })
-  return enabled && user ? query.data ?? null : null
+  return enabled && user ? { progress: query.data ?? null, loading: query.isFetching } : { progress: null, loading: false }
 }
+
+export const useJudgeProgress = (enabled: boolean) => useJudgeProgressQuery(enabled).progress
 
 export async function shareJudgeResult({ number, title, progress }: {
   number?: number; title?: string; progress: JudgeProgress

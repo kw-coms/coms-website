@@ -40,9 +40,11 @@ export function ScrollToTop() {
   // Before the paint: the scroll event of a page that got shorter belongs to the entry just opened.
   useLayoutEffect(() => {
     const save = () => { leftAt.set(key, window.scrollY) }
+    // A filter or "더 보기" gives the entry a new key without a scroll.
+    if (arrival !== 'POP') save()
     window.addEventListener('scroll', save, { passive: true })
     return () => window.removeEventListener('scroll', save)
-  }, [key])
+  }, [key, arrival])
 
   useEffect(() => {
     const top = arrival === 'POP' ? leftAt.get(key) : 0

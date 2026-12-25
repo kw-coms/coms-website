@@ -144,9 +144,43 @@ test('Back out of a half written notice asks, stays on no and leaves on yes', as
   await answer(page, '계속 작성')
   await expect(page).toHaveURL(/\/groups\/42\?tab=notices$/)
   await expect(title).toHaveValue('이번 주 쉽니다')
+  // A Back in the same few milliseconds as the answer counts as that answer; nobody is that fast, the test is.
+  await page.waitForTimeout(100)
+  // Back on the open question means "stay": the question closes and does not come up again.
+  await page.evaluate(() => window.history.back())
+  await expect(question(page)).toBeVisible()
+  await page.evaluate(() => window.history.back())
+  await expect(question(page)).toHaveCount(0)
+  await page.waitForTimeout(400)
+  await expect(question(page)).toHaveCount(0)
+  await expect(page).toHaveURL(/\/groups\/42\?tab=notices$/)
+  await expect(title).toHaveValue('이번 주 쉽니다')
   await page.evaluate(() => window.history.back())
   await answer(page, '떠나기')
   await expect(page).toHaveURL(/\/groups$/)
+})
+
+test('a logout that failed leaves the half written notice guarded; one that works asks once', async ({ page }) => {
+  await roomPage(page)
+  let reachable = false
+  await page.route('**/api/auth/logout', (route) => reachable ? route.fulfill({ status: 204 }) : route.abort())
+  await page.goto('/groups/42?tab=notices')
+  const title = page.getByLabel('제목')
+  await title.fill('이번 주 쉽니다')
+  const logout = page.getByRole('button', { name: '로그아웃' }).first()
+  const failed = page.waitForEvent('requestfailed', (request) => request.url().endsWith('/api/auth/logout'))
+  await logout.click()
+  await answer(page, '떠나기')
+  await failed
+  await expect(title).toHaveValue('이번 주 쉽니다')
+  await page.locator('footer a[href="/privacy"]').first().click()
+  await answer(page, '계속 작성')
+  await expect(title).toHaveValue('이번 주 쉽니다')
+  reachable = true
+  await logout.click()
+  await answer(page, '떠나기')
+  await expect(page).toHaveURL(/:\d+\/$/)
+  await expect(question(page)).toHaveCount(0)
 })
 
 test('the group tab is kept over a reload', async ({ page }) => {
@@ -187,7 +221,8 @@ test('a list that failed to load says so and loads on request, instead of callin
   await expect(page.getByText(/아직.*없/)).toHaveCount(0)
   down = false
   await page.getByRole('button', { name: /다시/ }).click()
-  await expect(page.getByText(/없/).first()).toBeVisible()
+  await expect(page.getByText('아직 사진첩이 없습니다')).toBeVisible()
+  await expect(page.getByRole('button', { name: /다시/ })).toHaveCount(0)
 })
 
 test('an operator tab with unsaved settings asks before another tab opens', async ({ page }) => {

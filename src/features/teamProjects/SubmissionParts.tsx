@@ -44,6 +44,8 @@ type EditorProps = {
   onDelete?: () => void
 }
 
+/** The name the server keeps (TeamProjectService.safeFilename), to find a file again in what it stored. */
+const storedName = (name: string) => name.replace(/[\p{Cc}\p{Cf}]/gu, '').replace(/["<>:*?|]/g, '_').trim()
 const fileKey = (file: File) => `${file.name}\u0000${file.size}\u0000${file.lastModified}`
 
 /** Text, any number of links, up to `maxFiles` files of any type. New files are added; existing ones can be taken off. */
@@ -65,9 +67,10 @@ export function SubmissionEditor({ title, submission, busy, progress, limits, on
   if (newer && !busy) {
     // A save whose answer got lost may still have stored files: sending them again would double them.
     const stored = (submission?.files ?? []).filter(file => !base?.files.some(old => old.id === file.id))
-    const left = newFiles.filter(file => !stored.some(item => item.originalName === file.name && item.fileSize === file.size))
+    const left = newFiles.filter(file => !stored.some(item => item.originalName === storedName(file.name) && item.fileSize === file.size))
     if (left.length !== newFiles.length) setNewFiles(left)
-    else if (!unsaved || (body === (submission?.body ?? '') && left.length === 0 && JSON.stringify(cleanLinks) === JSON.stringify(submission?.links ?? []))) {
+    else if (!unsaved || (body === (submission?.body ?? '') && left.length === 0 && JSON.stringify(cleanLinks) === JSON.stringify(submission?.links ?? [])
+      && !submission?.files.some(file => removeFileIds.includes(file.id)))) {
       setBase(submission)
       setBody(submission?.body ?? '')
       setLinks(submission?.links.length ? submission.links : [''])
