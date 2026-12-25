@@ -128,7 +128,8 @@ test.describe('real backend auth', () => {
     })
     expect(login.status()).toBe(200)
     const title = `한 번에 올리기 ${Date.now()}`
-    const photo = readFileSync(new URL('../../public/og-image.jpg', import.meta.url))
+    // Two different pictures: the same one twice is kept once.
+    const photo = (name) => ({ name, mimeType: 'image/jpeg', buffer: readFileSync(new URL(`../../public/${name}`, import.meta.url)) })
     const guest = await playwright.request.newContext({ baseURL: ORIGIN })
     let activityId
     let albumId
@@ -138,7 +139,7 @@ test.describe('real backend auth', () => {
       await form.getByLabel('제목').fill(title)
       await form.getByLabel('날짜', { exact: true }).fill('2026-11-20')
       await form.getByRole('textbox', { name: '내용' }).fill('모두가 볼 수 있는 첫 문단')
-      await form.getByLabel('사진', { exact: true }).setInputFiles(['first.jpg', 'second.jpg'].map((name) => ({ name, mimeType: 'image/jpeg', buffer: photo })))
+      await form.getByLabel('사진', { exact: true }).setInputFiles([photo('og-image.jpg'), photo('site-layout-lab.jpg')])
       const creating = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/club-activities' && response.request().method() === 'POST')
       await form.getByRole('button', { name: '올리기' }).click()
       const created = await creating
