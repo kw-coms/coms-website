@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { mockOptionalApis, signInHint, trackRequests } from './visualSupport.js'
+import { mockAdminApis, mockOptionalApis, signInHint, trackRequests } from './visualSupport.js'
 
 // 후원자 목록은 보는 사람에 따라 다르다(비회원: 익명 자리 표시자, 회원: 실명). 서버 응답을 흉내 내
 // /api/auth/me의 응답이 완료되기 전에는 게스트 목록을 반환한다.
@@ -67,4 +67,38 @@ test('the list waits for /api/auth/me, so a member never gets (or caches) the gu
   await expect(page.getByText('실명후원사')).toBeVisible()
   await expect(page.getByText('익명 후원자')).toHaveCount(0)
   expect(listRequests.length).toBe(1)
+})
+
+test.describe('editor chunk held back', () => {
+  // A service worker would answer the chunk itself and page.route would never see it.
+  test.use({ serviceWorkers: 'block' })
+
+  test('the page settings are not saved with an empty introduction while its editor is still loading', async ({ page }) => {
+    await skipIntro(page)
+    await mockAdminApis(page)
+    const settings = { introHtml: '<p>지켜야 할 소개글</p>' }
+    const saves = []
+    await page.route('**/api/admin/sponsors', (route) => route.fulfill({ json: [] }))
+    await page.route('**/api/admin/sponsors/page', (route) => {
+      if (route.request().method() === 'PUT') saves.push(route.request().postDataJSON())
+      return route.fulfill({ json: settings })
+    })
+    let release
+    const held = new Promise((resolve) => { release = resolve })
+    await page.route('**/assets/TiptapTextEditor-*.js', async (route) => { await held; await route.continue() })
+    try {
+      await page.goto('/admin?tab=sponsors')
+      const save = page.getByRole('button', { name: '설정 저장' })
+      await save.click()
+      await expect(page.getByText('편집기를 불러오는 중입니다. 잠시 후 저장해주세요.')).toBeVisible()
+      expect(saves).toEqual([])
+      release()
+      await expect(page.locator('[contenteditable="true"]').first()).toContainText('지켜야 할 소개글')
+      await save.click()
+      await expect.poll(() => saves.length).toBe(1)
+      expect(saves[0].introHtml).toContain('지켜야 할 소개글')
+    } finally {
+      release()
+    }
+  })
 })

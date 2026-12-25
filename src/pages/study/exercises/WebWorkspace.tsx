@@ -50,7 +50,7 @@ export default function WebWorkspace({ exercise, onSolved }: { exercise: WebExer
     import('../playground/editor').then(({ createEditor }) => {
       if (dead) return
       return createEditor({
-        parent: host, lang: tab, doc: filesRef.current[tab], label: `${tab.toUpperCase()} 코드 편집기`,
+        parent: host, lang: tab, get doc() { return filesRef.current[tab] }, label: `${tab.toUpperCase()} 코드 편집기`,
         onChange: (value) => {
           const next = { ...filesRef.current, [tab]: value }
           filesRef.current = next

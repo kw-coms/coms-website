@@ -102,6 +102,7 @@ export default function GlobalNavigation() {
   useEffect(() => {
     let raf = 0
     let last = window.scrollY
+    let width = window.innerWidth
     const onScroll = () => {
       if (raf) return
       raf = requestAnimationFrame(() => {
@@ -110,9 +111,12 @@ export default function GlobalNavigation() {
         setScrolled(y > 8)
         setShowTop(y > 600)
         const max = document.documentElement.scrollHeight - window.innerHeight
-        // Down the page and not at its end: a phone hides the button meanwhile (home-interactions.css).
-        if (y !== last) setReadingOn(y > last && y < max - 8)
+        // Scrolling down and not at the end of the page: a phone hides the button meanwhile (home-interactions.css).
+        // A jump of more than two screens (a link to a section, going back) or a turned phone is not reading on.
+        if (width !== window.innerWidth || y >= max - 8) setReadingOn(false)
+        else if (y !== last) setReadingOn(y > last && y - last <= 2 * window.innerHeight)
         last = y
+        width = window.innerWidth
         // On the bar itself: a custom property changed on <html> restyles the whole document.
         progressRef.current?.style.setProperty('--scroll-progress', (max > 0 ? y / max : 0).toFixed(4))
       })
@@ -120,7 +124,11 @@ export default function GlobalNavigation() {
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('resize', onScroll)
+    // The page also gets longer or shorter without a scroll: a list that loads, a section that folds.
+    const height = new ResizeObserver(onScroll)
+    height.observe(document.body)
     return () => {
+      height.disconnect()
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('resize', onScroll)
       if (raf) cancelAnimationFrame(raf)

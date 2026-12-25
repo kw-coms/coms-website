@@ -89,7 +89,7 @@ function appearanceExtensions(appearance: EditorAppearance): Extension {
   return [
     syntaxHighlighting(light ? paperPalette : contrast ? contrastPalette : palette),
     EditorView.theme({
-      '&': { color: colors.foreground, backgroundColor: colors.background, fontSize: `${appearance.fontSize}px`, maxHeight: 'var(--pg-editor-max, 70vh)' },
+      '&': { color: colors.foreground, backgroundColor: colors.background, fontSize: `max(${appearance.fontSize}px, var(--editor-min-size, 0px))`, maxHeight: 'var(--pg-editor-max, 70vh)' },
       '.cm-content': { caretColor: colors.foreground },
       '.cm-cursor, .cm-dropCursor': { borderLeftColor: colors.foreground },
       '.cm-gutters': { color: colors.gutter },
@@ -115,6 +115,7 @@ export interface PgEditor {
 export interface EditorOptions {
   parent: HTMLElement
   lang: BlockLang
+  /** Read once the language has loaded. A getter here (and for `appearance`) picks up what changed during that wait. */
   doc: string
   label: string
   onChange(value: string): void

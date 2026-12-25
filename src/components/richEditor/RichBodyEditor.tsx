@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { ImagePlus, Link, Paperclip, Plus, Search, Video } from 'lucide-react'
 import RichEditor from '../../pages/community/RichEditor'
 import {
@@ -58,6 +58,21 @@ export default function RichBodyEditor({
   const [pollDurationMinutes, setPollDurationMinutes] = useState(60)
   const [activeInsertTool, setActiveInsertTool] = useState('')
 
+  // The editing surface loads on its own chunk, after this toolbar. What is inserted before it arrives waits here and goes in once it is there.
+  const waiting = useRef<((api: EditorApi) => void)[]>([])
+  const withEditor = (insert: (api: EditorApi) => void) => {
+    if (editorApiRef?.current) insert(editorApiRef.current)
+    else waiting.current.push(insert)
+  }
+  const flushWaiting = () => {
+    const api = editorApiRef?.current
+    if (!api || waiting.current.length === 0) return
+    const field = document.activeElement
+    waiting.current.splice(0).forEach((insert) => insert(api))
+    // Inserting moves focus into the body on the next frame: someone typing a title by now stays there.
+    if (field instanceof HTMLInputElement && field.type !== 'file') requestAnimationFrame(() => field.focus({ preventScroll: true }))
+  }
+
   const setError = (msg) => onError?.(msg)
   const applyFormat = (command, value = null) => {
     editorApiRef.current?.formatBlock(command, value)
@@ -93,7 +108,7 @@ export default function RichBodyEditor({
         setExternalLoading(false)
       }
     }
-    editorApiRef.current?.insertExternalEmbed(block)
+    withEditor((api) => api.insertExternalEmbed(block))
     setExternalUrl('')
     setActiveInsertTool('')
     setError('')
@@ -115,10 +130,11 @@ export default function RichBodyEditor({
   }
 
   const insertYoutubeResult = (item) => {
-    editorApiRef.current?.insertExternalEmbed(externalBlockFromUrl(`https://www.youtube.com/watch?v=${item.videoId}`, {
+    const block = externalBlockFromUrl(`https://www.youtube.com/watch?v=${item.videoId}`, {
       title: item.title,
       thumbnailUrl: item.thumbnailUrl,
-    }))
+    })
+    withEditor((api) => api.insertExternalEmbed(block))
     setYoutubeResults([])
     setYoutubeQuery('')
     setActiveInsertTool('')
@@ -128,7 +144,7 @@ export default function RichBodyEditor({
     try {
       const closesAt = pollDurationMinutes > 0 ? datetimeLocalValue(pollDurationMinutes) : ''
       const block = newPollBlock(pollQuestion, pollOptionInputs, closesAt)
-      editorApiRef.current?.insertPoll(block)
+      withEditor((api) => api.insertPoll(block))
       setPollQuestion('')
       setPollOptionInputs([{ label: '', imageUrl: '' }, { label: '', imageUrl: '' }])
       setPollDurationMinutes(60)
@@ -192,7 +208,7 @@ export default function RichBodyEditor({
             onPointerDown={(e) => e.preventDefault()}
             onMouseDown={(e) => e.preventDefault()}
             onTouchStart={(e) => e.preventDefault()}
-            onClick={() => editorApiRef.current?.insertCodeBlock()}
+            onClick={() => withEditor((api) => api.insertCodeBlock())}
             aria-label="코드"
             className="min-h-9 px-3 font-mono text-sm text-[var(--theme-body-dark)] hover:bg-black/5">코드</button>
         </div>
@@ -205,7 +221,7 @@ export default function RichBodyEditor({
           글꼴
           <select
             defaultValue=""
-            className="border-0! bg-transparent! text-xs shadow-none! outline-none"
+            className="h-8 border-0! bg-transparent! text-xs shadow-none! outline-none"
             onPointerDown={(e) => e.stopPropagation()}
             onMouseDown={(e) => e.stopPropagation()}
             onChange={(e) => {
@@ -250,21 +266,21 @@ export default function RichBodyEditor({
         <label className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-black/15 bg-[var(--app-surface)] px-3 py-2 text-sm font-semibold text-[var(--theme-body-mid)] hover:bg-black/5">
           <ImagePlus size={14} />이미지
           <input type="file" multiple accept="image/jpeg,image/png,image/gif,image/webp" className="hidden"
-            onChange={(e) => { editorApiRef.current?.insertFiles(Array.from(e.target.files)); e.target.value = '' }} />
+            onChange={(e) => { const files = Array.from(e.target.files); withEditor((api) => api.insertFiles(files)); e.target.value = '' }} />
         </label>
         )}
         {features.videoUpload && (
         <label className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-black/15 bg-[var(--app-surface)] px-3 py-2 text-sm font-semibold text-[var(--theme-body-mid)] hover:bg-black/5">
           <Video size={14} />동영상
           <input type="file" accept="video/mp4,video/webm,video/quicktime" className="hidden"
-            onChange={(e) => { editorApiRef.current?.insertFiles(Array.from(e.target.files)); e.target.value = '' }} />
+            onChange={(e) => { const files = Array.from(e.target.files); withEditor((api) => api.insertFiles(files)); e.target.value = '' }} />
         </label>
         )}
         {features.fileUpload && (
         <label className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-black/15 bg-[var(--app-surface)] px-3 py-2 text-sm font-semibold text-[var(--theme-body-mid)] hover:bg-black/5">
           <Paperclip size={14} />첨부파일
           <input type="file" multiple accept={allowArchiveFiles ? RICH_FILE_ACCEPT : ".zip,application/zip,application/x-zip-compressed"} className="hidden"
-            onChange={(e) => { editorApiRef.current?.insertFiles(Array.from(e.target.files)); e.target.value = '' }} />
+            onChange={(e) => { const files = Array.from(e.target.files); withEditor((api) => api.insertFiles(files)); e.target.value = '' }} />
         </label>
         )}
         {features.urlEmbed && (
@@ -424,7 +440,7 @@ export default function RichBodyEditor({
       </div>
       )}
       {error && <p id={errorId} role="alert" className="border-b border-[var(--app-hairline)] bg-red-50 px-3 py-2 text-sm font-semibold text-red-500">{error}</p>}
-      <RichEditor isAllowedFile={allowArchiveFiles ? isAllowedRichFile : undefined} uploadLimits={allowArchiveFiles ? RICH_BODY_LIMITS : undefined} initialBlocks={initialBlocks} apiRef={editorApiRef} onError={(msg) => setError(msg)} />
+      <RichEditor isAllowedFile={allowArchiveFiles ? isAllowedRichFile : undefined} uploadLimits={allowArchiveFiles ? RICH_BODY_LIMITS : undefined} initialBlocks={initialBlocks} apiRef={editorApiRef} onReady={flushWaiting} onError={(msg) => setError(msg)} />
     </div>
   )
 }

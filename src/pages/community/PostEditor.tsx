@@ -150,7 +150,8 @@ function PostEditorForm({ initialPost, onCancel, onSave, user }: PostEditorProps
     e.preventDefault()
     if (!title.trim()) { setTitleInvalid(true); setError('제목을 입력해주세요.'); return }
     setTitleInvalid(false)
-    const blocks = editorApiRef.current?.getBlocks() || []
+    if (!editorApiRef.current) { setError('편집기를 불러오는 중입니다. 잠시 후 저장해주세요.'); return }
+    const blocks = editorApiRef.current.getBlocks()
     const hasContent = blocks.some(b => (b.type === 'text' && textContentForSearch(b.content).trim()) || b.type === 'image' || b.type === 'video' || b.type === 'file' || b.type === 'externalEmbed' || b.type === 'poll')
     if (!hasContent) { setError('내용을 입력하거나 사진/영상/첨부파일을 추가해주세요.'); return }
 

@@ -312,6 +312,13 @@
 	font-weight: 750;
 }
 
+@media (hover: none), (pointer: coarse) {
+	.about-story__activities a {
+		min-height: 44px;
+		margin-top: 0;
+	}
+}
+
 .about-story__activities a:hover {
 	text-decoration: underline;
 }

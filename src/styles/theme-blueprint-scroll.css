@@ -1340,6 +1340,10 @@
 		font-weight: 600;
 		color: var(--bp-acc);
 		overflow-wrap: anywhere;
+
+		@media (hover: none), (pointer: coarse) {
+			min-height: 44px;
+		}
 	}
 
 	& .bp-legend {
@@ -1615,6 +1619,10 @@
 		min-height: 32px;
 		margin-right: 0.75rem;
 		color: var(--bp-acc);
+
+		@media (hover: none), (pointer: coarse) {
+			min-height: 44px;
+		}
 	}
 
 	& .bp-cells > div:last-child:nth-child(odd) {

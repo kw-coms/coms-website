@@ -238,3 +238,45 @@ test('a failed comment request shows an error with a retry, and the form stays u
   await expect(page.getByText('댓글 1', { exact: true })).toBeVisible()
   expect(commentRequests).toBe(2)
 })
+
+test.describe('editor chunk held back', () => {
+  // A service worker would answer the chunk itself and page.route would never see it.
+  test.use({ serviceWorkers: 'block' })
+
+  test('a poll added before the editor has loaded is kept, and the title keeps the focus', async ({ page }) => {
+    await mockAdminApis(page)
+    await page.route('**/api/community/posts{,?*}', (route) => route.fulfill({ status: 200, json: [] }))
+    let release
+    const held = new Promise((resolve) => { release = resolve })
+    await page.route('**/assets/TiptapTextEditor-*.js', async (route) => { await held; await route.continue() })
+    try {
+      await page.goto('/community')
+      await page.getByRole('button', { name: '글쓰기' }).click()
+      await page.getByRole('button', { name: '투표' }).click()
+      await page.getByRole('textbox', { name: '투표 제목 입력' }).fill('점심 메뉴 투표')
+      await page.getByRole('textbox', { name: '보기 1' }).fill('김밥')
+      await page.getByRole('textbox', { name: '보기 2' }).fill('라면')
+      await page.getByRole('button', { name: '본문에 추가' }).click()
+      await page.getByRole('button', { name: '코드', exact: true }).click()
+      const title = page.locator('.community-compose-title')
+      await title.fill('투표 글')
+      await page.getByRole('button', { name: '글 등록' }).click()
+      await expect(page.getByText('편집기를 불러오는 중입니다. 잠시 후 저장해주세요.')).toBeVisible()
+      await title.focus()
+      release()
+      const poll = page.locator('.community-editor-figure[data-type="poll"]')
+      await expect(poll).toHaveCount(1)
+      await expect(poll).toContainText('점심 메뉴 투표')
+      // The code block goes in after the poll, in the order they were added.
+      const body = page.locator('.ProseMirror')
+      await expect(body.locator('pre')).toHaveCount(1)
+      expect(await body.evaluate((el) => Boolean(el.querySelector('[data-type="poll"]').compareDocumentPosition(el.querySelector('pre')) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true)
+      await expect(title).toBeFocused()
+      await title.press('End')
+      await page.keyboard.type('입니다')
+      await expect(title).toHaveValue('투표 글입니다')
+    } finally {
+      release()
+    }
+  })
+})

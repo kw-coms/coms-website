@@ -230,7 +230,8 @@ function NoticeEditor({ initialNotice, defaultCategory, onCancel, onSave }: Noti
   const save = async () => {
     if (!formData.title.trim()) { setTitleInvalid(true); setError('제목을 입력해주세요.'); return }
     setTitleInvalid(false)
-    const blocks = editorApiRef.current?.getBlocks() || []
+    if (!editorApiRef.current) { setError('편집기를 불러오는 중입니다. 잠시 후 저장해주세요.'); return }
+    const blocks = editorApiRef.current.getBlocks()
     if (!richBodyPlainText(blocks) && !blocks.some((b) => ['image', 'video', 'file', 'externalEmbed'].includes(b.type))) { setError('내용을 입력해주세요.'); return }
     setSaving(true)
     setError('')
@@ -601,7 +602,7 @@ function NoticeBoard() {
                     onChange={(e) => updateListFilter(activeCategory, e.target.value)}
                     placeholder="제목, 내용, 작성자 검색"
                     aria-label="공지 검색"
-                    className="h-11 w-full rounded-full border border-[var(--app-hairline)] bg-[var(--app-surface)] py-2 pl-8 pr-3 text-sm text-[var(--app-text)] placeholder:text-[var(--app-subtle)] outline-none focus:ring-2 focus:ring-[var(--app-accent)]/24 sm:h-auto sm:w-64"
+                    className="h-11 w-full rounded-full border border-[var(--app-hairline)] bg-[var(--app-surface)] py-2 pl-8 pr-3 text-sm text-[var(--app-text)] placeholder:text-[var(--app-subtle)] outline-none focus:ring-2 focus:ring-[var(--app-accent)]/24 sm:h-10 sm:w-64"
                   />
                 </div>
                 <ListSelect value={sortKey} onChange={setSortKey} options={NOTICE_SORT_OPTIONS} label="공지 정렬" />

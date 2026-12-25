@@ -111,6 +111,12 @@
   .judge-zone .lj-cc i { font-size: 11px; }
   .judge-zone .lj-ed { min-height: 300px; }
 }
+/* A finger: the button at full size, with room around it, and no keyboard shortcut on it. */
+@media (hover: none), (pointer: coarse) {
+  .judge-zone .lj-right { padding-block: 6px; }
+  .judge-zone .lj-submit { min-height: 44px; }
+  .judge-zone .lj-submit kbd { display: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   .judge-zone .lj-spin { animation: none; }
   .judge-zone .lj-cc, .judge-zone .lj-chip { transition: none; }

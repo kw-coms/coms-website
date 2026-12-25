@@ -218,6 +218,18 @@
 		max-width: none;
 	}
 }
+/* Controls that are 32-42px tall beside a mouse get the 44px of every other button under a finger. */
+@media (hover: none), (pointer: coarse) {
+	:root:root :is(
+		.apps-chip, .coms-draw-mode, .app-card a, .judge-pagination button, .judge-refresh,
+		.club-sets-page button, .club-vote button, .coding-settings-template-actions button, .rm-seg button, .rm-section a
+	) {
+		min-height: 44px;
+	}
+	:root:root .judge-pagination button {
+		min-width: 44px;
+	}
+}
 /* As wide as it is tall under a finger, without taking more room. */
 @media (hover: none), (pointer: coarse) {
 	.coms-toast-close {

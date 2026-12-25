@@ -8,6 +8,7 @@ const TiptapTextEditor = lazy(() => import('./TiptapTextEditor'))
 export default function RichEditor(props: {
   initialBlocks: EditorBlock[]
   apiRef?: { current: unknown } | null
+  onReady?: () => void
   onError?: (message: string) => void
   isAllowedFile?: (file: File) => boolean
   uploadLimits?: UploadLimits

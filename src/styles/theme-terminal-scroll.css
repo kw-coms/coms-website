@@ -1324,6 +1324,10 @@
 		color: var(--app-accent-text);
 		font-size: 0.8125rem;
 		overflow-wrap: anywhere;
+
+		@media (hover: none), (pointer: coarse) {
+			min-height: 44px;
+		}
 	}
 
 	& .tm-ls--apps img,

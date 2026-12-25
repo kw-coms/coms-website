@@ -79,3 +79,32 @@ test('the settings link returns to the same problem and language', async ({ page
   await page.getByRole('link', { name: '문제로 돌아가기' }).click()
   await expect(page).toHaveURL(/\/study\/algorithms\/11001\/submit\?lang=cpp$/)
 })
+
+test.describe('editor chunk held back', () => {
+  // A service worker would answer the chunk itself and page.route would never see it.
+  test.use({ serviceWorkers: 'block' })
+
+  test('a size and an example chosen before the editor has loaded show in it', async ({ page }) => {
+    await mockOptionalApis(page)
+    await asMember(page)
+    let release
+    const held = new Promise((resolve) => { release = resolve })
+    // The page itself needs the shared editor chunk; the language grammar comes later, on its own.
+    let pageReady = false
+    await page.route('**/assets/study-editor-*.js', async (route) => { if (pageReady) await held; await route.continue() })
+    try {
+      await page.goto('/study/algorithms/settings')
+      await expect(page.locator('.coding-settings-editor .cm-editor')).toBeVisible()
+      pageReady = true
+      await page.getByLabel('템플릿 언어').selectOption('python')
+      await expect(page.locator('.coding-settings-editor .cm-editor')).toHaveCount(0)
+      await page.getByLabel('글자 크기').selectOption('18')
+      await page.getByRole('button', { name: '예시 코드 불러오기' }).click()
+      release()
+      await expect(page.getByRole('textbox', { name: 'Python 기본 템플릿 편집기' })).toContainText('import sys')
+      await expect(page.locator('.coding-settings-editor .cm-editor')).toHaveCSS('font-size', '18px')
+    } finally {
+      release()
+    }
+  })
+})

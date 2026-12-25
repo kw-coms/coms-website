@@ -74,9 +74,11 @@ function findFigureNodePosition(doc: ProseMirrorNode, id: string) {
   return found
 }
 
-export default function TiptapTextEditor({ initialBlocks, apiRef, onError, isAllowedFile = isAllowedArchiveFile, uploadLimits }: {
+export default function TiptapTextEditor({ initialBlocks, apiRef, onReady, onError, isAllowedFile = isAllowedArchiveFile, uploadLimits }: {
   initialBlocks: EditorBlock[]
   apiRef?: EditorApiRef | null
+  /** Called once `apiRef` answers, and again whenever it is replaced. */
+  onReady?: () => void
   onError?: (message: string) => void
   isAllowedFile?: (file: File) => boolean
   uploadLimits?: UploadLimits
@@ -88,6 +90,8 @@ export default function TiptapTextEditor({ initialBlocks, apiRef, onError, isAll
   // must NOT recreate the editor (that wipes inserted blocks). Read the latest via ref.
   const onErrorRef = useRef(onError)
   useEffect(() => { onErrorRef.current = onError }, [onError])
+  const onReadyRef = useRef(onReady)
+  useEffect(() => { onReadyRef.current = onReady }, [onReady])
   const [selectedFigure, setSelectedFigure] = useState<SelectedFigure>(null)
   // ponytail: placeholder via isEmpty overlay — no @tiptap/extension-placeholder dep.
   // Seed from initial blocks; onTransaction keeps it live thereafter.
@@ -230,7 +234,10 @@ export default function TiptapTextEditor({ initialBlocks, apiRef, onError, isAll
       insertFiles: (files: File[]) => files.forEach(insertFile),
       insertExternalEmbed,
       insertPoll,
-      insertCodeBlock: () => editor?.chain().focus().setCodeBlock().run(),
+      insertCodeBlock: () => {
+        // With a poll, image or file selected there is no paragraph to turn into code: put the block after it.
+        if (!editor.chain().focus().setCodeBlock().run()) editor.chain().focus().insertContentAt(editor.state.selection.to, { type: 'codeBlock' }).run()
+      },
       formatBlock: (command: string, value: unknown = null) => {
         if (!editor) return
         let chain = editor.chain().focus()
@@ -257,6 +264,7 @@ export default function TiptapTextEditor({ initialBlocks, apiRef, onError, isAll
       getBlocks: currentBlocks,
       updateFigureMeta: (id: string, changes: Record<string, unknown>) => updateFigureNodeAttrs(id, changes),
     }
+    onReadyRef.current?.()
     return () => { apiRef.current = null }
   }, [apiRef, currentBlocks, editor, insertExternalEmbed, insertFile, insertPoll, updateFigureNodeAttrs])
 

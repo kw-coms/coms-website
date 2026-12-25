@@ -67,6 +67,7 @@
   background: var(--app-bg);
 }
 .tp-file small { color: var(--app-muted); white-space: nowrap; }
+.tp-file .tp-text-button { flex: none; }
 
 /* Timeline: one row per milestone, the next one highlighted. */
 .tp-timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
