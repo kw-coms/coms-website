@@ -86,16 +86,11 @@ export default function ProblemHelp({ number, title, hints, kind = 'algorithm' }
   }
 
   return <section id="judge-help" className="judge-help" aria-labelledby="judge-help-title">
-    <h2 id="judge-help-title">힌트와 질문</h2>
-    {hints.length > 0 && <div className="judge-help-hints">
-      <h3>힌트</h3>
-      {hints.slice(0, shownHints).map((hint, index) => <div key={index} className="judge-help-hint"><strong>힌트 {index + 1}</strong><MiniMarkdown text={hint} /></div>)}
-      {shownHints < hints.length && <button type="button" onClick={() => setShownHints((count) => count + 1)}>힌트 {shownHints + 1} 보기</button>}
-    </div>}
+    <h2 id="judge-help-title">{hints.length ? '질문과 힌트' : '질문'}</h2>
     <div className="judge-help-discussion">
       <div className="judge-help-discussion-head">
         <div><h3>이 문제 질문</h3><p>{title}{josa(title, '을', '를')} 풀다가 막힌 부분을 동아리원에게 물어보세요.</p></div>
-        <button type="button" aria-expanded={open} aria-controls="judge-help-questions" onClick={() => setOpen((value) => !value)}>{open ? '질문 닫기' : '질문 보기'}</button>
+        <button type="button" aria-expanded={open} aria-controls="judge-help-questions" onClick={() => setOpen((value) => !value)}>{open ? '질문 닫기' : '질문 보기·쓰기'}</button>
       </div>
       {open && <div id="judge-help-questions">
         {questions.isPending && <p role="status">질문을 불러오는 중...</p>}
@@ -105,11 +100,19 @@ export default function ProblemHelp({ number, title, hints, kind = 'algorithm' }
           : <p>아직 이 문제의 질문이 없어요.</p>)}
         <form onSubmit={(event) => void submit(event)}>
           <label>질문 제목<input value={questionTitle} onChange={(event) => setQuestionTitle(event.target.value)} maxLength={MAX_TITLE_LENGTH - prefix.length} placeholder="궁금한 내용을 짧게 적어 주세요" required /></label>
-          <label>질문 내용<textarea value={questionBody} onChange={(event) => setQuestionBody(event.target.value)} maxLength={MAX_QUESTION_LENGTH} rows={5} placeholder="시도한 방법과 막힌 부분을 적어 주세요" required /></label>
+          <p id="question-guide">{ctf
+            ? '플래그는 빼고, 어떤 자료를 어떻게 읽었는지 적어 주세요. 예) 시간순으로 정렬했는데 같은 시각의 기록은 어떻게 구분하나요?'
+            : '막힌 입력과 예상한 결과를 알려 주세요. 예) 같은 값이 두 번 나올 때 한 번만 세었는데, 예제와 답이 달라요.'}</p>
+          <label>질문 내용<textarea aria-describedby="question-guide" value={questionBody} onChange={(event) => setQuestionBody(event.target.value)} maxLength={MAX_QUESTION_LENGTH} rows={5} placeholder="시도한 방법과 막힌 부분을 적어 주세요" required /></label>
           {error && <p role="alert">{error}</p>}
           <button type="submit" disabled={saving}>{saving ? '등록 중...' : '질문 등록'}</button>
         </form>
       </div>}
     </div>
+    {hints.length > 0 && <div className="judge-help-hints">
+      <h3>힌트</h3>
+      {hints.slice(0, shownHints).map((hint, index) => <div key={index} className="judge-help-hint"><strong>힌트 {index + 1}</strong><MiniMarkdown text={hint} /></div>)}
+      {shownHints < hints.length && <button type="button" onClick={() => setShownHints((count) => count + 1)}>힌트 {shownHints + 1} 보기</button>}
+    </div>}
   </section>
 }
