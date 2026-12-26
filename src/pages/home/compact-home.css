@@ -396,7 +396,7 @@
   content: '';
   flex: 1 1 0;
   max-width: 2.2em;
-  height: 1.2em;
+  height: 1em;
   background: linear-gradient(110deg, var(--app-accent), #38c9ef 60%, #8878fa);
   mask: url('/home-signal.svg') center / contain no-repeat;
 }
