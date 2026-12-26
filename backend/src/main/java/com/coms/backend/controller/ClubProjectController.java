@@ -16,6 +16,7 @@ import com.coms.backend.service.ClubProjectService;
 import com.coms.backend.service.ClubProjectSocialService;
 import com.coms.backend.service.PermissionService;
 import org.springframework.core.io.Resource;
+import org.springframework.http.CacheControl;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -38,6 +39,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import jakarta.validation.Valid;
 
 @RestController
@@ -242,7 +244,9 @@ public class ClubProjectController {
         ClubProjectImage meta = projectService.loadVisibleImageMeta(id, imageId,
                 authentication == null ? null : authentication.getName(),
                 authentication != null && canManageAll(authentication));
+        // The home shows many at once. An image id never gets other content, so the browser may keep it for a day.
         return ResponseEntity.ok()
+                .cacheControl(CacheControl.maxAge(1, TimeUnit.DAYS).cachePrivate())
                 .contentType("image/png".equals(meta.getMimeType()) ? MediaType.IMAGE_PNG : MediaType.IMAGE_JPEG)
                 .header("X-Content-Type-Options", "nosniff")
                 .body(projectService.loadImageResource(meta));

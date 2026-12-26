@@ -117,7 +117,8 @@ class ClubProjectMemberAccessTest {
                 .param("version", String.valueOf(projects.findById(id).orElseThrow().getVersion())))
                 .andExpect(status().isOk());
         mvc.perform(get("/api/club-projects/{id}/images/{imageId}", id, imageId))
-                .andExpect(status().isOk()).andExpect(header().string("X-Content-Type-Options", "nosniff"));
+                .andExpect(status().isOk()).andExpect(header().string("X-Content-Type-Options", "nosniff"))
+                .andExpect(header().string("Cache-Control", "max-age=86400, private"));
         mvc.perform(delete("/api/club-projects/{id}/images/{imageId}", id, imageId).cookie(other).header("Origin", ORIGIN))
                 .andExpect(status().isForbidden());
         mvc.perform(delete("/api/club-projects/{id}/images/{imageId}", id, imageId).cookie(owner).header("Origin", ORIGIN))
