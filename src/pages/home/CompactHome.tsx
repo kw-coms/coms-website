@@ -1,5 +1,6 @@
 import RoomNowCard from './RoomNowCard'
 import { type ReactNode } from 'react'
+import { useWallWorks, WorksRow, WorksWall } from './WorksWall'
 import WeeklyHomeCard from '../../features/weekly/WeeklyHomeCard'
 import { Link } from 'react-router-dom'
 import { ArrowRight, CalendarDays, Megaphone } from 'lucide-react'
@@ -9,6 +10,7 @@ import type { SiteSettings } from '../../services/siteSettingsApi'
 import { isFullPageLink } from '../../utils/fullPageLink'
 import { useSiteLayout } from '../../utils/siteLayout'
 import { useHomeHash } from '../../hooks/useHomeHash'
+import { useMediaQuery } from '../../hooks/usePhone'
 import { useRecruitClock } from '../../hooks/useRecruitClock'
 import { recruitState } from '../../utils/recruitState'
 import './compact-home.css'
@@ -52,6 +54,12 @@ export default function CompactHome({ member, latestNotice, settings, activity, 
   useRecruitClock(settings)
   const siteLayout = useSiteLayout()
   useHomeHash()
+  const works = useWallWorks(!drawingHero && siteLayout === 'intro')
+  const wide = useMediaQuery('(min-width: 900px)')
+  // On the smallest phones the learning links stay on the first screen and the works follow them.
+  const smallest = useMediaQuery('(max-width: 340px)')
+  const wall = works && wide
+  const row = works && !wide && !smallest
 
   // The drawing hero carries the recruit button and the #recruit anchor itself.
   const intro = drawingHero ? null : (
@@ -127,12 +135,15 @@ export default function CompactHome({ member, latestNotice, settings, activity, 
   )
 
   return (
-    <main className="compact-home theme-home">
+    <main className={`compact-home theme-home${member ? ' compact-home--member' : ''}`}>
       <div className="compact-home__inner">
         {drawingHero}
-        <div className={`compact-home__hero${drawingHero ? ' compact-home__hero--solo' : ''}`}>
-          {siteLayout === 'learn' ? <>{learning}{intro}</> : siteLayout === 'works' ? <>{workFeature}{intro}{learning}</> : <>{intro}{learning}</>}
+        <div className={`compact-home__hero${drawingHero ? ' compact-home__hero--solo' : wall ? ' compact-home__hero--wall' : row ? ' compact-home__hero--row' : ''}`}>
+          {wall ? <>{intro}<WorksWall works={works} /></> : row ? <>{intro}<WorksRow works={works} /></> : siteLayout === 'learn' ? <>{learning}{intro}</> : siteLayout === 'works' ? <>{workFeature}{intro}{learning}</> : <>{intro}{learning}</>}
         </div>
+
+        {(wall || row) && <div className="compact-home__below">{learning}</div>}
+        {works && smallest && <WorksRow works={works} />}
 
         {member && <RoomNowCard />}
 

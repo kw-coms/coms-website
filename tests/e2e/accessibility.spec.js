@@ -64,6 +64,18 @@ async function assertNoSeriousViolations(page, scope) {
   expect(blocking, summary.join('\n')).toEqual([])
 }
 
+test('the works on the home have no serious or critical accessibility violations', async ({ page }) => {
+  await mockOptionalApis(page)
+  await page.route('**/api/club-projects', (route) => route.fulfill({ json: Array.from({ length: 9 }, (_, i) => ({ id: i + 1, title: `작품 ${i + 1}`, madeBy: '부원', linkUrl: 'https://example.com', images: [{ id: i + 1, url: `/api/club-projects/${i + 1}/images/${i + 1}` }] })) }))
+  await page.route('**/api/club-projects/*/images/*', (route) => route.fulfill({ path: 'public/og-image.jpg', contentType: 'image/jpeg' }))
+  for (const [width, scope] of [[1280, '.works-wall'], [390, '.works-row']]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/')
+    await expect(page.locator(`${scope} img`).first()).toHaveJSProperty('complete', true)
+    await assertNoSeriousViolations(page, '.compact-home')
+  }
+})
+
 test('home page has no serious or critical accessibility violations', async ({ page }) => {
   await mockAdminApis(page)
   await page.goto('/')

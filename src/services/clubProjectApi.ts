@@ -1,3 +1,4 @@
+import { lighterPhoto } from '../features/albums/photoFiles'
 import { request, requestNoContent } from './apiClient'
 
 // ─── Public read ─────────────────────────────────────────────────────────────
@@ -105,7 +106,8 @@ export async function deleteClubProjectFile(id, fileId) {
 
 export async function uploadClubProjectImages(id, images) {
   const form = new FormData()
-  for (const image of images) form.append('images', image)
+  // The home and the works page show many at once, so a phone photo is not kept at its full size.
+  for (const image of images) form.append('images', await lighterPhoto(image, 1600))
   return request(`/api/club-projects/${id}/images`, { method: 'POST', body: form })
 }
 
