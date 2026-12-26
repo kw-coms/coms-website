@@ -53,8 +53,6 @@ function Card({ group, mine }: { group: GroupCard; mine: boolean }) {
   </article>
 }
 
-// Ended with nobody but its leader and no round held, such as a proposal taken back: there is nothing to look back on.
-const neverRan = (group: GroupCard) => !group.myStatus && group.roundsDone === 0 && (group.memberCount ?? 2) <= 1
 const isMine = (group: GroupCard) => Boolean(group.myStatus) && group.status !== 'ENDED'
 
 /** My studies, then what is recruiting, running and proposed, and the finished ones by term. */
@@ -66,7 +64,7 @@ export default function StudyList({ groups, tools }: { groups: GroupCard[]; tool
     ['진행 중', rest.filter(group => group.status === 'ACTIVE')],
     ['제안', rest.filter(group => group.status === 'PROPOSED')],
   ]
-  const ended = rest.filter(group => group.status === 'ENDED' && !neverRan(group))
+  const ended = rest.filter(group => group.status === 'ENDED')
   const grid = (items: GroupCard[], mine = false) => <div className="study-groups-grid">{items.map(group => <Card key={group.id} group={group} mine={mine && group.myStatus !== 'PENDING'} />)}</div>
   return <>
     {sections.filter(([, items]) => items.length > 0).map(([title, items], index) => <section key={title} className="study-list-section" aria-label={title}>

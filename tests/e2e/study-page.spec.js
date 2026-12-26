@@ -89,7 +89,6 @@ test('the list says who runs a study, how far it is and what I took part in; fin
     card(2, '웹 스터디', { level: 'BEGINNER', roundsDone: 4, coLeaders: [{ name: '박공동', generation: '61' }] }),
     card(3, '옛 스터디', { status: 'ENDED', term: '2025 2학기', roundsDone: 9, myStatus: 'APPROVED', myAttendance: { attended: 7, eligible: 9 } }),
     card(4, '요즘 스터디', { status: 'ENDED', term: '2026 1학기' }),
-    card(5, '접은 제안', { status: 'ENDED', term: '2026 1학기', memberCount: 1 }),
   ] }))
   await page.goto('/study/groups')
   const running = page.getByRole('region', { name: '진행 중' })
@@ -103,7 +102,6 @@ test('the list says who runs a study, how far it is and what I took part in; fin
   await expect(ended.getByRole('article').filter({ hasText: '옛 스터디' })).toContainText('참여했어요 · 내 출석 7/9')
   await expect(ended.getByRole('article').filter({ hasText: '요즘 스터디' })).not.toContainText('참여했어요')
   await expect(ended).not.toContainText('남은 자리')
-  await expect(page.getByText('접은 제안')).toHaveCount(0)
   await expect(ended.getByRole('button')).toHaveCount(0)
   await fits(page, 'list')
 })
