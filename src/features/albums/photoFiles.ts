@@ -20,10 +20,10 @@ export const needsJpeg = (file: File) => /^image\/(webp|gif|hei[cf])$/.test(file
 /** The long side the album keeps (AlbumImageProcessor.DISPLAY_SIDE). */
 const SIDE = 2048
 
-async function toJpeg(file: File): Promise<File> {
+async function toJpeg(file: File, side = SIDE): Promise<File> {
   const bitmap = await createImageBitmap(file)
   try {
-    const scale = Math.min(1, SIDE / Math.max(bitmap.width, bitmap.height))
+    const scale = Math.min(1, side / Math.max(bitmap.width, bitmap.height))
     const canvas = document.createElement('canvas')
     canvas.width = Math.max(1, Math.round(bitmap.width * scale))
     canvas.height = Math.max(1, Math.round(bitmap.height * scale))
@@ -40,6 +40,17 @@ async function toJpeg(file: File): Promise<File> {
     return jpeg
   } finally {
     bitmap.close()
+  }
+}
+
+/** A lighter copy of a large picture for pages that show many at once. The file itself when it is small or cannot be drawn. */
+export async function lighterPhoto(file: File, side: number): Promise<File> {
+  if (file.size <= 400_000) return file
+  try {
+    const light = await toJpeg(file, side)
+    return light.size < file.size ? light : file
+  } catch {
+    return file
   }
 }
 
