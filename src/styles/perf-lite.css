@@ -243,3 +243,15 @@
 		justify-content: flex-end;
 	}
 }
+
+/* The newcomer card on the home: same corner and look as the notice above, which goes first when both are due. */
+.coms-channels-welcome { position: fixed; left: 50%; bottom: 1rem; z-index: 82; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.25rem 0.75rem; width: max-content; max-width: calc(100vw - 2rem); transform: translateX(-50%); padding: 0.5rem 0.85rem; border: 1px solid var(--app-hairline); border-radius: 0.75rem; background: var(--app-surface); color: var(--app-text); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18); font-size: 0.875rem; }
+.coms-channels-welcome p { margin: 0; word-break: keep-all; }
+.coms-channels-welcome div { display: flex; gap: 0.4rem; }
+.coms-channels-welcome :is(a, button) { display: inline-flex; min-height: 44px; align-items: center; padding: 0 0.85rem; border: 1px solid var(--app-hairline); border-radius: 9999px; background: var(--app-surface-soft); color: var(--app-text); font-size: 0.8125rem; font-weight: 600; white-space: nowrap; }
+.coms-channels-welcome :is(a, button):focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
+body:has(.coms-perf-notice) .coms-channels-welcome { display: none; }
+@media (max-width: 640px) {
+	/* Clear of the back-to-top button (2.75rem at bottom 1.1rem). */
+	.coms-channels-welcome { bottom: 4.75rem; }
+}

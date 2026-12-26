@@ -26,6 +26,7 @@ import {
   Trophy,
   type LucideIcon,
   Presentation,
+  MessageCircle,
 } from 'lucide-react'
 import { ActivityCategory } from '../contract/enums'
 import { enumLabels } from '../contract/labels'
@@ -475,6 +476,7 @@ export const navGroups: NavGroup[] = [
     items: [
       { id: 'member-intros', label: '멤버 소개', sub: 'Introductions', path: '/members', icon: Contact, auth: true, keywords: '부원 회원 소개 프로필 사람' },
       { id: 'notices', label: '공지', sub: 'Notices', path: '/notices', icon: Megaphone },
+      { id: 'club-channels', label: '동아리 채널', sub: 'Channels', path: '/channels', icon: MessageCircle, auth: true, keywords: '디스코드 디코 카톡 카카오톡 오픈채팅 단톡방 공지방 사담방 인스타 유튜브 깃허브 링크 처음 신입' },
       { id: 'community', label: '커뮤니티', sub: 'Community', path: '/community', icon: MessagesSquare, auth: true },
       { id: 'resources', label: '자료실', sub: 'Resources', path: '/resources', icon: FolderOpen },
       hub({ id: 'club-groups', label: '모임', sub: '소모임 · 신청 · 일정 조율 · 출석' }, [

@@ -19,6 +19,7 @@ import { listRecruitAlerts } from '../../services/recruitApi'
 import { recruitHeading } from '../../data/recruitFacts'
 import { recruitState, type RecruitMode } from '../../utils/recruitState'
 import AdminRecruitFaq from './AdminRecruitFaq'
+import AdminClubChannels from './AdminClubChannels'
 import { useUnsavedGuard } from './useUnsavedGuard'
 
 function linksToText(settings: SiteSettings) {
@@ -233,6 +234,7 @@ export default function AdminSiteSettings() {
     return (
       <div className="space-y-5">
         <ClubRoomAdminCard />
+        <AdminClubChannels />
         <ErrorState
           title="사이트 문구를 불러오지 못했습니다."
           message={`${loadError} 현재 게시된 문구를 불러온 뒤에만 편집하고 게시할 수 있습니다.`}
@@ -250,6 +252,7 @@ export default function AdminSiteSettings() {
   return (
     <div className="space-y-5">
       <ClubRoomAdminCard />
+      <AdminClubChannels />
       <AdminRecruitFaq />
       <div>
         <h2 className="text-xl font-bold text-[var(--theme-body-dark)]">사이트 문구 관리</h2>

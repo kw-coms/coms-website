@@ -1,0 +1,28 @@
+/* Where to join: the channels everyone needs are large and numbered, the rest are short rows. */
+.club-channels { min-width: 0; }
+.club-channels section { margin-top: 36px; }
+.club-channels h2 { margin: 0 0 12px; font-size: 20px; font-weight: 700; color: var(--app-text); }
+.club-channels :is(ol, ul, dl) { margin: 0; padding: 0; list-style: none; }
+.cc-must { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; }
+.cc-must > li, .cc-rows > li, .cc-notes > div, .cc-empty { border: 1px solid var(--app-hairline); border-radius: var(--r-lg, 16px); background: var(--app-surface); color: var(--app-text); }
+.cc-must > li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; gap: 14px 12px; padding: 18px; }
+.cc-number { font-size: 34px; font-weight: 800; line-height: 1; color: var(--app-accent-text); }
+.cc-must .cc-icon { justify-self: end; }
+.cc-must .cc-text, .cc-must .cc-join { grid-column: 1 / -1; }
+.cc-must .cc-join { margin-top: auto; }
+.cc-icon { display: flex; flex: none; color: var(--app-muted); }
+.cc-text { min-width: 0; flex: 1; overflow-wrap: anywhere; word-break: keep-all; }
+.cc-text h3 { margin: 0; font-size: 16px; font-weight: 700; color: var(--app-text); }
+.cc-must .cc-text h3 { font-size: 20px; }
+.cc-text p { margin: 4px 0 0; font-size: 14px; color: var(--app-muted); }
+.cc-rows { display: grid; gap: 8px; }
+.cc-rows > li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 14px; }
+.cc-rows .cc-text { flex-basis: 180px; }
+.cc-rows .cc-join { margin-left: auto; }
+.cc-join { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+.cc-notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; }
+.cc-notes > div { padding: 16px; }
+.cc-notes dt { font-size: 15px; font-weight: 700; }
+.cc-notes dd { margin: 6px 0 0; font-size: 14px; line-height: 1.6; color: var(--app-muted); word-break: keep-all; }
+.cc-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 24px; padding: 28px 16px; text-align: center; }
+.cc-empty p { margin: 0; }
