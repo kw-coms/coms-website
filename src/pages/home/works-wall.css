@@ -1,11 +1,13 @@
 /* The first screen of the standard one-screen home: members' works behind the club's name. */
 .compact-home:has(.works-wall) {
   --wall-height: clamp(520px, 88vh, 820px);
+  /* How wide the words may run; the front work takes what is left. */
+  --wall-words: 460px;
   position: relative;
 }
 
 /* Members come for today's things, so theirs is a band and the list below stays on the first screen. */
-.compact-home--member:has(.works-wall) { --wall-height: clamp(300px, 46vh, 420px); }
+.compact-home--member:has(.works-wall) { --wall-height: clamp(340px, 50vh, 500px); }
 
 .compact-home__hero.compact-home__hero--wall {
   grid-template-columns: minmax(0, 1fr);
@@ -22,7 +24,7 @@
 .compact-home__hero--wall .compact-home__intro {
   position: relative;
   z-index: 1;
-  max-width: 460px;
+  max-width: var(--wall-words);
   pointer-events: none;
 }
 
@@ -80,21 +82,23 @@
 .works-wall ul:nth-child(even) { animation-direction: reverse; }
 .works-wall.is-still ul { animation-play-state: paused; }
 
-.works-wall a {
+.works-wall ul button {
   position: relative;
   display: block;
   overflow: hidden;
+  width: 100%;
   aspect-ratio: 16 / 10;
   border-radius: 14px;
   background: var(--app-surface-soft);
-  box-shadow: 0 24px 50px -28px rgb(0 0 0 / .7);
+  opacity: .34;
+  text-align: left;
   transition: opacity .25s ease;
 }
 
-.works-wall__columns:has(.is-named) a:not(.is-named) { opacity: .45; }
+.works-wall ul button.is-named { opacity: .95; }
 .works-wall img { width: 100%; height: 100%; object-fit: cover; }
 
-.works-wall a span {
+.works-wall ul button span {
   position: absolute;
   inset: auto 0 0;
   padding: 40px 18px 14px;
@@ -106,7 +110,7 @@
   transition: opacity .2s ease;
 }
 
-.works-wall a small { display: block; font-size: 13px; font-weight: 500; }
+.works-wall ul button small { display: block; font-size: 13px; font-weight: 500; }
 .works-wall .is-named span { opacity: 1; }
 
 .works-wall > button {
@@ -126,7 +130,35 @@
 
 .works-wall > button:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
 
+/* One work upright, sharp and still before the dim, tilted, moving ones. As wide as the words, the stop button and the height leave room for. */
+.works-front {
+  --front-right: max(84px, var(--wall-text));
+  position: absolute;
+  top: 50%;
+  right: var(--front-right);
+  z-index: 1;
+  overflow: hidden;
+  width: min(690px, 100% - var(--wall-text) - var(--front-right) - var(--wall-words) - 24px, (var(--wall-height) - 132px) * 1.6);
+  border: 1px solid var(--app-hairline);
+  border-radius: 18px;
+  background: var(--app-surface);
+  box-shadow: 0 16px 40px -18px rgb(0 0 0 / .55);
+  transform: translateY(-50%);
+}
+
+.works-front__shot { position: relative; display: block; aspect-ratio: 16 / 10; background: var(--app-surface-soft); }
+.works-front__shot img { position: absolute; inset: 0; opacity: 0; transition: opacity .6s ease; }
+.works-front__shot img.is-on { opacity: 1; }
+.works-front > div { display: flex; min-height: 68px; align-items: center; gap: 8px; padding: 10px 12px 10px 18px; }
+.works-front p { min-width: 0; flex: 1; line-height: 1.3; }
+.works-front strong { display: block; overflow: hidden; font-size: 19px; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
+.works-front small { color: var(--app-muted); font-size: 14px; }
+.works-front > div a { display: inline-flex; min-height: 44px; flex: none; align-items: center; gap: 5px; border-radius: 999px; padding: 0 14px; color: var(--app-accent-text); font-size: 15px; font-weight: 700; }
+.works-front > div .works-front__more { border: 1px solid var(--app-hairline-strong, var(--app-hairline)); border-radius: 12px; color: var(--app-text); }
+
 @keyframes works-wall-up { to { transform: translateY(calc(-50% - 9px)); } }
+
+@media (max-width: 1100px) { .compact-home:has(.works-wall) { --wall-words: 370px; } }
 
 @media (min-width: 800px) {
   .compact-home__below .compact-home__learning { grid-template-columns: repeat(4, minmax(0, 1fr)); }
