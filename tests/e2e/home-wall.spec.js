@@ -13,7 +13,11 @@ async function withWorks(page, count) {
 }
 
 const wall = (page) => page.locator('.works-wall')
-const lift = (page) => page.locator('.works-wall ul').first().evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).f)
+// A stop takes effect with the next frame: `ready` waits for it, so the place read is where the wall really stands.
+const lift = (page) => page.locator('.works-wall ul').first().evaluate(async (el) => {
+  await Promise.all(el.getAnimations().map((move) => move.ready))
+  return new DOMMatrix(getComputedStyle(el).transform).f
+})
 const sideways = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
 
 test.beforeEach(async ({ page }) => {
@@ -96,6 +100,15 @@ test('fewer than six pictures keep the plain card', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('.compact-home__hero .compact-home__now')).toBeVisible()
   await expect(wall(page)).toHaveCount(0)
+})
+
+test('works still in review stay off the first screen, also for a manager who gets them listed', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await withWorks(page, 0)
+  await page.route('**/api/club-projects', (route) => route.fulfill({ json: works(8).map((work, i) => ({ ...work, reviewStatus: i ? 'APPROVED' : 'PENDING' })) }))
+  await page.goto('/')
+  await expect(wall(page).locator('span', { hasText: /^작품 2/ }).first()).toBeAttached()
+  await expect(wall(page).locator('span', { hasText: /^작품 1/ })).toHaveCount(0)
 })
 
 test('other page layouts and themes keep their own first screen', async ({ page }) => {

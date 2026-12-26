@@ -98,7 +98,11 @@ test('member catalog registers distinct problems and keeps judge data off the cl
   const store = { read: () => ({ proposals: [] }), update: assert.fail }
   const service = createClubProblems({ catalog, numberedProblems, store })
   const { problems } = await service.handle('m:reader', { action: 'problem-catalog' })
-  assert.ok(problems.length >= 100)
+  assert.ok(problems.length >= 150)
+  const advanced = problems.filter(({ number }) => number >= 80100 && number <= 80149)
+  for (const [min, count] of [[16, 20], [21, 20], [26, 10]]) {
+    assert.equal(advanced.filter(({ problem: { difficultyTier } }) => difficultyTier >= min && difficultyTier < min + 5).length, count)
+  }
   assert.equal(problems.length, catalog.length)
   const titles = new Set(numberedExercises.map(({ problem }) => problem.title))
   for (const { number, problem } of problems) {

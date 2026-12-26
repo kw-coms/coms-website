@@ -9,6 +9,7 @@ import { dailyPick } from '../../utils/dailyPick'
 import type { HomeProject } from './kit/useHomeData'
 import './works-wall.css'
 
+type ListedWork = HomeProject & { reviewStatus?: string }
 export type WallWork = HomeProject & { image: string }
 
 const COLUMNS = [0, 1, 2]
@@ -22,7 +23,9 @@ export function useWallWorks(enabled: boolean): WallWork[] | null {
   const { data, isPending } = useQuery({ queryKey: ['home', 'folio-projects'], queryFn: listClubProjects, enabled, retry: false, refetchOnWindowFocus: false })
   if (!enabled) return null
   if (isPending) return []
-  const works = (Array.isArray(data) ? data as HomeProject[] : []).flatMap((work) => {
+  const works = (Array.isArray(data) ? data as ListedWork[] : []).flatMap((work) => {
+    // Managers and makers also get works that are still in review; the first screen shows what everyone sees.
+    if (work.reviewStatus && work.reviewStatus !== 'APPROVED') return []
     const image = projectImageHref(work.images?.[0]?.url)
     return image ? [{ ...work, image }] : []
   })
