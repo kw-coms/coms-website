@@ -4,7 +4,7 @@ export type GroupStatus = 'PROPOSED' | 'RECRUITING' | 'ACTIVE' | 'ENDED'
 export type GroupKind = 'STUDY' | 'CLUB'
 export type JoinMode = 'OPEN' | 'APPROVAL' | 'INVITE'
 export type GroupLevel = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED'
-export type GroupCard = { id: number; name: string; topicTags: string[]; schedule: string | null; leaderName: string | null; status: GroupStatus; interestCount?: number | null; kind?: GroupKind; unreadCount?: number | null; joinMode?: JoinMode; level?: GroupLevel | null; hidden?: boolean; leaderProfileId?: string | null; leaderGeneration?: string | null; capacity?: number | null; memberCount?: number | null; myStatus?: 'LEADER' | 'APPROVED' | 'PENDING' | null; nextRound?: NextRound | null; openHomeworkCount?: number | null; removed?: boolean | null; term?: string | null; coLeaders?: CoLeader[] | null; roundsDone?: number | null; myAttendance?: { attended: number; eligible: number } | null }
+export type GroupCard = { id: number; name: string; topicTags: string[]; schedule: string | null; leaderName: string | null; status: GroupStatus; interestCount?: number | null; kind?: GroupKind; unreadCount?: number | null; joinMode?: JoinMode; level?: GroupLevel | null; hidden?: boolean; leaderProfileId?: string | null; leaderGeneration?: string | null; capacity?: number | null; memberCount?: number | null; myStatus?: 'LEADER' | 'APPROVED' | 'PENDING' | null; nextRound?: NextRound | null; openHomeworkCount?: number | null; removed?: boolean | null; term?: string | null; coLeaders?: CoLeader[] | null; roundsDone?: number | null; myAttendance?: { attended: number; eligible: number } | null; color?: string | null; picture?: { small: string; large: string } | null }
 export type CoLeader = { name: string; profileId?: string | null; generation?: string | null }
 /** Who took part in a study, as every full member sees it. */
 export type Participant = { name: string; role: 'LEADER' | 'CO_LEADER' | 'MEMBER'; profileId?: string | null; generation?: string | null }
@@ -40,6 +40,13 @@ export const startStudyGroup = (id: number): Promise<GroupView> => request(`${gr
 export const endStudyGroup = (id: number): Promise<GroupView> => request(`${groupPath(id)}/end`, { method: 'POST' })
 export const replaceStudyLeader = (id: number, studentId: string): Promise<GroupView> => request(`${groupPath(id)}/leader`, { method: 'PUT', body: JSON.stringify({ studentId }) })
 export const joinStudyGroup = (id: number, invite?: string): Promise<Membership> => request(`${groupPath(id)}/join`, { method: 'POST', body: invite ? JSON.stringify({ invite }) : undefined })
+export const setStudyColor = (id: number, color: string): Promise<GroupView> => request(`${groupPath(id)}/color`, { method: 'PUT', body: JSON.stringify({ color }) })
+export const uploadStudyPicture = (id: number, file: Blob): Promise<GroupView> => {
+  const body = new FormData()
+  body.append('file', file, 'picture.jpg')
+  return request(`${groupPath(id)}/picture`, { method: 'POST', body })
+}
+export const removeStudyPicture = (id: number): Promise<GroupView> => request(`${groupPath(id)}/picture`, { method: 'DELETE' })
 export const setStudyGroupHidden = (id: number, hidden: boolean): Promise<GroupView> => request(`${groupPath(id)}/hidden`, { method: 'PUT', body: JSON.stringify({ hidden }) })
 export const rotateInviteCode = (id: number): Promise<GroupView> => request(`${groupPath(id)}/invite-code`, { method: 'POST' })
 export const leaveStudyGroup = (id: number): Promise<void> => requestNoContent(`${groupPath(id)}/members/me`, { method: 'DELETE' })

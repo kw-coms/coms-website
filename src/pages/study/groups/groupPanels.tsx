@@ -15,6 +15,7 @@ import {
 } from '../../../services/studyGroupApi'
 import { presentCount, useAction, useRoster } from './groupHooks'
 import IntroFields from './IntroFields'
+import { GroupLook } from './GroupLook'
 import { attendancePercent, clearPrivateGroupQueries, interestBars, levelLabels, NAMES_SHOWN, statusLabel } from './studyGroupHelpers'
 import { saveBlob, todayKst } from './roundHelpers'
 import { memberLabel } from '../../../utils/memberProfile'
@@ -252,6 +253,7 @@ export function ManageTab({ group, refresh }: { group: GroupView; refresh: () =>
         <Button secondary disabled={action.busy} onClick={() => setDraft(null)}>수정 취소</Button>
       </div>
     </form> : <section className={cardClass}><Button secondary disabled={action.busy} onClick={startEdit}>스터디 정보 수정</Button>{study && <p className="study-quiet">{NAMES_SHOWN}</p>}</section>}
+    <GroupLook group={group} refresh={refresh} />
     {group.joinMode === 'INVITE' && <section className={cardClass}><h2>초대 링크</h2>
       <p className="group-invite">{`${window.location.origin}${group.kind === 'CLUB' ? '/groups' : '/study/groups'}/${group.id}#invite=${group.inviteCode ?? ''}`}</p>
       <div className="study-group-actions"><Button secondary disabled={action.busy} onClick={() => void action.run(() => rotateInviteCode(group.id))}>코드 새로 만들기</Button></div>

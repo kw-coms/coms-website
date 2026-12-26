@@ -4,8 +4,9 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../../../contexts/useAuth'
 import { joinStudyGroup, type GroupCard } from '../../../services/studyGroupApi'
 import { memberLabel } from '../../../utils/memberProfile'
-import { byTerm, GROUPS_KEY, levelLabels, NAMES_SHOWN, statusLabel } from './studyGroupHelpers'
+import { byTerm, GROUPS_KEY, levelLabels, NAMES_SHOWN, statusLabel, whoStyle } from './studyGroupHelpers'
 import { dayText } from './roundHelpers'
+import { GroupFace } from './GroupLook'
 
 function Card({ group, mine }: { group: GroupCard; mine: boolean }) {
   const { user } = useAuth()
@@ -33,7 +34,9 @@ function Card({ group, mine }: { group: GroupCard; mine: boolean }) {
     } catch (cause) { setError(cause instanceof Error ? cause.message : '신청하지 못했어요.') }
     finally { setBusy(false) }
   }
-  return <article className="study-group-panel study-list-card">
+  return <article className="study-group-panel study-list-card study-face-card" style={whoStyle(group)}>
+    <GroupFace group={group} />
+    <div className="study-face-body">
     <span className="study-group-state">{status === 'PENDING' && group.status !== 'ENDED' ? '승인 대기' : statusLabel(group.status)}{group.unreadCount ? ` · 새 메시지 ${group.unreadCount > 99 ? '99+' : group.unreadCount}` : ''}</span>
     <Title><Link to={`/study/groups/${group.id}`}>{group.name}</Link></Title>
     {mine ? <>
@@ -50,6 +53,7 @@ function Card({ group, mine }: { group: GroupCard; mine: boolean }) {
       : !full && <><button type="button" className="apple-action-primary study-list-apply" disabled={busy} aria-label={`${group.name} ${mode === 'OPEN' ? '바로 참여' : '신청'}`} onClick={() => void apply()}>{mode === 'OPEN' ? '바로 참여' : '신청'}</button><small>{NAMES_SHOWN}</small></>)}
     <span role="status" className="sr-only">{applied === 'PENDING' ? '신청했어요. 승인 대기' : applied === 'APPROVED' ? '참여했어요.' : ''}</span>
     {error && <p role="alert" className="ui-error">{error}</p>}
+    </div>
   </article>
 }
 

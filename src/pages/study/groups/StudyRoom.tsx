@@ -14,6 +14,7 @@ import StudyRounds from './StudyRounds'
 import { useRounds } from './groupHooks'
 import { runsGroup, STUDY_LIST } from './studyGroupHelpers'
 import { dayText, isHttps, listOf, nextMeeting, openHomework, nowKst } from './roundHelpers'
+import { GroupHero } from './GroupLook'
 import { confirmLeave } from '../../../hooks/useLeaveGuard'
 
 type Tab = '홈' | '회차' | '대화' | '멤버'
@@ -113,6 +114,7 @@ export default function StudyRoom({ group, invite, refresh }: { group: GroupView
   const activeIndex = tabs.indexOf(current.tab)
   const view = current.view
   return <>
+    <GroupHero group={group} />
     <PageHeading back={STUDY_LIST} note={<GroupLine group={group} />} action={group.manager && <button type="button" className="apple-action-secondary" aria-expanded={managing} aria-controls={manageId} onClick={() => setManaging(open => !open)}>{managing ? '관리 닫기' : '관리'}</button>}>{group.name}</PageHeading>
     <div id={manageId} className="study-manage">{managing && <ManageTab group={group} refresh={refresh} />}
       {managing && can('activity.write') && <div className="study-group-related"><Link to="/admin?tab=club-forms&category=STUDY">스터디 설문 양식 관리</Link></div>}</div>

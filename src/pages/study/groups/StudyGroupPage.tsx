@@ -19,6 +19,7 @@ import { AlbumsPanel } from './GroupAlbumsPanel'
 import StudyLog from './StudyLog'
 import Participants from './Participants'
 import StudyRoom from './StudyRoom'
+import { GroupHero } from './GroupLook'
 import './studyGroups.css'
 
 // 소모임 tabs. A study's members get their own room (StudyRoom); everyone else in a study gets the intro alone.
@@ -93,7 +94,7 @@ function RoundsTab({ group, refresh }: { group: GroupView; refresh: () => void }
 }
 
 function GroupHead({ group }: { group: GroupView }) {
-  return <PageHeading back={group.kind === 'CLUB' ? CLUB_LIST : STUDY_LIST} note={<GroupLine group={group} />}>{group.name}</PageHeading>
+  return <><GroupHero group={group} /><PageHeading back={group.kind === 'CLUB' ? CLUB_LIST : STUDY_LIST} note={<GroupLine group={group} />}>{group.name}</PageHeading></>
 }
 
 export default function StudyGroupPage() {
