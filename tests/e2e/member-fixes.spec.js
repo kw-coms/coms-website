@@ -434,7 +434,7 @@ test.describe('editor drafts', () => {
     await page.setViewportSize({ width: 390, height: 844 })
     await dirtyPostEditor(page)
     await page.getByRole('button', { name: '메뉴 열기' }).click()
-    await page.getByRole('dialog', { name: '메뉴' }).getByRole('button', { name: /공지/ }).first().click()
+    await page.getByRole('dialog', { name: '메뉴' }).getByRole('button', { name: '공지', exact: true }).click()
     await expect(page.locator('.coms-confirm-card')).toContainText('저장하지 않은 내용이 있습니다')
     await page.locator('.coms-confirm-card').getByRole('button', { name: '계속 작성' }).click()
     await expect(page).toHaveURL(/\/community$/)
