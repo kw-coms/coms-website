@@ -11,13 +11,13 @@ const VARIABLES = ['--big', '--shrink', '--spread', '--mark-y', '--words-y', '--
 /**
  * The club's name begins as wide as the page and settles into its place while the first screen is held; the front work comes up
  * from below. Everything is laid out where it ends, so without this hook the page is simply in its finished state. Scrolling
- * writes two numbers (--m the name, --c the work, 0 to 1), and only transforms and opacity follow them. They are written on the few
+ * writes two numbers (--settle-name the name, --settle-work the work, 0 to 1), and only transforms and opacity follow them. They are written on the few
  * things that move and are not inherited: on the stage they would restyle every work of the wall for each frame.
  *
  * Returns whether the name does this: one that needs more than a line in its place stays an ordinary heading.
- * `loaded` says that the front work is there to be measured.
+ * `parts` changes when other things take part: the front work arrives, or a sign-in puts other words under the name.
  */
-export function useBigOpening(stage: RefObject<HTMLElement | null>, wanted: boolean, name: string, loaded: boolean) {
+export function useBigOpening(stage: RefObject<HTMLElement | null>, wanted: boolean, name: string, parts: string) {
   const [fits, setFits] = useState(false)
   useLayoutEffect(() => {
     const el = stage.current
@@ -28,13 +28,13 @@ export function useBigOpening(stage: RefObject<HTMLElement | null>, wanted: bool
     if (!wanted || !el || !pin || !intro || !title || !mark) return
     const set = (key: string, value: string) => el.style.setProperty(key, value)
     const movers = {
-      '--m': [mark, ...intro.querySelectorAll<HTMLElement>(':scope > :not(h1)')],
-      '--c': [...pin.querySelectorAll<HTMLElement>('.works-wall__columns, .works-wall__columns > div, .works-wall__light, .works-front')],
+      '--settle-name': [mark, ...intro.querySelectorAll<HTMLElement>(':scope > :not(h1)')],
+      '--settle-work': [...pin.querySelectorAll<HTMLElement>('.works-wall__columns, .works-wall__columns > div, .works-wall__light, .works-front')],
     }
     const move = (key: keyof typeof movers, value: string) => movers[key].forEach((box) => box.style.setProperty(key, value))
     const clear = () => {
       VARIABLES.forEach((key) => el.style.removeProperty(key))
-      for (const key of ['--m', '--c'] as const) movers[key].forEach((box) => box.style.removeProperty(key))
+      for (const key of ['--settle-name', '--settle-work'] as const) movers[key].forEach((box) => box.style.removeProperty(key))
     }
     let frame = 0
     let gone = false
@@ -42,8 +42,8 @@ export function useBigOpening(stage: RefObject<HTMLElement | null>, wanted: bool
       frame = 0
       const range = el.offsetHeight - pin.offsetHeight
       const p = range > 0 ? clamp01((pin.getBoundingClientRect().top - el.getBoundingClientRect().top) / range) : 1
-      move('--m', smooth(clamp01(p / 0.8)).toFixed(4))
-      move('--c', smooth(clamp01((p - 0.1) / 0.9)).toFixed(4))
+      move('--settle-name', smooth(clamp01(p / 0.8)).toFixed(4))
+      move('--settle-work', smooth(clamp01((p - 0.1) / 0.9)).toFixed(4))
     }
     const measure = () => {
       if (gone) return
@@ -105,6 +105,6 @@ export function useBigOpening(stage: RefObject<HTMLElement | null>, wanted: bool
       if (frame) cancelAnimationFrame(frame)
       clear()
     }
-  }, [stage, wanted, name, loaded])
+  }, [stage, wanted, name, parts])
   return wanted && fits
 }

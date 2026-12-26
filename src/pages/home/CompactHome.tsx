@@ -66,7 +66,7 @@ export default function CompactHome({ member, latestNotice, settings, activity, 
   const tall = useMediaQuery('(min-height: 600px)')
   const stage = useRef<HTMLDivElement | null>(null)
   // Also while the works are still loading, so the name does not jump from small to big.
-  const big = useBigOpening(stage, Boolean(wall && tall && !calm), settings.homeHeroTitle, Boolean(works?.length))
+  const big = useBigOpening(stage, Boolean(wall && tall && !calm), settings.homeHeroTitle, `${member} ${Boolean(works?.length)}`)
 
   // The drawing hero carries the recruit button and the #recruit anchor itself.
   const intro = drawingHero ? null : (

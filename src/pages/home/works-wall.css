@@ -1,8 +1,9 @@
 /* The first screen of the standard one-screen home: members' works behind the club's name. */
 
-/* How far the name (--m) and the front work (--c) have settled. useBigOpening writes them on the things that move. */
-@property --m { syntax: '<number>'; inherits: false; initial-value: 1; }
-@property --c { syntax: '<number>'; inherits: false; initial-value: 1; }
+/* How far the name and the front work have settled. useBigOpening writes them on the things that move. A registered name counts for
+   the whole site, so these two are not to be used for anything else. */
+@property --settle-name { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --settle-work { syntax: '<number>'; inherits: false; initial-value: 1; }
 
 .compact-home:has(.works-wall) {
   --wall-height: clamp(520px, 100svh - var(--apple-nav-height, 44px), 1500px);
@@ -59,11 +60,11 @@
 .is-big .compact-home__mark {
   width: max-content;
   font-size: var(--big, 1em);
-  transform: translate(calc((-.035em - var(--spread, 0px)) * (1 - var(--m, 1))), calc(var(--mark-y, 0px) * (1 - var(--m, 1)))) scale(calc(1 + (var(--shrink, 1) - 1) * var(--m, 1)));
+  transform: translate(calc((-.035em - var(--spread, 0px)) * (1 - var(--settle-name, 1))), calc(var(--mark-y, 0px) * (1 - var(--settle-name, 1)))) scale(calc(1 + (var(--shrink, 1) - 1) * var(--settle-name, 1)));
   transform-origin: 0 0;
 }
 
-.compact-home__pin .compact-home__intro > :not(h1) { transform: translate(calc(var(--spread, 0px) * (var(--m, 1) - 1)), calc(var(--words-y, 0px) * (1 - var(--m, 1)))); }
+.compact-home__pin .compact-home__intro > :not(h1) { transform: translate(calc(var(--spread, 0px) * (var(--settle-name, 1) - 1)), calc(var(--words-y, 0px) * (1 - var(--settle-name, 1)))); }
 
 .compact-home__today { display: grid; gap: 8px; margin-top: 26px; }
 
@@ -107,7 +108,7 @@
 
 .works-wall__columns::before,
 .works-wall__columns::after {
-  --c: inherit;
+  --settle-work: inherit;
   position: absolute;
   z-index: 1;
   inset: 0;
@@ -122,7 +123,7 @@
     linear-gradient(0deg, var(--app-bg), transparent 26%),
     linear-gradient(180deg, color-mix(in srgb, var(--app-bg) 60%, transparent), transparent 60%),
     linear-gradient(color-mix(in srgb, var(--app-bg) 38%, transparent), color-mix(in srgb, var(--app-bg) 38%, transparent));
-  opacity: calc(1 - var(--c, 1));
+  opacity: calc(1 - var(--settle-work, 1));
 }
 
 /* Once it has settled the left is the words' own. */
@@ -131,7 +132,7 @@
     linear-gradient(90deg, var(--app-bg) calc(var(--wall-text) + 330px), color-mix(in srgb, var(--app-bg) 88%, transparent) calc(var(--wall-text) + 430px), transparent calc(var(--wall-text) + 660px)),
     linear-gradient(0deg, var(--app-bg), transparent 22%),
     linear-gradient(180deg, color-mix(in srgb, var(--app-bg) 70%, transparent), transparent 14%);
-  opacity: var(--c, 1);
+  opacity: var(--settle-work, 1);
 }
 
 /* The club's blue and violet over the dim wall; strongest behind the big name. */
@@ -139,7 +140,7 @@
   position: absolute;
   inset: 0;
   overflow: clip;
-  opacity: calc(1 - .45 * var(--c, 1));
+  opacity: calc(1 - .45 * var(--settle-work, 1));
   pointer-events: none;
 }
 
@@ -168,7 +169,7 @@
   /* Columns of different lengths: a stretched one would not come back to its start. */
   align-items: start;
   gap: 18px;
-  transform: perspective(1800px) translateX(calc(-17% * (1 - var(--c, 1)))) rotateX(10deg) rotateZ(-7deg) translateY(-14%) scale(calc(1.12 + .3 * (1 - var(--c, 1))));
+  transform: perspective(1800px) translateX(calc(-17% * (1 - var(--settle-work, 1)))) rotateX(10deg) rotateZ(-7deg) translateY(-14%) scale(calc(1.12 + .3 * (1 - var(--settle-work, 1))));
 }
 
 .works-wall ul {
@@ -242,7 +243,7 @@
   border-radius: 18px;
   background: var(--app-surface);
   box-shadow: 0 16px 40px -18px rgb(0 0 0 / .55);
-  transform: translate(calc(var(--spread, 0px) * (1 - var(--c, 1))), calc(-50% + var(--front-y, 0px) * (1 - var(--c, 1))));
+  transform: translate(calc(var(--spread, 0px) * (1 - var(--settle-work, 1))), calc(-50% + var(--front-y, 0px) * (1 - var(--settle-work, 1))));
 }
 
 .works-front__shot { position: relative; display: block; width: 100%; aspect-ratio: 16 / 10; max-height: calc(var(--wall-height) - 132px); background: var(--app-surface-soft); }

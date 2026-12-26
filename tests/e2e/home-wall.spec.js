@@ -26,7 +26,7 @@ const drawn = (page) => expect.poll(() => wall(page).locator('ul img').evaluateA
 // The first screen is held for 70% of the window's height while the name settles into its place.
 const settle = async (page) => {
   await page.evaluate(() => window.scrollTo({ top: innerHeight * 0.7, behavior: 'instant' }))
-  await expect.poll(() => page.locator('.works-front').evaluate((el) => el.style.getPropertyValue('--c'))).toBe('1.0000')
+  await expect.poll(() => page.locator('.works-front').evaluate((el) => el.style.getPropertyValue('--settle-work'))).toBe('1.0000')
 }
 const sideways = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
 
@@ -277,6 +277,24 @@ test('a member finds the latest notice on the first screen, once, and the learni
   await expect(page.locator('.compact-home').getByRole('link', { name: '지원하기', exact: true })).toHaveCount(0)
   await page.getByRole('list', { name: '배움과 실습' }).scrollIntoViewIfNeeded()
   await expect(page.getByRole('list', { name: '배움과 실습' })).toBeInViewport({ ratio: 1 })
+})
+
+test('a sign-in answered after the works puts the notice under the club line, not on it', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await mockAdminApis(page)
+  await withWorks(page, 9)
+  let answer
+  const asked = new Promise((resolve) => { answer = resolve })
+  await page.route('**/api/auth/me', async (route) => { await asked; await route.fallback() })
+  await page.goto('/')
+  await expect(page.locator('.works-front')).toBeVisible()
+  await expect(page.locator('.compact-home__today')).toHaveCount(0)
+  answer()
+  await expect(page.locator('.compact-home__today')).toBeVisible()
+  await expect.poll(() => page.evaluate(() => {
+    const line = document.querySelector('.compact-home__intro > p').getBoundingClientRect(), today = document.querySelector('.compact-home__today').getBoundingClientRect()
+    return Math.round(today.top - line.bottom) === 26 && today.bottom < innerHeight
+  })).toBe(true)
 })
 
 test('fewer than six pictures keep the plain card', async ({ page }) => {
