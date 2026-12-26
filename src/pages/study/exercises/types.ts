@@ -17,6 +17,7 @@ export interface Exercise {
   /** Section id on that language's study page the problem belongs after. */
   chapter: Partial<Record<ExLang, string>>
   statement: string // mini-markdown
+  constraints?: string
   inputSpec?: string
   outputSpec?: string
   /** Shown on the page and graded. */

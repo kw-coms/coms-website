@@ -191,7 +191,7 @@ function MemberChallenge({ id, studentId, catalog, search, view, favorites }: { 
             // No file and no lab: a lab challenge while labs are off.
             : !labId && <p className="ctf-empty">실습 환경이 준비되면 여기에서 시작할 수 있어요.</p>}
         </section>
-        <details className="ctf-hint"><summary>힌트 보기</summary><p>{detail.data.hint}</p></details>
+        <details className="ctf-hint"><summary>힌트 보기</summary><p>{detail.data.hint}</p><Link to={`${here}/questions${search}`}>동아리원에게 질문하기</Link></details>
       </article>
   // Nothing to submit to until the challenge has loaded: no heading without a form.
   const flagForm = detail.isSuccess && <section className="ctf-flag" aria-labelledby="ctf-flag-h">

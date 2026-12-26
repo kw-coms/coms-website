@@ -156,7 +156,17 @@ export function createClubProblems({ store, numberedProblems, catalog = [], now 
     }
     const proposal = { number, draft: validateDraft(value, { curated: true }) };
     register(proposal);
-    return { number, problem: { ...publicExercise(proposal), hints: value.hints } };
+    const problem = publicExercise(proposal);
+    if (value.constraints !== undefined) {
+      if (!cleanText(value.constraints, 2000)) throw new Error(`Invalid constraints: ${number}`);
+      problem.constraints = value.constraints;
+    }
+    for (const [index, example] of value.examples.entries()) {
+      if (example.explain === undefined) continue;
+      if (!cleanText(example.explain, 2000)) throw new Error(`Invalid example explanation: ${number}`);
+      problem.examples[index].explain = example.explain;
+    }
+    return { number, problem: { ...problem, hints: value.hints } };
   });
 
   return {

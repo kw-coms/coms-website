@@ -86,7 +86,7 @@ function VerdictView({ verdict }: { verdict: Verdict | null }) {
   }
 }
 
-type ProblemInfo = { title: string; statement: string; inputSpec?: string; outputSpec?: string; level: number; difficultyTier?: number }
+type ProblemInfo = { title: string; statement: string; constraints?: string; inputSpec?: string; outputSpec?: string; level: number; difficultyTier?: number }
 
 const TRIES: { key: MutationKey | 'ok'; label: string; hint?: string }[] = [
   { key: 'wa', label: '틀리게', hint: '< → <=' },
@@ -275,6 +275,7 @@ export default function LiveJudge() {
       </div>
       <p className="lj-stmt">
         <b>{problem?.statement ?? ' '}</b>
+        {problem?.constraints && <span><code>제한 조건</code>{problem.constraints}</span>}
         {problem?.inputSpec && <span><code>입력</code>{problem.inputSpec}</span>}
         {problem?.outputSpec && <span><code>출력</code>{problem.outputSpec}</span>}
       </p>
