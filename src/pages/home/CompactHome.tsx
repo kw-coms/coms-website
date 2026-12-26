@@ -1,5 +1,5 @@
 import RoomNowCard from './RoomNowCard'
-import { type ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { useWallWorks, WorksRow, WorksWall } from './WorksWall'
 import WeeklyHomeCard from '../../features/weekly/WeeklyHomeCard'
 import { Link } from 'react-router-dom'
@@ -9,10 +9,12 @@ import { homeGroups, learningLinks, memberLinks, toolLinks } from '../../data/ho
 import type { SiteSettings } from '../../services/siteSettingsApi'
 import { isFullPageLink } from '../../utils/fullPageLink'
 import { useSiteLayout } from '../../utils/siteLayout'
+import { useCalm } from '../../hooks/useCalm'
 import { useHomeHash } from '../../hooks/useHomeHash'
 import { useMediaQuery } from '../../hooks/usePhone'
 import { useRecruitClock } from '../../hooks/useRecruitClock'
 import { recruitState } from '../../utils/recruitState'
+import { useBigOpening } from './useBigOpening'
 import './compact-home.css'
 
 const navItem = (id: string) => navPages.find((item) => item.id === id)
@@ -60,11 +62,16 @@ export default function CompactHome({ member, latestNotice, settings, activity, 
   const smallest = useMediaQuery('(max-width: 340px)')
   const wall = works && wide
   const row = works && !wide && !smallest
+  const calm = useCalm()
+  const tall = useMediaQuery('(min-height: 600px)')
+  const stage = useRef<HTMLDivElement | null>(null)
+  // Also while the works are still loading, so the name does not jump from small to big.
+  const big = useBigOpening(stage, Boolean(wall && tall && !calm), settings.homeHeroTitle, Boolean(works?.length))
 
   // The drawing hero carries the recruit button and the #recruit anchor itself.
   const intro = drawingHero ? null : (
     <header id="opening" className="compact-home__intro">
-      <h1>{settings.homeHeroTitle}</h1>
+      <h1>{wall ? <span className="compact-home__mark">{settings.homeHeroTitle}</span> : settings.homeHeroTitle}</h1>
       <p>{settings.homeHeroCopy}</p>
 
       {!member && (
@@ -75,6 +82,12 @@ export default function CompactHome({ member, latestNotice, settings, activity, 
             <Link className="compact-home__primary" to="/recruit">{recruitState(settings).canApply ? '지원하기' : '모집 알림 받기'} <ArrowRight size={17} aria-hidden="true" /></Link>
             <Link className="compact-home__secondary" to="/recruit-notice">모집 공지</Link>
           </div>
+        </div>
+      )}
+      {member && wall && (
+        <div className="compact-home__today">
+          {activity && <Link to="/activities#act-upcoming"><small>다음 일정</small><strong>{activity.title}</strong><em>{activityWhen(activity)}</em></Link>}
+          <Link to={latestNotice ? `/notices/${encodeURIComponent(latestNotice.id)}` : '/notices'}><small>최근 공지</small><strong>{latestNotice?.title || '공지사항 보기'}</strong></Link>
         </div>
       )}
     </header>
@@ -101,7 +114,7 @@ export default function CompactHome({ member, latestNotice, settings, activity, 
         <span><strong>외부 일정</strong><small>7일 내 신청 마감 보기</small></span>
         <ArrowRight className="compact-home__arrow" size={16} aria-hidden="true" />
       </Link>
-      {activity && (
+      {activity && !(member && wall) && (
         <Link className="compact-home__next" to="/activities#act-upcoming">
           <CalendarDays size={20} aria-hidden="true" />
           <span><small>다음 일정</small><strong>{activity.title}</strong></span>
@@ -116,7 +129,7 @@ export default function CompactHome({ member, latestNotice, settings, activity, 
         </Link>
       )}
       {member && <WeeklyHomeCard className="compact-home__next" />}
-      {member && (
+      {member && !wall && (
         <Link className="compact-home__next" to={latestNotice ? `/notices/${encodeURIComponent(latestNotice.id)}` : '/notices'}>
           <Megaphone size={20} aria-hidden="true" />
           <span><strong>{latestNotice?.title || '공지사항 보기'}</strong><small>최근 동아리 공지</small></span>
@@ -138,8 +151,8 @@ export default function CompactHome({ member, latestNotice, settings, activity, 
     <main className={`compact-home theme-home${member ? ' compact-home--member' : ''}`}>
       <div className="compact-home__inner">
         {drawingHero}
-        <div className={`compact-home__hero${drawingHero ? ' compact-home__hero--solo' : wall ? ' compact-home__hero--wall' : row ? ' compact-home__hero--row' : ''}`}>
-          {wall ? <>{intro}<WorksWall works={works} /></> : row ? <>{intro}<WorksRow works={works} /></> : siteLayout === 'learn' ? <>{learning}{intro}</> : siteLayout === 'works' ? <>{workFeature}{intro}{learning}</> : <>{intro}{learning}</>}
+        <div ref={stage} className={`compact-home__hero${big ? ' is-big' : ''}${drawingHero ? ' compact-home__hero--solo' : wall ? ' compact-home__hero--wall' : row ? ' compact-home__hero--row' : ''}`}>
+          {wall ? <div className="compact-home__pin">{intro}<WorksWall works={works} /></div> : row ? <>{intro}<WorksRow works={works} /></> : siteLayout === 'learn' ? <>{learning}{intro}</> : siteLayout === 'works' ? <>{workFeature}{intro}{learning}</> : <>{intro}{learning}</>}
         </div>
 
         {(wall || row) && <div className="compact-home__below">{learning}</div>}

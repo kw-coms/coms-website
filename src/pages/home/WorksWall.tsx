@@ -88,6 +88,7 @@ export function WorksWall({ works }: { works: WallWork[] }) {
   return (
     <div className={`works-wall${still || calm ? ' is-still' : ''}`}>
       <div className="works-wall__columns" aria-hidden="true" onPointerMove={follow} onPointerLeave={leave}><div>{COLUMNS.map((part) => <ul key={part}>{column(part)}</ul>)}</div></div>
+      <div className="works-wall__light" aria-hidden="true"><i /><i /><i /></div>
       {front && (
         <section className="works-front" aria-label="부원 작품" onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}>
           <Link className="works-front__shot" to={`/apps/${front.id}`} tabIndex={-1} aria-hidden="true">
