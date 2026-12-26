@@ -48,6 +48,7 @@ class StudyGroupLookIntegrationTest {
     private static final String OUTSIDER = "2026122704";
     private static final String ASSOCIATE = "2026122705";
     private static final String OFFICER = "2026122706";
+    private static final String BUSY = "2026122707";
     private static final String BASE = "/api/study-groups/";
 
     @Autowired MockMvc mvc;
@@ -93,8 +94,10 @@ class StudyGroupLookIntegrationTest {
         send(put(BASE + study + "/color"), LEADER, color(null)).andExpect(status().isBadRequest());
         send(multipart(BASE + study + "/picture").file(new MockMultipartFile("file", "a.jpg", "image/jpeg", "<svg/>".getBytes(StandardCharsets.UTF_8))), LEADER, null)
                 .andExpect(status().isBadRequest());
-        send(multipart(BASE + study + "/picture").file(new MockMultipartFile("file", "a.jpg", "image/jpeg", new byte[5 * 1024 * 1024 + 1])), LEADER, null)
-                .andExpect(status().isBadRequest());
+        // A real picture that is only too big, so nothing but the size can refuse it.
+        byte[] big = java.util.Arrays.copyOf(photo().getBytes(), 5 * 1024 * 1024 + 1);
+        assertThat(body(send(multipart(BASE + study + "/picture").file(new MockMultipartFile("file", "a.jpg", "image/jpeg", big)), LEADER, null)
+                .andExpect(status().isBadRequest())).toString()).contains("5MB 이하만");
         StudyGroup ended = groups.findById(study).orElseThrow();
         ended.setStatus(StudyGroup.Status.ENDED);
         groups.saveAndFlush(ended);
@@ -124,6 +127,21 @@ class StudyGroupLookIntegrationTest {
         send(put(BASE + study + "/hidden"), OFFICER, json.createObjectNode().put("hidden", true)).andExpect(status().isOk());
         for (String who : List.of(LEADER, CO, MEMBER, OFFICER)) send(get(small), who, null).andExpect(status().isOk());
         send(get(small), OUTSIDER, null).andExpect(status().isNotFound());
+        // Asked to join: sees the hidden study as its page allows. Sent away: does not, not even with the old address.
+        join(study, OUTSIDER, StudyGroupMember.Role.MEMBER, StudyGroupMember.Status.PENDING);
+        send(get(small), OUTSIDER, null).andExpect(status().isOk());
+        StudyGroupMember row = memberships.findByGroupIdAndStudentId(study, OUTSIDER).orElseThrow();
+        row.setStatus(StudyGroupMember.Status.REMOVED);
+        memberships.saveAndFlush(row);
+        send(get(small), OUTSIDER, null).andExpect(status().isNotFound());
+    }
+
+    @Test void anAccountUploadsTwentyTimesADayWhateverBecomesOfTheFiles() throws Exception {
+        save(BUSY, Member.Role.OFFICER);
+        for (int i = 0; i < 20; i++) send(multipart(BASE + study + "/picture").file(new MockMultipartFile("file", "a.jpg", "image/jpeg", new byte[] {1})), BUSY, null).andExpect(status().isBadRequest());
+        send(multipart(BASE + study + "/picture").file(photo()), BUSY, null).andExpect(status().isTooManyRequests());
+        // Somebody else's day is their own.
+        dressed(study, CO);
     }
 
     @Test void theUploadLosesItsLocationAndAReplacedPictureLeavesNoFile() throws Exception {
@@ -136,7 +154,14 @@ class StudyGroupLookIntegrationTest {
         assertThat(view(study, LEADER).get("picture").get("small").asText()).isNotEqualTo(before);
         assertThat(first).allSatisfy(name -> assertThatThrownBy(() -> storage.load(name)).hasMessageContaining("404"));
         List<String> second = names();
-        assertThat(looks.sweepOrphanFiles()).isZero();
+        // Both files in use and a forgotten one, all two days old: only the forgotten one goes.
+        java.nio.file.Path stored = java.nio.file.Path.of("build/test-uploads/study-look"), forgotten = stored.resolve("study-picture-forgotten.jpg");
+        java.nio.file.Files.write(forgotten, new byte[] {1});
+        for (String name : List.of(second.get(0), second.get(1), "study-picture-forgotten.jpg"))
+            java.nio.file.Files.setLastModifiedTime(stored.resolve(name), java.nio.file.attribute.FileTime.from(java.time.Instant.now().minus(java.time.Duration.ofDays(2))));
+        assertThat(looks.sweepOrphanFiles()).isPositive();
+        assertThat(forgotten).doesNotExist();
+        assertThat(second).allSatisfy(name -> assertThat(storage.load(name).exists()).isTrue());
         send(delete(BASE + study + "/picture"), LEADER, null).andExpect(status().isOk()).andExpect(jsonPath("$.picture").doesNotExist());
         assertThat(second).allSatisfy(name -> assertThatThrownBy(() -> storage.load(name)).hasMessageContaining("404"));
     }
@@ -212,12 +237,14 @@ class StudyGroupLookIntegrationTest {
         return id;
     }
 
-    private void join(long group, String studentId, StudyGroupMember.Role role) {
+    private void join(long group, String studentId, StudyGroupMember.Role role) { join(group, studentId, role, StudyGroupMember.Status.APPROVED); }
+
+    private void join(long group, String studentId, StudyGroupMember.Role role, StudyGroupMember.Status status) {
         StudyGroupMember row = new StudyGroupMember();
         row.setGroupId(group);
         row.setStudentId(studentId);
         row.setRole(role);
-        row.setStatus(StudyGroupMember.Status.APPROVED);
+        row.setStatus(status);
         memberships.saveAndFlush(row);
     }
 
