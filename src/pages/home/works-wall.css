@@ -138,7 +138,8 @@
   right: var(--front-right);
   z-index: 1;
   overflow: hidden;
-  width: min(690px, 100% - var(--wall-text) - var(--front-right) - var(--wall-words) - 24px, (var(--wall-height) - 132px) * 1.6);
+  /* On a low screen the picture is cut at the bottom rather than the card made too narrow for its title. */
+  width: min(690px, 100% - var(--wall-text) - var(--front-right) - var(--wall-words) - 24px, max(440px, (var(--wall-height) - 132px) * 1.6));
   border: 1px solid var(--app-hairline);
   border-radius: 18px;
   background: var(--app-surface);
@@ -146,13 +147,13 @@
   transform: translateY(-50%);
 }
 
-.works-front__shot { position: relative; display: block; aspect-ratio: 16 / 10; background: var(--app-surface-soft); }
-.works-front__shot img { position: absolute; inset: 0; opacity: 0; transition: opacity .6s ease; }
+.works-front__shot { position: relative; display: block; width: 100%; aspect-ratio: 16 / 10; max-height: calc(var(--wall-height) - 132px); background: var(--app-surface-soft); }
+.works-front__shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; opacity: 0; transition: opacity .6s ease; }
 .works-front__shot img.is-on { opacity: 1; }
 .works-front > div { display: flex; min-height: 68px; align-items: center; gap: 8px; padding: 10px 12px 10px 18px; }
 .works-front p { min-width: 0; flex: 1; line-height: 1.3; }
 .works-front strong { display: block; overflow: hidden; font-size: 19px; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
-.works-front small { color: var(--app-muted); font-size: 14px; }
+.works-front small { display: block; overflow: hidden; color: var(--app-muted); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
 .works-front > div a { display: inline-flex; min-height: 44px; flex: none; align-items: center; gap: 5px; border-radius: 999px; padding: 0 14px; color: var(--app-accent-text); font-size: 15px; font-weight: 700; }
 .works-front > div .works-front__more { border: 1px solid var(--app-hairline-strong, var(--app-hairline)); border-radius: 12px; color: var(--app-text); }
 

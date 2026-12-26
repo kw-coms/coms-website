@@ -41,8 +41,10 @@ export function WorksWall({ works }: { works: WallWork[] }) {
   const calm = useCalm()
   const [still, setStill] = useState(false)
   const [at, setAt] = useState(0)
-  // While someone is on the front work it does not change under them.
-  const [held, setHeld] = useState(false)
+  // While someone is on the front work, with the pointer or the keyboard, it does not change under them.
+  const [hovered, setHovered] = useState(false)
+  const [focused, setFocused] = useState(false)
+  const held = hovered || focused
   const front = works[at % (works.length || 1)]
   useEffect(() => {
     if (still || calm || held || works.length < 2) return
@@ -87,7 +89,7 @@ export function WorksWall({ works }: { works: WallWork[] }) {
     <div className={`works-wall${still || calm ? ' is-still' : ''}`}>
       <div className="works-wall__columns" aria-hidden="true" onPointerMove={follow} onPointerLeave={leave}><div>{COLUMNS.map((part) => <ul key={part}>{column(part)}</ul>)}</div></div>
       {front && (
-        <section className="works-front" aria-label="부원 작품" onPointerEnter={() => setHeld(true)} onPointerLeave={() => setHeld(false)} onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}>
+        <section className="works-front" aria-label="부원 작품" onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}>
           <Link className="works-front__shot" to={`/apps/${front.id}`} tabIndex={-1} aria-hidden="true">
             {works.map((work) => <img key={work.id} className={work === front ? 'is-on' : undefined} src={work.image} alt="" decoding="async" width={1280} height={800} />)}
           </Link>

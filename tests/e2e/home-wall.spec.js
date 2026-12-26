@@ -81,6 +81,20 @@ test('the front work changes by itself, but not under the pointer and not after 
   await page.clock.runFor(15_000)
   await expect(title).toHaveText(held)
 
+  // The keyboard is on a link: a pointer that only passes over does not let the work change under it.
+  const more = page.locator('.works-front__more')
+  await more.focus()
+  await page.mouse.move(200, 850)
+  await page.clock.runFor(15_000)
+  await expect(title).toHaveText(held)
+  await expect(more).toBeFocused()
+  // And the other way round: the keyboard goes on while the pointer rests on the work.
+  await page.locator('.works-front').hover()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: '작품 움직임 멈추기' })).toBeFocused()
+  await page.clock.runFor(15_000)
+  await expect(title).toHaveText(held)
+
   await page.mouse.move(200, 850)
   await page.getByRole('button', { name: '작품 움직임 멈추기' }).click()
   await page.clock.runFor(15_000)
@@ -89,10 +103,21 @@ test('the front work changes by itself, but not under the pointer and not after 
 
 test('the front work leaves the words, the stop button and the question button free', async ({ page }) => {
   await withWorks(page, 9)
-  for (const [width, height] of [[900, 700], [1100, 620], [1280, 640], [1440, 900], [2056, 1169]]) {
+  const sizes = [[900, 700], [1100, 620], [1280, 640], [1440, 900], [2056, 1169]]
+  for (const [i, [width, height]] of [...sizes, ...sizes].entries()) {
+    // The second round is a member's home, where the band is lower.
+    if (i === sizes.length) {
+      await mockAdminApis(page)
+      await withWorks(page, 9)
+    }
     await page.setViewportSize({ width, height })
     await page.goto('/')
     await expect(page.locator('.works-front')).toBeVisible()
+    expect((await page.locator('.works-front p').boundingBox()).width, `${width}x${height} title`).toBeGreaterThan(90)
+    const card = await page.locator('.works-front').boundingBox()
+    const band = await wall(page).boundingBox()
+    expect(card.width - (await page.locator('.works-front img.is-on').boundingBox()).width, `${width}x${height} picture`).toBeLessThanOrEqual(2)
+    expect(card.y >= band.y && card.y + card.height <= band.y + band.height, `${width}x${height} inside the wall`).toBe(true)
     const meets = await page.evaluate(() => {
       const box = (el) => el.getBoundingClientRect()
       const text = (el) => { const range = document.createRange(); range.selectNodeContents(el); return range.getBoundingClientRect() }
