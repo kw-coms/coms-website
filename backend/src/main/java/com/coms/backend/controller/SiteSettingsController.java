@@ -63,7 +63,7 @@ public class SiteSettingsController {
 
     @PutMapping("/admin/club-channels")
     @PreAuthorize("@perm.has(authentication,'SITE_SETTINGS_EDIT')")
-    public ResponseEntity<ClubChannels> updateClubChannels(@RequestBody ClubChannels.UpdateRequest request,
+    public ResponseEntity<ClubChannels> updateClubChannels(@RequestBody ClubChannels.ClubChannelsUpdate request,
                                                            Authentication authentication) {
         ClubChannels saved = siteSettingsService.updateClubChannels(request);
         // No addresses in the audit log.

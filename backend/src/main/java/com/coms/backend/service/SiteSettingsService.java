@@ -80,7 +80,7 @@ public class SiteSettingsService {
         return readChannels(siteSettingsRepository.findById(SINGLETON_ID).orElseGet(this::createDefaults));
     }
 
-    public ClubChannels updateClubChannels(ClubChannels.UpdateRequest request) {
+    public ClubChannels updateClubChannels(ClubChannels.ClubChannelsUpdate request) {
         SiteSettings settings = siteSettingsRepository.findForUpdate().orElseGet(this::createDefaults);
         ClubChannels current = readChannels(settings);
         if (request.expectedRevision() != current.revision()) {

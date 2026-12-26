@@ -8,6 +8,6 @@ public record ClubChannels(int revision, List<Channel> channels) {
     public record Channel(String id, String name, String url, String description, String group) {
     }
 
-    public record UpdateRequest(int expectedRevision, List<Channel> channels) {
+    public record ClubChannelsUpdate(int expectedRevision, List<Channel> channels) {
     }
 }
