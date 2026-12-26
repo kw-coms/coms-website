@@ -56,9 +56,13 @@ public class StudyAccessService {
     }
 
     private boolean runs(StudyGroup group, String studentId) {
-        return studentId.equals(group.getLeaderStudentId())
-                || members.findByGroupIdAndStudentId(group.getId(), studentId).map(row -> coLeads(group, row)).orElse(false)
-                && accounts.findByStudentId(studentId).map(account -> account.getRole().isAtLeast(Member.Role.USER)).orElse(false);
+        return (studentId.equals(group.getLeaderStudentId())
+                || members.findByGroupIdAndStudentId(group.getId(), studentId).map(row -> coLeads(group, row)).orElse(false))
+                && isFullMember(studentId);
+    }
+
+    private boolean isFullMember(String studentId) {
+        return accounts.findByStudentId(studentId).map(account -> account.getRole().isAtLeast(Member.Role.USER)).orElse(false);
     }
 
     /** The row alone; the account must also still have USER rank. */
@@ -150,8 +154,7 @@ public class StudyAccessService {
     }
 
     public boolean isApprovedMember(Long groupId, String studentId) {
-        return studentId != null && accounts.findByStudentId(studentId)
-                .map(account -> account.getRole().isAtLeast(Member.Role.USER)).orElse(false)
+        return studentId != null && isFullMember(studentId)
                 && members.findByGroupIdAndStudentId(groupId, studentId)
                 .map(row -> row.getStatus() == StudyGroupMember.Status.APPROVED).orElse(false);
     }
@@ -172,8 +175,28 @@ public class StudyAccessService {
     }
 
     public boolean opensRoundFiles(StudyGroup group, String studentId) {
-        return group.getKind() == StudyGroup.Kind.STUDY && group.isMaterialsOpen() && !group.isHidden() && studentId != null
-                && accounts.findByStudentId(studentId).map(account -> account.getRole().isAtLeast(Member.Role.USER)).orElse(false);
+        return group.getKind() == StudyGroup.Kind.STUDY && group.isMaterialsOpen() && isPublished(group) && studentId != null && isFullMember(studentId);
+    }
+
+    /** Whether anyone outside the study may read about its rounds and people at all: approved by an officer and not hidden. */
+    public static boolean isPublished(StudyGroup group) {
+        return !group.isHidden() && group.getStatus() != StudyGroup.Status.PROPOSED;
+    }
+
+    /** The log and who took part: every full member, in the study or not; an unpublished study looks missing to outsiders. */
+    public StudyGroup requireStudyReader(Long groupId, String studentId) {
+        StudyGroup group = requireStudy(groupId);
+        if (!isPublished(group) && !canReadMaterials(groupId, studentId)) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "스터디를 찾을 수 없습니다.");
+        if (!isFullMember(studentId)) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "정회원부터 볼 수 있습니다.");
+        return group;
+    }
+
+    /** {@link #canReadMaterials} for a whole list: which of these studies the member is in or looks after. */
+    public Set<Long> insideOf(Collection<Long> groupIds, Member member) {
+        if (groupIds.isEmpty() || member == null || !member.getRole().isAtLeast(Member.Role.USER)) return Set.of();
+        if (permissions.has(member, Permission.ACTIVITY_WRITE)) return Set.copyOf(groupIds);
+        return members.findByStudentIdAndStatus(member.getStudentId(), StudyGroupMember.Status.APPROVED).stream()
+                .map(StudyGroupMember::getGroupId).filter(groupIds::contains).collect(Collectors.toSet());
     }
 
     /**

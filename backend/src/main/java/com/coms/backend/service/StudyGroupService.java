@@ -123,7 +123,8 @@ public class StudyGroupService {
                     round == null ? null : new NextRound(round.getId(), round.getRoundNo(), round.getDate(), round.getStartTime(), round.getTopic(), round.getPlace()),
                     !running.contains(id) ? null : leader ? 0L : openHomework.getOrDefault(id, 0L),
                     full && mine.get(id) == StudyGroupMember.Status.REMOVED ? true : null,
-                    coLeaders.getOrDefault(id, List.of()), reader ? done.getOrDefault(id, 0L) : null,
+                    coLeaders.getOrDefault(id, List.of()),
+                    reader && (StudyAccessService.isPublished(g) || officer || joined.contains(id)) ? done.getOrDefault(id, 0L) : null,
                     reader && joined.contains(id) ? own.getOrDefault(id, new Attendance(0, 0)) : null);
         }).toList();
         if (!signedIn || !"interest".equals(sort)) return result;
@@ -146,6 +147,7 @@ public class StudyGroupService {
         boolean leader = actorId != null && actorId.equals(group.getLeaderStudentId());
         boolean admin = manager || actorId != null && members.findByStudentId(actorId)
                 .map(actor -> permissions.has(actor, Permission.ACTIVITY_WRITE)).orElse(false);
+        List<Member> coLeaders = access.coLeadersOf(List.of(group)).getOrDefault(id, List.of());
         return new View(group.getId(), group.getName(), group.getDescription(), tags(group.getTopicTags()),
                 admin || leader ? group.getLeaderStudentId() : null, group.getLeaderStudentId() == null ? "리더 없음" : name(group.getLeaderStudentId()),
                 group.getTerm(), group.getSchedule(), group.getPlace(),
@@ -158,7 +160,7 @@ public class StudyGroupService {
                 group.getRoadmapNodeId(), manager ? group.getInviteCode() : null, group.isHidden(),
                 generations.of(group.getLeaderStudentId()), generations.profileId(group.getLeaderStudentId()), leader,
                 group.getAudience(), group.getPreparation(), group.isMaterialsOpen(),
-                coLeaders(List.of(group)).getOrDefault(id, List.of()), !leader && access.runs(id, actorId));
+                coLeaders.stream().map(StudyGroupService::coLeader).toList(), coLeaders.stream().anyMatch(m -> m.getStudentId().equals(actorId)));
     }
 
     public View create(Write write, String actorId, boolean direct) {
@@ -310,6 +312,7 @@ public class StudyGroupService {
         StudyGroup group = groups.findByIdForUpdate(id).orElseThrow(() -> notFound());
         access.requireStudy(id);
         access.requireOwner(group, access.requireMember(actorId));
+        if (group.getStatus() == StudyGroup.Status.PROPOSED) throw conflict("승인된 뒤에 자료를 공개할 수 있습니다.");
         group.setMaterialsOpen(open);
         return view(groups.saveAndFlush(group).getId(), actorId);
     }
@@ -357,6 +360,19 @@ public class StudyGroupService {
         // Members see each other by name and profile link; the manager needs the ids to approve or remove.
         return rows.stream().map(row -> memberView(row, names.get(row.getStudentId()), gens.get(row.getStudentId()),
                 manager || row.getStudentId().equals(actorId))).toList();
+    }
+
+    /** Who took part, for every full member: approved members only, the leader and the co-leaders first. No student id, no attendance. */
+    @Transactional(readOnly = true)
+    public List<Participant> participants(Long id, String actorId) {
+        access.requireStudyReader(id, actorId);
+        List<StudyGroupMember> rows = access.approvedMembers(id).stream()
+                .sorted(Comparator.comparing(StudyGroupMember::getRole).thenComparing(StudyGroupMember::getJoinedAt).thenComparing(StudyGroupMember::getId)).toList();
+        Map<String, MemberGenerations.Person> people = generations.of(rows.stream().map(StudyGroupMember::getStudentId).toList());
+        return rows.stream().filter(row -> people.containsKey(row.getStudentId())).map(row -> {
+            MemberGenerations.Person person = people.get(row.getStudentId());
+            return new Participant(person.name(), row.getRole(), person.profileId(), person.generation());
+        }).toList();
     }
 
     public MemberView decideMember(Long id, String studentId, boolean approved, String actorId) {
@@ -511,7 +527,11 @@ public class StudyGroupService {
 
     private Map<Long, List<CoLeader>> coLeaders(Collection<StudyGroup> of) {
         return access.coLeadersOf(of).entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey, row -> row.getValue().stream()
-                .map(m -> new CoLeader(m.getName(), m.getProfileId(), CommunityDisplayNames.generationNumber(m.getGeneration(), m.getStudentId()))).toList()));
+                .map(StudyGroupService::coLeader).toList()));
+    }
+
+    private static CoLeader coLeader(Member m) {
+        return new CoLeader(m.getName(), m.getProfileId(), CommunityDisplayNames.generationNumber(m.getGeneration(), m.getStudentId()));
     }
 
     private static Map<Long, Long> counts(List<StudyInterestRepository.GroupCount> rows) {

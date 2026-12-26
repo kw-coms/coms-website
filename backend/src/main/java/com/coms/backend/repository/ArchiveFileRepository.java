@@ -36,7 +36,8 @@ public interface ArchiveFileRepository extends JpaRepository<ArchiveFile, Long> 
                   exists (select m.id from StudyGroupMember m where m.groupId = a.studyGroupId
                     and m.studentId = :studentId and m.status = com.coms.backend.domain.StudyGroupMember.Status.APPROVED) or
                   (a.studySessionId is not null and exists (select o.id from StudyGroup o where o.id = a.studyGroupId
-                    and o.kind = com.coms.backend.domain.StudyGroup.Kind.STUDY and o.materialsOpen = true and o.hidden = false)))))
+                    and o.kind = com.coms.backend.domain.StudyGroup.Kind.STUDY and o.materialsOpen = true and o.hidden = false
+                    and o.status <> com.coms.backend.domain.StudyGroup.Status.PROPOSED)))))
               and (:studyGroupId is null or a.studyGroupId = :studyGroupId)
               and (:studySessionId is null or a.studySessionId = :studySessionId)
             order by a.uploadedAt desc

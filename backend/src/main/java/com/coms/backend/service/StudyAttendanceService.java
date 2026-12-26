@@ -78,9 +78,7 @@ public class StudyAttendanceService {
     /** The study log: every full member reads it, member of the study or not. Nothing else about a round goes out here. */
     @Transactional(readOnly = true)
     public List<StudyLogDto.Entry> log(Long groupId, String actor) {
-        StudyGroup group = access.requireStudy(groupId);
-        if (group.isHidden() && !access.canReadMaterials(groupId, actor)) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "스터디를 찾을 수 없습니다.");
-        if (!access.requireMember(actor).getRole().isAtLeast(Member.Role.USER)) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "정회원부터 스터디 일지를 볼 수 있습니다.");
+        access.requireStudyReader(groupId, actor);
         List<StudySession> rounds = sessions.findByGroupIdAndDateLessThanEqualOrderByDateDescRoundNoDesc(groupId, today());
         List<Long> ids = rounds.stream().map(StudySession::getId).toList();
         Map<Long, Long> checks = attendanceSessions.findByStudySessionIdIn(ids).stream()

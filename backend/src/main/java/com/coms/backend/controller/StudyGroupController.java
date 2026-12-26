@@ -85,6 +85,11 @@ public class StudyGroupController {
         return studies.memberList(id, auth.getName());
     }
 
+    @GetMapping("/{id}/participants")
+    public List<Participant> listStudyParticipants(@PathVariable Long id, Authentication auth) {
+        return studies.participants(id, auth.getName());
+    }
+
     @PutMapping("/{id}/members/{studentId}")
     public ResponseEntity<MemberView> decideStudyMember(@PathVariable Long id, @PathVariable String studentId,
                                              @Valid @RequestBody MembershipDecision decision, Authentication auth) {

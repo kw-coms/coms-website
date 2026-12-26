@@ -42,10 +42,13 @@ public final class StudyGroupDto {
                        @Schema(description = "true only when the leader removed the caller, who therefore cannot apply") @JsonInclude(JsonInclude.Include.NON_NULL) Boolean removed,
                        String term,
                        @Schema(description = "Empty for a guest") List<CoLeader> coLeaders,
-                       @Schema(description = "Rounds dated today or earlier; null for a guest or an account below USER") Long roundsDone,
+                       @Schema(description = "Rounds dated today or earlier; null for a guest, an account below USER, or an outsider of a study not approved yet") Long roundsDone,
                        @Schema(description = "The viewer's own, in a group they are an approved member of, ended ones included") Attendance myAttendance) {}
     @Schema(name = "StudyGroupCoLeader")
     public record CoLeader(String name, String profileId, @JsonInclude(JsonInclude.Include.NON_NULL) String generation) {}
+    /** Who took part, for every full member. Kept apart from MemberView, which carries student ids and applications. */
+    @Schema(name = "StudyGroupParticipant")
+    public record Participant(String name, StudyGroupMember.Role role, String profileId, String generation) {}
     @Schema(name = "StudyGroupMyAttendance")
     public record Attendance(long attended, long eligible) {}
     public enum MyStatus { LEADER, APPROVED, PENDING }

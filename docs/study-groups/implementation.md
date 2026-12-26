@@ -19,9 +19,10 @@ Group operations use `/api/study-groups`.
 | `POST /{id}/approve` | Activity managers. Approval moves proposals to recruiting. |
 | `POST /{id}/end`, `PUT /{id}/leader` | Owner. A leader hands the study to one of its approved members; an activity manager may name any USER or higher. |
 | `PUT /{id}/members/{studentId}/co-leader` | Owner of a study that has not ended. The member must be approved and of USER rank or higher. |
-| `PUT /{id}/materials-open` | Owner of a study, also after it ended. `true` lets every member of USER rank or higher list and read the files of its rounds. |
+| `PUT /{id}/materials-open` | Owner of a study an officer has approved, also after it ended. `true` lets every member of USER rank or higher list and read the files of its rounds, with the uploader's name. |
 | `POST /{id}/join` | USER or higher may apply to recruiting or active groups. ASSOCIATE may view groups and express interest. |
 | `DELETE /{id}/members/me` | Signed-in members may withdraw or leave. A leader can leave after replacement. |
+| `GET /{id}/participants` | USER or higher, for any study that is approved and not hidden, ended ones included. Approved members with name, generation, role and profile link. Never applications, removed members, student ids or attendance; it has its own DTO, `Participant`. |
 | `GET /{id}/members` | Participants see approved members. Group managers also see pending applications. |
 | `PUT /{id}/members/{studentId}`, `DELETE /{id}/members/{studentId}` | Group managers may decide pending applications and remove members. Removing a co-leader takes the owner. |
 | `GET /{id}/interest` | Signed-in members see totals and breakdowns. Group managers also see respondent identities. |
@@ -34,7 +35,7 @@ Round and attendance operations use `/api/study-groups/{groupId}`.
 | `GET /sessions`, `GET /sessions/{sessionId}` | Participants. Open codes appear for group managers. |
 | `POST /sessions`, `PUT /sessions/{sessionId}` | Group managers of recruiting or active groups. Round numbers are assigned per group. |
 | `POST /sessions/{sessionId}/attendance/open`, `POST /sessions/{sessionId}/attendance/close` | Group managers. Opening requires a recruiting or active group and a round dated today or earlier in Seoul. |
-| `GET /log` | USER or higher, for any study that is not hidden, ended ones included. Rounds dated today or earlier with number, date, topic, what was done, how many were present and how many files. Never names, notes, places, links, homework or codes; it has its own DTO, `StudyLogDto`. |
+| `GET /log` | USER or higher, for any study that is approved and not hidden, ended ones included. Rounds dated today or earlier with number, date, topic, what was done, how many were present and how many files. Never names, notes, places, links, homework or codes; it has its own DTO, `StudyLogDto`. |
 | `GET /sessions/{sessionId}/attendance/roster` | Participants. Historical marks remain visible after a member leaves. |
 | `PUT /sessions/{sessionId}/attendance/members/{studentId}` | Group managers can manually mark approved members on existing rounds at any group status, including rounds without a code. |
 | `GET /attendance/rates`, `GET /attendance/rates.csv` | Group managers. |
@@ -46,7 +47,8 @@ A rate includes past and current rounds tracked since a member was approved. Pre
 | --- | --- |
 | `GET /api/files?studyGroupId={id}&studySessionId={optionalRoundId}` | Participants. In a study with opened materials also USER or higher, who get the files of rounds only. |
 | `POST /api/files` with `studyGroupId` and optional `studySessionId` | Participants. A supplied round must belong to the group. |
-| Existing file detail, inline, primary download, attachment download and rich-media reads | Group files require participant access, or a round file of a study with opened materials. `StudyAccessService.canReadFile` decides for every one of them. Uploading, editing and deleting stay with participants. |
+| Existing file detail, inline, primary download, attachment download and rich-media reads | Group files require participant access, or a round file of a study with opened materials. `StudyAccessService.canReadFile` decides for every one of them. Uploading, editing, deleting and recommending stay with participants; `readOnly` in the answer says so to the screens. |
+| `PATCH /api/files/{id}/round` | Group managers put a study file without a round into a round of the same study, also after it ended. In a study with opened materials this shows the file to every member of USER rank or higher. |
 | `GET /api/admin/club-forms`, `POST /api/admin/club-forms` | Activity managers for STUDY forms. ADMIN manages every category. |
 | `PUT /api/admin/club-forms/{id}`, `DELETE /api/admin/club-forms/{id}`, `GET /api/admin/club-forms/{id}/responses`, `GET /api/admin/club-forms/{id}/aggregates` | Activity managers for STUDY forms. ADMIN manages every category. |
 | Existing `/api/club-forms` list, detail and response routes | Signed-in members, with the existing response acceptance and deadline checks. |

@@ -3,6 +3,8 @@ package com.coms.backend.controller;
 import com.coms.backend.domain.*;
 import com.coms.backend.repository.*;
 import com.coms.backend.security.JwtTokenProvider;
+import com.coms.backend.service.StudyAccessService;
+import com.coms.backend.service.StudyGroupService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -67,6 +69,8 @@ class StudyPageIntegrationTest {
     @Autowired RichBodyMediaRepository media;
     @Autowired NotificationRepository notifications;
     @Autowired EntityManager em;
+    @Autowired StudyAccessService access;
+    @Autowired StudyGroupService studies;
     private final ObjectMapper json = new ObjectMapper();
     private final LocalDate today = LocalDate.now(ZoneId.of("Asia/Seoul"));
     private long groupId;
@@ -287,6 +291,115 @@ class StudyPageIntegrationTest {
         assertThat(notifications.findTop30ByRecipientStudentIdOrderByCreatedAtDesc(MEMBER)).isEmpty();
     }
 
+    @Test void aLeaderBelowUserRunsNothingAndIsNotACoLeader() throws Exception {
+        long club = group("밴드", StudyGroup.Kind.CLUB, LEADER);
+        long album = body(send(post("/api/albums"), LEADER, json.createObjectNode().put("title", "합주").put("groupId", club)).andExpect(status().is2xxSuccessful())).get("id").asLong();
+        send(post(BASE + club + "/polls"), LEADER, poll()).andExpect(status().isCreated());
+        long poll = body(send(get(BASE + club + "/polls"), LEADER, null)).get(0).get("id").asLong();
+        assertThat(view(LEADER).node.get("coLeader").asBoolean()).isFalse();
+        for (long id : List.of(groupId, club)) assertThat(access.runs(id, LEADER)).isTrue();
+        rank(LEADER, Member.Role.ASSOCIATE);
+        View demoted = view(LEADER);
+        for (String field : List.of("coLeader", "manager")) assertThat(demoted.node.get(field).asBoolean()).as(field).isFalse();
+        for (long id : List.of(groupId, club)) assertThat(access.runs(id, LEADER)).isFalse();
+        // A 소모임 was already closed to them before it ever asks who runs it.
+        send(delete("/api/meeting-polls/" + poll), LEADER, null).andExpect(status().isNotFound());
+        send(delete("/api/albums/" + album), LEADER, null).andExpect(status().isNotFound());
+        rank(LEADER, Member.Role.USER);
+        send(delete("/api/meeting-polls/" + poll), LEADER, null).andExpect(status().is2xxSuccessful());
+        send(delete("/api/albums/" + album), LEADER, null).andExpect(status().is2xxSuccessful());
+    }
+
+    /** Deleting the leader's account ends the study; the co-leader looks after what is left and decides nothing more than before. */
+    @Test void whatACoLeaderStillDoesOnceTheLeadersAccountIsGone() throws Exception {
+        long id = round(today, "스택");
+        coLead(CO, true, LEADER).andExpect(status().isOk());
+        long inRound = upload(MEMBER, id), loose = upload(LEADER, null);
+        em.flush();
+        studies.deleteDataForMember(LEADER);
+        members.delete(members.findByStudentId(LEADER).orElseThrow());
+        em.flush();
+
+        String mine = BASE + groupId;
+        View view = view(CO);
+        assertThat(view.text("status")).isEqualTo("ENDED");
+        assertThat(view.node.get("leaderStudentId").isNull()).isTrue();
+        assertThat(view.text("leaderName")).isEqualTo("리더 없음");
+        for (String field : List.of("manager", "coLeader")) assertThat(view.node.get(field).asBoolean()).as(field).isTrue();
+        assertThat(roles(OUTSIDER)).containsExactly("이름 " + CO + " CO_LEADER", "이름 " + MEMBER + " MEMBER");
+        send(get(mine + "/log"), OUTSIDER, null).andExpect(status().isOk());
+
+        for (String path : List.of("/sessions", "/members", "/attendance/rates")) send(get(mine + path), CO, null).andExpect(status().isOk());
+        move(loose, id, CO).andExpect(status().isOk());
+        send(delete("/api/files/" + inRound), CO, null).andExpect(status().isNoContent());
+        // An ended study stays as it was.
+        long version = view.node.get("version").asLong();
+        send(put(mine), CO, intro().put("version", version)).andExpect(status().isConflict());
+        send(put(session(id)), CO, write(id).put("log", "늦은 기록")).andExpect(status().isConflict());
+        send(post(mine + "/sessions"), CO, json.createObjectNode().put("date", today.toString()).put("topic", "큐")).andExpect(status().isConflict());
+        send(post(mine + "/start"), CO, null).andExpect(status().isConflict());
+        // What only the owner decides falls to the officers, not to the co-leader.
+        open(true, CO).andExpect(status().isForbidden());
+        coLead(MEMBER, true, CO).andExpect(status().isForbidden());
+        for (String next : List.of(CO, MEMBER)) send(put(mine + "/leader"), CO, json.createObjectNode().put("studentId", next)).andExpect(status().isForbidden());
+        open(true, OFFICER).andExpect(status().isOk());
+        send(put(mine + "/leader"), OFFICER, json.createObjectNode().put("studentId", CO)).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ENDED"));
+        assertThat(roles(OUTSIDER)).containsExactly("이름 " + CO + " LEADER", "이름 " + MEMBER + " MEMBER");
+    }
+
+    // ---- who took part
+
+    @Test void everyFullMemberSeesWhoTookPartAndNobodyWhoDidNot() throws Exception {
+        coLead(CO, true, LEADER).andExpect(status().isOk());
+        for (StudyGroup.Status status : List.of(StudyGroup.Status.RECRUITING, StudyGroup.Status.ACTIVE, StudyGroup.Status.ENDED)) {
+            setStatus(status);
+            for (String who : List.of(OUTSIDER, PENDING, REMOVED, MEMBER, LEADER, OFFICER)) {
+                assertThat(roles(who)).as(who).containsExactly("이름 " + LEADER + " LEADER", "이름 " + CO + " CO_LEADER", "이름 " + MEMBER + " MEMBER");
+                for (JsonNode person : body(send(get(BASE + groupId + "/participants"), who, null)))
+                    assertThat(person.fieldNames()).toIterable().containsExactlyInAnyOrder("name", "role", "profileId", "generation");
+            }
+            send(get(BASE + groupId + "/participants"), ASSOCIATE, null).andExpect(status().isForbidden());
+            send(get(BASE + groupId + "/participants"), null, null).andExpect(status().isUnauthorized());
+            // The list for running the study, with the student ids, stays with its members.
+            send(get(BASE + groupId + "/members"), OUTSIDER, null).andExpect(status().isForbidden());
+        }
+        send(put(BASE + groupId + "/hidden"), OFFICER, json.createObjectNode().put("hidden", true)).andExpect(status().isOk());
+        for (String who : List.of(OUTSIDER, PENDING, REMOVED, ASSOCIATE)) send(get(BASE + groupId + "/participants"), who, null).andExpect(status().isNotFound());
+        for (String who : List.of(LEADER, MEMBER, OFFICER)) assertThat(roles(who)).hasSize(3);
+        long club = group("밴드", StudyGroup.Kind.CLUB, LEADER);
+        for (String who : List.of(LEADER, OUTSIDER, OFFICER)) send(get(BASE + club + "/participants"), who, null).andExpect(status().isNotFound());
+    }
+
+    /** Until an officer approves the proposal it is only an idea: nobody outside reads its rounds, names or files, on any path. */
+    @Test void aStudyNotApprovedYetShowsOutsidersNothingOfItsRounds() throws Exception {
+        long id = round(today, "스택");
+        long file = upload(MEMBER, id);
+        long mediaId = media(file);
+        StudyGroup proposal = groups.findById(groupId).orElseThrow();
+        proposal.setStatus(StudyGroup.Status.PROPOSED);
+        proposal.setMaterialsOpen(true); // however it got there
+        groups.saveAndFlush(proposal);
+
+        for (String who : List.of(OUTSIDER, PENDING, REMOVED)) {
+            for (String path : List.of("/log", "/participants")) send(get(BASE + groupId + path), who, null).andExpect(status().isNotFound());
+            assertClosed(who, file, mediaId);
+            assertThat(card(who).get("roundsDone").isNull()).as(who).isTrue();
+        }
+        for (String who : List.of(LEADER, MEMBER, OFFICER)) {
+            for (String path : List.of("/log", "/participants")) send(get(BASE + groupId + path), who, null).andExpect(status().isOk());
+            assertReadable(who, file, mediaId);
+            assertThat(card(who).get("roundsDone").asLong()).as(who).isEqualTo(1);
+        }
+        for (String who : List.of(LEADER, OFFICER)) for (boolean on : new boolean[]{true, false}) open(on, who).andExpect(status().isConflict());
+
+        send(post(BASE + groupId + "/approve"), OFFICER, null).andExpect(status().isOk());
+        for (String path : List.of("/log", "/participants")) send(get(BASE + groupId + path), OUTSIDER, null).andExpect(status().isOk());
+        assertReadable(OUTSIDER, file, mediaId);
+        assertThat(card(OUTSIDER).get("roundsDone").asLong()).isEqualTo(1);
+        open(false, LEADER).andExpect(status().isOk());
+        assertClosed(OUTSIDER, file, mediaId);
+    }
+
     // ---- the log
 
     @Test void everyFullMemberReadsTheLogAndNothingElseAboutTheRounds() throws Exception {
@@ -393,6 +506,64 @@ class StudyPageIntegrationTest {
         assertThat(files.findById(file).orElseThrow().getTitle()).isEqualTo("자료");
     }
 
+    @Test void whoeverOnlyReadsAnOpenedFileCannotRecommendIt() throws Exception {
+        long file = upload(MEMBER, round(today, "스택"));
+        open(true, LEADER).andExpect(status().isOk());
+        for (String who : List.of(OUTSIDER, PENDING, REMOVED)) {
+            for (int value : new int[]{1, 0}) send(post("/api/files/" + file + "/vote"), who, json.createObjectNode().put("value", value)).andExpect(status().isForbidden());
+            send(get("/api/files/" + file), who, null).andExpect(jsonPath("$.readOnly").value(true)).andExpect(jsonPath("$.upvotes").value(0));
+            assertThat(readOnly(file, who)).as(who).isTrue();
+        }
+        for (String who : List.of(LEADER, MEMBER, OFFICER)) {
+            send(post("/api/files/" + file + "/vote"), who, json.createObjectNode().put("value", 1)).andExpect(status().isOk()).andExpect(jsonPath("$.myVote").value(1));
+            assertThat(readOnly(file, who)).as(who).isFalse();
+        }
+        send(get("/api/files/" + file), OUTSIDER, null).andExpect(jsonPath("$.upvotes").value(3));
+        // A file of the club's own shelf is nobody's read-only file.
+        long shared = body(send(multipart("/api/files").file(new MockMultipartFile("files", "shared.pdf", "application/pdf", "%PDF-1.4".getBytes(StandardCharsets.UTF_8)))
+                .param("title", "공용"), MEMBER, null).andExpect(status().isOk())).get("id").asLong();
+        assertThat(readOnly(shared, OUTSIDER)).isFalse();
+        send(post("/api/files/" + shared + "/vote"), OUTSIDER, json.createObjectNode().put("value", 1)).andExpect(status().isOk());
+    }
+
+    @Test void whoeverManagesAStudyPutsALooseFileIntoOneOfItsOwnRounds() throws Exception {
+        long id = round(today, "스택"), other = round(today.minusDays(1), "배열");
+        long loose = upload(LEADER, null), mediaId = media(loose);
+        coLead(CO, true, LEADER).andExpect(status().isOk());
+        long elsewhere = group("운영체제", StudyGroup.Kind.STUDY, OUTSIDER);
+        long theirs = body(send(post(BASE + elsewhere + "/sessions"), OUTSIDER, json.createObjectNode().put("date", today.toString()).put("topic", "프로세스")).andExpect(status().isCreated())).get("id").asLong();
+
+        move(loose, id, MEMBER).andExpect(status().isForbidden());
+        for (String who : List.of(OUTSIDER, PENDING, REMOVED, ASSOCIATE)) move(loose, id, who).andExpect(status().isNotFound());
+        move(loose, id, null).andExpect(status().isUnauthorized());
+        // The round of another study, one that does not exist, none at all, and the file of a study that is not theirs.
+        for (String who : List.of(LEADER, CO, OFFICER)) for (long round : new long[]{theirs, 999_999}) move(loose, round, who).andExpect(status().isBadRequest());
+        send(patch("/api/files/" + loose + "/round"), LEADER, json.createObjectNode()).andExpect(status().isBadRequest());
+        move(loose, theirs, OUTSIDER).andExpect(status().isNotFound());
+        move(999_999, id, LEADER).andExpect(status().isNotFound());
+        long shared = body(send(multipart("/api/files").file(new MockMultipartFile("files", "shared.pdf", "application/pdf", "%PDF-1.4".getBytes(StandardCharsets.UTF_8)))
+                .param("title", "공용"), LEADER, null).andExpect(status().isOk())).get("id").asLong();
+        move(shared, id, LEADER).andExpect(status().isBadRequest());
+        assertThat(files.findById(loose).orElseThrow().getStudySessionId()).isNull();
+
+        open(true, LEADER).andExpect(status().isOk());
+        assertThat(code(get("/api/files/" + loose), OUTSIDER)).isEqualTo(404);
+        move(loose, id, CO).andExpect(status().isOk()).andExpect(jsonPath("$.studySessionId").value(id));
+        // Being in a round is what opens it, on every path.
+        assertReadable(OUTSIDER, loose, mediaId);
+        move(loose, id, CO).andExpect(status().isOk()); // a second tap
+        move(loose, other, CO).andExpect(status().isConflict());
+        move(loose, other, OUTSIDER).andExpect(status().isForbidden());
+        open(false, LEADER).andExpect(status().isOk());
+        assertClosed(OUTSIDER, loose, mediaId);
+
+        long byOfficer = upload(MEMBER, null), byLeader = upload(MEMBER, null);
+        move(byOfficer, id, OFFICER).andExpect(status().isOk());
+        setStatus(StudyGroup.Status.ENDED);
+        move(byLeader, id, LEADER).andExpect(status().isOk());
+        assertThat(ids(get("/api/files?studyGroupId=" + groupId + "&studySessionId=" + id), MEMBER)).containsExactlyInAnyOrder(loose, byOfficer, byLeader);
+    }
+
     // ---- the viewer's own participation
 
     @Test void theListShowsTheViewersOwnAttendanceAndNobodyElses() throws Exception {
@@ -474,6 +645,16 @@ class StudyPageIntegrationTest {
         return send(put(BASE + groupId + "/members/" + studentId + "/co-leader"), who, json.createObjectNode().put("coLeader", on));
     }
     private ResultActions open(boolean on, String who) throws Exception { return send(put(BASE + groupId + "/materials-open"), who, json.createObjectNode().put("open", on)); }
+    private ResultActions move(long file, long round, String who) throws Exception { return send(patch("/api/files/" + file + "/round"), who, json.createObjectNode().put("studySessionId", round)); }
+    private List<String> roles(String who) throws Exception {
+        List<String> found = new java.util.ArrayList<>();
+        body(send(get(BASE + groupId + "/participants"), who, null).andExpect(status().isOk())).forEach(person -> found.add(person.get("name").asText() + " " + person.get("role").asText()));
+        return found;
+    }
+    private boolean readOnly(long file, String who) throws Exception {
+        for (JsonNode row : body(send(get("/api/files"), who, null).andExpect(status().isOk()))) if (row.get("id").asLong() == file) return row.get("readOnly").asBoolean();
+        throw new AssertionError("the file is not listed for " + who);
+    }
     private void mark(long round, String studentId, String status) throws Exception {
         send(put(session(round) + "/attendance/members/" + studentId), LEADER, json.createObjectNode().put("status", status)).andExpect(status().isOk());
     }
