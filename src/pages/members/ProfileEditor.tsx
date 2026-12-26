@@ -46,6 +46,7 @@ export default function ProfileEditor() {
 }
 
 function EditorForm({ profile }: { profile: MemberProfile }) {
+  const { user } = useAuth()
   const queryClient = useQueryClient()
   const [draft, setDraft] = useState<Required<ProfileUpdate>>(() => ({
     headline: profile.headline, bio: profile.bio, interests: profile.interests,
@@ -76,6 +77,7 @@ function EditorForm({ profile }: { profile: MemberProfile }) {
     mutationFn: () => updateMyProfile({ ...draft, featuredBadges: badgesEdited ? featured : undefined, links }),
     onSuccess: (saved) => {
       queryClient.setQueryData(queryKeys.members.profile(saved.profileId), saved)
+      void queryClient.invalidateQueries({ queryKey: queryKeys.members.introductions() })
       setError('')
       showToast({ message: '프로필을 저장했어요.', tone: 'success' })
     },
@@ -100,6 +102,7 @@ function EditorForm({ profile }: { profile: MemberProfile }) {
           <p className="text-[13px] leading-snug text-[var(--app-muted)]">회원들이 보는 내 프로필을 꾸밉니다. 사진이 없으면 이름 글자와 프로필 색으로 보여요.</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {user?.role !== 'ASSOCIATE' && <Link to="/members" className={secondarySmallClass}>멤버 소개</Link>}
           <Link to="/rewards" className={secondarySmallClass}>보상·배경</Link>
           <Link to={memberProfilePath(profile.profileId)} className={secondarySmallClass}>내 프로필 보기</Link>
         </div>

@@ -41,6 +41,14 @@ export type ProfileUpdate = Pick<MemberProfile, 'headline' | 'bio' | 'interests'
 /** From the judge runner: practice solves only (battle and tournament solves stay private), `at` in epoch ms. */
 export type MemberSolves = { solved: number[]; recent: Array<{ number: number; at: number }> }
 
+/** One card of the members page: a member who wrote a line. */
+export type MemberIntroduction = Pick<MemberProfile, 'profileId' | 'name' | 'generation' | 'headline' | 'interests' | 'color' | 'mine'>
+  & { avatar: ProfileAvatar | null; background: ProfileBackground }
+
+export function getIntroductions(): Promise<MemberIntroduction[]> {
+  return request('/api/members/introductions')
+}
+
 export function getMemberProfile(profileId: string): Promise<MemberProfile> {
   return request(`/api/members/${encodeURIComponent(profileId)}/profile`)
 }
