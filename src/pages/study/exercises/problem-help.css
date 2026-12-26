@@ -2,12 +2,11 @@
 .judge-help h2 { margin: 0 0 20px; }
 .judge-help h3 { margin: 0; font-size: 17px; }
 .judge-help p { margin: 6px 0 0; color: var(--app-muted); font-size: 15px; line-height: 1.55; }
-.judge-help-hints { margin-bottom: 20px; }
+.judge-help-hints { margin-top: 20px; border-top: 1px solid var(--app-hairline); padding-top: 16px; }
 .judge-help-hint { padding: 14px 0; border-bottom: 1px solid var(--app-hairline); }
 .judge-help-hint > strong { font-size: 13px; color: var(--app-accent-text); }
 .judge-help-hint .ex-markdown p { margin: 7px 0 0; color: var(--app-text); }
 .judge-help button { min-height: 44px; margin-top: 14px; padding: 8px 15px; }
-.judge-help-discussion { border-top: 1px solid var(--app-hairline); padding-top: 16px; }
 .judge-help-discussion-head { display: flex; justify-content: space-between; align-items: start; gap: 14px; }
 .judge-help-discussion-head button { flex: none; margin-top: 0; }
 .judge-problem .judge-help-discussion ul { list-style: none; padding: 0; margin: 18px 0; }

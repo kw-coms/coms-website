@@ -18,6 +18,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -26,6 +27,7 @@ import java.util.Map;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * The site-wide member profile: what a member writes about themselves, and a read-only summary of their CTF solves and
@@ -81,14 +83,16 @@ public class MemberProfileService {
     private final MemberRewardService rewards;
     private final MemberAvatarService avatars;
     private final CtfCatalog catalog;
+    private final BannedStudentService banned;
 
     public MemberProfileService(JdbcClient jdbc, MemberRepository members, MemberRewardService rewards, MemberAvatarService avatars,
-                                CtfCatalog catalog) {
+                                CtfCatalog catalog, BannedStudentService banned) {
         this.jdbc = jdbc;
         this.members = members;
         this.rewards = rewards;
         this.avatars = avatars;
         this.catalog = catalog;
+        this.banned = banned;
     }
 
     /** The student id behind a public profile id; the controller turns the address into this before anything else. */
@@ -111,6 +115,42 @@ public class MemberProfileService {
     /** Whether a member has this id: checked before the runner is asked about it, so a made-up id costs no runner call. */
     public boolean exists(String studentId) {
         return members.existsByStudentId(studentId);
+    }
+
+    /**
+     * The members page: everyone who wrote a line and is a current full member. Writing the line is the consent, and
+     * clearing it takes the card away. Current: the account exists (withdrawal deletes it), can sign in (email
+     * verified, or the president's) and is not banned. Associates are left out, as they cannot open the page.
+     * Newest generation first, then name. A fixed number of queries, whatever the number of members.
+     */
+    public List<Introduction> introductions(String viewerId) {
+        record Row(String studentId, String profileId, String name, String generation, String headline, String interests,
+                   String color, String background) {}
+        List<Row> rows = jdbc.sql("""
+                        SELECT m.student_id, m.profile_id, m.name, m.generation, p.headline, p.interests, p.color, p.background
+                        FROM member_profiles p JOIN members m ON m.student_id = p.student_id
+                        WHERE p.headline <> '' AND m.role <> 'ASSOCIATE' AND (m.email_verified = TRUE OR m.role = 'ADMIN')""")
+                .query((rs, n) -> new Row(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5),
+                        rs.getString(6), rs.getString(7), rs.getString(8)))
+                .list();
+        Set<String> blocked = banned.activeBansAmong(rows.stream().map(Row::studentId).toList());
+        rows = rows.stream().filter(row -> !blocked.contains(row.studentId()) && !row.headline().isBlank())
+                .sorted(Comparator.comparingInt((Row row) -> generationRank(row.generation())).reversed()
+                        .thenComparing(Row::name).thenComparing(Row::profileId))
+                .toList();
+        Map<String, Avatar> photos = avatars.avatars(rows.stream().collect(Collectors.toMap(Row::studentId, Row::profileId)));
+        Map<String, Background> backgrounds = rewards.listBackgrounds(rows.stream().collect(Collectors.toMap(Row::studentId, Row::background)));
+        Background plain = new Background(MemberRewardService.DEFAULT_BACKGROUND, MemberRewardService.DEFAULT_BACKGROUND, null);
+        return rows.stream().map(row -> new Introduction(row.profileId(), row.name(), row.generation(), row.headline(),
+                        read(row.interests(), STRINGS), COLORS.contains(row.color()) ? row.color() : DEFAULT_COLOR,
+                        photos.get(row.studentId()), backgrounds.getOrDefault(row.studentId(), plain), row.studentId().equals(viewerId)))
+                .toList();
+    }
+
+    /** "60" or "60기" as 60; anything else sorts after every generation. */
+    private static int generationRank(String generation) {
+        String digits = generation == null ? "" : generation.strip().replaceAll("기$", "");
+        return digits.matches("\\d{1,3}") ? Integer.parseInt(digits) : 0;
     }
 
     /** {@code algo} is MemberRewardService.algoCount(studentId), read by the caller before this transaction. */

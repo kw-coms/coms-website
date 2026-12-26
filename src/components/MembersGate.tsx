@@ -5,6 +5,7 @@ import { useAuth } from '../contexts/useAuth'
 
 // One line per members-only section, by path prefix. Each states what the page holds.
 const SECTION_LINES: Array<[RegExp, string]> = [
+  [/^\/members\/?$/, '부원들이 직접 쓴 한 줄 소개를 모아 두었어요.'],
   [/^\/notices/, '공지와 스터디, 소모임, 홍보, 취업공고를 한곳에서 볼 수 있어요.'],
   [/^\/resources/, '세미나, 프로젝트, 학술회지 자료를 모아 두었어요.'],
   [/^\/community/, '동아리원들이 글을 올리고 이야기하는 게시판이에요.'],
@@ -23,7 +24,7 @@ const FALLBACK_LINE = '이 페이지는 로그인한 동아리원에게만 열�
  * Guide card for a guest on a members-only page: what it is, and the two ways forward.
  * `title` and `children` override the per-section copy (the study pages use their own). `heading` is h1 unless the page already has its own h1.
  */
-export default function MembersGate({ title = '동아리원 전용 공간이에요', heading = 'h1', children }: { title?: string; heading?: 'h1' | 'h2'; children?: React.ReactNode }) {
+export default function MembersGate({ title = '동아리원 전용 공간이에요', heading = 'h1', signedIn = false, children }: { title?: string; heading?: 'h1' | 'h2'; signedIn?: boolean; children?: React.ReactNode }) {
   const Heading = heading === 'h1' ? PageHeading : 'h2'
   const location = useLocation()
   const line = SECTION_LINES.find(([pattern]) => pattern.test(location.pathname))?.[1] ?? FALLBACK_LINE
@@ -32,11 +33,13 @@ export default function MembersGate({ title = '동아리원 전용 공간이에�
       <Lock size={28} aria-hidden="true" className="text-[var(--app-accent-text)]" />
       <Heading id="members-gate-title" className="text-xl font-bold text-[var(--app-text)]">{title}</Heading>
       <p className="!m-0 text-sm text-[var(--app-muted)]">{children ?? line}</p>
-      <p className="!m-0 text-sm text-[var(--app-muted)]">로그인하면 바로 볼 수 있어요. 아직 동아리원이 아니라면 가입 안내를 확인해 보세요.</p>
-      <div className="mt-2 flex flex-wrap justify-center gap-2">
-        <Link to="/login" state={{ from: location }} className="apple-action-primary inline-flex min-h-10 items-center justify-center px-5 py-2 text-sm">로그인</Link>
-        <Link to="/recruit" className="apple-action-secondary inline-flex min-h-10 items-center justify-center px-5 py-2 text-sm">가입 안내 보기</Link>
-      </div>
+      {!signedIn && <>
+        <p className="!m-0 text-sm text-[var(--app-muted)]">로그인하면 바로 볼 수 있어요. 아직 동아리원이 아니라면 가입 안내를 확인해 보세요.</p>
+        <div className="mt-2 flex flex-wrap justify-center gap-2">
+          <Link to="/login" state={{ from: location }} className="apple-action-primary inline-flex min-h-10 items-center justify-center px-5 py-2 text-sm">로그인</Link>
+          <Link to="/recruit" className="apple-action-secondary inline-flex min-h-10 items-center justify-center px-5 py-2 text-sm">가입 안내 보기</Link>
+        </div>
+      </>}
     </section>
   )
 }

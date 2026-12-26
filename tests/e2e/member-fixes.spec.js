@@ -799,6 +799,30 @@ test.describe('account settings', () => {
     expect(finished).toBe(1)
   })
 
+  test('a status asked before the link and answered after it does not say the account is not linked', async ({ page }) => {
+    await mockAdminApis(page)
+    let linked = false
+    let answerFirst
+    let asked = 0
+    await page.route('**/api/discord/status', async (route) => {
+      asked += 1
+      const json = { enabled: true, linked, roles: { generation: '60기', status: '재학생', department: null }, blocker: null }
+      if (asked === 1) await new Promise((resolve) => { answerFirst = resolve })
+      await route.fulfill({ json }).catch(() => {}) // the page may have dropped the request by now
+    })
+    await page.route('**/api/discord/finish', async (route) => {
+      await expect.poll(() => asked).toBe(1)
+      linked = true
+      return route.fulfill({ json: { generation: '60기', status: '재학생', department: null } })
+    })
+    await page.addInitScript(() => sessionStorage.setItem('coms.discord.state', 'coms-1'))
+    await page.goto('/settings?code=abc&state=coms-1')
+    const section = page.locator('details#settings-discord')
+    await expect(section.getByRole('status')).toHaveText('디스코드 역할을 맞췄어요.')
+    answerFirst()
+    await expect(section).toContainText('연결됨')
+  })
+
   test('phone: coming back from discord opens the section with the result', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await mockAdminApis(page)

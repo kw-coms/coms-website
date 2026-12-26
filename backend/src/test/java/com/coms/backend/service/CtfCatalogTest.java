@@ -14,7 +14,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class CtfCatalogTest {
-    private static final int CHALLENGE_COUNT = 412;
+    private static final int CHALLENGE_COUNT = 462;
     @TempDir Path dir;
 
     /** Digest of a flag invented here; the real digests live only on the server. */

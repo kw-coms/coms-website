@@ -41,6 +41,14 @@ export type ProfileUpdate = Pick<MemberProfile, 'headline' | 'bio' | 'interests'
 /** From the judge runner: practice solves only (battle and tournament solves stay private), `at` in epoch ms. */
 export type MemberSolves = { solved: number[]; recent: Array<{ number: number; at: number }> }
 
+/** One card of the members page: a member who wrote a line. */
+export type MemberIntroduction = Pick<MemberProfile, 'profileId' | 'name' | 'generation' | 'headline' | 'interests' | 'color' | 'mine'>
+  & { avatar: ProfileAvatar | null; background: ProfileBackground }
+
+export function getIntroductions(): Promise<MemberIntroduction[]> {
+  return request('/api/members/introductions')
+}
+
 export function getMemberProfile(profileId: string): Promise<MemberProfile> {
   return request(`/api/members/${encodeURIComponent(profileId)}/profile`)
 }
@@ -59,6 +67,21 @@ export async function resolveProfileId(studentId: string): Promise<string | null
 
 export function updateMyProfile(profile: ProfileUpdate): Promise<MemberProfile> {
   return request('/api/members/me/profile', { method: 'PUT', body: JSON.stringify(profile) })
+}
+
+/**
+ * The PUT replaces the whole profile, and another tab may have saved since the form was opened. So the profile is read
+ * again right before it, and only what `edited` changed from `opened` (the form as it was opened) replaces that.
+ */
+export async function saveProfileEdits(profileId: string, opened: Partial<ProfileUpdate>, edited: Partial<ProfileUpdate>): Promise<MemberProfile> {
+  const latest = await getMemberProfile(profileId)
+  const changed = (key: keyof ProfileUpdate) => edited[key] !== undefined && JSON.stringify(edited[key]) !== JSON.stringify(opened[key])
+  const pick = <Key extends 'headline' | 'bio' | 'interests' | 'links' | 'color'>(key: Key): MemberProfile[Key] =>
+    changed(key) ? edited[key] as MemberProfile[Key] : latest[key]
+  return updateMyProfile({
+    headline: pick('headline'), bio: pick('bio'), interests: pick('interests'), links: pick('links'), color: pick('color'),
+    featuredBadges: changed('featuredBadges') ? edited.featuredBadges : undefined, // left out: the server keeps its own
+  })
 }
 
 export function uploadMyAvatar(file: Blob): Promise<ProfileAvatar> {

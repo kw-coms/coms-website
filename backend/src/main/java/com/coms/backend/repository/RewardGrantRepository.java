@@ -16,6 +16,8 @@ public interface RewardGrantRepository extends JpaRepository<RewardGrant, Long> 
 
     List<RewardGrant> findByRewardIdAndStudentIdIn(Long rewardId, java.util.Collection<String> studentIds);
 
+    List<RewardGrant> findByStudentIdIn(java.util.Collection<String> studentIds);
+
     void deleteByStudentId(String studentId);
 
     void deleteByRewardId(Long rewardId);
