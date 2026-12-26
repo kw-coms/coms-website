@@ -20,6 +20,7 @@ const ClubCohorts = lazy(() => import('../pages/ClubCohorts'))
 const Admin = lazy(() => import('../pages/Admin'))
 const Community = lazy(() => import('../pages/Community'))
 const CommunityBookmarks = lazy(() => import('../pages/community/CommunityBookmarks'))
+const MemberIntros = lazy(() => import('../pages/members/MemberIntros'))
 const MemberProfile = lazy(() => import('../pages/members/MemberProfile'))
 const Rewards = lazy(() => import('../features/rewards/RewardsPage'))
 const ChangePassword = lazy(() => import('../pages/ChangePassword'))
@@ -211,6 +212,14 @@ export function CommunityBookmarksPage() {
   return (
     <PageShell wide full>
       <CommunityBookmarks onBack={() => navigate('/community')} />
+    </PageShell>
+  )
+}
+
+export function MemberIntrosPage() {
+  return (
+    <PageShell wide full>
+      <MemberIntros />
     </PageShell>
   )
 }

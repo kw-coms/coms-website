@@ -88,7 +88,7 @@ public class StudyGroupService {
         Collection<StudyGroup.Status> statuses = signedIn ? List.of(StudyGroup.Status.values())
                 : List.of(StudyGroup.Status.RECRUITING, StudyGroup.Status.ACTIVE);
         List<StudyGroup> visible = groups.findListed(kind, statuses, officer, joined.isEmpty() ? List.of(-1L) : joined,
-                PageRequest.of(0, MAX_LISTED));
+                LocalDate.now(clock.withZone(SEOUL)), PageRequest.of(0, MAX_LISTED));
         Map<String, String> names = names(visible.stream().map(StudyGroup::getLeaderStudentId).filter(Objects::nonNull).toList());
         Map<String, MemberGenerations.Person> leaders = generations.of(names.keySet());
         Map<Long, Long> unread = room.unreadCounts(actor, joined);

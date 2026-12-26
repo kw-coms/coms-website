@@ -22,6 +22,13 @@ public final class MemberProfileDto {
                           Avatar avatar, Background background) {}
 
     /**
+     * One card of the members page: only what the card shows. No student id, contact, bio, links or activity.
+     * {@code background} is the plain one unless the equipped one is free or an operator's grant.
+     */
+    public record Introduction(String profileId, String name, String generation, String headline, List<String> interests,
+                               String color, Avatar avatar, Background background, boolean mine) {}
+
+    /**
      * {@code type} is GITHUB, INSTAGRAM, EMAIL, TISTORY, VELOG, BLOG, LINKEDIN, YOUTUBE, BOJ (백준/solved.ac), NOTION or
      * WEBSITE; {@code url} is https, except an EMAIL link, which is {@code mailto:} and one address.
      */

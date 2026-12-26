@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertCircle, ArrowDown, ArrowUp, Check, Loader2, Plus, Trash2 } from 'lucide-react'
 import { useAuth } from '../../contexts/useAuth'
 import { showToast } from '../../components/common/Toast'
-import { getMemberProfile, updateMyProfile, type MemberProfile, type ProfileLinkType, type ProfileUpdate } from '../../services/memberProfileApi'
+import { getMemberProfile, saveProfileEdits, type MemberProfile, type ProfileLinkType, type ProfileUpdate } from '../../services/memberProfileApi'
 import { queryKeys } from '../../services/queryKeys'
 import {
   BIO_MAX, HEADLINE_MAX, MAX_FEATURED_BADGES, MAX_INTERESTS, MAX_LINKS, PROFILE_COLORS, PROFILE_INTERESTS, PROFILE_LINK_TYPES,
@@ -45,23 +45,29 @@ export default function ProfileEditor() {
   return <EditorForm profile={query.data} />
 }
 
+const toDraft = (profile: MemberProfile): Required<ProfileUpdate> => ({
+  headline: profile.headline, bio: profile.bio, interests: profile.interests,
+  // An email is edited as the bare address; the first version's 기타 is a website now.
+  links: profile.links.map((link) => link.type === 'EMAIL'
+    ? { ...link, url: link.url.replace(/^mailto:/i, '') }
+    : { ...link, type: linkTypeOption(link.type).value }),
+  color: profile.color, featuredBadges: profile.featuredBadges,
+})
+const linksToSend = (links: ProfileUpdate['links']) => links.map((link) => ({ ...link, url: linkUrlForSave(link.type, link.url) }))
+
 function EditorForm({ profile }: { profile: MemberProfile }) {
+  const { user } = useAuth()
   const queryClient = useQueryClient()
-  const [draft, setDraft] = useState<Required<ProfileUpdate>>(() => ({
-    headline: profile.headline, bio: profile.bio, interests: profile.interests,
-    // An email is edited as the bare address; the first version's 기타 is a website now.
-    links: profile.links.map((link) => link.type === 'EMAIL'
-      ? { ...link, url: link.url.replace(/^mailto:/i, '') }
-      : { ...link, type: linkTypeOption(link.type).value }),
-    color: profile.color, featuredBadges: profile.featuredBadges,
-  }))
+  const [draft, setDraft] = useState(() => toDraft(profile))
+  // The form as it was opened or last saved: what still equals it was not touched here.
+  const [opened, setOpened] = useState(draft)
   const [error, setError] = useState('')
   // Set by the badge buttons only: an untouched choice is left out of the save, so the server keeps what the rewards
   // page chose meanwhile, whatever the loaded profile still says.
   const [badgesEdited, setBadgesEdited] = useState(false)
   const set = (patch: Partial<Required<ProfileUpdate>>) => setDraft((current) => ({ ...current, ...patch }))
   const toggle = (list: string[], value: string) => list.includes(value) ? list.filter((item) => item !== value) : [...list, value]
-  const links = draft.links.map((link) => ({ ...link, url: linkUrlForSave(link.type, link.url) }))
+  const links = linksToSend(draft.links)
   const badLink = links.findIndex((link) => !isSafeLink(link.type, link.url))
   const moveLink = (from: number, to: number) => {
     const next = [...draft.links]
@@ -73,9 +79,18 @@ function EditorForm({ profile }: { profile: MemberProfile }) {
   const featured = draft.featuredBadges.filter((id) => earned.has(id))
 
   const save = useMutation({
-    mutationFn: () => updateMyProfile({ ...draft, featuredBadges: badgesEdited ? featured : undefined, links }),
-    onSuccess: (saved) => {
+    mutationFn: (sent: Required<ProfileUpdate>) => saveProfileEdits(profile.profileId, { ...opened, links: linksToSend(opened.links) },
+      { ...sent, featuredBadges: badgesEdited ? featured : undefined, links: linksToSend(sent.links) }),
+    onSuccess: (saved, sent) => {
+      // Untouched fields now show what was saved (another tab's values); anything typed during the save stays.
+      const fresh = toDraft(saved)
+      setOpened(fresh)
+      setDraft((current) => {
+        const kept = <Key extends keyof ProfileUpdate>(key: Key) => JSON.stringify(current[key]) === JSON.stringify(sent[key]) ? fresh[key] : current[key]
+        return { headline: kept('headline'), bio: kept('bio'), interests: kept('interests'), links: kept('links'), color: kept('color'), featuredBadges: kept('featuredBadges') }
+      })
       queryClient.setQueryData(queryKeys.members.profile(saved.profileId), saved)
+      void queryClient.invalidateQueries({ queryKey: queryKeys.members.introductions() })
       setError('')
       showToast({ message: '프로필을 저장했어요.', tone: 'success' })
     },
@@ -89,7 +104,7 @@ function EditorForm({ profile }: { profile: MemberProfile }) {
         : `${badLink + 1}번째 링크는 https:// 로 시작하는 주소여야 합니다.`)
       return
     }
-    save.mutate()
+    save.mutate(draft)
   }
 
   return (
@@ -100,6 +115,7 @@ function EditorForm({ profile }: { profile: MemberProfile }) {
           <p className="text-[13px] leading-snug text-[var(--app-muted)]">회원들이 보는 내 프로필을 꾸밉니다. 사진이 없으면 이름 글자와 프로필 색으로 보여요.</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {user?.role !== 'ASSOCIATE' && <Link to="/members" className={secondarySmallClass}>멤버 소개</Link>}
           <Link to="/rewards" className={secondarySmallClass}>보상·배경</Link>
           <Link to={memberProfilePath(profile.profileId)} className={secondarySmallClass}>내 프로필 보기</Link>
         </div>

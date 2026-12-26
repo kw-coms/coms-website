@@ -600,6 +600,35 @@ class StudyPageIntegrationTest {
         for (String field : List.of("myAttendance", "roundsDone")) assertThat(card(null).get(field).isNull()).as(field).isTrue();
     }
 
+    @Test void aProposalTakenBackIsListedOnlyForItsLeader() throws Exception {
+        List<String> others = List.of(CO, OUTSIDER, ASSOCIATE, OFFICER);
+        for (boolean ended : List.of(false, true)) {
+            long proposal = group("접은 제안", StudyGroup.Kind.STUDY, LEADER), club = group("접은 소모임", StudyGroup.Kind.CLUB, LEADER);
+            long together = group("둘이 하던 스터디", StudyGroup.Kind.STUDY, LEADER), held = group("회차를 연 스터디", StudyGroup.Kind.STUDY, LEADER);
+            join(together, MEMBER, StudyGroupMember.Status.APPROVED);
+            send(post(BASE + held + "/sessions"), LEADER, json.createObjectNode().put("date", today.toString()).put("topic", "첫 모임")).andExpect(status().isCreated());
+            // A round still ahead when the study ended was never held.
+            send(post(BASE + proposal + "/sessions"), LEADER, json.createObjectNode().put("date", today.plusDays(3).toString()).put("topic", "못 한 모임")).andExpect(status().isCreated());
+            if (ended) for (long id : List.of(proposal, club, together, held)) {
+                StudyGroup group = groups.findById(id).orElseThrow();
+                group.setStatus(StudyGroup.Status.ENDED);
+                groups.saveAndFlush(group);
+            }
+            assertThat(ids(get("/api/study-groups"), LEADER)).contains(proposal, together, held);
+            for (String who : others) {
+                List<Long> listed = ids(get("/api/study-groups"), who);
+                assertThat(listed).as(who).contains(together, held);
+                assertThat(listed.contains(proposal)).as("%s, ended %s", who, ended).isEqualTo(!ended);
+                assertThat(ids(get("/api/study-groups?kind=CLUB"), who)).as(who).contains(club);
+            }
+        }
+        // Its leader's account is gone: an officer may still name a new one, so the officer keeps finding it.
+        long orphan = group("리더 없는 스터디", StudyGroup.Kind.STUDY, MEMBER);
+        studies.deleteDataForMember(MEMBER);
+        assertThat(ids(get("/api/study-groups"), OFFICER)).contains(orphan);
+        assertThat(ids(get("/api/study-groups"), OUTSIDER)).doesNotContain(orphan);
+    }
+
     @Test void theListCostsTheSameHoweverManyStudiesHaveCoLeaders() throws Exception {
         coLead(CO, true, LEADER).andExpect(status().isOk());
         round(today, "스택");

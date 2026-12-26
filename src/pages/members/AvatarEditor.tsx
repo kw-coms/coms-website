@@ -43,6 +43,7 @@ export default function AvatarEditor({ profile, color }: { profile: MemberProfil
 
   const setAvatar = (avatar: MemberProfile['avatar']) => {
     queryClient.setQueryData<MemberProfile>(queryKeys.members.profile(profile.profileId), (current) => current && { ...current, avatar })
+    void queryClient.invalidateQueries({ queryKey: queryKeys.members.introductions() })
   }
   const upload = useMutation({
     mutationFn: async () => uploadMyAvatar(await cropped(picked!)),

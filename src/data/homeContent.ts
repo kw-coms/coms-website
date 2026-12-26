@@ -5,6 +5,7 @@ import {
   UserPlus,
   CalendarDays,
   CircuitBoard,
+  Contact,
   Code2,
   ClipboardCheck,
   Rocket,
@@ -472,6 +473,7 @@ export const navGroups: NavGroup[] = [
     label: '멤버',
     sub: 'Members',
     items: [
+      { id: 'member-intros', label: '멤버 소개', sub: 'Introductions', path: '/members', icon: Contact, auth: true, keywords: '부원 회원 소개 프로필 사람' },
       { id: 'notices', label: '공지', sub: 'Notices', path: '/notices', icon: Megaphone },
       { id: 'community', label: '커뮤니티', sub: 'Community', path: '/community', icon: MessagesSquare, auth: true },
       { id: 'resources', label: '자료실', sub: 'Resources', path: '/resources', icon: FolderOpen },

@@ -8,6 +8,7 @@ export default function ProblemStatement({ problem, onRunExample, runDisabled }:
 }) {
   return <div id="judge-statement" className="pj-statement ex-statement" role="region" aria-label="문제 설명">
     <section><h2>문제</h2><MiniMarkdown text={problem.statement} /></section>
+    {problem.constraints && <section><h2>제한 조건</h2><MiniMarkdown text={problem.constraints} /></section>}
     {problem.inputSpec && <section><h2>입력</h2><MiniMarkdown text={problem.inputSpec} /></section>}
     {problem.outputSpec && <section><h2>출력</h2><MiniMarkdown text={problem.outputSpec} /></section>}
     {problem.examples.map((example, index) => <section className="pj-example" key={index}>

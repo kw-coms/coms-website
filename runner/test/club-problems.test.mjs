@@ -318,7 +318,8 @@ test('delete and shrinking edits: a stale revision cannot delete, and an oversiz
 
 test('curated problems use the judge without exposing private cases or changing the proposal sequence', async () => {
   const { reference, ...problem } = draft();
-  const row = { number: 80_000, hints: ['힌트'], ...problem };
+  const row = { number: 80_000, hints: ['힌트'], ...problem, constraints: '두 정수는 양수입니다.',
+    examples: [{ ...problem.examples[0], explain: '1과 2를 더하면 3입니다.' }] };
   const numberedProblems = {};
   const store = memoryStore();
   const service = createClubProblems({ store, numberedProblems, catalog: [row] });
@@ -328,7 +329,10 @@ test('curated problems use the judge without exposing private cases or changing 
   assert.equal(problems[0].number, row.number);
   assert.deepEqual(problems[0].problem.hints, row.hints);
   assert.deepEqual(problems[0].problem.tests, []);
-  assert.deepEqual(numberedProblems[row.number].cases, [...row.examples, ...row.tests]);
+  assert.equal(problems[0].problem.constraints, row.constraints);
+  assert.deepEqual(problems[0].problem.examples, row.examples);
+  assert.deepEqual(numberedProblems[row.number].cases, [...problem.examples, ...row.tests]);
+  assert.throws(() => createClubProblems({ store, numberedProblems: {}, catalog: [{ ...row, constraints: 3 }] }));
   assert.equal(store.snapshot().nextNumber, 90_000);
   assert.throws(() => createClubProblems({ store, numberedProblems: {}, catalog: [row, row] }));
   assert.throws(() => createClubProblems({ store, numberedProblems: {}, catalog: [{ ...row, number: 90_000 }] }));
