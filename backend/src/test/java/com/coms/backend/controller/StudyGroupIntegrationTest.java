@@ -359,6 +359,10 @@ class StudyGroupIntegrationTest {
         group.setCapacity(null);
         groups.saveAndFlush(group);
         add(id, MANAGER, ASSOCIATE).andExpect(status().isConflict()); // full members only
+        // An officer who goes in is told to the leader like anyone else.
+        add(id, MANAGER, MANAGER).andExpect(status().isOk());
+        assertThat(notifications.findAll()).filteredOn(n -> LEADER.equals(n.getRecipientStudentId()))
+                .extracting(n -> n.getMessage()).contains(MEMBER + "님이 멤버로 추가되었습니다.", MANAGER + "님이 멤버로 추가되었습니다.");
         assertThat(memberships.findByGroupIdAndStudentId(id, ASSOCIATE)).isEmpty();
 
         // A removal and an application are both settled by it, and an ended study can still be completed.

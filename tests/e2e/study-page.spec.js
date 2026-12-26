@@ -346,6 +346,7 @@ test('an officer finds members by name and puts them in, one after another', asy
   await expect(found).toHaveCount(0)
   await field.fill('한새봄')
   await expect(found).toHaveCount(2)
+  await expect(page.getByText('2명을 찾았어요.')).toBeVisible()
   await expect(found.first()).toContainText('n1')
   await fits(page, 'member add')
   await found.getByRole('button', { name: '61기 한새봄 추가' }).click()
@@ -379,6 +380,7 @@ test('a refused member stays in the search with the reason, and only officers ge
   await page.getByRole('button', { name: '60기 한새봄 추가' }).click()
   await expect(page.getByRole('alert')).toHaveText('스터디 정원이 찼습니다.')
   await expect(page.getByLabel('멤버 추가')).toHaveValue('한새봄')
+  await expect(page.getByLabel('멤버 추가')).toBeFocused()
 
   await open(page, study({ manager: true, status: 'PROPOSED' }), { permissions: ['activity.write'] })
   await page.goto('/study/groups/42?tab=members')

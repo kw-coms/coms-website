@@ -407,12 +407,13 @@ public class StudyGroupService {
      * An ended study takes members too, so that a past one can show who took part.
      */
     public MemberView addMember(Long id, String studentId, String actorId) {
-        // Before the group is locked and the student id is looked at.
+        // Before the student id is looked at.
         requireActivityWrite(access.requireMember(actorId));
+        // The account first, then the group, as in appointLeader: a withdrawal at the same moment cannot leave a member without an account.
+        Member member = members.findWithLockByStudentId(studentId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다."));
         StudyGroup group = groups.findByIdForUpdate(id).orElseThrow(() -> notFound());
         if (group.getStatus() == StudyGroup.Status.PROPOSED) throw conflict("제안을 승인한 뒤에 멤버를 넣을 수 있습니다.");
-        Member member = members.findByStudentId(studentId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다."));
         if (!member.getRole().isAtLeast(Member.Role.USER)) throw conflict("정회원만 멤버로 넣을 수 있습니다.");
         StudyGroupMember row = memberships.findByGroupIdAndStudentId(id, studentId).orElseGet(StudyGroupMember::new);
         if (row.getStatus() == StudyGroupMember.Status.APPROVED) throw conflict("이미 멤버입니다.");
@@ -423,6 +424,9 @@ public class StudyGroupService {
         row.setJoinedAt(LocalDateTime.now(clock));
         memberships.saveAndFlush(row);
         notifications.notifyStudy(studentId, actorId, id, group.getName() + "의 멤버로 추가되었습니다.");
+        // Whoever runs the group always learns of it, also when officers put themselves in: a member reads the group's room.
+        notifications.notifyStudyMembers(access.runnersOf(List.of(id)).getOrDefault(id, Set.of()), actorId, id,
+                member.getName() + "님이 멤버로 추가되었습니다.");
         return memberView(row, member.getName(), generations.of(Set.of(studentId)).get(studentId));
     }
 
