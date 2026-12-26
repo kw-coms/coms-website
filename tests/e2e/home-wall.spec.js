@@ -25,21 +25,22 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => window.sessionStorage.setItem('coms.intro.played:v1', '1'))
 })
 
-test('the wall keeps moving under the pointer, names a work and opens it', async ({ page }) => {
+test('the wall keeps moving under the pointer, names a work and brings it to the front', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await withWorks(page, 8)
   await page.goto('/')
   await expect(wall(page).locator('img').first()).toHaveJSProperty('complete', true)
   await expect(page.getByRole('heading', { level: 1 })).toBeInViewport()
 
-  await page.mouse.move(1150, 420)
+  // Beside the front work, where the wall shows.
+  await page.mouse.move(1375, 500)
   const before = await lift(page)
   await expect.poll(() => lift(page)).not.toBe(before)
   // The pointer rests while the works pass under it: the name is always that of the work under the pointer.
   await expect(wall(page).locator('.is-named span')).toHaveCSS('opacity', '1')
   await page.locator('.works-wall ul').evaluateAll((all) => all.forEach((el) => el.getAnimations().forEach((move) => { move.currentTime += 14_000 })))
   await expect.poll(() => page.evaluate(() => {
-    const under = document.elementFromPoint(1150, 420)?.closest('.works-wall a') ?? null
+    const under = document.elementFromPoint(1375, 500)?.closest('.works-wall ul button') ?? null
     return under === document.querySelector('.works-wall .is-named')
   })).toBe(true)
 
@@ -50,10 +51,84 @@ test('the wall keeps moving under the pointer, names a work and opens it', async
   }))).toEqual([true, true, true])
   expect(await sideways(page)).toBe(0)
 
-  // Wait for a work under the pointer (it may be over the space between two), then open it.
+  // Wait for a work under the pointer (it may be over the space between two), then take it to the front.
   await expect(wall(page).locator('.is-named')).toHaveCount(1, { timeout: 8000 })
-  await page.mouse.click(1150, 420)
-  await expect(page).toHaveURL(/\/apps\/\d+$/)
+  const taken = await page.evaluate(() => {
+    const work = document.elementFromPoint(1375, 500).closest('.works-wall ul button')
+    work.click()
+    return work.querySelector('span').firstChild.textContent
+  })
+  const front = page.getByRole('region', { name: '부원 작품' })
+  await expect(front.locator('strong')).toHaveText(taken)
+  await expect(page).toHaveURL(/\/$/)
+  await expect(front.getByRole('link', { name: `${taken} 열어 보기` })).toHaveAttribute('href', `https://example.com/${taken.split(' ')[1]}`)
+  await front.getByRole('link', { name: `${taken} 자세히 보기` }).click()
+  await expect(page).toHaveURL(new RegExp(`/apps/${taken.split(' ')[1]}$`))
+})
+
+test('the front work changes by itself, but not under the pointer and not after the stop button', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.clock.install()
+  await withWorks(page, 8)
+  await page.goto('/')
+  const title = page.locator('.works-front strong')
+  const first = await title.textContent()
+  await page.clock.runFor(7100)
+  await expect(title).not.toHaveText(first)
+
+  await page.locator('.works-front').hover()
+  const held = await title.textContent()
+  await page.clock.runFor(15_000)
+  await expect(title).toHaveText(held)
+
+  // The keyboard is on a link: a pointer that only passes over does not let the work change under it.
+  const more = page.locator('.works-front__more')
+  await more.focus()
+  await page.mouse.move(200, 850)
+  await page.clock.runFor(15_000)
+  await expect(title).toHaveText(held)
+  await expect(more).toBeFocused()
+  // And the other way round: the keyboard goes on while the pointer rests on the work.
+  await page.locator('.works-front').hover()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: '작품 움직임 멈추기' })).toBeFocused()
+  await page.clock.runFor(15_000)
+  await expect(title).toHaveText(held)
+
+  await page.mouse.move(200, 850)
+  await page.getByRole('button', { name: '작품 움직임 멈추기' }).click()
+  await page.clock.runFor(15_000)
+  await expect(title).toHaveText(held)
+})
+
+test('the front work leaves the words, the stop button and the question button free', async ({ page }) => {
+  await withWorks(page, 9)
+  const sizes = [[900, 700], [1100, 620], [1280, 640], [1440, 900], [2056, 1169]]
+  for (const [i, [width, height]] of [...sizes, ...sizes].entries()) {
+    // The second round is a member's home, where the band is lower.
+    if (i === sizes.length) {
+      await mockAdminApis(page)
+      await withWorks(page, 9)
+    }
+    await page.setViewportSize({ width, height })
+    await page.goto('/')
+    await expect(page.locator('.works-front')).toBeVisible()
+    expect((await page.locator('.works-front p').boundingBox()).width, `${width}x${height} title`).toBeGreaterThan(90)
+    const card = await page.locator('.works-front').boundingBox()
+    const band = await wall(page).boundingBox()
+    expect(card.width - (await page.locator('.works-front img.is-on').boundingBox()).width, `${width}x${height} picture`).toBeLessThanOrEqual(2)
+    expect(card.y >= band.y && card.y + card.height <= band.y + band.height, `${width}x${height} inside the wall`).toBe(true)
+    const meets = await page.evaluate(() => {
+      const box = (el) => el.getBoundingClientRect()
+      const text = (el) => { const range = document.createRange(); range.selectNodeContents(el); return range.getBoundingClientRect() }
+      const front = box(document.querySelector('.works-front'))
+      const others = [...document.querySelectorAll('.compact-home__intro h1, .compact-home__intro p, .compact-home__intro a')].map((el) => [el.textContent, text(el)])
+      others.push(['stop', box(document.querySelector('.works-wall > button'))])
+      return others.filter(([, r]) => r.left < front.right && r.right > front.left && r.top < front.bottom && r.bottom > front.top).map(([name]) => name)
+    })
+    expect(meets, `${width}x${height}`).toEqual([])
+    expect(await sideways(page), `${width}x${height}`).toBe(0)
+  }
 })
 
 test('the stop button and the question button do not meet on a low screen', async ({ page }) => {
@@ -70,6 +145,12 @@ test('the wall stops with its button and the keyboard goes past the works', asyn
   await withWorks(page, 9)
   await page.goto('/')
   await page.getByRole('link', { name: '모집 공지', exact: true }).first().focus()
+  // Only the front work's two links lie between the words and the stop button, none of the moving copies.
+  const front = page.getByRole('region', { name: '부원 작품' })
+  for (const name of [/열어 보기$/, /자세히 보기$/]) {
+    await page.keyboard.press('Tab')
+    await expect(front.getByRole('link', { name })).toBeFocused()
+  }
   await page.keyboard.press('Tab')
   const stop = page.getByRole('button', { name: '작품 움직임 멈추기' })
   await expect(stop).toBeFocused()
@@ -132,6 +213,7 @@ test.describe('with reduced motion', () => {
     await page.waitForTimeout(300)
     expect(await lift(page)).toBe(at)
     await expect(wall(page).getByRole('button')).toHaveCount(0)
+    await expect(page.getByRole('region', { name: '부원 작품' }).getByRole('link', { name: /자세히 보기$/ })).toBeVisible()
   })
 })
 

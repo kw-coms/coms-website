@@ -341,6 +341,66 @@ class StudyGroupIntegrationTest {
                 .andExpect(jsonPath("$[0].removed").doesNotExist());
     }
 
+    @Test void anOfficerPutsMembersInWithoutAnApplication() throws Exception {
+        long id = propose();
+        add(id, MANAGER, MEMBER).andExpect(status().isConflict()); // still a proposal
+        mvc.perform(post("/api/study-groups/{id}/approve", id).cookie(cookie(MANAGER)).header("Origin", ORIGIN))
+                .andExpect(status().isOk());
+
+        add(id, MANAGER, MEMBER).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("APPROVED")).andExpect(jsonPath("$.role").value("MEMBER"));
+        assertThat(notifications.findAll()).filteredOn(n -> MEMBER.equals(n.getRecipientStudentId()))
+                .extracting(n -> n.getMessage()).containsExactly("자바 스터디의 멤버로 추가되었습니다.");
+        add(id, MANAGER, MEMBER).andExpect(status().isConflict()); // already in
+        add(id, MANAGER, "2026119999").andExpect(status().isNotFound());
+
+        StudyGroup group = groups.findById(id).orElseThrow();
+        add(id, MANAGER, MANAGER).andExpect(status().isConflict()); // two seats, both taken
+        group.setCapacity(null);
+        groups.saveAndFlush(group);
+        add(id, MANAGER, ASSOCIATE).andExpect(status().isConflict()); // full members only
+        // An officer who goes in is told to the leader like anyone else.
+        add(id, MANAGER, MANAGER).andExpect(status().isOk());
+        assertThat(notifications.findAll()).filteredOn(n -> LEADER.equals(n.getRecipientStudentId()))
+                .extracting(n -> n.getMessage()).contains(MEMBER + "님이 멤버로 추가되었습니다.", MANAGER + "님이 멤버로 추가되었습니다.");
+        assertThat(memberships.findByGroupIdAndStudentId(id, ASSOCIATE)).isEmpty();
+
+        // A removal and an application are both settled by it, and an ended study can still be completed.
+        StudyGroupMember row = memberships.findByGroupIdAndStudentId(id, MEMBER).orElseThrow();
+        for (StudyGroupMember.Status before : java.util.List.of(StudyGroupMember.Status.REMOVED, StudyGroupMember.Status.PENDING)) {
+            row.setStatus(before);
+            memberships.saveAndFlush(row);
+            group.setStatus(StudyGroup.Status.ENDED);
+            groups.saveAndFlush(group);
+            add(id, MANAGER, MEMBER).andExpect(status().isOk());
+            assertThat(memberships.findByGroupIdAndStudentId(id, MEMBER).orElseThrow().getStatus())
+                    .isEqualTo(StudyGroupMember.Status.APPROVED);
+        }
+    }
+
+    @Test void onlyOfficersLookMembersUpAndPutThemIn() throws Exception {
+        long id = propose();
+        mvc.perform(post("/api/study-groups/{id}/approve", id).cookie(cookie(MANAGER)).header("Origin", ORIGIN))
+                .andExpect(status().isOk());
+        // The leader runs the study but may not try out student ids; the answer is the same for one that does not exist.
+        for (String actor : java.util.List.of(LEADER, MEMBER, ASSOCIATE)) {
+            add(id, actor, MEMBER).andExpect(status().isForbidden());
+            add(id, actor, "2026119999").andExpect(status().isForbidden());
+            mvc.perform(get("/api/study-groups/{id}/member-candidates", id).param("query", "20261124").cookie(cookie(actor)))
+                    .andExpect(status().isForbidden());
+        }
+        mvc.perform(get("/api/study-groups/{id}/member-candidates", id).param("query", "20261124")).andExpect(status().isUnauthorized());
+        assertThat(memberships.findByGroupIdAndStudentId(id, MEMBER)).isEmpty();
+
+        JsonNode found = body(get("/api/study-groups/{id}/member-candidates", id).param("query", " 20261124 ").cookie(cookie(MANAGER)));
+        assertThat(found.findValuesAsText("studentId")).containsExactly(LEADER, MEMBER, ASSOCIATE, MANAGER);
+        assertThat(found.get(2).path("fullMember").asBoolean()).isFalse();
+        assertThat(found.get(1).path("fullMember").asBoolean()).isTrue();
+        assertThat(found.get(1).properties()).extracting(java.util.Map.Entry::getKey)
+                .containsExactlyInAnyOrder("studentId", "name", "generation", "fullMember");
+        assertThat(body(get("/api/study-groups/{id}/member-candidates", id).param("query", "2").cookie(cookie(MANAGER)))).isEmpty();
+    }
+
     @Test void deletedLeaderLosesMembershipAndGroupIsEnded() throws Exception {
         long id = propose();
         save("removed", Member.Role.USER);
@@ -424,6 +484,11 @@ class StudyGroupIntegrationTest {
     private JsonNode body(org.springframework.test.web.servlet.RequestBuilder request) throws Exception {
         return json.readTree(mvc.perform(request).andExpect(status().isOk()).andReturn().getResponse()
                 .getContentAsString(StandardCharsets.UTF_8));
+    }
+
+    private org.springframework.test.web.servlet.ResultActions add(long id, String actor, String studentId) throws Exception {
+        return mvc.perform(post("/api/study-groups/{id}/members", id).cookie(cookie(actor)).header("Origin", ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"studentId\":\"" + studentId + "\"}"));
     }
 
     private long propose() throws Exception {

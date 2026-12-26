@@ -51,6 +51,9 @@ export const setStudyGroupHidden = (id: number, hidden: boolean): Promise<GroupV
 export const rotateInviteCode = (id: number): Promise<GroupView> => request(`${groupPath(id)}/invite-code`, { method: 'POST' })
 export const leaveStudyGroup = (id: number): Promise<void> => requestNoContent(`${groupPath(id)}/members/me`, { method: 'DELETE' })
 export const listStudyMembers = (id: number): Promise<Membership[]> => request(`${groupPath(id)}/members`)
+export type MemberCandidate = { studentId: string; name: string; generation: string | null; fullMember: boolean }
+export const findStudyMemberCandidates = (id: number, query: string): Promise<MemberCandidate[]> => request(`${groupPath(id)}/member-candidates?query=${encodeURIComponent(query)}`)
+export const addStudyMember = (id: number, studentId: string): Promise<Membership> => request(`${groupPath(id)}/members`, { method: 'POST', body: JSON.stringify({ studentId }) })
 export const decideStudyMember = (id: number, studentId: string, approved: boolean): Promise<void> => request(`${groupPath(id)}/members/${encodeURIComponent(studentId)}`, { method: 'PUT', body: JSON.stringify({ approved }) })
 export const restoreStudyMember = (id: number, studentId: string): Promise<Membership> => request(`${groupPath(id)}/members/${encodeURIComponent(studentId)}/restore`, { method: 'POST' })
 export const removeStudyMember = (id: number, studentId: string): Promise<void> => requestNoContent(`${groupPath(id)}/members/${encodeURIComponent(studentId)}`, { method: 'DELETE' })

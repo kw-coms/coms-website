@@ -123,6 +123,16 @@ public class StudyGroupController {
         return studies.memberList(id, auth.getName());
     }
 
+    @PostMapping("/{id}/members")
+    public MemberView addStudyMember(@PathVariable Long id, @Valid @RequestBody MemberAdd write, Authentication auth) {
+        return studies.addMember(id, write.studentId(), auth.getName());
+    }
+
+    @GetMapping("/{id}/member-candidates")
+    public List<MemberCandidate> findStudyMemberCandidates(@PathVariable Long id, @RequestParam String query, Authentication auth) {
+        return studies.memberCandidates(id, query, auth.getName());
+    }
+
     @GetMapping("/{id}/participants")
     public List<Participant> listStudyParticipants(@PathVariable Long id, Authentication auth) {
         return studies.participants(id, auth.getName());

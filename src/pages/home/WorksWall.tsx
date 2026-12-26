@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowUpRight, Pause, Play } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Pause, Play } from 'lucide-react'
 import { useCalm } from '../../hooks/useCalm'
 import { listClubProjects } from '../../services/clubProjectApi'
 import { projectImageHref, safeProjectLinkUrl } from '../../utils/appProjectUrls'
@@ -14,6 +14,7 @@ export type WallWork = HomeProject & { image: string }
 
 const COLUMNS = [0, 1, 2]
 const SHOWN = 9
+const FRONT_MS = 7000
 /** Two different works to a column. With fewer the wall would only repeat itself. */
 const FEWEST = 6
 
@@ -33,12 +34,23 @@ export function useWallWorks(enabled: boolean): WallWork[] | null {
 }
 
 /**
- * Wide screens: members' works drift behind the club's name, from edge to edge. For the pointer only: the same works are
- * one link away under "부원 작품", so the keyboard and a screen reader are not led through moving copies.
+ * Wide screens: members' works drift dimly behind the club's name, and one of them stands in front with its links. The wall
+ * is for the pointer only (a click brings that work to the front), so the keyboard is not led through moving copies.
  */
 export function WorksWall({ works }: { works: WallWork[] }) {
   const calm = useCalm()
   const [still, setStill] = useState(false)
+  const [at, setAt] = useState(0)
+  // While someone is on the front work, with the pointer or the keyboard, it does not change under them.
+  const [hovered, setHovered] = useState(false)
+  const [focused, setFocused] = useState(false)
+  const held = hovered || focused
+  const front = works[at % (works.length || 1)]
+  useEffect(() => {
+    if (still || calm || held || works.length < 2) return
+    const timer = window.setTimeout(() => setAt((now) => (now + 1) % works.length), FRONT_MS)
+    return () => window.clearTimeout(timer)
+  }, [still, calm, held, at, works.length])
   // The browser looks for :hover again only when the pointer moves, but here the works move: a resting pointer would go on
   // naming the one that has left. So the wall looks for itself, a few times a second while the pointer is on it.
   const pointer = useRef<{ x: number; y: number } | null>(null)
@@ -66,16 +78,28 @@ export function WorksWall({ works }: { works: WallWork[] }) {
     const items = works.filter((_, i) => i % COLUMNS.length === part)
     return Array.from({ length: items.length && 2 * Math.ceil(6 / items.length) }, (_, copy) => items.map((work) => (
       <li key={`${work.id}-${copy}`}>
-        <Link to={`/apps/${work.id}`} tabIndex={-1} data-tile={`${work.id}-${copy}`} className={named === `${work.id}-${copy}` ? 'is-named' : undefined}>
+        <button type="button" tabIndex={-1} data-tile={`${work.id}-${copy}`} className={named === `${work.id}-${copy}` ? 'is-named' : undefined} onClick={() => setAt(works.indexOf(work))}>
           <img src={work.image} alt="" loading="lazy" decoding="async" width={1280} height={800} />
           <span>{work.title}{work.madeBy && <small>{work.madeBy}</small>}</span>
-        </Link>
+        </button>
       </li>
     )))
   }
   return (
     <div className={`works-wall${still || calm ? ' is-still' : ''}`}>
       <div className="works-wall__columns" aria-hidden="true" onPointerMove={follow} onPointerLeave={leave}><div>{COLUMNS.map((part) => <ul key={part}>{column(part)}</ul>)}</div></div>
+      {front && (
+        <section className="works-front" aria-label="부원 작품" onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}>
+          <Link className="works-front__shot" to={`/apps/${front.id}`} tabIndex={-1} aria-hidden="true">
+            {works.map((work) => <img key={work.id} className={work === front ? 'is-on' : undefined} src={work.image} alt="" decoding="async" width={1280} height={800} />)}
+          </Link>
+          <div>
+            <p><strong>{front.title}</strong>{front.madeBy && <small>{front.madeBy}</small>}</p>
+            {safeProjectLinkUrl(front.linkUrl) && <a href={safeProjectLinkUrl(front.linkUrl)!} target="_blank" rel="noreferrer" aria-label={`${front.title} 열어 보기`}>열어 보기 <ArrowUpRight size={16} aria-hidden="true" /></a>}
+            <Link className="works-front__more" to={`/apps/${front.id}`} aria-label={`${front.title} 자세히 보기`}>자세히 보기 <ArrowRight size={16} aria-hidden="true" /></Link>
+          </div>
+        </section>
+      )}
       {works.length > 0 && !calm && (
         <button type="button" aria-label={still ? '작품 다시 움직이기' : '작품 움직임 멈추기'} onClick={() => setStill(!still)}>
           {still ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}
