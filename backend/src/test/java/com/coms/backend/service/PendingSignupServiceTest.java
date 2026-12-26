@@ -1029,6 +1029,19 @@ class PendingSignupServiceTest {
     }
 
     @Test
+    @DisplayName("the approval mail links the channels page when the public address is configured")
+    void approvalMailLinksTheChannelsPage() {
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "publicBaseUrl", "https://club.example.test/");
+        eligibleMemberService.addGraduateSingle("김졸업", null, "50", "01011112222", null, null, "2015123456", null);
+        SignupStartResponse started = start(
+                graduateRequest("김졸업", "GENERATION", "50", "grad-link@example.com", "01099998888"), "198.51.100.44");
+        service.confirm(started.studentId(), sentCode(), token, clientIp);
+        service.approve(pendingRepository.findByStudentId("2015123456").orElseThrow().getId());
+        verify(emailVerificationSender).sendExternalInvite(org.mockito.ArgumentMatchers.eq("grad-link@example.com"), anyString(),
+                org.mockito.ArgumentMatchers.endsWith("\nhttps://club.example.test/channels"));
+    }
+
+    @Test
     @DisplayName("graduate row with a real 학번 signs up by 기수 and by 학번+이름, account id is the 학번")
     void graduateWithStudentIdCanSignUpByGenerationAndByStudentId() {
         eligibleMemberService.addGraduateSingle("김졸업", null, "50", "01011112222", null, null, "2015123456", null);
@@ -1040,6 +1053,10 @@ class PendingSignupServiceTest {
         assertThat(service.confirm(byGeneration.studentId(), sentCode(), token, clientIp)).isFalse();
         assertThat(memberRepository.findByStudentId("2015123456")).isEmpty();
         service.approve(pendingRepository.findByStudentId("2015123456").orElseThrow().getId());
+        // The approval mail points to the members-only page, never at a chat address.
+        // No public base URL is configured here, so the mail has the sentence and no address.
+        verify(emailVerificationSender).sendExternalInvite(org.mockito.ArgumentMatchers.eq("grad-gen@example.com"), anyString(),
+                org.mockito.ArgumentMatchers.argThat(body -> body.contains("동아리 채널에서 카카오톡 방과 디스코드") && !body.contains("/channels")));
         Member member = memberRepository.findByStudentId("2015123456").orElseThrow();
         assertThat(member.getGeneration()).isEqualTo("50");
 

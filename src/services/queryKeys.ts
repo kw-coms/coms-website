@@ -21,6 +21,7 @@ export const queryKeys = {
     solves: (profileId) => [...queryKeys.members.all, 'solves', String(profileId)],
     rewards: (studentId) => [...queryKeys.members.all, 'rewards', String(studentId)],
   },
+  channels: (viewer: string) => ['club-channels', viewer],
   permissions: {
     all: ['permissions'],
     mine: () => [...queryKeys.permissions.all, 'me'],

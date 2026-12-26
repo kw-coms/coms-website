@@ -45,6 +45,7 @@ import {
   CommunityPage,
   CommunityBookmarksPage,
   MemberIntrosPage,
+  ClubChannelsPage,
   MemberProfilePage,
   RewardsPage,
   LegacyMemberProfileRedirect,
@@ -73,6 +74,7 @@ import SiteTour from './components/tour/SiteTour'
 import AskWidget from './components/ask/AskWidget'
 import AppearanceControl from './components/AppearanceControl'
 import PerfNotice from './components/PerfNotice'
+import ChannelsWelcome from './components/ChannelsWelcome'
 import { retroWindowTitle } from './pages/home/themes/retro/windowTitles'
 import HomeView from './pages/home/HomeView'
 import { useSpotlight } from './hooks/useSpotlight'
@@ -287,6 +289,8 @@ function App() {
       <ScrollToTop />
       <GlobalNavigation />
       <SectionTabs />
+      {/* Before the page: the keyboard and a screen reader meet it first. */}
+      {location.pathname === '/' && <ChannelsWelcome />}
       <div key={page} id="main-content" tabIndex={-1} className={`coms-page-enter${location.pathname === '/' ? '' : ' coms-inner-page'}`} style={appearanceTheme === 'retro' ? { '--rs-page-title': JSON.stringify(retroWindowTitle(location.pathname)) } as React.CSSProperties : undefined}>
       <RouteErrorBoundary>
       <Routes location={location}>
@@ -364,6 +368,7 @@ function App() {
         <Route path="/community/bookmarks" element={<RequireAuth><CommunityBookmarksPage /></RequireAuth>} />
         <Route path="/community/members/:studentId" element={<LegacyMemberProfileRedirect />} />
         <Route path="/community/:id" element={<RequireAuth><CommunityPage /></RequireAuth>} />
+        <Route path="/channels" element={<RequireAuth><ClubChannelsPage /></RequireAuth>} />
         <Route path="/members" element={<RequireAuth><MemberIntrosPage /></RequireAuth>} />
         <Route path="/members/:profileId" element={<RequireAuth><MemberProfilePage /></RequireAuth>} />
         <Route path="/rewards" element={<RequireAuth><RewardsPage /></RequireAuth>} />

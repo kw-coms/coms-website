@@ -13,6 +13,7 @@ import com.coms.backend.security.ClientIpResolver;
 import com.coms.backend.security.SlidingWindowRateLimiter;
 import jakarta.persistence.EntityManager;
 import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -98,6 +99,8 @@ public class PendingSignupService {
     private final EligibleMemberService eligibleMemberService;
     private final PasswordEncoder passwordEncoder;
     private final EmailVerificationSender emailVerificationSender;
+    @Value("${app.public-base-url:}")
+    private String publicBaseUrl;
     private final BannedStudentService bannedStudentService;
     private final BannedStudentRepository bannedStudentRepository;
     private final AuditLogService auditLogService;
@@ -369,9 +372,17 @@ public class PendingSignupService {
         PendingSignup approved = decided.getFirst();
         emailVerificationSender.sendExternalInvite(approved.getEmail(), "[COM's] 가입이 확인되었습니다",
                 approved.getName() + "님, 운영진이 명부를 확인해 가입을 승인했습니다.\n\n"
-                        + "이제 가입할 때 쓴 학번이나 이메일과 비밀번호로 로그인할 수 있습니다.");
+                        + "이제 가입할 때 쓴 학번이나 이메일과 비밀번호로 로그인할 수 있습니다.\n\n"
+                        + channelsHint());
         decided.stream().skip(1).forEach(this::mailRejection);
         return approved.getStudentId();
+    }
+
+    /** Where the chat links are. The links themselves never go into a mail: only signed-in members see them. */
+    private String channelsHint() {
+        String base = publicBaseUrl == null ? "" : publicBaseUrl.trim().replaceAll("/+$", "");
+        return "로그인하면 동아리 채널에서 카카오톡 방과 디스코드에 들어올 수 있어요."
+                + (base.isEmpty() ? "" : "\n" + base + "/channels");
     }
 
     /**

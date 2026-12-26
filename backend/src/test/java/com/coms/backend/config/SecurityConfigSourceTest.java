@@ -84,6 +84,12 @@ class SecurityConfigSourceTest {
         // 판정은 SiteSettingsController 가 한다 — 익명 요청은 여전히 통과 못 한다.
         assertThat(source).contains("auth.requestMatchers(\"/api/club-room\").authenticated()");
         assertThat(source).doesNotContain("auth.requestMatchers(\"/api/club-room\").permitAll()");
+        // The chat and invite addresses: never open to a guest, and written only with the site-settings permission.
+        assertThat(source).contains("auth.requestMatchers(\"/api/club-channels\").authenticated()");
+        assertThat(source).contains("auth.requestMatchers(\"/api/admin/club-channels\").authenticated()");
+        assertThat(source).doesNotContain("club-channels\").permitAll()");
+        assertThat(source.indexOf("/api/admin/club-channels"))
+                .isLessThan(source.indexOf("auth.requestMatchers(\"/api/admin/**\").hasRole(\"ADMIN\")"));
         assertThat(controller("SiteSettingsController.java"))
                 .contains("@PreAuthorize(\"@perm.has(authentication,'CLUB_ROOM_VIEW')\")")
                 .contains("@PreAuthorize(\"@perm.has(authentication,'SITE_SETTINGS_EDIT')\")");

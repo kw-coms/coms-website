@@ -89,12 +89,16 @@ test('the list says who runs a study, how far it is and what I took part in; fin
     card(2, '웹 스터디', { level: 'BEGINNER', roundsDone: 4, coLeaders: [{ name: '박공동', generation: '61' }] }),
     card(3, '옛 스터디', { status: 'ENDED', term: '2025 2학기', roundsDone: 9, myStatus: 'APPROVED', myAttendance: { attended: 7, eligible: 9 } }),
     card(4, '요즘 스터디', { status: 'ENDED', term: '2026 1학기' }),
+    card(5, '준비 스터디', { hidden: true }),
   ] }))
   await page.goto('/study/groups')
   const running = page.getByRole('region', { name: '진행 중' })
   await expect(running).toContainText('김리더 · 공동 61기 박공동')
   await expect(running).toContainText('입문 · 4회차 진행 · 멤버 5명 · 남은 자리 3')
   await expect(running).not.toContainText('출석')
+  // Whoever still sees a hidden study is told that others do not.
+  await expect(running.getByRole('article').filter({ hasText: '준비 스터디' })).toContainText('숨김 · 진행 중')
+  await expect(running.getByRole('article').filter({ hasText: '웹 스터디' })).not.toContainText('숨김')
   await expect(running).toContainText('참여하면 이름이 정회원에게 보여요.')
   await expect(page.getByRole('region', { name: '내 스터디' })).toContainText('내 출석 3/4')
   const ended = page.getByRole('region', { name: '끝난 스터디' })

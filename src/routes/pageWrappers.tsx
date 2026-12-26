@@ -21,6 +21,7 @@ const Admin = lazy(() => import('../pages/Admin'))
 const Community = lazy(() => import('../pages/Community'))
 const CommunityBookmarks = lazy(() => import('../pages/community/CommunityBookmarks'))
 const MemberIntros = lazy(() => import('../pages/members/MemberIntros'))
+const ClubChannels = lazy(() => import('../pages/members/ClubChannels'))
 const MemberProfile = lazy(() => import('../pages/members/MemberProfile'))
 const Rewards = lazy(() => import('../features/rewards/RewardsPage'))
 const ChangePassword = lazy(() => import('../pages/ChangePassword'))
@@ -220,6 +221,14 @@ export function MemberIntrosPage() {
   return (
     <PageShell wide full>
       <MemberIntros />
+    </PageShell>
+  )
+}
+
+export function ClubChannelsPage() {
+  return (
+    <PageShell wide full>
+      <ClubChannels />
     </PageShell>
   )
 }

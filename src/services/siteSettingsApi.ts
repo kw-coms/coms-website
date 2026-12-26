@@ -121,3 +121,16 @@ export async function publishSiteSettings(settings: AdminSiteSettings) {
     body: JSON.stringify(siteSettingsPayload(settings)),
   }))
 }
+
+// Members-only chat and account links. Never part of the public settings payload above.
+export type ChannelGroup = 'MUST' | 'ACTIVITY' | 'OTHER'
+export type ClubChannel = { id: string | null; name: string; url: string; description: string; group: ChannelGroup }
+export type ClubChannels = { revision: number; channels: ClubChannel[] }
+
+export function getClubChannels(): Promise<ClubChannels> {
+  return request('/api/club-channels')
+}
+
+export function saveClubChannels(expectedRevision: number, channels: ClubChannel[]): Promise<ClubChannels> {
+  return request('/api/admin/club-channels', { method: 'PUT', body: JSON.stringify({ expectedRevision, channels }) })
+}

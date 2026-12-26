@@ -14,6 +14,7 @@ public record MemberResponse(
         String interests,
         Long selectedFontId,
         String selectedBuiltinFontKey,
-        String profileId
+        String profileId,
+        java.time.LocalDateTime joinedAt
 ) {
 }

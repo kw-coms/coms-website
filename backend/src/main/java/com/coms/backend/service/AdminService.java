@@ -426,7 +426,8 @@ public class AdminService {
                 member.getInterests(),
                 member.getSelectedFontId(),
                 member.getSelectedBuiltinFontKey(),
-                member.getProfileId()
+                member.getProfileId(),
+                member.getCreatedAt()
         );
     }
 

@@ -120,12 +120,15 @@ public class SecurityConfig {
                 // 동아리방 비밀번호: club_room.view 권한 — 실제 판정은 SiteSettingsController 의
                 // @perm.has 가 한다. URL 규칙은 "로그인했는가"까지만 본다.
                 auth.requestMatchers("/api/club-room").authenticated();
+                // Members only; the controller asks for ASSOCIATE or higher.
+                auth.requestMatchers("/api/club-channels").authenticated();
                 auth.requestMatchers(HttpMethod.POST, "/api/maintenance/bootstrap").permitAll();
                 auth.requestMatchers("/api/maintenance/**").hasRole("ADMIN");
                 // 회장이 조정하는 권한(site_settings.edit / activity.write / project.write)로 열리는
                 // 관리 경로 — 로그인 경계만 URL 에 두고, 직급 판정은 컨트롤러의 @perm.has 가 맡는다.
                 auth.requestMatchers("/api/admin/site-settings", "/api/admin/club-room", "/api/admin/club-activity-categories/**",
                         "/api/admin/club-project-categories/**", "/api/admin/recurring-schedules/**").authenticated();
+                auth.requestMatchers("/api/admin/club-channels").authenticated();
                 // 모집 FAQ 편집: 판정은 컨트롤러의 권한 게이트가 한다.
                 auth.requestMatchers("/api/admin/recruit-faq").authenticated();
                 // The controller enforces activity.write for every review and collection action.

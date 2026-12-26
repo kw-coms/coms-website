@@ -65,6 +65,7 @@ const ROUTE_LABELS: Array<[pattern: RegExp, label: string | ((...groups: string[
   [/^\/community\/bookmarks$/, '내 스크랩'],
   [/^\/community\/members\/[^/]+$/, '회원 프로필'],
   [/^\/members$/, '멤버 소개'],
+  [/^\/channels$/, '동아리 채널'],
   [/^\/members\/[^/]+$/, '회원 프로필'],
   [/^\/rewards$/, '보상'],
   [/^\/community(\/[^/]+)?$/, '커뮤니티'],

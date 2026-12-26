@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import PageHeading from '../components/PageHeading'
 import { useState } from 'react'
 import { CheckCircle2, Hourglass, Mail, Send, UserRound } from 'lucide-react'
@@ -557,6 +558,9 @@ export default function Signup({ onBack }: { onBack: () => void }) {
                 <CheckCircle2 size={30} />
               </div>
               <p className="text-base font-semibold text-[var(--app-accent-text)]">인증이 완료되어 계정이 생성되었습니다.</p>
+              <p className="text-sm leading-6 text-[var(--app-muted)]">
+                로그인하면 <Link to="/channels" className="-my-3 inline-block py-3 font-semibold text-[var(--app-accent-text)] underline">동아리 채널</Link>에서 카카오톡 방과 디스코드에 들어올 수 있어요.
+              </p>
               <button
                 type="button"
                 onClick={onBack}

@@ -6,6 +6,7 @@ import { useAuth } from '../contexts/useAuth'
 // One line per members-only section, by path prefix. Each states what the page holds.
 const SECTION_LINES: Array<[RegExp, string]> = [
   [/^\/members\/?$/, '부원들이 직접 쓴 한 줄 소개를 모아 두었어요.'],
+  [/^\/channels/, '동아리 카카오톡 방과 디스코드에 들어오는 곳이에요.'],
   [/^\/notices/, '공지와 스터디, 소모임, 홍보, 취업공고를 한곳에서 볼 수 있어요.'],
   [/^\/resources/, '세미나, 프로젝트, 학술회지 자료를 모아 두었어요.'],
   [/^\/community/, '동아리원들이 글을 올리고 이야기하는 게시판이에요.'],
