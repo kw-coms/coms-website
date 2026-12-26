@@ -3,6 +3,7 @@ import PageHeading from '../components/PageHeading'
 import { useEffect, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
 import {
   changePassword,
   confirmEmailVerification,
@@ -22,7 +23,7 @@ import {
   type PushUiState,
 } from '../services/webPush'
 import { useAuth } from '../contexts/useAuth'
-import { useDiscordStatus } from '../hooks/useDiscordStatus'
+import { DISCORD_STATUS_KEY, useDiscordStatus } from '../hooks/useDiscordStatus'
 import { showToast } from '../components/common/Toast'
 import { PASSWORD_PATTERN, PASSWORD_MESSAGE, PASSWORD_TOO_LONG_MESSAGE, isPasswordTooLong } from '../utils/passwordPolicy'
 import { getClubRoom } from '../services/siteSettingsApi'
@@ -345,6 +346,7 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
   const controlClass = 'ui-field w-full'
   const inputClass = controlClass
   const textareaClass = `min-h-30 resize-y leading-relaxed ${controlClass}`
+  const queryClient = useQueryClient()
   const discord = useDiscordStatus()
   const btnClass = 'apple-action-secondary inline-flex h-11 items-center justify-center px-5 text-sm disabled:cursor-not-allowed disabled:opacity-45'
   const primaryBtnClass = 'apple-action-primary inline-flex h-11 items-center justify-center px-5 text-sm disabled:cursor-not-allowed disabled:opacity-45'
@@ -436,6 +438,8 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
       const result = await confirmEmailVerification(verificationCode.trim())
       setEmailMessage(result.message || '이메일 인증이 완료되었습니다.')
       setVerificationCode('')
+      // The Discord section was waiting for this.
+      void queryClient.invalidateQueries({ queryKey: DISCORD_STATUS_KEY })
       await refreshUser()
     } catch (err) {
       setEmailError(err.message || '이메일 인증 중 오류가 발생했습니다.')
@@ -488,7 +492,7 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
           <div className="lg:grid lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-10">
           <nav aria-label="설정 바로가기" className="hidden lg:block">
             <ul className="sticky top-24 mt-4 space-y-1">
-              {SETTINGS_LINKS.filter(([id]) => id !== 'settings-discord' || discord.data?.enabled === true || discord.isError).map(([id, label]) => (
+              {SETTINGS_LINKS.filter(([id]) => id !== 'settings-discord' || discord.listed).map(([id, label]) => (
                 <li key={id}>
                   <a href={`#${id}`} className="flex min-h-9 items-center rounded-lg px-3 text-sm font-semibold text-[var(--app-muted)] transition hover:bg-[var(--app-surface-soft)] hover:text-[var(--app-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)]">{label}</a>
                 </li>

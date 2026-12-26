@@ -60,10 +60,10 @@ export default function DiscordLink({ cardClass, helperTextClass, primaryBtnClas
   }
 
   const { linked, roles, blocker } = status.data ?? {}
-  if (!returned && !status.isError && status.data?.enabled !== true) return null
+  if (!returned && !status.listed) return null
   return (
     <SettingsSection id="settings-discord" title="디스코드">
-      {status.isError ? <ErrorState title="디스코드 연결 상태를 불러오지 못했습니다." onRetry={() => void status.refetch()} /> : (
+      {status.unavailable ? <ErrorState title="디스코드 연결 상태를 불러오지 못했습니다." onRetry={() => void status.refetch()} /> : (
         <div className={cardClass}>
           <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
             <div>
@@ -87,11 +87,12 @@ export default function DiscordLink({ cardClass, helperTextClass, primaryBtnClas
           <button type="button" className={primaryBtnClass} disabled={busy || Boolean(blocker)} onClick={() => void start()}>
             {busy ? '확인 중…' : linked ? '역할 다시 맞추기' : '디스코드 연결'}
           </button>
-          <p role="status" className={message ? 'mt-3 text-sm text-[var(--app-accent-text)]' : 'sr-only'}>{message}</p>
-          {error && <p role="alert" className="ui-error mt-3">{error}</p>}
           <p className={`mt-3 ${helperTextClass}`}>연결하면 디스코드 계정 ID를 저장하고, 역할은 서버의 다른 사람에게도 보여요. 역할이 실제와 다르면 운영진에게 먼저 알려 주세요.</p>
         </div>
       )}
+      {/* Outside the card: what Discord answered stays on screen when the status cannot be read afterwards. */}
+      <p role="status" className={message ? 'text-sm text-[var(--app-accent-text)]' : 'sr-only'}>{message}</p>
+      {error && <p role="alert" className="ui-error">{error}</p>}
     </SettingsSection>
   )
 }

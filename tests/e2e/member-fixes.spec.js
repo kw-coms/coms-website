@@ -742,11 +742,61 @@ test.describe('account settings', () => {
     await expect(section).toContainText('기수를 확인하지 못했어요')
     await expect(section.getByRole('button', { name: '역할 다시 맞추기' })).toBeDisabled()
     await discord(page, { enabled: false, linked: false, roles: null, blocker: null })
+    const answered = page.waitForResponse('**/api/discord/status')
     await page.goto('/settings')
-    await page.reload()
+    await (await answered).finished()
     await expect(page.locator('details#settings-password')).toBeVisible()
+    await page.waitForTimeout(300)
     await expect(section).toHaveCount(0)
     await expect(page.getByRole('link', { name: '디스코드', exact: true })).toHaveCount(0)
+  })
+
+  test('discord stays on the page while its status cannot be read, and opens up after the email is verified', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await mockAdminApis(page)
+    const me = { id: 1, name: '관리자', studentId: '2020123456', profileId: 'a1d5n9m2qw', role: 'ADMIN', email: 'admin@example.com' }
+    let verified = false
+    await page.route('**/api/auth/me', (route) => route.fulfill({ json: { ...me, emailVerified: verified } }))
+    await page.route('**/api/auth/email-verification/**', (route) => { verified = true; return route.fulfill({ json: { message: '이메일 인증이 완료되었습니다.' } }) })
+    let mode = 'down'
+    let release
+    await page.route('**/api/discord/status', async (route) => {
+      if (mode === 'down') return route.fulfill({ status: 500, json: {} })
+      if (mode === 'slow') await new Promise((done) => { release = done })
+      return route.fulfill({ json: { enabled: true, linked: false, roles: verified ? { generation: '60기', status: '재학생', department: null } : null, blocker: verified ? null : 'EMAIL' } })
+    })
+    await page.goto('/settings')
+    const section = page.locator('details#settings-discord')
+    const link = page.getByRole('navigation', { name: '설정 바로가기' }).getByRole('link', { name: '디스코드' })
+    await expect(section).toContainText('연결 상태를 불러오지 못했습니다')
+    mode = 'slow'
+    await section.getByRole('button', { name: '다시 불러오기' }).click()
+    await expect.poll(() => Boolean(release)).toBe(true)
+    await expect(section).toBeVisible()
+    await expect(link).toBeVisible()
+    mode = 'up'
+    release()
+    await expect(section.getByRole('button', { name: '디스코드 연결' })).toBeDisabled()
+    await page.getByPlaceholder('6자리 인증코드').fill('123456')
+    await page.getByRole('button', { name: '인증 확인' }).click()
+    await expect(section.getByRole('button', { name: '디스코드 연결' })).toBeEnabled()
+    await expect(section).toContainText('60기, 재학생')
+  })
+
+  test('discord keeps its answer when the status fails afterwards, and ignores a state it did not start', async ({ page }) => {
+    await mockAdminApis(page)
+    let finished = 0
+    await page.route('**/api/discord/status', (route) => route.fulfill({ status: 500, json: {} }))
+    await page.route('**/api/discord/finish', (route) => { finished += 1; return route.fulfill({ json: { generation: '60기', status: '재학생', department: null } }) })
+    await page.addInitScript(() => sessionStorage.setItem('coms.discord.state', 'coms-1'))
+    const section = page.locator('details#settings-discord')
+    await page.goto('/settings?code=abc&state=coms-other')
+    await expect(section).toContainText('시간이 지났어요')
+    expect(finished).toBe(0)
+    await page.goto('/settings?code=abc&state=coms-1')
+    await expect(section).toContainText('연결 상태를 불러오지 못했습니다')
+    await expect(section.getByRole('status')).toHaveText('디스코드 역할을 맞췄어요.')
+    expect(finished).toBe(1)
   })
 
   test('phone: coming back from discord opens the section with the result', async ({ page }) => {
