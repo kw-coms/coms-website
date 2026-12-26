@@ -27,7 +27,10 @@ export default function ClubChannels() {
   const owner = user?.profileId ?? user?.studentId ?? ''
   const list = useQuery({ queryKey: queryKeys.channels(owner), queryFn: getClubChannels, retry: false, staleTime: 0 })
   const settings = useQuery({ queryKey: ['site-settings', 'public'], queryFn: getPublicSiteSettings }).data ?? defaultSiteSettings
-  const [opened, setOpened] = useState(() => readOpened(owner))
+  const [marks, setMarks] = useState(() => ({ owner, opened: readOpened(owner) }))
+  // Another account signed in from a second tab: its own marks, not the ones of whoever was here before.
+  if (marks.owner !== owner) setMarks({ owner, opened: readOpened(owner) })
+  const { opened } = marks
 
   const channels = list.data?.channels ?? []
   const of = (group: ClubChannel['group']) => channels.filter((channel) => channel.group === group)
@@ -37,7 +40,7 @@ export default function ClubChannels() {
     const done = opened.includes(channel.id!)
     return (
       <a className={`ui-btn ${done ? 'ui-btn--secondary' : 'ui-btn--primary'} cc-join`} href={channel.url} target="_blank" rel="noopener noreferrer"
-        aria-label={`${channel.name} ${done ? '열어 봤어요' : '들어가기'}, 새 탭`} onClick={() => setOpened(markOpened(owner, channel.id!))}>
+        aria-label={`${channel.name} ${done ? '열어 봤어요' : '들어가기'}, 새 탭`} onClick={() => setMarks({ owner, opened: markOpened(owner, channel.id!) })}>
         {done ? <Check size={16} aria-hidden="true" /> : <ExternalLink size={16} aria-hidden="true" />}{done ? '열어 봤어요' : '들어가기'}
       </a>
     )

@@ -103,7 +103,7 @@ export default function AdminClubChannels() {
                 </label>
                 <label className="text-sm font-semibold text-[var(--theme-body-dark)] sm:col-span-2">
                   주소
-                  <input type="url" className="ui-field mt-1 w-full" value={row.url} maxLength={500} required pattern="https://.*" placeholder="https://" onChange={(e) => update(row.key, { url: e.target.value })} />
+                  <input type="url" className="ui-field mt-1 w-full" value={row.url} maxLength={500} required pattern="[hH][tT][tT][pP][sS]://.*" placeholder="https://" onChange={(e) => update(row.key, { url: e.target.value })} />
                 </label>
                 {isDiscordInvite(row.url) && (
                   <p className="text-sm text-[var(--theme-body-dark)] sm:col-span-2">디스코드 초대 링크는 기본 설정이면 며칠 뒤 끊겨요. 만료 없음으로 만든 링크인지 확인해 주세요.</p>

@@ -121,6 +121,8 @@ test('the editor adds, reorders and removes channels and saves them in one reque
   await added.getByLabel('이름').fill('디스코드')
   await added.getByLabel('주소').fill('https://discord.gg/example')
   await expect(added).toContainText('만료 없음으로 만든 링크인지 확인해 주세요.')
+  // A phone keyboard writes the first letter large; the server takes it, so the field must too.
+  await added.getByLabel('주소').fill('HTTPS://discord.gg/example')
   await editor.getByRole('button', { name: '채널 저장' }).click()
   await expect.poll(() => saved.length).toBe(1)
   expect(saved[0].expectedRevision).toBe(4)

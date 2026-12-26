@@ -37,7 +37,7 @@ function Card({ group, mine }: { group: GroupCard; mine: boolean }) {
   return <article className="study-group-panel study-list-card study-face-card" style={whoStyle(group)}>
     <GroupFace group={group} />
     <div className="study-face-body">
-    <span className="study-group-state">{status === 'PENDING' && group.status !== 'ENDED' ? '승인 대기' : statusLabel(group.status)}{group.unreadCount ? ` · 새 메시지 ${group.unreadCount > 99 ? '99+' : group.unreadCount}` : ''}</span>
+    <span className="study-group-state">{group.hidden && '숨김 · '}{status === 'PENDING' && group.status !== 'ENDED' ? '승인 대기' : statusLabel(group.status)}{group.unreadCount ? ` · 새 메시지 ${group.unreadCount > 99 ? '99+' : group.unreadCount}` : ''}</span>
     <Title><Link to={`/study/groups/${group.id}`}>{group.name}</Link></Title>
     {mine ? <>
       {next && <p className="study-list-when">{dayText(next.date)}{next.startTime ? ` ${next.startTime}` : ''}{next.place ? ` · ${next.place}` : ''}</p>}
