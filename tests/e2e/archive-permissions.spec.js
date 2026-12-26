@@ -47,10 +47,12 @@ test('a file of a study I am not in offers no change the server would refuse, wh
   await expect(row('운영 회의록').getByRole('button', { name: '작성자 변경', exact: true })).toBeVisible()
   await expect(row('스터디 발표 자료')).toBeVisible()
   for (const name of ['수정', '삭제', '작성자 변경']) await expect(row('스터디 발표 자료').getByRole('button', { name, exact: true })).toHaveCount(0)
-  // The same page does offer them for an ordinary file, so their absence below is not just the grants still loading.
+  // The same page does offer them for an ordinary file. The next file is opened without a reload, so the grants are already here.
   await page.goto(`/resources/${archiveFiles[0].id}`)
   for (const name of ['수정', '삭제', '작성자 변경']) await expect(page.getByRole('button', { name, exact: true })).toBeVisible()
-  await page.goto('/resources/803')
+  await page.getByRole('main').getByRole('button', { name: '자료실', exact: true }).click()
+  await page.getByRole('main').getByRole('cell', { name: '스터디 발표 자료', exact: true }).click()
+  await expect(page).toHaveURL(/\/resources\/803/)
   await expect(page.getByRole('heading', { name: '스터디 발표 자료', exact: true })).toBeVisible()
   for (const name of ['수정', '삭제', '작성자 변경']) await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0)
 })
