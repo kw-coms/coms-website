@@ -6,12 +6,13 @@ const smooth = (v: number) => v * v * (3 - 2 * v)
 // Of the site's typeface, in em of a line as high as its letters: where capitals begin and how tall they are.
 const CAP_TOP = 0.145
 const CAP = 0.715
-const VARIABLES = ['--m', '--c', '--big', '--shrink', '--spread', '--mark-y', '--words-y', '--front-y']
+const VARIABLES = ['--big', '--shrink', '--spread', '--mark-y', '--words-y', '--front-y']
 
 /**
  * The club's name begins as wide as the page and settles into its place while the first screen is held; the front work comes up
  * from below. Everything is laid out where it ends, so without this hook the page is simply in its finished state. Scrolling
- * writes two numbers (--m the name, --c the work, 0 to 1), and only transforms and opacity follow them.
+ * writes two numbers (--m the name, --c the work, 0 to 1), and only transforms and opacity follow them. They are written on the few
+ * things that move and are not inherited: on the stage they would restyle every work of the wall for each frame.
  *
  * Returns whether the name does this: one that needs more than a line in its place stays an ordinary heading.
  * `loaded` says that the front work is there to be measured.
@@ -26,15 +27,23 @@ export function useBigOpening(stage: RefObject<HTMLElement | null>, wanted: bool
     const mark = title?.firstElementChild as HTMLElement | null
     if (!wanted || !el || !pin || !intro || !title || !mark) return
     const set = (key: string, value: string) => el.style.setProperty(key, value)
-    const clear = () => VARIABLES.forEach((key) => el.style.removeProperty(key))
+    const movers = {
+      '--m': [mark, ...intro.querySelectorAll<HTMLElement>(':scope > :not(h1)')],
+      '--c': [...pin.querySelectorAll<HTMLElement>('.works-wall__columns, .works-wall__columns > div, .works-wall__light, .works-front')],
+    }
+    const move = (key: keyof typeof movers, value: string) => movers[key].forEach((box) => box.style.setProperty(key, value))
+    const clear = () => {
+      VARIABLES.forEach((key) => el.style.removeProperty(key))
+      for (const key of ['--m', '--c'] as const) movers[key].forEach((box) => box.style.removeProperty(key))
+    }
     let frame = 0
     let gone = false
     const follow = () => {
       frame = 0
       const range = el.offsetHeight - pin.offsetHeight
       const p = range > 0 ? clamp01((pin.getBoundingClientRect().top - el.getBoundingClientRect().top) / range) : 1
-      set('--m', smooth(clamp01(p / 0.8)).toFixed(4))
-      set('--c', smooth(clamp01((p - 0.1) / 0.9)).toFixed(4))
+      move('--m', smooth(clamp01(p / 0.8)).toFixed(4))
+      move('--c', smooth(clamp01((p - 0.1) / 0.9)).toFixed(4))
     }
     const measure = () => {
       if (gone) return
@@ -82,12 +91,15 @@ export function useBigOpening(stage: RefObject<HTMLElement | null>, wanted: bool
     for (const box of [el, pin, intro]) size.observe(box)
     void document.fonts?.ready.then(measure)
     window.addEventListener('scroll', onScroll, { passive: true })
+    // A wide window made narrower changes none of those boxes, but the name is as wide as the window.
+    window.addEventListener('resize', measure)
     pin.addEventListener('focusin', onFocus)
     pin.addEventListener('click', onClick)
     return () => {
       gone = true
       size.disconnect()
       window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', measure)
       pin.removeEventListener('focusin', onFocus)
       pin.removeEventListener('click', onClick)
       if (frame) cancelAnimationFrame(frame)

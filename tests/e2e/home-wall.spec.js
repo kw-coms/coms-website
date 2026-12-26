@@ -26,7 +26,7 @@ const drawn = (page) => expect.poll(() => wall(page).locator('ul img').evaluateA
 // The first screen is held for 70% of the window's height while the name settles into its place.
 const settle = async (page) => {
   await page.evaluate(() => window.scrollTo({ top: innerHeight * 0.7, behavior: 'instant' }))
-  await expect.poll(() => page.locator('.compact-home__hero').evaluate((el) => el.style.getPropertyValue('--c'))).toBe('1.0000')
+  await expect.poll(() => page.locator('.works-front').evaluate((el) => el.style.getPropertyValue('--c'))).toBe('1.0000')
 }
 const sideways = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
 
@@ -139,6 +139,29 @@ test('the club name fills the first screen and settles beside the front work', a
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
     await expect.poll(async () => Math.round((await box('.compact-home__mark')).width), `${width} back`).toBe(Math.round(start.width))
   }
+})
+
+test('the first screen follows the window when only its width changes', async ({ page }) => {
+  await withWorks(page, 9)
+  await page.setViewportSize({ width: 2056, height: 1000 })
+  await page.goto('/')
+  await expect(page.locator('.works-front')).toBeVisible()
+  for (const width of [1440, 1000, 2056]) {
+    await page.setViewportSize({ width, height: 1000 })
+    await expect.poll(() => page.locator('.compact-home__mark').evaluate((el) => {
+      const name = el.getBoundingClientRect(), words = document.getElementById('recruit').getBoundingClientRect(), page = document.documentElement.clientWidth
+      return name.left > 0 && name.right < page && name.width > page * 0.6 && words.left > 0
+    }), `${width}`).toBe(true)
+  }
+})
+
+test('a link to the recruit block shows it whole on the first screen', async ({ page }) => {
+  await withWorks(page, 9)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/#recruit')
+  await expect(page.locator('.works-front')).toBeVisible()
+  await expect(page.locator('#recruit')).toBeInViewport({ ratio: 1 })
+  await expect(page.locator('.compact-home__mark')).toBeInViewport({ ratio: 1 })
 })
 
 test('a name too long for one line stays an ordinary heading', async ({ page }) => {

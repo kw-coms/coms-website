@@ -1,4 +1,9 @@
 /* The first screen of the standard one-screen home: members' works behind the club's name. */
+
+/* How far the name (--m) and the front work (--c) have settled. useBigOpening writes them on the things that move. */
+@property --m { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --c { syntax: '<number>'; inherits: false; initial-value: 1; }
+
 .compact-home:has(.works-wall) {
   --wall-height: clamp(520px, 100svh - var(--apple-nav-height, 44px), 1500px);
   /* How wide the words may run; the front work takes what is left. */
@@ -36,6 +41,8 @@
 
 .compact-home__pin .compact-home__intro a { pointer-events: auto; }
 .is-big h1 { height: 1em; }
+/* A link to /#recruit stays on the first screen, where the whole block already is. */
+.is-big .compact-home__recruit { scroll-margin-top: 100svh; }
 
 .compact-home__mark {
   display: block;
@@ -100,6 +107,7 @@
 
 .works-wall__columns::before,
 .works-wall__columns::after {
+  --c: inherit;
   position: absolute;
   z-index: 1;
   inset: 0;
@@ -112,7 +120,8 @@
   background:
     radial-gradient(ellipse 760px 420px at var(--wall-text) 84%, color-mix(in srgb, var(--app-bg) 94%, transparent) 40%, transparent),
     linear-gradient(0deg, var(--app-bg), transparent 26%),
-    linear-gradient(180deg, color-mix(in srgb, var(--app-bg) 60%, transparent), transparent 60%);
+    linear-gradient(180deg, color-mix(in srgb, var(--app-bg) 60%, transparent), transparent 60%),
+    linear-gradient(color-mix(in srgb, var(--app-bg) 38%, transparent), color-mix(in srgb, var(--app-bg) 38%, transparent));
   opacity: calc(1 - var(--c, 1));
 }
 
@@ -179,7 +188,7 @@
   aspect-ratio: 16 / 10;
   border-radius: 14px;
   background: var(--app-surface-soft);
-  opacity: calc(.21 + .13 * var(--c, 1));
+  opacity: .34;
   text-align: left;
   transition: opacity .25s ease;
 }
