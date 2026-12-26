@@ -407,6 +407,21 @@ test('a card and a page wear the picture of the group, or its colour and first l
   expect((await hero.boundingBox()).height).toBeLessThanOrEqual(844 / 3)
 })
 
+test('a picture that is gone leaves the colour and the letters, never a broken image', async ({ page }) => {
+  await mockOptionalApis(page)
+  await asMember(page)
+  const picture = { small: '/api/study-groups/42/picture?v=1&size=480', large: '/api/study-groups/42/picture?v=1&size=1280' }
+  await page.route('**/api/study-groups', (route) => route.fulfill({ json: [study({ name: '사진 스터디', picture })] }))
+  await page.route('**/api/study-groups/42', (route) => route.fulfill({ json: study({ name: '사진 스터디', picture }) }))
+  await page.route('**/api/study-groups/42/**', (route) => route.fulfill(route.request().url().includes('/picture') ? { status: 404, json: {} } : { json: [] }))
+  await page.goto('/study/groups')
+  await expect(page.locator('.study-face')).toHaveText('사진')
+  await expect(page.locator('.study-face img')).toHaveCount(0)
+  await page.getByRole('link', { name: '사진 스터디' }).click()
+  await expect(page.locator('.study-mark')).toBeVisible()
+  await expect(page.locator('.study-hero')).toHaveCount(0)
+})
+
 test('관리 saves a colour and a picture at once, and takes the picture down after asking', async ({ page }) => {
   await open(page, study(asLeader))
   const sent = []
