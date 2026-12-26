@@ -31,6 +31,7 @@ ENV NODE_ENV=production RUNNER_CONTAINER=1 PORT=8788 \
     PATH=/usr/local/bin:/usr/bin:/bin JAVA_HOME=/opt/java/openjdk
 WORKDIR /app
 COPY --chown=root:root *.mjs package.json ./
+COPY --chown=root:root --chmod=0600 algorithms/catalog.json /opt/runner/catalog.json
 COPY --chown=root:root numbered-problems.json /opt/runner/numbered-problems.json
 # answers.json is not in the image: it is mounted read-only at /server-answers (docker-compose.yml).
 # Hidden-case recipes and fingerprints. The reference solutions (case-gens/*.ref.*) are kept out by .dockerignore.

@@ -5,8 +5,19 @@
 
 .bk-field { display: grid; gap: 4px; font-size: 12px; font-weight: 700; color: var(--app-text); }
 .bk-grow { flex: 1 1 200px; min-width: 0; }
+.bk-field .ui-field { min-width: 0; }
+@media (hover: none) { .bk-mouse { display: none; } }
 .bk-pick { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; padding: 12px; border: 1px solid var(--app-accent); border-radius: var(--r-md); background: var(--app-accent-soft); }
 .bk-pick > p { flex: 1 0 100%; margin: 0; }
+.bk-pick-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+/* The request form of the timetable stays at the bottom of the screen while the picked cells are above it. The two
+   floating buttons live in the same corner, so they step aside while it is open. */
+.bk-pick-bar { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 2; background: linear-gradient(var(--app-accent-soft), var(--app-accent-soft)), var(--app-surface); box-shadow: 0 6px 24px color-mix(in srgb, var(--app-text) 18%, transparent); }
+/* The blueprint theme prints a strip of column letters along the bottom of a wide window. */
+@media (min-width: 900px) { body:has(.bp-pg-frame) .bk-pick-bar { bottom: 34px; } }
+/* Hidden, not removed, during a drag: the page keeps its height and the pointer reaches the cells below. */
+.bk-pick-bar.is-away { visibility: hidden; }
+body:has(.bk-pick-bar) :is(.coms-ask-trigger, .coms-to-top) { visibility: hidden; }
 
 .bk-card { padding: 14px; border: 1px solid var(--app-hairline); border-radius: var(--r-lg); }
 .bk-chip { flex: none; padding: 3px 10px; border-radius: var(--r-pill); background: var(--app-accent-soft); color: var(--app-accent-text, var(--app-text)); font-size: 12px; font-weight: 750; }
@@ -27,7 +38,16 @@
 .bk-cell b { font-weight: 750; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bk-cell small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--app-muted); }
 button.bk-free { cursor: pointer; }
-button.bk-free:hover, .bk-picked { background: var(--app-accent-soft); }
+button.bk-free:hover { background: var(--app-accent-soft); }
+button.bk-picked, button.bk-picked:hover { padding-left: 9px; background: color-mix(in srgb, var(--app-accent) 22%, transparent); box-shadow: inset 3px 0 0 var(--app-accent); }
+/* The last picked cell is the handle that moves the end. Only there a finger drags instead of scrolling the page. */
+.bk-grip { position: relative; touch-action: none; }
+.bk-grip::after { content: ''; position: absolute; bottom: 5px; left: 50%; width: 32px; height: 5px; margin-left: -16px; border-radius: 3px; background: var(--app-accent); }
+@media (hover: hover) { button.bk-grip { cursor: ns-resize; } }
+.bk-grid.is-dragging { user-select: none; -webkit-user-select: none; }
+.bk-grid.is-dragging button { cursor: ns-resize; }
+/* A cell reached by the keyboard, or picked, stops clear of the site header and of the form at the bottom. */
+.bk-slot, .bk-cell { scroll-margin: 72px 0 160px; }
 button.bk-cell:focus-visible { outline: 2px solid var(--app-accent); outline-offset: -2px; }
 .bk-past { background: color-mix(in srgb, var(--app-hairline) 35%, transparent); }
 .bk-booked { background: color-mix(in srgb, var(--app-accent) 16%, transparent); }
@@ -40,6 +60,10 @@ button.bk-booked { cursor: pointer; }
 
 .bk-daytabs { display: none; }
 @media (max-width: 640px) {
+  .bk-pick-bar .bk-grow { flex-basis: 140px; }
+  .bk-pick-bar .bk-pick-actions { flex: 1 0 100%; }
+  .bk-pick-bar .bk-pick-actions button { flex: 1 1 auto; }
+  .bk-slot, .bk-cell { scroll-margin-bottom: 280px; }
   .bk-tabs { padding: 0 8px; }
   .bk-tabs button { flex: 1; padding: 0 8px; }
   .bk-daytabs { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }

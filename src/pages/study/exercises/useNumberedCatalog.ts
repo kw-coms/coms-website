@@ -6,7 +6,7 @@ import { requestJudgeClub } from './clubApi'
 import { numberedExercises } from './problems'
 import type { Exercise } from './types'
 
-export const CLUB_PROBLEM_START = 90_000
+export const CLUB_PROBLEM_START = 80_000
 type PublishedProblem = { number: number; problem: Exercise }
 
 export function usePublishedProblems(enabled = true) {

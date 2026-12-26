@@ -75,7 +75,7 @@ export default function RoomQr() {
         )}
         {error && <p role="alert" className="ui-empty mt-3">{error}</p>}
         <div className="mt-4 flex flex-wrap gap-3 print:hidden">
-          <button type="button" className="apple-action min-h-11 px-4 text-sm" onClick={make} disabled={rotate.isPending}>
+          <button type="button" className="apple-action-primary min-h-11 px-4 text-sm" onClick={make} disabled={rotate.isPending}>
             {status.data?.configured ? '새 코드 만들기' : '코드 만들기'}
           </button>
           {code && (

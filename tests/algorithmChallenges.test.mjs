@@ -90,3 +90,24 @@ test('published archive and runner cover the same numbers and languages without 
     row.title.endsWith(`연습 ${dailyCodingVariant(row.sourceId)}`) && !row.topics.some(tag => tag.startsWith('기업:'))))
   assert.ok(algorithmProblems.every((problem) => (dailyCodingVariant(problem.sourceId) ?? 1) === 1))
 })
+
+test('member catalog registers distinct problems and keeps judge data off the client', async () => {
+  const { createClubProblems } = await import('../runner/club-problems.mjs')
+  const catalog = JSON.parse(readFileSync(new URL('../runner/algorithms/catalog.json', import.meta.url), 'utf8'))
+  const numberedProblems = loadNumberedProblems(new URL('../runner/numbered-problems.json', import.meta.url))
+  const store = { read: () => ({ proposals: [] }), update: assert.fail }
+  const service = createClubProblems({ catalog, numberedProblems, store })
+  const { problems } = await service.handle('m:reader', { action: 'problem-catalog' })
+  assert.ok(problems.length >= 100)
+  assert.equal(problems.length, catalog.length)
+  const titles = new Set(numberedExercises.map(({ problem }) => problem.title))
+  for (const { number, problem } of problems) {
+    assert.ok(!titles.has(problem.title), `duplicate title at ${number}`)
+    titles.add(problem.title)
+    assert.equal(problem.tests.length, 0)
+    assert.equal(Object.keys(problem.solution).length, 0)
+    const { cases } = numberedProblems[number]
+    assert.ok(cases.length >= problem.examples.length + 5)
+    assert.ok(new Set(cases.map(row => row.expected.trim())).size > 1, `constant answers at ${number}`)
+  }
+})
