@@ -120,13 +120,19 @@ public class AlbumImageProcessor {
      * run (read, decode, crop, resize, encode) holds a slot; only the finished JPEGs leave it.
      */
     public java.util.List<byte[]> squares(MultipartFile file, long maxBytes, String tooBig, int... sides) {
+        return centred(file, maxBytes, tooBig, 1, 1, sides);
+    }
+
+    /** {@link #squares} for any shape: the largest {@code across:down} middle of the upload, long side at most each {@code sides}. */
+    public java.util.List<byte[]> centred(MultipartFile file, long maxBytes, String tooBig, int across, int down, int... sides) {
         return withSlot(() -> {
             BufferedImage image = prepare(read(file, maxBytes, tooBig));
-            int edge = Math.min(image.getWidth(), image.getHeight());
-            BufferedImage square = image.getSubimage((image.getWidth() - edge) / 2, (image.getHeight() - edge) / 2, edge, edge);
+            int width = (int) Math.max(1, Math.min(image.getWidth(), (long) image.getHeight() * across / down));
+            int height = (int) Math.max(1, Math.min(image.getHeight(), (long) image.getWidth() * down / across));
+            BufferedImage middle = image.getSubimage((image.getWidth() - width) / 2, (image.getHeight() - height) / 2, width, height);
             java.util.List<byte[]> out = new java.util.ArrayList<>();
             try {
-                for (int side : sides) out.add(encode(fit(square, side), 0.88f));
+                for (int side : sides) out.add(encode(fit(middle, side), 0.88f));
             } catch (IOException e) {
                 throw bad("사진을 처리하지 못했습니다.");
             }

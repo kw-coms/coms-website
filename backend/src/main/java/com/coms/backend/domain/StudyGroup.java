@@ -40,6 +40,11 @@ public class StudyGroup {
     @Version @Column(nullable = false) private long version;
     // Read-only here: bumped by a native update so chat traffic never bumps @Version (which edit forms compare).
     @Column(name = "room_seq", nullable = false, insertable = false, updatable = false, columnDefinition = "BIGINT NOT NULL DEFAULT 0") private long roomSeq;
+    // The look is read-only here too, and written by native updates: changing it never bumps @Version.
+    @Column(length = 10, insertable = false, updatable = false) private String color;
+    @Column(name = "picture_small_name", length = 100, insertable = false, updatable = false) private String pictureSmallName;
+    @Column(name = "picture_large_name", length = 100, insertable = false, updatable = false) private String pictureLargeName;
+    @Column(name = "picture_updated_at", insertable = false, updatable = false) private LocalDateTime pictureUpdatedAt;
     @PreUpdate void touch() { updatedAt = LocalDateTime.now(SEOUL); }
     public Long getId() { return id; }
     public String getName() { return name; }
@@ -90,4 +95,8 @@ public class StudyGroup {
     public LocalDateTime getUpdatedAt() { return updatedAt; }
     public long getVersion() { return version; }
     public long getRoomSeq() { return roomSeq; }
+    public String getColor() { return color; }
+    public String getPictureSmallName() { return pictureSmallName; }
+    public String getPictureLargeName() { return pictureLargeName; }
+    public LocalDateTime getPictureUpdatedAt() { return pictureUpdatedAt; }
 }

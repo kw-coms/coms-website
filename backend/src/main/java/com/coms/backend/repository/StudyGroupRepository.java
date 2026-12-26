@@ -31,6 +31,17 @@ public interface StudyGroupRepository extends JpaRepository<StudyGroup, Long> {
     int bumpRoomSeq(@Param("id") Long id);
     @Query(value = "select room_seq from study_groups where id = :id", nativeQuery = true)
     long roomSeq(@Param("id") Long id);
+    /** The look: native for the same reason as {@link #bumpRoomSeq}, and call only under the same lock. */
+    @Modifying
+    @Query(value = "update study_groups set color = :color where id = :id", nativeQuery = true)
+    int setColor(@Param("id") Long id, @Param("color") String color);
+    @Modifying
+    @Query(value = "update study_groups set picture_small_name = :small, picture_large_name = :large, picture_updated_at = :at where id = :id", nativeQuery = true)
+    int setPicture(@Param("id") Long id, @Param("small") String small, @Param("large") String large, @Param("at") java.time.LocalDateTime at);
+    @Query("select g.pictureSmallName from StudyGroup g where g.pictureSmallName is not null")
+    List<String> allPictureSmallNames();
+    @Query("select g.pictureLargeName from StudyGroup g where g.pictureLargeName is not null")
+    List<String> allPictureLargeNames();
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select g from StudyGroup g where g.leaderStudentId = :studentId or g.createdBy = :studentId order by g.id")
     List<StudyGroup> findAccountGroupsForUpdate(@Param("studentId") String studentId);

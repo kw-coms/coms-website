@@ -28,6 +28,11 @@ public final class StudyGroupDto {
                         @Schema(description = "STUDY only: course id on the /study roadmap; null keeps, blank clears") String roadmapNodeId,
                         @Schema(description = "STUDY only: who it is for; null keeps, blank clears") String audience,
                         @Schema(description = "STUDY only: what to prepare; null keeps, blank clears") String preparation) {}
+    /** The two sizes of a group's picture, 16:9, versioned like a profile photo. */
+    @Schema(name = "StudyGroupPicture")
+    public record Picture(String small, String large) {}
+    @Schema(name = "StudyGroupColorWrite")
+    public record ColorWrite(@NotBlank String color) {}
     @Schema(name = "StudyGroupCard")
     public record Card(Long id, String name, List<String> topicTags, String schedule, String leaderName,
                        StudyGroup.Status status, @JsonInclude(JsonInclude.Include.NON_NULL) Long interestCount,
@@ -43,7 +48,9 @@ public final class StudyGroupDto {
                        String term,
                        @Schema(description = "Empty for a guest") List<CoLeader> coLeaders,
                        @Schema(description = "Rounds dated today or earlier; null for a guest, an account below USER, or an outsider of a study not approved yet") Long roundsDone,
-                       @Schema(description = "The viewer's own, in a group they are an approved member of, ended ones included") Attendance myAttendance) {}
+                       @Schema(description = "The viewer's own, in a group they are an approved member of, ended ones included") Attendance myAttendance,
+                       @Schema(description = "A profile colour token; null when none was chosen") String color,
+                       @Schema(description = "null without one, and for anyone below USER") Picture picture) {}
     @Schema(name = "StudyGroupCoLeader")
     public record CoLeader(String name, String profileId, @JsonInclude(JsonInclude.Include.NON_NULL) String generation) {}
     /** Who took part, for every full member. Kept apart from MemberView, which carries student ids and applications. */
@@ -84,7 +91,9 @@ public final class StudyGroupDto {
                        boolean leader, String audience, String preparation,
                        @Schema(description = "true lets every full member read the files of the rounds") boolean materialsOpen,
                        List<CoLeader> coLeaders,
-                       @Schema(description = "The viewer runs the study as a co-leader") boolean coLeader) {}
+                       @Schema(description = "The viewer runs the study as a co-leader") boolean coLeader,
+                       @Schema(description = "A profile colour token; null when none was chosen") String color,
+                       @Schema(description = "null without one, and for anyone below USER") Picture picture) {}
     @Schema(name = "StudyGroupJoinWrite")
     public record JoinWrite(@Size(max = 100) String invite) {}
     @Schema(name = "StudyGroupHiddenWrite")

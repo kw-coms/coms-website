@@ -125,19 +125,32 @@ public class StudyGroupService {
                     full && mine.get(id) == StudyGroupMember.Status.REMOVED ? true : null,
                     coLeaders.getOrDefault(id, List.of()),
                     reader && (StudyAccessService.isPublished(g) || officer || joined.contains(id)) ? done.getOrDefault(id, 0L) : null,
-                    reader && joined.contains(id) ? own.getOrDefault(id, new Attendance(0, 0)) : null);
+                    reader && joined.contains(id) ? own.getOrDefault(id, new Attendance(0, 0)) : null,
+                    full ? StudyGroupLookService.picture(g) : null);
         }).toList();
         if (!signedIn || !"interest".equals(sort)) return result;
         return result.stream().sorted(Comparator.comparingLong((Card c) -> c.interestCount() == null ? 0 : c.interestCount()).reversed().thenComparing(Card::id)).toList();
     }
 
+    private boolean isFullMember(String studentId) {
+        return studentId != null && members.findByStudentId(studentId).map(m -> m.getRole().isAtLeast(Member.Role.USER)).orElse(false);
+    }
+
+    /** Whether this account may see the group at all: a hidden one looks missing to outsiders. */
+    @Transactional(readOnly = true)
+    public StudyGroup requireVisible(Long id, String actorId) {
+        StudyGroup group = access.requireGroup(id);
+        StudyGroupMember membership = memberships.findByGroupIdAndStudentId(id, actorId).orElse(null);
+        if (group.isHidden() && !access.isManager(id, actorId) && (membership == null || membership.getStatus() == StudyGroupMember.Status.REMOVED) && !permissions.has(access.requireMember(actorId), Permission.ACTIVITY_WRITE))
+            throw notFound();
+        return group;
+    }
+
     @Transactional(readOnly = true)
     public View view(Long id, String actorId) {
-        StudyGroup group = access.requireGroup(id);
+        StudyGroup group = requireVisible(id, actorId);
         boolean manager = access.isManager(id, actorId);
         StudyGroupMember membership = memberships.findByGroupIdAndStudentId(id, actorId).orElse(null);
-        if (group.isHidden() && !manager && (membership == null || membership.getStatus() == StudyGroupMember.Status.REMOVED) && !permissions.has(access.requireMember(actorId), Permission.ACTIVITY_WRITE))
-            throw notFound();
         StudyInterest own = interests.findByGroupIdAndStudentId(id, actorId).orElse(null);
         // The video-meeting link lets anyone who has it walk in, so only participants get it.
         boolean participant = access.isApprovedMember(id, actorId);
@@ -160,7 +173,8 @@ public class StudyGroupService {
                 group.getRoadmapNodeId(), manager ? group.getInviteCode() : null, group.isHidden(),
                 generations.of(group.getLeaderStudentId()), generations.profileId(group.getLeaderStudentId()), leader,
                 group.getAudience(), group.getPreparation(), group.isMaterialsOpen(),
-                coLeaders.stream().map(StudyGroupService::coLeader).toList(), coLeaders.stream().anyMatch(m -> m.getStudentId().equals(actorId)));
+                coLeaders.stream().map(StudyGroupService::coLeader).toList(), coLeaders.stream().anyMatch(m -> m.getStudentId().equals(actorId)),
+                group.getColor(), isFullMember(actorId) ? StudyGroupLookService.picture(group) : null);
     }
 
     public View create(Write write, String actorId, boolean direct) {
@@ -513,7 +527,7 @@ public class StudyGroupService {
 
     private Card card(StudyGroup group, Map<String, String> leaderNames, Map<String, MemberGenerations.Person> leaders, Long interestCount, Long unread,
                       long memberCount, MyStatus myStatus, NextRound nextRound, Long openHomeworkCount, Boolean removed,
-                      List<CoLeader> coLeaders, Long roundsDone, Attendance myAttendance) {
+                      List<CoLeader> coLeaders, Long roundsDone, Attendance myAttendance, Picture picture) {
         String leaderId = group.getLeaderStudentId();
         String leaderName = leaderId == null ? "리더 없음" : leaderNames.getOrDefault(leaderId, "탈퇴한 회원");
         return new Card(group.getId(), group.getName(), tags(group.getTopicTags()), group.getSchedule(),
@@ -522,7 +536,7 @@ public class StudyGroupService {
                 // identity of the leader only for signed-in viewers: guests got the leader's name and nothing more on main
                 interestCount != null ? MemberGenerations.pid(leaders, leaderId) : null, interestCount != null ? MemberGenerations.gen(leaders, leaderId) : null,
                 group.getCapacity(), memberCount, myStatus, nextRound, openHomeworkCount, removed,
-                group.getTerm(), coLeaders, roundsDone, myAttendance);
+                group.getTerm(), coLeaders, roundsDone, myAttendance, group.getColor(), picture);
     }
 
     private Map<Long, List<CoLeader>> coLeaders(Collection<StudyGroup> of) {
