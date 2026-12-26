@@ -80,7 +80,8 @@ export default function CtfCatalogPage() {
 
   return <main className="study-page ex-page judge-catalog ctf-catalog">
     <div className="ex-container">
-      <PageHeading back={{ to: '/study', label: '스터디 자료' }}>CTF 문제실</PageHeading>
+      <PageHeading back={{ to: '/study', label: '스터디 자료' }}
+        action={user && <Link className="apple-action-secondary inline-flex items-center px-3 text-sm" to="/community?cat=NO_REPLY">댓글 없는 질문</Link>}>CTF 문제실</PageHeading>
 
       {showProgress && <TierProgress items={familyCounts} summary={solvedTotal ? `${solvedTotal}문제를 풀었어요. 전체 ${all.length}문제 중 ${all.length - solvedTotal}문제가 남았어요.` : '아직 푼 문제가 없어요. 자료에서 플래그를 찾아 제출해 보세요.'} />}
 

@@ -98,7 +98,8 @@ export default function CommunityListView({
   bookmarkPending?: boolean
 }) {
   const { permissions } = usePermissions()
-  const emptyText = searchQuery.trim() ? '검색 결과가 없습니다.' : '등록된 글이 없습니다.'
+  const emptyText = searchQuery.trim() ? '검색 결과가 없습니다.'
+    : effectiveActiveCategory === 'NO_REPLY' ? '지금은 댓글 없는 질문이 없습니다.' : '등록된 글이 없습니다.'
   const commentCountSuffix = (post) => {
     const count = Number(post?.commentCount || 0)
     return count > 0 ? `[${count.toLocaleString('ko-KR')}]` : ''
@@ -222,6 +223,7 @@ export default function CommunityListView({
                   <button
                     key={item.value}
                     type="button"
+                    aria-pressed={effectiveActiveCategory === item.value}
                     onClick={() => onCategoryChange(item.value)}
                     className={`apple-chip min-h-10 px-4 py-2 sm:min-h-9 ${
                       effectiveActiveCategory === item.value
