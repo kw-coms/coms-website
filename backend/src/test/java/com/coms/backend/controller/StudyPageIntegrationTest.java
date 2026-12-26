@@ -361,6 +361,21 @@ class StudyPageIntegrationTest {
         for (String who : List.of(LEADER, OFFICER)) send(put(BASE + club + "/materials-open"), who, json.createObjectNode().put("open", true)).andExpect(status().isNotFound());
     }
 
+    /** A running invite-only study whose files were uploaded without a round, before anyone could open anything. */
+    @Test void theFilesWithoutARoundStayWithTheParticipantsOfAStudyNobodyOpened() throws Exception {
+        StudyGroup study = groups.findById(groupId).orElseThrow();
+        study.setJoinMode(StudyGroup.JoinMode.INVITE);
+        groups.saveAndFlush(study);
+        long first = upload(LEADER, null), second = upload(LEADER, null);
+        long mediaId = media(first);
+        send(get(BASE + groupId), OUTSIDER, null).andExpect(status().isOk()).andExpect(jsonPath("$.materialsOpen").value(false));
+        for (String who : List.of(LEADER, MEMBER, OFFICER)) {
+            assertThat(ids(get("/api/files?studyGroupId=" + groupId), who)).as(who).containsExactlyInAnyOrder(first, second);
+            for (String path : paths(second)) assertThat(code(get(path), who)).as("%s %s", who, path).isEqualTo(200);
+        }
+        for (String who : new String[]{OUTSIDER, PENDING, REMOVED, ASSOCIATE, null}) for (long file : new long[]{first, second}) assertClosed(who, file, mediaId);
+    }
+
     @Test void anOpenedFileIsReadOnlyForWhoeverIsNotInTheStudy() throws Exception {
         long id = round(today, "스택");
         long file = upload(MEMBER, id);
