@@ -115,7 +115,7 @@ test.describe('404 page (item 4)', () => {
     await page.getByRole('button', { name: '빠른 검색' }).click()
     await expect(page.getByRole('dialog', { name: /빠른 이동/ })).toBeVisible()
     await page.keyboard.press('Escape')
-    await steps.getByRole('link', { name: '소개' }).click()
+    await steps.getByRole('link', { name: '소개', exact: true }).click()
     await expect(page).toHaveURL(/\/about$/)
     await expect(page.locator('meta[name="robots"]')).toHaveCount(0)
     await expect(page).not.toHaveTitle(/페이지를 찾을 수 없음/)
