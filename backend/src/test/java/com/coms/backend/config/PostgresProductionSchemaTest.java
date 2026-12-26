@@ -4,6 +4,7 @@ import com.coms.backend.domain.CommunityPost;
 import com.coms.backend.domain.DeletedCommunityPostAppeal;
 import com.coms.backend.domain.Member;
 import com.coms.backend.domain.Notification;
+import com.coms.backend.domain.StudyGroup;
 import com.coms.backend.dto.CommunityCommentRequest;
 import com.coms.backend.dto.CommunityPollVoteRequest;
 import com.coms.backend.dto.CommunityPostRequest;
@@ -11,6 +12,7 @@ import com.coms.backend.dto.CommunityPostResponse;
 import com.coms.backend.dto.DeletedCommunityPostAppealRequest;
 import com.coms.backend.dto.NoticeRequest;
 import com.coms.backend.dto.NoticeResponse;
+import com.coms.backend.dto.StudyGroupDto;
 import com.coms.backend.repository.CommunityCommentRepository;
 import com.coms.backend.repository.CommunityPostRepository;
 import com.coms.backend.repository.DeletedCommunityPostAppealRepository;
@@ -22,6 +24,7 @@ import com.coms.backend.service.CommunityDeletionArchiveService;
 import com.coms.backend.service.CommunityService;
 import com.coms.backend.service.CtfLabService;
 import com.coms.backend.service.NoticeService;
+import com.coms.backend.service.StudyGroupService;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -101,6 +104,7 @@ class PostgresProductionSchemaTest {
     @Autowired private NoticeService noticeService;
     @Autowired private AdminService adminService;
     @Autowired private CtfLabService ctfLabService;
+    @Autowired private StudyGroupService studyGroupService;
 
     @Test
     void theApplicationStartsOnAFlywayBuiltSchemaWithValidation() {
@@ -110,6 +114,17 @@ class PostgresProductionSchemaTest {
         assertThat(flyway.info().pending()).isEmpty();
         assertThat(flyway.info().applied().length).isGreaterThan(90);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM flyway_schema_history WHERE NOT success", Integer.class)).isZero();
+    }
+
+    @Test
+    void theStudyListLeavesOutAProposalTakenBack() {
+        Long memberId = memberRepository.save(member("2026100076", "스터디 목록 회원", Member.Role.USER)).getId();
+        String insert = "INSERT INTO study_groups (name, term, kind, status, created_by, created_at, updated_at, version) VALUES (?, '2026-2', 'STUDY', ?, '2026100075', now(), now(), 0)";
+        for (String status : java.util.List.of("ACTIVE", "ENDED")) jdbc.update(insert, "목록 " + status, status);
+        assertThat(studyGroupService.list("2026100076", null, StudyGroup.Kind.STUDY)).extracting(StudyGroupDto.Card::name)
+                .contains("목록 ACTIVE").doesNotContain("목록 ENDED");
+        jdbc.update("DELETE FROM study_groups WHERE created_by = '2026100075'");
+        jdbc.update("DELETE FROM members WHERE id = ?", memberId);
     }
 
     @Test
