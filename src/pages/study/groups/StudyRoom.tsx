@@ -134,9 +134,9 @@ export default function StudyRoom({ group, invite, refresh }: { group: GroupView
       </div>}
       {current.tab === '회차' && <StudyRounds group={group} focusId={current.round} creating={Boolean(current.creating)} onCreating={creating => go({ tab: '회차', round: current.round, creating })} />}
       {current.tab === '대화' && <ChatPanel group={group} onRead={() => { void client.invalidateQueries({ queryKey: ['study-groups'] }); void client.invalidateQueries({ queryKey: ['study', group.id, user?.studentId], exact: true }) }} />}
-      {current.tab === '멤버' && <><MembersTab group={group} refresh={refresh} />
+      {current.tab === '멤버' && <div className="study-group-stack"><MembersTab group={group} refresh={refresh} />
         {user && runsGroup(group) && <StudyGroupCourseProgress key={`${group.id}:${user.studentId}`} groupId={group.id} managerId={String(user.studentId)} />}
-      </>}
+      </div>}
     </div>
   </>
 }

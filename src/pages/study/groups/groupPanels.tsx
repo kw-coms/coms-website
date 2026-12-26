@@ -130,7 +130,7 @@ export function IntroTab({ group, refresh, invite, log }: { group: GroupView; re
   const mainFacts = ['난이도', '추천 대상', '참여 준비', '일정', '장소', '스터디장', '공동 스터디장', '정원']
   const fact = ([label, value]: [string, ReactNode]) => <div key={label} className={label === '추천 대상' || label === '참여 준비' ? 'is-wide' : undefined}><dt>{label}</dt><dd>{value}</dd></div>
   return <div className="study-group-stack">
-    <section className={cardClass}><h2>모임 소개</h2><p className="study-group-description">{group.description}</p>{club ? <dl className="study-group-details">{facts.map(fact)}</dl> : <><dl className="study-group-details">{mainFacts.flatMap(label => facts.filter(item => item[0] === label)).map(fact)}</dl>
+    <section className={cardClass}><h2>모임 소개</h2><p className="study-group-description">{group.description}</p>{club ? <dl className="study-group-details">{facts.map(fact)}</dl> : <><dl className="study-group-details study-intro">{mainFacts.flatMap(label => facts.filter(item => item[0] === label)).map(fact)}</dl>
       <details><summary>자세히</summary><dl className="study-group-details">{facts.filter(([label]) => !mainFacts.includes(label)).map(fact)}</dl></details></>}
       {canJoin && mode === 'INVITE' && invite && <p>초대 링크로 들어오셨습니다. 아래 버튼을 눌러야 참여가 됩니다.</p>}
       {canJoin && mode === 'INVITE' && <form className="study-group-inline" onSubmit={event => { event.preventDefault(); void action.run(() => joinStudyGroup(group.id, code.trim())) }}>
