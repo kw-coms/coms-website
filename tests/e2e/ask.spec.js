@@ -671,10 +671,17 @@ test.describe('ask button on a phone', () => {
     // Still a phone's layout after the turn (767px and below).
     await page.setViewportSize({ width: 700, height: size.width })
     await expect(top).toHaveCSS('opacity', '1')
-    await scrollBy(200)
+    // Below everything but the tall part, so that part can fold to exactly the end of the screen (still under two screens).
+    await scrollBy(700)
     await expect(top).toHaveCSS('opacity', '0')
     // The rest of the page folds away: what is on the screen is now its end, without a scroll.
-    await page.evaluate(() => { const tall = document.querySelector('#tall'); tall.style.height = `${window.scrollY + window.innerHeight - (document.documentElement.scrollHeight - tall.offsetHeight)}px` })
+    const folded = await page.evaluate(() => {
+      const tall = document.querySelector('#tall')
+      const height = window.scrollY + window.innerHeight - (document.documentElement.scrollHeight - tall.offsetHeight)
+      tall.style.height = `${height}px`
+      return height
+    })
+    expect(folded, 'a negative height would be ignored and nothing would fold').toBeGreaterThan(0)
     await expect(top).toHaveCSS('opacity', '1')
   })
 

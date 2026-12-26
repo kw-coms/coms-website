@@ -21,8 +21,10 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -65,6 +67,14 @@ public class MemberAvatarService {
     /** The photo's two addresses, versioned so a replaced photo is fetched again; null when the member has none. */
     public Avatar avatar(String studentId, String profileId) {
         return avatars.findById(studentId).map(a -> urls(a, profileId)).orElse(null);
+    }
+
+    /** The photos of several members in one query, by student id; {@code profileIds} maps student id to profile id. */
+    public Map<String, Avatar> avatars(Map<String, String> profileIds) {
+        Map<String, Avatar> out = new HashMap<>();
+        for (MemberAvatar avatar : avatars.findAllById(profileIds.keySet()))
+            out.put(avatar.getStudentId(), urls(avatar, profileIds.get(avatar.getStudentId())));
+        return out;
     }
 
     /**

@@ -39,7 +39,11 @@ export default function DiscordLink({ cardClass, helperTextClass, primaryBtnClas
         .catch(cause => setError(cause?.status === 409
           ? '이미 연결된 계정이 있거나 명부 정보 확인이 필요해요. 운영진에게 문의해 주세요.'
           : "COM's 디스코드 서버에 가입한 뒤 다시 시도해 주세요. 계속 실패하면 운영진에게 알려 주세요."))
-        .finally(() => { setBusy(false); void client.invalidateQueries({ queryKey: DISCORD_STATUS_KEY }) })
+        .finally(() => {
+          setBusy(false)
+          // A first status request still on its way was answered before the link: drop it, or it would be kept as the answer.
+          void client.cancelQueries({ queryKey: DISCORD_STATUS_KEY }).then(() => client.invalidateQueries({ queryKey: DISCORD_STATUS_KEY }))
+        })
     }
     void finish()
     return () => { cancelled = true }

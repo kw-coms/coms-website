@@ -1,11 +1,15 @@
 package com.coms.backend.controller;
 
+import com.coms.backend.domain.BannedStudent;
 import com.coms.backend.domain.Member;
 import com.coms.backend.dto.CtfDto.CtfArtifact;
+import com.coms.backend.dto.MemberRewardDto;
+import com.coms.backend.repository.BannedStudentRepository;
 import com.coms.backend.repository.MemberRepository;
 import com.coms.backend.security.JwtTokenProvider;
 import com.coms.backend.service.AdminService;
 import com.coms.backend.service.CtfCatalog;
+import com.coms.backend.service.MemberRewardService;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -51,6 +55,8 @@ class MemberProfileIntegrationTest {
     @Autowired JwtTokenProvider tokens;
     @Autowired JdbcClient jdbc;
     @Autowired AdminService admin;
+    @Autowired MemberRewardService rewards;
+    @Autowired BannedStudentRepository banned;
     @MockitoBean CtfCatalog catalog;
 
     Cookie owner;
@@ -302,6 +308,90 @@ class MemberProfileIntegrationTest {
         // A web address keeps its 200.
         save(owner, body("", "", "[]", link("WEBSITE", "https://example.com/" + "x".repeat(180)), "blue", "[]")).andExpect(status().isOk());
         save(owner, body("", "", "[]", link("WEBSITE", "https://example.com/" + "x".repeat(181)), "blue", "[]")).andExpect(status().isBadRequest());
+    }
+
+    @Test void theMembersPageListsOnlyCurrentFullMembersWhoWroteALine() throws Exception {
+        String url = "/api/members/introductions";
+        mvc.perform(get(url)).andExpect(status().isUnauthorized());
+        mvc.perform(get(url).cookie(other)).andExpect(status().isForbidden()); // an associate
+        mvc.perform(get(url).cookie(owner)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+
+        Cookie older = member("2099000043", "가나다", Member.Role.USER);
+        Cookie newer = member("2099000044", "하하하", Member.Role.ADMIN);
+        Cookie quiet = member("2099000045", "말없음", Member.Role.USER);
+        Cookie blockedMember = member("2099000046", "차단됨", Member.Role.USER);
+        Cookie pending = member("2099000047", "미인증", Member.Role.USER);
+        Cookie gone = member("2099000048", "탈퇴함", Member.Role.USER);
+        generation(OWNER, "59");
+        generation("2099000043", "59");
+        generation("2099000044", "60기");
+        for (Cookie who : List.of(owner, older, newer, blockedMember, pending, gone, other))
+            save(who, body("만들고 있어요", "", "[\"웹\"]", "[]", "teal", "[]")).andExpect(status().isOk());
+        save(quiet, body("", "자기소개만", "[]", "[]", "blue", "[]")).andExpect(status().isOk());
+        banned.save(new BannedStudent("2099000046", null));
+        Member unverified = members.findByStudentId("2099000047").orElseThrow();
+        unverified.setEmailVerified(false);
+        members.saveAndFlush(unverified);
+        admin.deleteByStudentId("2099000048");
+        members.flush();
+
+        String body = mvc.perform(get(url).cookie(owner)).andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", containsString("no-store")))
+                .andExpect(jsonPath("$[*].name", contains("하하하", "가나다", "프로필 주인")))
+                .andExpect(jsonPath("$[2].mine").value(true))
+                .andExpect(jsonPath("$[0].mine").value(false))
+                .andExpect(jsonPath("$[0].generation").value("60기"))
+                .andExpect(jsonPath("$[0].headline").value("만들고 있어요"))
+                .andExpect(jsonPath("$[0].interests", contains("웹")))
+                .andExpect(jsonPath("$[0].color").value("teal"))
+                .andExpect(jsonPath("$[0].background.id").value("bg:plain"))
+                .andReturn().getResponse().getContentAsString();
+        for (var item : new com.fasterxml.jackson.databind.ObjectMapper().readTree(body)) {
+            var keys = new java.util.TreeSet<String>();
+            item.fieldNames().forEachRemaining(keys::add);
+            assertEquals(java.util.Set.of("profileId", "name", "generation", "headline", "interests", "color", "avatar", "background", "mine"), keys);
+        }
+        org.junit.jupiter.api.Assertions.assertFalse(body.contains("20990000"));
+
+        // Clearing the line takes the card off the list.
+        save(older, body("", "", "[]", "[]", "blue", "[]")).andExpect(status().isOk());
+        mvc.perform(get(url).cookie(owner)).andExpect(jsonPath("$[*].name", contains("하하하", "프로필 주인")));
+    }
+
+    @Test void theMembersPageShowsOnlyBackgroundsItCanProve() throws Exception {
+        String url = "/api/members/introductions";
+        save(owner, body("반가워요", "", "[]", "[]", "blue", "[]")).andExpect(status().isOk());
+        background("bg:campus-night"); // unlocked by attendance: the member's own business
+        mvc.perform(get(url).cookie(owner)).andExpect(jsonPath("$[0].background.id").value("bg:plain"));
+        background("bg:wave");
+        mvc.perform(get(url).cookie(owner)).andExpect(jsonPath("$[0].background.artKey").value("bg:wave"));
+
+        var reward = rewards.create(OWNER, new MemberRewardDto.RewardCreateRequest("BACKGROUND", "대회 배경", "", "RARE", "bg:contest-gold"));
+        rewards.grant(OWNER, reward.id(), new MemberRewardDto.GrantRequest(List.of(OWNER), ""));
+        background(reward.rewardId());
+        mvc.perform(get(url).cookie(owner)).andExpect(jsonPath("$[0].background.artKey").value("bg:contest-gold"));
+        rewards.revoke(reward.id(), OWNER);
+        mvc.perform(get(url).cookie(owner)).andExpect(jsonPath("$[0].background.id").value("bg:plain"));
+    }
+
+    /** What the members page sends: the whole profile back with a new line, the featured badges left out. */
+    @Test void savingALineFromTheMembersPageKeepsBioAndLinks() throws Exception {
+        String link = link("GITHUB", "https://github.com/example");
+        save(owner, body("", "긴 소개", "[\"웹\"]", link, "blue", "[]")).andExpect(status().isOk());
+        save(owner, "{\"headline\":\"한 줄\",\"bio\":\"긴 소개\",\"interests\":[\"웹\"],\"links\":" + link + ",\"color\":\"rose\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.bio").value("긴 소개"))
+                .andExpect(jsonPath("$.links[0].url").value("https://github.com/example"));
+    }
+
+    private void generation(String studentId, String generation) {
+        Member member = members.findByStudentId(studentId).orElseThrow();
+        member.setGeneration(generation);
+        members.saveAndFlush(member);
+    }
+
+    private void background(String id) {
+        jdbc.sql("UPDATE member_profiles SET background = :background WHERE student_id = :id").param("background", id).param("id", OWNER).update();
     }
 
     private String pid(String studentId) {

@@ -107,7 +107,7 @@ test('footer has the three Korean sitemap groups and keeps external destinations
   const sitemap = page.getByRole('navigation', { name: '사이트맵' })
   await expect(sitemap.getByRole('heading')).toHaveText(['동아리', '배움', '멤버'])
   const paths = await sitemap.getByRole('link').evaluateAll((links) => links.map((link) => link.getAttribute('href')))
-  expect(paths).toEqual(['/about', '/activities', '/projects', '/booking', '/recruit', '/study', '/study/groups', '/study/algorithms', '/study/ctf', '/lab/', '/opportunities', '/notices', '/community', '/resources', '/groups', '/activity-events', '/snowdrop/', '/party/', '/forms'])
+  expect(paths).toEqual(['/about', '/activities', '/projects', '/booking', '/recruit', '/study', '/study/groups', '/study/algorithms', '/study/ctf', '/lab/', '/opportunities', '/members', '/notices', '/community', '/resources', '/groups', '/activity-events', '/snowdrop/', '/party/', '/forms'])
   await expect(sitemap.getByRole('link', { name: 'CTF 문제실', exact: true })).toHaveAttribute('href', '/study/ctf')
   await expect(sitemap.getByRole('link', { name: '프로젝트' }).locator('[data-member-lock]')).toHaveCount(0)
   await expect(sitemap.getByRole('link', { name: /^예약·대여/ }).locator('[data-member-lock]')).toHaveCount(1)
