@@ -3,6 +3,7 @@ package com.coms.backend.service;
 import com.coms.backend.domain.CustomReward;
 import com.coms.backend.domain.Member;
 import com.coms.backend.domain.RewardGrant;
+import com.coms.backend.dto.MemberProfileDto;
 import com.coms.backend.dto.MemberRewardDto;
 import com.coms.backend.dto.MemberRewardDto.RewardProgress;
 import com.coms.backend.dto.MemberRewardDto.Reward;
@@ -331,6 +332,39 @@ public class MemberRewardService {
                     .params(params).update();
         Equipped shown = display(new Stored(featured, background), all);
         return new MemberRewardDto.Rewards(all, shown.featured(), shown.background());
+    }
+
+    /**
+     * The equipped backgrounds another member may see in a list, by student id ({@code equipped}: student id to stored
+     * background id), in a fixed number of queries. Only what needs no activity check is proven here: a free one, or a
+     * custom one the member still holds. Everything else is left out (the card shows the plain one), so an
+     * attendance background or one no longer held never shows.
+     */
+    public Map<String, MemberProfileDto.Background> listBackgrounds(Map<String, String> equipped) {
+        Map<String, MemberProfileDto.Background> out = new HashMap<>();
+        Map<String, Long> custom = new HashMap<>();
+        for (var entry : equipped.entrySet()) {
+            String id = entry.getValue();
+            if (id.startsWith(CUSTOM)) {
+                try { custom.put(entry.getKey(), Long.valueOf(id.substring(CUSTOM.length()))); }
+                catch (NumberFormatException ignored) { /* not a reward id: the plain one */ }
+            } else {
+                BUILTINS.stream().filter(b -> b.id().equals(id) && b.type().equals("BACKGROUND") && b.rule() == Rule.FREE).findFirst()
+                        .ifPresent(b -> out.put(entry.getKey(), new MemberProfileDto.Background(b.id(), b.artKey(), null)));
+            }
+        }
+        if (custom.isEmpty()) return out;
+        Map<Long, CustomReward> rewards = new HashMap<>();
+        for (CustomReward reward : customs.findAllById(custom.values()))
+            if (reward.getType().equals("BACKGROUND")) rewards.put(reward.getId(), reward);
+        Set<String> held = new HashSet<>();
+        for (RewardGrant grant : grants.findByStudentIdIn(custom.keySet())) held.add(grant.getStudentId() + " " + grant.getRewardId());
+        custom.forEach((studentId, rewardId) -> {
+            CustomReward reward = rewards.get(rewardId);
+            if (reward != null && held.contains(studentId + " " + rewardId))
+                out.put(studentId, new MemberProfileDto.Background(CUSTOM + rewardId, reward.getArtKey(), imageUrl(reward)));
+        });
+        return out;
     }
 
     /** The background must be unlocked; a still-unknown algorithm one is allowed only when it is already the stored one. */

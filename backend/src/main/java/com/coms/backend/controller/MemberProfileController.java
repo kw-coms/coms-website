@@ -1,6 +1,7 @@
 package com.coms.backend.controller;
 
 import com.coms.backend.dto.MemberProfileDto.Avatar;
+import com.coms.backend.dto.MemberProfileDto.Introduction;
 import com.coms.backend.dto.MemberProfileDto.Profile;
 import com.coms.backend.dto.MemberProfileDto.UpdateRequest;
 import com.coms.backend.dto.MemberRewardDto;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
 import java.util.OptionalInt;
 
 /**
@@ -39,6 +41,13 @@ public class MemberProfileController {
         this.avatars = avatars;
         this.rewards = rewards;
         this.judge = judge;
+    }
+
+    /** The members page: full members only, and only the members who wrote a line. */
+    @PreAuthorize("hasRole('USER')")
+    @GetMapping("/api/members/introductions")
+    public ResponseEntity<List<Introduction>> getIntroductions(Authentication auth) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore().cachePrivate()).body(profiles.introductions(auth.getName()));
     }
 
     @PreAuthorize("hasRole('ASSOCIATE')")
