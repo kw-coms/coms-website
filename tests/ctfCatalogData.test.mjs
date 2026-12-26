@@ -12,13 +12,17 @@ const techniqueLevels = { BEGINNER: 2, INTERMEDIATE: 3, ADVANCED: 3 }
 const packs = [
   ...['logs', 'misc', 'forensics'].map(section => ({
     section, file: `${section}-wave.json`, expected: { BEGINNER: section === 'logs' ? 12 : 11, INTERMEDIATE: 11, ADVANCED: 11 },
-  })),...sections.flatMap((section) => [
+  })),
+  ...sections.flatMap((section) => [
   { section, file: `${section}.json`, expected: starterLevels },
   { section, file: `${section}-more.json`, expected: expandedLevels },
 ]), { section: 'misc', file: 'misc.json', expected: expandedLevels },
   ...[...sections, 'misc'].map((section) => ({ section, file: `${section}-tech.json`, expected: techniqueLevels })),
   // Reversing and steganography started as their own categories with one balanced pack each.
   ...['reversing', 'stego'].map((section) => ({ section, file: `${section}.json`, expected: { BEGINNER: 4, INTERMEDIATE: 4, ADVANCED: 4 } })),
+  ...['reversing', 'stego'].map(section => ({
+    section, file: `${section}-advanced.json`, expected: { BEGINNER: 6, INTERMEDIATE: 10, ADVANCED: 9 },
+  })),
   // Live labs (docs/ctf-live-labs.md): graded by the lab's per-instance flag (CtfLabCatalog), so their statements ship no answer.
   { section: 'web', file: 'web-labs.json', expected: { BEGINNER: 7, INTERMEDIATE: 6, ADVANCED: 2 } },
   { section: 'crypto', file: 'crypto-labs.json', expected: { BEGINNER: 0, INTERMEDIATE: 1, ADVANCED: 2 } }]
@@ -98,7 +102,7 @@ test('the CTF categories preserve the first packs and add unique challenges with
     assert.ok(attachments.length > 0, id)
     checkAttachments(exercise)
   }
-  assert.equal(ids.size, 362)
+  assert.equal(ids.size, 412)
 })
 
 test('CTF and course progress keep distinct OpenAPI response schemas', () => {
