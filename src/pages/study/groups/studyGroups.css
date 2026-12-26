@@ -58,6 +58,13 @@
 .study-group-checkin, .study-group-inline { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
 .study-group-checkin label, .study-group-inline label { display: grid; gap: 5px; }
 .study-group-checkin input { max-width: 110px; }
+.study-member-add, .study-member-add label { display: grid; gap: 5px; }
+.study-member-add p:empty { display: none; }
+.study-member-add input, .study-group-inline input { min-height: 44px; }
+.study-member-add { max-width: 560px; margin-bottom: 14px; }
+/* Set apart from the members below, who are listed in the same kind of row. */
+.study-member-add ul { list-style: none; margin: 0; padding: 0 14px; border: 1px solid var(--app-hairline); border-radius: var(--appearance-control-radius, 10px); }
+.study-member-add li:first-child { border-top: 0; }
 .study-group-roster { display: grid; gap: 4px; }
 .study-group-roster h4 { font-weight: 700; }
 .study-group-roster-row, .study-group-member, .study-group-rate { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-top: 1px solid var(--app-hairline); padding: 10px 0; }

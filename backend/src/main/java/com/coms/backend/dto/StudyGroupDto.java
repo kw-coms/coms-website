@@ -104,6 +104,10 @@ public final class StudyGroupDto {
     public record CoLeaderWrite(@NotNull Boolean coLeader) {}
     @Schema(name = "StudyGroupLeaderWrite")
     public record LeaderWrite(@NotBlank @Size(max = 50) String studentId) {}
+    @Schema(name = "StudyGroupMemberAdd")
+    public record MemberAdd(@NotBlank @Size(max = 50) String studentId) {}
+    @Schema(name = "StudyGroupMemberCandidate")
+    public record MemberCandidate(String studentId, String name, String generation, boolean fullMember) {}
     @Schema(name = "StudyGroupMembershipDecision")
     public record MembershipDecision(@NotNull Boolean approved) {}
 }

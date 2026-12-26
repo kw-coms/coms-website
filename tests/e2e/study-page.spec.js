@@ -26,10 +26,20 @@ const people = [
   { studentId: 'p3', name: '최신청', role: 'MEMBER', status: 'PENDING', joinedAt: '2026-12-01T10:00:00' },
 ]
 
+/** Whom an officer can find; two of them share a name. */
+const directory = [
+  { studentId: 'p2', name: '이멤버', generation: '61', fullMember: true },
+  { studentId: 'p3', name: '최신청', generation: '61', fullMember: true },
+  { studentId: 'n1', name: '한새봄', generation: '60', fullMember: true },
+  { studentId: 'n2', name: '한새봄', generation: '61', fullMember: true },
+  { studentId: 'n3', name: '한준회', generation: null, fullMember: false },
+]
+
 /** A study over a small in-memory server; returns every request it got as [method, path, body]. */
-async function open(page, group, { sessions = [], log = [], members = people, materials = [], participants = [] } = {}) {
+async function open(page, group, { sessions = [], log = [], members = people, materials = [], participants = [], permissions, refuse } = {}) {
   await mockOptionalApis(page)
   await asMember(page)
+  if (permissions) await page.route('**/api/permissions/me', (route) => route.fulfill({ json: { role: 'OFFICER', permissions } }))
   const sent = []
   await page.route('**/api/study-groups/42', (route) => {
     const request = route.request()
@@ -54,6 +64,17 @@ async function open(page, group, { sessions = [], log = [], members = people, ma
     if (path.endsWith('attendance/close')) { sessions = sessions.map((item) => ({ ...item, attendanceOpen: false })); return route.fulfill({ json: sessions[0] }) }
     if (path.endsWith('roster')) return route.fulfill({ json: { members: [] } })
     if (path === 'notices') return route.fulfill({ json: { pinned: [], notices: [], hasMore: false } })
+    if (path === 'member-candidates') {
+      const query = new URL(request.url()).searchParams.get('query')
+      return route.fulfill({ json: directory.filter((item) => item.name.includes(query) || item.studentId.includes(query)) })
+    }
+    if (path === 'members' && method === 'POST') {
+      if (refuse) return route.fulfill({ status: 409, json: { message: refuse } })
+      const { name } = directory.find((item) => item.studentId === body.studentId)
+      const row = { studentId: body.studentId, name, role: 'MEMBER', status: 'APPROVED', joinedAt: '2026-12-26T10:00:00' }
+      members = [...members.filter((item) => item.studentId !== body.studentId), row]
+      return route.fulfill({ json: row })
+    }
     if (path === 'members') return route.fulfill({ json: members })
     if (path.endsWith('/co-leader')) {
       members = members.map((item) => (path.includes(`/${item.studentId}/`) ? { ...item, role: body.coLeader ? 'CO_LEADER' : 'MEMBER' } : item))
@@ -313,6 +334,56 @@ test('the leader appoints and dismisses a co-leader and hands the study over aft
   await page.locator('.coms-confirm-card').getByRole('button', { name: '넘기기', exact: true }).click()
   await expect(page.getByLabel('스터디장 넘기기')).toHaveCount(0)
   expect(sent.find(([, path]) => path === 'leader')).toEqual(['PUT', 'leader', { studentId: 'p2' }])
+})
+
+test('an officer finds members by name and puts them in, one after another', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const sent = await open(page, study({ manager: true }), { permissions: ['activity.write'] })
+  await page.goto('/study/groups/42?tab=members')
+  const field = page.getByLabel('멤버 추가')
+  const found = page.getByRole('list', { name: '찾은 회원' }).getByRole('listitem')
+  await field.fill('한')
+  await expect(found).toHaveCount(0)
+  await field.fill('한새봄')
+  await expect(found).toHaveCount(2)
+  await expect(found.first()).toContainText('n1')
+  await fits(page, 'member add')
+  await found.getByRole('button', { name: '61기 한새봄 추가' }).click()
+  await expect(page.getByText('61기 한새봄님을 넣었어요.')).toBeVisible()
+  await expect(page.locator('.study-group-member').filter({ hasText: '한새봄' })).toHaveCount(1)
+  await expect(field).toBeFocused()
+  await expect(field).toHaveValue('')
+  // Someone who applied is let in the same way; a member and an associate have no button.
+  await field.fill('최신청')
+  await found.getByRole('button', { name: '61기 최신청 추가' }).click()
+  await expect(page.getByRole('button', { name: '승인', exact: true })).toHaveCount(0)
+  await field.fill('이멤버')
+  await expect(found).toHaveText(/이미 멤버예요/)
+  await field.fill('한준회')
+  await expect(found).toHaveText(/정회원만 넣을 수 있어요/)
+  await expect(found.getByRole('button')).toHaveCount(0)
+  await field.fill('없는사람')
+  await expect(page.getByText('일치하는 회원이 없어요.')).toBeVisible()
+  expect(sent.filter(([method, path]) => method === 'POST' && path === 'members').map(([, , body]) => body)).toEqual([{ studentId: 'n2' }, { studentId: 'p3' }])
+})
+
+test('a refused member stays in the search with the reason, and only officers get the field', async ({ page }) => {
+  await open(page, study(asLeader))
+  await page.goto('/study/groups/42?tab=members')
+  await expect(page.locator('.study-group-member').first()).toBeVisible()
+  await expect(page.getByLabel('멤버 추가')).toHaveCount(0)
+
+  await open(page, study({ manager: true }), { permissions: ['activity.write'], refuse: '스터디 정원이 찼습니다.' })
+  await page.goto('/study/groups/42?tab=members')
+  await page.getByLabel('멤버 추가').fill('한새봄')
+  await page.getByRole('button', { name: '60기 한새봄 추가' }).click()
+  await expect(page.getByRole('alert')).toHaveText('스터디 정원이 찼습니다.')
+  await expect(page.getByLabel('멤버 추가')).toHaveValue('한새봄')
+
+  await open(page, study({ manager: true, status: 'PROPOSED' }), { permissions: ['activity.write'] })
+  await page.goto('/study/groups/42?tab=members')
+  await expect(page.locator('.study-group-member').first()).toBeVisible()
+  await expect(page.getByLabel('멤버 추가')).toHaveCount(0)
 })
 
 test('a co-leader manages members but not the roles, the end or who reads the files', async ({ page }) => {

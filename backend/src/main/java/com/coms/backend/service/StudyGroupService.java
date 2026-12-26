@@ -389,6 +389,43 @@ public class StudyGroupService {
         }).toList();
     }
 
+    /** For the officers' picker: members by name or student id, at most twenty. Only officers may look members up here. */
+    @Transactional(readOnly = true)
+    public List<MemberCandidate> memberCandidates(Long id, String query, String actorId) {
+        requireActivityWrite(access.requireMember(actorId));
+        access.requireGroup(id);
+        String term = query.trim();
+        if (term.length() < 2) return List.of();
+        List<Member> found = members.findTop20ByNameContainingIgnoreCaseOrStudentIdContainingIgnoreCaseOrderByNameAsc(term, term);
+        Map<String, MemberGenerations.Person> people = generations.of(found.stream().map(Member::getStudentId).toList());
+        return found.stream().map(member -> new MemberCandidate(member.getStudentId(), member.getName(),
+                MemberGenerations.gen(people, member.getStudentId()), member.getRole().isAtLeast(Member.Role.USER))).toList();
+    }
+
+    /**
+     * An officer puts a full member in without an application; an application or an earlier removal is settled by it.
+     * An ended study takes members too, so that a past one can show who took part.
+     */
+    public MemberView addMember(Long id, String studentId, String actorId) {
+        // Before the group is locked and the student id is looked at.
+        requireActivityWrite(access.requireMember(actorId));
+        StudyGroup group = groups.findByIdForUpdate(id).orElseThrow(() -> notFound());
+        if (group.getStatus() == StudyGroup.Status.PROPOSED) throw conflict("제안을 승인한 뒤에 멤버를 넣을 수 있습니다.");
+        Member member = members.findByStudentId(studentId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다."));
+        if (!member.getRole().isAtLeast(Member.Role.USER)) throw conflict("정회원만 멤버로 넣을 수 있습니다.");
+        StudyGroupMember row = memberships.findByGroupIdAndStudentId(id, studentId).orElseGet(StudyGroupMember::new);
+        if (row.getStatus() == StudyGroupMember.Status.APPROVED) throw conflict("이미 멤버입니다.");
+        checkCapacity(group);
+        row.setGroupId(id);
+        row.setStudentId(studentId);
+        row.setStatus(StudyGroupMember.Status.APPROVED);
+        row.setJoinedAt(LocalDateTime.now(clock));
+        memberships.saveAndFlush(row);
+        notifications.notifyStudy(studentId, actorId, id, group.getName() + "의 멤버로 추가되었습니다.");
+        return memberView(row, member.getName(), generations.of(Set.of(studentId)).get(studentId));
+    }
+
     public MemberView decideMember(Long id, String studentId, boolean approved, String actorId) {
         StudyGroup group = groups.findByIdForUpdate(id).orElseThrow(() -> notFound());
         access.requireManager(id, actorId);
