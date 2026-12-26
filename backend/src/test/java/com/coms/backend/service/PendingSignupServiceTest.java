@@ -1040,6 +1040,9 @@ class PendingSignupServiceTest {
         assertThat(service.confirm(byGeneration.studentId(), sentCode(), token, clientIp)).isFalse();
         assertThat(memberRepository.findByStudentId("2015123456")).isEmpty();
         service.approve(pendingRepository.findByStudentId("2015123456").orElseThrow().getId());
+        // The approval mail points to the members-only page, never at a chat address.
+        verify(emailVerificationSender).sendExternalInvite(org.mockito.ArgumentMatchers.eq("grad-gen@example.com"), anyString(),
+                org.mockito.ArgumentMatchers.contains("동아리 채널에서 카카오톡 방과 디스코드"));
         Member member = memberRepository.findByStudentId("2015123456").orElseThrow();
         assertThat(member.getGeneration()).isEqualTo("50");
 

@@ -70,6 +70,10 @@ public class SiteSettings {
     @Column(name = "club_bylaws", columnDefinition = "TEXT")
     private String clubBylaws;
 
+    // Members-only channel links. NEVER in the public site-settings response; read via /api/club-channels only.
+    @Column(name = "club_channels_json", columnDefinition = "TEXT")
+    private String clubChannelsJson;
+
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -124,6 +128,8 @@ public class SiteSettings {
     public void setContactLinksJson(String contactLinksJson) { this.contactLinksJson = contactLinksJson; }
     public String getClubBylaws() { return clubBylaws == null ? "" : clubBylaws; }
     public void setClubBylaws(String clubBylaws) { this.clubBylaws = clubBylaws; }
+    public String getClubChannelsJson() { return clubChannelsJson; }
+    public void setClubChannelsJson(String clubChannelsJson) { this.clubChannelsJson = clubChannelsJson; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
 }

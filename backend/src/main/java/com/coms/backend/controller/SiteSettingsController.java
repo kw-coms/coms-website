@@ -1,5 +1,6 @@
 package com.coms.backend.controller;
 
+import com.coms.backend.dto.ClubChannels;
 import com.coms.backend.dto.ClubRoomResponse;
 import com.coms.backend.dto.ClubRoomUpdateRequest;
 import com.coms.backend.dto.AdminSiteSettingsResponse;
@@ -51,6 +52,30 @@ public class SiteSettingsController {
                 null
         );
         return ResponseEntity.ok(new ClubRoomResponse(saved));
+    }
+
+    // Any signed-in member, associates included: the addresses are invite links, so never a public read.
+    @GetMapping("/club-channels")
+    @PreAuthorize("hasRole('ASSOCIATE')")
+    public ResponseEntity<ClubChannels> clubChannels() {
+        return ResponseEntity.ok(siteSettingsService.clubChannels());
+    }
+
+    @PutMapping("/admin/club-channels")
+    @PreAuthorize("@perm.has(authentication,'SITE_SETTINGS_EDIT')")
+    public ResponseEntity<ClubChannels> updateClubChannels(@RequestBody ClubChannels.UpdateRequest request,
+                                                           Authentication authentication) {
+        ClubChannels saved = siteSettingsService.updateClubChannels(request);
+        // No addresses in the audit log.
+        auditLogService.record(
+                authentication == null ? null : authentication.getName(),
+                "ADMIN_CLUB_CHANNELS_UPDATE",
+                "SITE_SETTINGS",
+                "1",
+                "channels=" + saved.channels().size(),
+                null
+        );
+        return ResponseEntity.ok(saved);
     }
 
     @GetMapping("/admin/site-settings")

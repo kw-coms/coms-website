@@ -2,6 +2,7 @@ package com.coms.backend.service;
 
 import com.coms.backend.domain.SiteSettings;
 import com.coms.backend.dto.AdminSiteSettingsResponse;
+import com.coms.backend.dto.ClubChannels;
 import com.coms.backend.dto.SiteSettingsRequest;
 import com.coms.backend.dto.SiteSettingsResponse;
 import com.coms.backend.repository.SiteSettingsRepository;
@@ -15,8 +16,11 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.UUID;
 
 @Service
 @Transactional
@@ -26,6 +30,9 @@ public class SiteSettingsService {
     private static final List<SiteSettingsResponse.ContactLink> DEFAULT_CONTACT_LINKS = List.of(
             new SiteSettingsResponse.ContactLink("Mail", "mailto:kwcoms69@gmail.com")
     );
+
+    private static final int MAX_CHANNELS = 20;
+    private static final Set<String> CHANNEL_GROUPS = Set.of("MUST", "ACTIVITY", "OTHER");
 
     private final SiteSettingsRepository siteSettingsRepository;
     private final boolean mailEnabled;
@@ -67,6 +74,79 @@ public class SiteSettingsService {
         SiteSettings settings = siteSettingsRepository.findById(SINGLETON_ID).orElseGet(this::createDefaults);
         settings.setClubRoomCode(doorCode == null ? "" : doorCode.trim());
         return siteSettingsRepository.save(settings).getClubRoomCode();
+    }
+
+    public ClubChannels clubChannels() {
+        return readChannels(siteSettingsRepository.findById(SINGLETON_ID).orElseGet(this::createDefaults));
+    }
+
+    public ClubChannels updateClubChannels(ClubChannels.UpdateRequest request) {
+        SiteSettings settings = siteSettingsRepository.findForUpdate().orElseGet(this::createDefaults);
+        ClubChannels current = readChannels(settings);
+        if (request.expectedRevision() != current.revision()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "다른 사람이 먼저 저장했어요. 새로 고침한 뒤 다시 고쳐 주세요.");
+        }
+        ClubChannels next = new ClubChannels(current.revision() + 1, normalizeChannels(request.channels(), current.channels()));
+        try {
+            settings.setClubChannelsJson(objectMapper.writeValueAsString(next));
+        } catch (Exception e) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not serialize club channels.");
+        }
+        siteSettingsRepository.save(settings);
+        return next;
+    }
+
+    private ClubChannels readChannels(SiteSettings settings) {
+        String json = settings.getClubChannelsJson();
+        if (json == null) return new ClubChannels(0, List.of());
+        try {
+            return objectMapper.readValue(json, ClubChannels.class);
+        } catch (Exception e) {
+            // Not an empty list: saving over that would lose what is stored.
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not read club channels.");
+        }
+    }
+
+    private List<ClubChannels.Channel> normalizeChannels(List<ClubChannels.Channel> requested, List<ClubChannels.Channel> current) {
+        if (requested == null || requested.size() > MAX_CHANNELS) {
+            throw badChannel("채널은 " + MAX_CHANNELS + "개까지 등록할 수 있어요.");
+        }
+        List<ClubChannels.Channel> result = new ArrayList<>();
+        Set<String> used = new java.util.HashSet<>();
+        for (ClubChannels.Channel channel : requested) {
+            if (channel == null) throw badChannel("채널 정보가 비어 있어요.");
+            String name = channelText(channel.name(), 30, "이름은 1자에서 30자까지 넣어 주세요.");
+            if (name.isEmpty()) throw badChannel("이름은 1자에서 30자까지 넣어 주세요.");
+            String url = channelText(channel.url(), 500, "주소는 500자까지 넣을 수 있어요.");
+            if (!isHttpsAddress(url)) throw badChannel("주소는 https:// 로 시작하는 올바른 주소여야 해요.");
+            String description = channelText(channel.description(), 80, "설명은 80자까지 넣을 수 있어요.");
+            if (channel.group() == null || !CHANNEL_GROUPS.contains(channel.group())) throw badChannel("묶음을 골라 주세요.");
+            boolean unchanged = current.stream().anyMatch(old -> old.id().equals(channel.id()) && old.url().equals(url));
+            String id = unchanged && !used.contains(channel.id()) ? channel.id() : UUID.randomUUID().toString().substring(0, 8);
+            used.add(id);
+            result.add(new ClubChannels.Channel(id, name, url, description, channel.group()));
+        }
+        return result;
+    }
+
+    private String channelText(String value, int max, String message) {
+        String raw = value == null ? "" : value;
+        String text = raw.strip();
+        if (raw.chars().anyMatch(Character::isISOControl) || text.length() > max) throw badChannel(message);
+        return text;
+    }
+
+    private boolean isHttpsAddress(String url) {
+        try {
+            URI uri = new URI(url);
+            return "https".equalsIgnoreCase(uri.getScheme()) && uri.getHost() != null && uri.getUserInfo() == null;
+        } catch (URISyntaxException e) {
+            return false;
+        }
+    }
+
+    private ResponseStatusException badChannel(String message) {
+        return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
     }
 
     public AdminSiteSettingsResponse publish(SiteSettingsRequest request) {
