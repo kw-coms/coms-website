@@ -100,6 +100,14 @@ public class StudyAccessService {
                 coLeaders.getOrDefault(g.getId(), List.of()).stream().map(Member::getStudentId)).collect(Collectors.toSet())));
     }
 
+    /**
+     * Who hears what happens in a group: whoever can still run it. {@link #runnersOf} also names a leader who lost USER rank,
+     * because the materials they uploaded stay the leader's.
+     */
+    public Set<String> runnersToTell(Long groupId) {
+        return runnersOf(List.of(groupId)).getOrDefault(groupId, Set.of()).stream().filter(this::isFullMember).collect(Collectors.toSet());
+    }
+
     /** The groups a member of USER rank or above is in and runs, by name. */
     public List<StudyGroup> groupsRunBy(String studentId) {
         if (accounts.findByStudentId(studentId).filter(account -> account.getRole().isAtLeast(Member.Role.USER)).isEmpty()) return List.of();

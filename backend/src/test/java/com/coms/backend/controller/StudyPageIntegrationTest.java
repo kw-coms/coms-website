@@ -291,6 +291,39 @@ class StudyPageIntegrationTest {
         assertThat(notifications.findTop30ByRecipientStudentIdOrderByCreatedAtDesc(MEMBER)).isEmpty();
     }
 
+    @Test void aLeaderBelowUserHearsNothingAndAnApplicationStillReachesSomeone() throws Exception {
+        coLead(CO, true, LEADER).andExpect(status().isOk());
+        notifications.deleteAll();
+        rank(LEADER, Member.Role.ASSOCIATE);
+        send(post(BASE + groupId + "/join"), OUTSIDER, json.createObjectNode()).andExpect(status().isOk());
+        assertThat(told(LEADER)).isEmpty();
+        assertThat(told(CO)).hasSize(1).allSatisfy(text -> assertThat(text).contains("가입을 신청했습니다"));
+        assertThat(told(OFFICER)).isEmpty();
+
+        // Nobody is left who could answer, so the officers who can are told.
+        rank(CO, Member.Role.ASSOCIATE);
+        memberships.delete(row(OUTSIDER));
+        send(post(BASE + groupId + "/join"), OUTSIDER, json.createObjectNode()).andExpect(status().isOk());
+        assertThat(told(LEADER)).isEmpty();
+        assertThat(told(CO)).hasSize(1);
+        assertThat(told(OFFICER)).hasSize(1).allSatisfy(text -> assertThat(text).contains("가입을 신청했습니다"));
+
+        // Neither an officer's own addition nor a join that needs no answer tells anyone else.
+        memberships.delete(row(OUTSIDER));
+        send(post(BASE + groupId + "/members"), OFFICER, json.createObjectNode().put("studentId", OUTSIDER)).andExpect(status().isOk());
+        memberships.delete(row(OUTSIDER));
+        StudyGroup study = groups.findById(groupId).orElseThrow();
+        study.setJoinMode(StudyGroup.JoinMode.OPEN);
+        groups.saveAndFlush(study);
+        send(post(BASE + groupId + "/join"), OUTSIDER, json.createObjectNode()).andExpect(status().isOk());
+        assertThat(told(LEADER)).isEmpty();
+        assertThat(told(OFFICER)).hasSize(1);
+    }
+
+    private List<String> told(String studentId) {
+        return notifications.findTop30ByRecipientStudentIdOrderByCreatedAtDesc(studentId).stream().map(note -> note.getMessage()).toList();
+    }
+
     @Test void aLeaderBelowUserRunsNothingAndIsNotACoLeader() throws Exception {
         long club = group("밴드", StudyGroup.Kind.CLUB, LEADER);
         long album = body(send(post("/api/albums"), LEADER, json.createObjectNode().put("title", "합주").put("groupId", club)).andExpect(status().is2xxSuccessful())).get("id").asLong();

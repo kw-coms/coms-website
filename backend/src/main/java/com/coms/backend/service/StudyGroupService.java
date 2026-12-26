@@ -309,8 +309,10 @@ public class StudyGroupService {
         row.setJoinedAt(LocalDateTime.now(clock));
         if (immediate) row.setStatus(StudyGroupMember.Status.APPROVED);
         memberships.saveAndFlush(row);
-        notifications.notifyStudyMembers(access.runnersOf(List.of(id)).getOrDefault(id, Set.of()), actorId, id,
-                actor.getName() + (immediate ? "님이 참여했습니다." : "님이 가입을 신청했습니다."));
+        Set<String> told = access.runnersToTell(id);
+        // An application needs an answer: with nobody left who runs the group, the officers who may give it are told.
+        if (told.isEmpty() && !immediate) told = Set.copyOf(permissions.studentIdsWith(Permission.ACTIVITY_WRITE));
+        notifications.notifyStudyMembers(told, actorId, id, actor.getName() + (immediate ? "님이 참여했습니다." : "님이 가입을 신청했습니다."));
         return memberView(row, actor.getName(), generations.of(Set.of(actorId)).get(actorId));
     }
 
@@ -425,7 +427,7 @@ public class StudyGroupService {
         memberships.saveAndFlush(row);
         notifications.notifyStudy(studentId, actorId, id, group.getName() + "의 멤버로 추가되었습니다.");
         // Whoever runs the group always learns of it, also when officers put themselves in: a member reads the group's room.
-        notifications.notifyStudyMembers(access.runnersOf(List.of(id)).getOrDefault(id, Set.of()), actorId, id,
+        notifications.notifyStudyMembers(access.runnersToTell(id), actorId, id,
                 member.getName() + "님이 멤버로 추가되었습니다.");
         return memberView(row, member.getName(), generations.of(Set.of(studentId)).get(studentId));
     }

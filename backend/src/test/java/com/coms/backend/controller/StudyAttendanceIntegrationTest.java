@@ -224,6 +224,16 @@ class StudyAttendanceIntegrationTest {
                 attendanceSessions.findByStudySessionId(id).orElseThrow().getId(), APPROVED)).isEmpty();
     }
 
+    @Test void anOpenedCheckIsNotAnnouncedToAMemberWhoCannotAnswerIt() throws Exception {
+        long id = createRound(LEADER);
+        notifications.deleteAll();
+        Member account = members.findByStudentId(APPROVED).orElseThrow();
+        account.setRole(Member.Role.ASSOCIATE);
+        members.saveAndFlush(account);
+        open(id);
+        assertThat(notifications.findTop30ByRecipientStudentIdOrderByCreatedAtDesc(APPROVED)).isEmpty();
+    }
+
     @Test void longGroupNameKeepsRoundSuffixWithinAttendanceTitleLimit() throws Exception {
         StudyGroup group = groups.findById(groupId).orElseThrow();
         group.setName("가".repeat(120));
