@@ -205,8 +205,7 @@
 .study-mark { width: 56px; height: 6px; margin-bottom: 8px; border-radius: var(--r-pill, 999px); background: var(--who); }
 .study-hero { display: block; width: 100%; aspect-ratio: 16 / 9; max-height: 30vh; margin-bottom: 16px; border-radius: var(--appearance-card-radius, var(--al-radius, 18px)); object-fit: cover; }
 .study-look { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 20px; align-items: start; }
-.study-look-preview { min-height: 0; }
-.study-groups-page .study-look-preview:hover { border-color: var(--app-hairline); box-shadow: none; }
+.study-look-preview strong { font-size: 19px; }
 .study-look-choices { display: grid; gap: 12px; min-width: 0; }
 .study-look-choices p { margin: 0; }
 .study-look-choices p:empty { display: none; }

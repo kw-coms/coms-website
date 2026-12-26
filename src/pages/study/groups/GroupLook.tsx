@@ -11,9 +11,12 @@ import { colorToken, whoStyle, type Look } from './studyGroupHelpers'
 
 /** The picture, else the first letters of the name on the group's colour. */
 export function GroupFace({ group }: { group: Look }) {
+  const word = group.name.trim().split(/\s+/)[0]
+  // Four Korean syllables are a word; Latin letters are narrower and "Reac" would read as a mistake.
+  const letters = [...word].slice(0, /^[\x21-\x7e]+$/.test(word) ? 6 : 4).join('')
   return <div className="study-face" aria-hidden="true">
     {group.picture ? <img src={apiUrl(group.picture.small)} alt="" loading="lazy" decoding="async" />
-      : <span>{[...group.name.trim().split(/\s+/)[0]].slice(0, 4).join('')}</span>}
+      : <span>{letters}</span>}
   </div>
 }
 
@@ -36,7 +39,7 @@ export function GroupLook({ group, refresh }: { group: GroupView; refresh: () =>
   return <section className="study-group-panel" aria-label="꾸미기" style={whoStyle(group)}>
     <h2>꾸미기</h2>
     <div className="study-look">
-      <div className="study-group-card study-face-card study-look-preview">
+      <div className="study-group-panel study-face-card study-look-preview">
         <GroupFace group={group} />
         <div className="study-face-body"><strong>{group.name}</strong></div>
       </div>

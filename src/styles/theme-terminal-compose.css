@@ -591,6 +591,40 @@
 		color: var(--app-bg);
 	}
 
+	/* A group card is a line of the listing here: its face stays a small cell on the left instead of a full-width picture. */
+	& .study-groups-grid .study-face-card {
+		display: flex;
+		flex-direction: row;
+		transform: none;
+	}
+
+	& .study-groups-grid .study-group-card.study-face-card {
+		padding: 0 0 0 3rem;
+	}
+
+	& .study-groups-grid .study-face {
+		width: clamp(92px, 16vw, 140px);
+		flex: none;
+		aspect-ratio: auto;
+		align-items: center;
+		justify-content: center;
+	}
+
+	& .study-groups-grid .study-face > span {
+		padding: 0 4px;
+		font-size: 22px;
+		text-align: center;
+	}
+
+	& .study-groups-grid .study-group-card:is(:hover, :focus-visible) .study-face > span {
+		color: #fff;
+	}
+
+	& .study-groups-grid .study-face-body {
+		border-top: 0;
+		border-left: 4px solid var(--who);
+	}
+
 	/* practice screens: "0 / 70 해결" is a counter, not a field label (no trailing colon); SQL actions are bracket buttons */
 	& .ex-progress label::after {
 		content: none;
