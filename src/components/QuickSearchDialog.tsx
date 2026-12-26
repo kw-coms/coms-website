@@ -60,7 +60,7 @@ function buildPages(signedIn: boolean, operations: boolean): PageItem[] {
     page('/recruit-notice', '', 'recruit notice 모집 안내'),
   ]
   if (signedIn) {
-    pages.push(page('/community/bookmarks', '', 'bookmarks 스크랩 저장한 글'), page('/settings', '', 'settings 설정 비밀번호 프로필'))
+    pages.push(page('/community/bookmarks', '', 'bookmarks 스크랩 저장한 글'), page('/settings', '', 'settings 설정 비밀번호 프로필 이메일 알림 디스코드 디코 discord 인증 연결 역할'))
     if (operations) pages.push(page('/admin', '', 'admin 관리자 운영'))
   } else {
     pages.push(page('/login', '', 'login sign in'), page('/signup', '', 'signup join 가입'))

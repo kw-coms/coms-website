@@ -22,6 +22,7 @@ import {
   type PushUiState,
 } from '../services/webPush'
 import { useAuth } from '../contexts/useAuth'
+import { useDiscordStatus } from '../hooks/useDiscordStatus'
 import { showToast } from '../components/common/Toast'
 import { PASSWORD_PATTERN, PASSWORD_MESSAGE, PASSWORD_TOO_LONG_MESSAGE, isPasswordTooLong } from '../utils/passwordPolicy'
 import { getClubRoom } from '../services/siteSettingsApi'
@@ -36,6 +37,7 @@ const SETTINGS_LINKS = [
   ['settings-customize', '프로필 꾸미기'],
   ['settings-notifications', '알림'],
   ['settings-email', '이메일'],
+  ['settings-discord', '디스코드'],
   ['settings-password', '비밀번호'],
   ['settings-miniapps', '미니앱 저장공간'],
 ]
@@ -343,6 +345,7 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
   const controlClass = 'ui-field w-full'
   const inputClass = controlClass
   const textareaClass = `min-h-30 resize-y leading-relaxed ${controlClass}`
+  const discord = useDiscordStatus()
   const btnClass = 'apple-action-secondary inline-flex h-11 items-center justify-center px-5 text-sm disabled:cursor-not-allowed disabled:opacity-45'
   const primaryBtnClass = 'apple-action-primary inline-flex h-11 items-center justify-center px-5 text-sm disabled:cursor-not-allowed disabled:opacity-45'
   const cardClass = 'rounded-lg border border-[var(--app-hairline)] bg-[var(--app-surface)] p-5 text-[var(--app-text)]'
@@ -485,7 +488,7 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
           <div className="lg:grid lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-10">
           <nav aria-label="설정 바로가기" className="hidden lg:block">
             <ul className="sticky top-24 mt-4 space-y-1">
-              {SETTINGS_LINKS.map(([id, label]) => (
+              {SETTINGS_LINKS.filter(([id]) => id !== 'settings-discord' || discord.data?.enabled === true || discord.isError).map(([id, label]) => (
                 <li key={id}>
                   <a href={`#${id}`} className="flex min-h-9 items-center rounded-lg px-3 text-sm font-semibold text-[var(--app-muted)] transition hover:bg-[var(--app-surface-soft)] hover:text-[var(--app-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)]">{label}</a>
                 </li>
@@ -635,7 +638,8 @@ export default function ChangePassword({ onBack }: { onBack: () => void }) {
           </div>
           </SettingsSection>
 
-          <DiscordLink />
+          <DiscordLink cardClass={cardClass} helperTextClass={helperTextClass} primaryBtnClass={primaryBtnClass} />
+
           <SettingsSection id="settings-password" title="비밀번호">
           <form onSubmit={handlePasswordSubmit} className={`${cardClass} space-y-5`}>
             <div>

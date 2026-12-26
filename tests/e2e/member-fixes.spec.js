@@ -713,6 +713,62 @@ test.describe('account settings', () => {
     await expect(page.locator('details#settings-email')).toHaveAttribute('open', '')
     await expect(page.locator('details#settings-email > summary')).toBeFocused()
   })
+
+  const discord = (page, json) => page.route('**/api/discord/status', (route) => route.fulfill({ json }))
+
+  test('discord is a section like the others: listed, with the link state and the roles it gives', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await mockAdminApis(page)
+    await discord(page, { enabled: true, linked: false, roles: { generation: '60기', status: '재학생', department: '컴퓨터정보공학부' }, blocker: null })
+    await page.goto('/settings')
+    const section = page.locator('details#settings-discord')
+    await page.getByRole('navigation', { name: '설정 바로가기' }).getByRole('link', { name: '디스코드' }).click()
+    await expect(section.locator('summary')).toBeFocused()
+    await expect(section).toContainText('연결 안 됨')
+    await expect(section).toContainText('60기, 재학생, 컴퓨터정보공학부')
+    await expect(section.getByRole('button', { name: '디스코드 연결' })).toBeEnabled()
+    // Quick jump finds it by the word people use.
+    await page.keyboard.press('ControlOrMeta+k')
+    await page.getByRole('dialog').getByRole('combobox').fill('디코')
+    await expect(page.getByRole('dialog').getByRole('option', { name: /계정 설정/ })).toBeVisible()
+  })
+
+  test('discord says what is missing, and stays away when the server has no discord', async ({ page }) => {
+    await mockAdminApis(page)
+    await discord(page, { enabled: true, linked: true, roles: null, blocker: 'ROSTER' })
+    await page.goto('/settings#settings-discord')
+    const section = page.locator('details#settings-discord')
+    await expect(section).toContainText('연결됨')
+    await expect(section).toContainText('기수를 확인하지 못했어요')
+    await expect(section.getByRole('button', { name: '역할 다시 맞추기' })).toBeDisabled()
+    await discord(page, { enabled: false, linked: false, roles: null, blocker: null })
+    await page.goto('/settings')
+    await page.reload()
+    await expect(page.locator('details#settings-password')).toBeVisible()
+    await expect(section).toHaveCount(0)
+    await expect(page.getByRole('link', { name: '디스코드', exact: true })).toHaveCount(0)
+  })
+
+  test('phone: coming back from discord opens the section with the result', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await mockAdminApis(page)
+    let linked = false
+    await page.route('**/api/discord/status', (route) => route.fulfill({ json: { enabled: true, linked, roles: { generation: '60기', status: '재학생', department: null }, blocker: null } }))
+    await page.route('**/api/discord/finish', (route) => {
+      expect(route.request().postDataJSON()).toEqual({ code: 'abc', state: 'coms-1' })
+      linked = true
+      return route.fulfill({ json: { generation: '60기', status: '재학생', department: null } })
+    })
+    await page.addInitScript(() => sessionStorage.setItem('coms.discord.state', 'coms-1'))
+    await page.goto('/settings?code=abc&state=coms-1')
+    const section = page.locator('details#settings-discord')
+    await expect(section).toHaveAttribute('open', '')
+    await expect(section.getByRole('status')).toHaveText('디스코드 역할을 맞췄어요.')
+    await expect(section).toContainText('연결됨')
+    await expect(section).toBeInViewport()
+    await expect(page).toHaveURL(/\/settings#settings-discord$/)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
+  })
 })
 
 test.describe('phone layouts', () => {

@@ -43,9 +43,23 @@ public class DiscordController {
         return new Link(member.id(), RosterRoles.from(row, Year.now(clock).getValue()));
     }
 
+    enum Blocker { EMAIL, ROSTER }
+    /** What the settings page shows the member about their own account: linked or not, and the roles a sync gives. */
+    record DiscordStatus(boolean enabled, boolean linked, RosterRoles roles, Blocker blocker) {}
+
     @GetMapping("/status")
-    public Map<String,Boolean> status() {
-        return Map.of("enabled", gateway.enabled());
+    public DiscordStatus status(Authentication principal) {
+        if (!gateway.enabled()) return new DiscordStatus(false, false, null, null);
+        if (principal == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        var member = auth.getMe(principal.getName());
+        Boolean linked = db.queryForObject(
+            "SELECT EXISTS(SELECT 1 FROM discord_links WHERE member_id=? AND discord_id IS NOT NULL)", Boolean.class, member.id());
+        if (!member.emailVerified()) return new DiscordStatus(true, Boolean.TRUE.equals(linked), null, Blocker.EMAIL);
+        try {
+            return new DiscordStatus(true, Boolean.TRUE.equals(linked), verified(principal).roles(), null);
+        } catch (ResponseStatusException e) {
+            return new DiscordStatus(true, Boolean.TRUE.equals(linked), null, Blocker.ROSTER);
+        }
     }
 
     @PostMapping("/start")

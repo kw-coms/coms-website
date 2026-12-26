@@ -73,4 +73,32 @@ class DiscordLinkTest {
         verify(api).identify("code");
         verify(api).sync("11111111111111111",target);
     }
+
+    @Test void statusTellsTheMemberWhatTheyGetAndWhatIsMissing() {
+        var auth = mock(AuthService.class);
+        var repo = mock(EligibleMemberRepository.class);
+        var db = mock(JdbcTemplate.class);
+        var api = mock(DiscordGateway.class);
+        var principal = mock(Authentication.class);
+        var clock = Clock.fixed(Instant.parse("2026-12-01T00:00:00Z"),ZoneOffset.UTC);
+        var controller = new DiscordController(auth,repo,db,api,clock);
+        assertEquals(new DiscordController.DiscordStatus(false,false,null,null),controller.status(principal));
+        verifyNoInteractions(auth,db);
+
+        when(api.enabled()).thenReturn(true);
+        when(principal.getName()).thenReturn("2026000000");
+        var member = mock(MemberResponse.class);
+        when(auth.getMe("2026000000")).thenReturn(member);
+        when(member.id()).thenReturn(11L);
+        when(member.studentId()).thenReturn("2026000000");
+        assertEquals(new DiscordController.DiscordStatus(true,false,null,DiscordController.Blocker.EMAIL),controller.status(principal));
+        when(member.emailVerified()).thenReturn(true);
+        assertEquals(new DiscordController.DiscordStatus(true,false,null,DiscordController.Blocker.ROSTER),controller.status(principal));
+        row.setStudentId("2026000000");
+        when(repo.findByStudentId("2026000000")).thenReturn(Optional.of(row));
+        when(db.queryForObject(startsWith("SELECT EXISTS"),eq(Boolean.class),eq(11L))).thenReturn(true);
+        assertEquals(new DiscordController.DiscordStatus(true,true,new RosterRoles("60기","재학생"),null),controller.status(principal));
+        verify(api,never()).identify(any());
+        verify(db,never()).update(anyString(),any(Object[].class));
+    }
 }
