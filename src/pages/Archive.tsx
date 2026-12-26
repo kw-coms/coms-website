@@ -72,7 +72,7 @@ function ArchiveContent({ onBack }: { onBack: () => void }) {
   useScrollReveal([files.length, loading])
 
   // A file read only because its study was opened: the server refuses every change, also from an uploader who has left.
-  const canEdit = (file) => !file.readOnly && canEditArchive(user, file, permissions)
+  const canEdit = (file) => canEditArchive(user, file, permissions)
   const canDelete = (file) => !!user && !file.readOnly && (user.studentId === file.uploadedBy || can(PERMISSIONS.archiveDelete))
 
   const loadFiles = ({ showLoading = true } = {}) => {
@@ -263,7 +263,7 @@ function ArchiveContent({ onBack }: { onBack: () => void }) {
 
         {view === 'detail' && detailFile && (
           <ArchiveDetailView
-            onAuthorEdit={can(PERMISSIONS.archiveAuthorChange) ? setAuthorFile : undefined}
+            onAuthorEdit={!detailFile.readOnly && can(PERMISSIONS.archiveAuthorChange) ? setAuthorFile : undefined}
             onEdit={canEdit(detailFile) ? () => setEditingId(detailFile.id) : undefined}
             detailFile={detailFile}
             canDelete={canDelete(detailFile)}

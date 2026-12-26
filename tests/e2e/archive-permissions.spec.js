@@ -33,6 +33,24 @@ test('archive controls honor the individual grant and save selected visibility',
   await page.screenshot({ path: 'test-results/archive-files-desktop.png', fullPage: true })
 })
 
+test('a file of a study I am not in offers no change the server would refuse, whatever I may do elsewhere', async ({ page }) => {
+  const opened = { ...archiveFiles[0], id: 803, title: '스터디 발표 자료', visibility: 'GROUP', readOnly: true }
+  await mockAdminApis(page)
+  await signInHint(page)
+  await page.route('**/api/auth/me', route => route.fulfill({ json: { id: 2, studentId: 'viewer', role: 'USER', name: '회원', emailVerified: true } }))
+  await page.route('**/api/permissions/me', route => route.fulfill({ json: { role: 'USER', permissions: ['archive.edit_any', 'archive.delete', 'archive.author_change'] } }))
+  await page.route('**/api/files', route => route.fulfill({ json: [opened, archiveFiles[0]] }))
+  await page.route('**/api/files/803', route => route.fulfill({ json: opened }))
+  await page.goto('/admin?tab=files')
+  const row = (name) => page.getByRole('article').filter({ has: page.getByRole('heading', { name, exact: true }) })
+  await expect(row('운영 회의록').getByRole('button', { name: '작성자 변경', exact: true })).toBeVisible()
+  await expect(row('스터디 발표 자료')).toBeVisible()
+  for (const name of ['수정', '삭제', '작성자 변경']) await expect(row('스터디 발표 자료').getByRole('button', { name, exact: true })).toHaveCount(0)
+  await page.goto('/resources/803')
+  await expect(page.getByRole('heading', { name: '스터디 발표 자료', exact: true })).toBeVisible()
+  for (const name of ['수정', '삭제', '작성자 변경']) await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0)
+})
+
 test('archive mobile controls fit, retry errors, and offer upload visibility', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await mockAdminApis(page)
