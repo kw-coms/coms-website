@@ -133,6 +133,23 @@ test('saving from settings keeps what another tab changed meanwhile, on a second
   expect(state.saved[1]).toEqual({ ...ELSEWHERE, headline: '', bio: '한 번 더 고친 자기소개' })
 })
 
+test('a badge choice already saved here is not sent again over what another tab chose since', async ({ page }) => {
+  const badge = (id, label) => ({ id, kind: 'CTF', label, artKey: null, rarity: 'COMMON', imageUrl: null })
+  const state = await mockMembers(page)
+  state.profile.badges = [badge('one', '첫 배지'), badge('two', '둘째 배지')]
+  await page.goto('/settings#settings-customize')
+  const editor = page.getByRole('form', { name: '프로필 꾸미기' })
+  await editor.getByRole('button', { name: '첫 배지' }).click()
+  await editor.getByRole('button', { name: '프로필 저장' }).click()
+  await expect.poll(() => state.saved.length).toBe(1)
+  expect(state.saved[0].featuredBadges).toEqual(['one'])
+  state.profile.featuredBadges = ['two']
+  await editor.getByLabel('자기소개').fill('배지는 그대로')
+  await editor.getByRole('button', { name: '프로필 저장' }).click()
+  await expect.poll(() => state.saved.length).toBe(2)
+  expect(state.saved[1]).not.toHaveProperty('featuredBadges')
+})
+
 test('search and interest narrow the cards, and a miss offers the whole list back', async ({ page }) => {
   await mockMembers(page, { headline: '서버 일이 재미있어요' })
   await page.goto('/members')

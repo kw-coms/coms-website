@@ -75,11 +75,12 @@ export function updateMyProfile(profile: ProfileUpdate): Promise<MemberProfile> 
  */
 export async function saveProfileEdits(profileId: string, opened: Partial<ProfileUpdate>, edited: Partial<ProfileUpdate>): Promise<MemberProfile> {
   const latest = await getMemberProfile(profileId)
+  const changed = (key: keyof ProfileUpdate) => edited[key] !== undefined && JSON.stringify(edited[key]) !== JSON.stringify(opened[key])
   const pick = <Key extends 'headline' | 'bio' | 'interests' | 'links' | 'color'>(key: Key): MemberProfile[Key] =>
-    edited[key] !== undefined && JSON.stringify(edited[key]) !== JSON.stringify(opened[key]) ? edited[key] as MemberProfile[Key] : latest[key]
+    changed(key) ? edited[key] as MemberProfile[Key] : latest[key]
   return updateMyProfile({
     headline: pick('headline'), bio: pick('bio'), interests: pick('interests'), links: pick('links'), color: pick('color'),
-    featuredBadges: edited.featuredBadges,
+    featuredBadges: changed('featuredBadges') ? edited.featuredBadges : undefined, // left out: the server keeps its own
   })
 }
 
