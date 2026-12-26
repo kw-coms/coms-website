@@ -115,7 +115,7 @@
 	}
 
 	/* 메뉴의 현재 항목: 글자·아이콘이 제 색을 고집해 같은 색 바탕에 묻히던 것을 바탕 위 글자색으로 */
-	& .nav-m-item[aria-current='page'] :is(.nav-m-label, .nav-m-icon, .nav-m-sub) {
+	& .nav-m-item[aria-current='page'] :is(.nav-m-label, .nav-m-label small, .nav-m-icon) {
 		color: inherit;
 	}
 

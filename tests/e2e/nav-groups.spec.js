@@ -407,6 +407,21 @@ test.describe('phone menu', () => {
     await expect(toggle).toBeFocused()
   })
 
+  test('shows every entry without scrolling, and the search row on top opens quick jump', async ({ page }) => {
+    await page.goto('/about')
+    await page.getByRole('button', { name: '메뉴 열기' }).click()
+    const menu = page.locator('#mobile-menu')
+    await expect(menu).toBeVisible()
+    await expect.poll(() => menu.evaluate((el) => [...el.querySelectorAll('button')].filter((item) => item.getBoundingClientRect().bottom > window.innerHeight).map((item) => item.innerText))).toEqual([])
+    await menu.getByRole('button', { name: '페이지, 공지, 글 찾기' }).click()
+    await expect(menu).toHaveCount(0)
+    const search = page.getByRole('combobox')
+    await expect(search).toBeFocused()
+    await search.fill('사진첩')
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(/\/albums/)
+  })
+
   test('the tutorial entry and the login button are in the menu', async ({ page }) => {
     await page.goto('/about')
     await page.getByRole('button', { name: '메뉴 열기' }).click()
