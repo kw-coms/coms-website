@@ -99,9 +99,9 @@ public class StudyGroupLookService {
 
     private void replace(StudyGroup group, String small, String large) {
         StoredFiles.deleteAfterCommit(storage, java.util.Arrays.asList(group.getPictureSmallName(), group.getPictureLargeName()));
-        LocalDateTime now = LocalDateTime.now(clock);
+        LocalDateTime now = LocalDateTime.now(clock).truncatedTo(java.time.temporal.ChronoUnit.MILLIS);
         LocalDateTime before = group.getPictureUpdatedAt();
-        // A new version every upload, even within the same moment, so the browser never keeps the old picture.
+        // A new version every upload, even within the same millisecond (what the address carries), so the browser never keeps the old picture.
         LocalDateTime at = small == null ? null : before != null && !now.isAfter(before) ? before.plusNanos(1_000_000) : now;
         groups.setPicture(group.getId(), small, large, at);
     }

@@ -257,7 +257,7 @@ public class LocalStorageService implements StorageService {
             try {
                 reader.setInput(iis, true, true);
                 long pixels = (long) reader.getWidth(0) * reader.getHeight(0);
-                if (pixels > MAX_PIXELS) {
+                if (pixels > MAX_PIXELS || Math.max(reader.getWidth(0), reader.getHeight(0)) > AlbumImageProcessor.MAX_SIDE) {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Image dimensions are too large.");
                 }
                 image = reader.read(0);

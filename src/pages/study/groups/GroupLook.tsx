@@ -1,5 +1,5 @@
 // The colour and picture of a study or club: the face of a list card, the head of its page and the dressing box.
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { Check } from 'lucide-react'
 import { confirmDialog } from '../../../components/common/ConfirmDialog'
 import { preparePhotos, lighterPhoto } from '../../../features/albums/photoFiles'
@@ -9,21 +9,29 @@ import { PROFILE_COLORS } from '../../../utils/memberProfile'
 import { useAction } from './groupHooks'
 import { colorToken, whoStyle, type Look } from './studyGroupHelpers'
 
+/** The picture to show, or nothing once it fails to load: it may be removed while an older list is on screen. */
+function usePicture(src: string | undefined) {
+  const [failed, setFailed] = useState<string>()
+  return { src: src === failed ? undefined : src, onError: () => setFailed(src) }
+}
+
 /** The picture, else the first letters of the name on the group's colour. */
 export function GroupFace({ group }: { group: Look }) {
+  const picture = usePicture(group.picture?.small)
   const word = group.name.trim().split(/\s+/)[0]
   // Four Korean syllables are a word; Latin letters are narrower and "Reac" would read as a mistake.
   const letters = [...word].slice(0, /^[\x21-\x7e]+$/.test(word) ? 6 : 4).join('')
   return <div className="study-face" aria-hidden="true">
-    {group.picture ? <img src={apiUrl(group.picture.small)} alt="" loading="lazy" decoding="async" />
+    {picture.src ? <img src={apiUrl(picture.src)} onError={picture.onError} alt="" loading="lazy" decoding="async" />
       : <span>{letters}</span>}
   </div>
 }
 
 /** Above the title of a group's page: its picture, or just a touch of its colour. */
 export function GroupHero({ group }: { group: GroupView }) {
-  return group.picture
-    ? <img className="study-hero" src={apiUrl(group.picture.large)} alt="" decoding="async" />
+  const picture = usePicture(group.picture?.large)
+  return picture.src
+    ? <img className="study-hero" src={apiUrl(picture.src)} onError={picture.onError} alt="" decoding="async" />
     : <div className="study-mark" style={whoStyle(group)} aria-hidden="true" />
 }
 

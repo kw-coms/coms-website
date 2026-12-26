@@ -42,6 +42,11 @@ public class AlbumImageProcessor {
      * decodes in under a second, because only the shrunken output is ever held.
      */
     public static final long MAX_PIXELS = 250_000_000L;
+    /**
+     * The longest side a JPEG or GIF can have anyway. The PNG reader holds whole rows at full width whatever
+     * the subsampling: a 254 KB file 67,000,000 pixels wide and one high took 770 MB of heap.
+     */
+    static final int MAX_SIDE = 65_535;
     /** Heap one decoded image may take (width x height x 4 bytes), after subsampling. */
     public static final long MAX_DECODED_BYTES = 64L * 1024 * 1024;
     static final int MAX_CONCURRENT = 2;
@@ -215,7 +220,7 @@ public class AlbumImageProcessor {
                 int width = reader.getWidth(0);
                 int height = reader.getHeight(0);
                 long pixels = (long) width * height;
-                if (pixels <= 0 || pixels > MAX_PIXELS) {
+                if (pixels <= 0 || pixels > MAX_PIXELS || Math.max(width, height) > MAX_SIDE) {
                     throw bad("사진 해상도가 너무 큽니다(최대 2억 5천만 화소).");
                 }
                 // A photo that will be shrunk to 2048px is decoded already shrunk, so its full-size

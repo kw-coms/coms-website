@@ -99,8 +99,8 @@ public class MemberAvatarService {
             }
             avatar.setSmallName(names.get(0));
             avatar.setLargeName(names.get(1));
-            // A new version every upload, even within the same second, so the browser never keeps the old photo.
-            LocalDateTime now = LocalDateTime.now(clock);
+            // A new version every upload, even within the same millisecond (what the address carries), so the browser never keeps the old photo.
+            LocalDateTime now = LocalDateTime.now(clock).truncatedTo(java.time.temporal.ChronoUnit.MILLIS);
             avatar.setUpdatedAt(avatar.getUpdatedAt() != null && !now.isAfter(avatar.getUpdatedAt()) ? avatar.getUpdatedAt().plusNanos(1_000_000) : now);
             return urls(avatars.saveAndFlush(avatar), member.getProfileId());
         });
