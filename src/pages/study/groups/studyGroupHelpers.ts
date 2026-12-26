@@ -1,5 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query'
+import type { CSSProperties } from 'react'
 import type { GroupCard, GroupMessage, GroupStatus, GroupView, RateRow } from '../../../services/studyGroupApi'
+import { PROFILE_COLORS, profileColor } from '../../../utils/memberProfile.ts'
 
 export const GROUPS_KEY = ['study-groups']
 /** Where the back link of a group's page leads. */
@@ -62,3 +64,8 @@ export function clearPrivateGroupQueries(client: QueryClient, groupId: number) {
   // A poll opened on its own page (/meet/:id) is cached apart from the group.
   client.removeQueries({ queryKey: ['meeting-polls', 'detail'] })
 }
+
+export type Look = Pick<GroupCard, 'id' | 'name' | 'color' | 'picture'>
+/** The chosen colour, else one that follows from the id, so a list is not all one colour. */
+export const colorToken = (group: Look) => group.color ?? Object.keys(PROFILE_COLORS)[group.id % Object.keys(PROFILE_COLORS).length]
+export const whoStyle = (group: Look) => ({ '--who': profileColor(colorToken(group)) }) as CSSProperties

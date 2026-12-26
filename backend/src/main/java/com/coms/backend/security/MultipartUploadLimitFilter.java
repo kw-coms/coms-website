@@ -71,6 +71,7 @@ public class MultipartUploadLimitFilter extends OncePerRequestFilter {
             new Rule("^/api/cohorts/[^/]+/cover/?$", 16),
             new Rule("^/api/members/me/avatar/?$", 6),                         // ProfileUploadSizeFilter: 5MB
             new Rule("^/api/admin/rewards/[^/]+/image/?$", 6),                 // ProfileUploadSizeFilter: 5MB
+            new Rule("^/api/study-groups/[^/]+/picture/?$", 6),                // StudyGroupLookService: 5MB
             new Rule("^/api/albums/[^/]+/photos/?$", 301),                     // AlbumUploadSizeFilter: 20 x 15MB
             new Rule("^/api/records/[^/]+/photo/?$", 16));                     // RecordUploadSizeFilter: 15MB
 

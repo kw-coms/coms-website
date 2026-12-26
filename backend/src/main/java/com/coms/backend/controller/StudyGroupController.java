@@ -2,19 +2,57 @@ package com.coms.backend.controller;
 
 import com.coms.backend.domain.StudyGroup;
 import com.coms.backend.dto.StudyGroupDto.*;
+import com.coms.backend.service.StudyGroupLookService;
 import com.coms.backend.service.StudyGroupService;
 import jakarta.validation.Valid;
+import org.springframework.core.io.Resource;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.multipart.MultipartFile;
+import java.time.Duration;
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/study-groups")
 public class StudyGroupController {
     private final StudyGroupService studies;
-    public StudyGroupController(StudyGroupService studies) { this.studies = studies; }
+    private final StudyGroupLookService looks;
+    public StudyGroupController(StudyGroupService studies, StudyGroupLookService looks) { this.studies = studies; this.looks = looks; }
+
+    @PutMapping("/{id}/color")
+    public View setStudyGroupColor(@PathVariable Long id, @Valid @RequestBody ColorWrite write, Authentication auth) {
+        looks.setColor(id, write.color(), auth.getName());
+        return studies.view(id, auth.getName());
+    }
+
+    @PostMapping(path = "/{id}/picture", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public View uploadStudyGroupPicture(@PathVariable Long id, @RequestParam("file") MultipartFile file, Authentication auth) {
+        looks.upload(id, file, auth.getName());
+        return studies.view(id, auth.getName());
+    }
+
+    @DeleteMapping("/{id}/picture")
+    public View removeStudyGroupPicture(@PathVariable Long id, Authentication auth) {
+        looks.remove(id, auth.getName());
+        return studies.view(id, auth.getName());
+    }
+
+    /** 480 or 1280 px wide, full members only; cached like a profile photo. */
+    @PreAuthorize("hasRole('USER')")
+    @GetMapping("/{id}/picture")
+    public ResponseEntity<Resource> getStudyGroupPicture(@PathVariable Long id, @RequestParam(defaultValue = "480") int size,
+                                                        @RequestParam(required = false) Long v, Authentication auth, WebRequest request) {
+        StudyGroupLookService.PictureFile file = looks.file(id, size > StudyGroupLookService.SMALL, auth.getName());
+        CacheControl cache = v != null && v == file.lastModifiedMillis()
+                ? CacheControl.maxAge(Duration.ofDays(365)).cachePrivate().immutable() : CacheControl.noCache().cachePrivate();
+        return MemberProfileController.image(file.resource(), file.name(), file.lastModifiedMillis(), request, cache);
+    }
 
     @GetMapping
     public List<Card> listStudyGroups(@RequestParam(defaultValue = "recent") String sort,

@@ -380,3 +380,75 @@ test('a proposal says who the study is for; a 소모임 has no such fields', asy
   await form.getByRole('button', { name: '제안 등록' }).click()
   await expect.poll(() => posted).toMatchObject({ kind: 'STUDY', level: 'BEGINNER', audience: '처음인 분', preparation: '노트북' })
 })
+
+const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64')
+
+test('a card and a page wear the picture of the group, or its colour and first letters', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await mockOptionalApis(page)
+  await asMember(page)
+  const card = (id, name, extra) => ({ id, name, kind: 'STUDY', topicTags: [], schedule: '매주 화 19:00', leaderName: '김리더', status: 'ACTIVE', memberCount: 5, coLeaders: [], ...extra })
+  const picture = { small: '/api/study-groups/42/picture?v=1&size=480', large: '/api/study-groups/42/picture?v=1&size=1280' }
+  await page.route('**/api/study-groups', (route) => route.fulfill({ json: [card(1, '알고리즘 스터디'), card(2, '웹 스터디', { color: 'rose' }), card(42, '사진 스터디', { picture })] }))
+  await page.route('**/api/study-groups/42', (route) => route.fulfill({ json: study({ picture }) }))
+  await page.route('**/api/study-groups/42/**', (route) => route.fulfill(route.request().url().includes('/picture') ? { body: PIXEL, contentType: 'image/png' } : { json: [] }))
+  await page.goto('/study/groups')
+  const faces = page.locator('.study-face')
+  await expect(faces.nth(0)).toHaveText('알고리즘')
+  // Nothing chosen: the colour follows from the id, so neighbours differ.
+  await expect(faces.nth(0)).toHaveCSS('background-color', 'rgb(3, 105, 161)')
+  await expect(faces.nth(1)).toHaveCSS('background-color', 'rgb(190, 18, 60)')
+  await expect(faces.nth(2).locator('img')).toHaveAttribute('src', /size=480$/)
+  await expect(page.locator('.study-hero')).toHaveCount(0)
+  await fits(page, 'faces')
+  await page.getByRole('link', { name: '사진 스터디' }).click()
+  const hero = page.locator('.study-hero')
+  await expect(hero).toHaveAttribute('src', /size=1280$/)
+  expect((await hero.boundingBox()).height).toBeLessThanOrEqual(844 / 3)
+})
+
+test('a picture that is gone leaves the colour and the letters, never a broken image', async ({ page }) => {
+  await mockOptionalApis(page)
+  await asMember(page)
+  const picture = { small: '/api/study-groups/42/picture?v=1&size=480', large: '/api/study-groups/42/picture?v=1&size=1280' }
+  await page.route('**/api/study-groups', (route) => route.fulfill({ json: [study({ name: '사진 스터디', picture })] }))
+  await page.route('**/api/study-groups/42', (route) => route.fulfill({ json: study({ name: '사진 스터디', picture }) }))
+  await page.route('**/api/study-groups/42/**', (route) => route.fulfill(route.request().url().includes('/picture') ? { status: 404, json: {} } : { json: [] }))
+  await page.goto('/study/groups')
+  await expect(page.locator('.study-face')).toHaveText('사진')
+  await expect(page.locator('.study-face img')).toHaveCount(0)
+  await page.getByRole('link', { name: '사진 스터디' }).click()
+  await expect(page.locator('.study-mark')).toBeVisible()
+  await expect(page.locator('.study-hero')).toHaveCount(0)
+})
+
+test('관리 saves a colour and a picture at once, and takes the picture down after asking', async ({ page }) => {
+  await open(page, study(asLeader))
+  const sent = []
+  let group = study(asLeader)
+  await page.route('**/api/study-groups/42', (route) => route.fulfill({ json: group }))
+  await page.route('**/api/study-groups/42/{color,picture,picture?*}', (route) => {
+    const request = route.request()
+    const method = request.method()
+    if (method === 'GET') return route.fulfill({ body: PIXEL, contentType: 'image/png' })
+    sent.push(method)
+    if (method === 'PUT') group = { ...group, color: request.postDataJSON().color }
+    else group = { ...group, picture: method === 'POST' ? { small: '/api/study-groups/42/picture?v=2&size=480', large: '/api/study-groups/42/picture?v=2&size=1280' } : null }
+    return route.fulfill({ json: group })
+  })
+  await page.goto('/study/groups/42')
+  await page.getByRole('button', { name: '관리', exact: true }).click()
+  const box = page.getByRole('region', { name: '꾸미기' })
+  await expect(box.getByRole('group', { name: '색' }).getByRole('button')).toHaveCount(8)
+  await expect(box.getByRole('button', { name: '사진 지우기' })).toHaveCount(0)
+  await box.getByRole('button', { name: '장미' }).click()
+  await expect(box.getByRole('button', { name: '장미' })).toHaveAttribute('aria-pressed', 'true')
+  await box.getByLabel('모임 사진 고르기').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: PIXEL })
+  await expect(box.locator('.study-face img')).toBeVisible()
+  await expect(page.locator('.study-hero')).toBeVisible()
+  await box.getByRole('button', { name: '사진 지우기' }).click()
+  await page.getByRole('dialog').or(page.getByRole('alertdialog')).getByRole('button', { name: '지우기' }).click()
+  await expect(page.locator('.study-hero')).toHaveCount(0)
+  expect(sent).toEqual(['PUT', 'POST', 'DELETE'])
+  await fits(page, 'dressing')
+})

@@ -42,6 +42,11 @@ public class AlbumImageProcessor {
      * decodes in under a second, because only the shrunken output is ever held.
      */
     public static final long MAX_PIXELS = 250_000_000L;
+    /**
+     * The longest side a JPEG or GIF can have anyway. The PNG reader holds whole rows at full width whatever
+     * the subsampling: a 254 KB file 67,000,000 pixels wide and one high took 770 MB of heap.
+     */
+    static final int MAX_SIDE = 65_535;
     /** Heap one decoded image may take (width x height x 4 bytes), after subsampling. */
     public static final long MAX_DECODED_BYTES = 64L * 1024 * 1024;
     static final int MAX_CONCURRENT = 2;
@@ -120,13 +125,19 @@ public class AlbumImageProcessor {
      * run (read, decode, crop, resize, encode) holds a slot; only the finished JPEGs leave it.
      */
     public java.util.List<byte[]> squares(MultipartFile file, long maxBytes, String tooBig, int... sides) {
+        return centred(file, maxBytes, tooBig, 1, 1, sides);
+    }
+
+    /** {@link #squares} for any shape: the largest {@code across:down} middle of the upload, long side at most each {@code sides}. */
+    public java.util.List<byte[]> centred(MultipartFile file, long maxBytes, String tooBig, int across, int down, int... sides) {
         return withSlot(() -> {
             BufferedImage image = prepare(read(file, maxBytes, tooBig));
-            int edge = Math.min(image.getWidth(), image.getHeight());
-            BufferedImage square = image.getSubimage((image.getWidth() - edge) / 2, (image.getHeight() - edge) / 2, edge, edge);
+            int width = (int) Math.max(1, Math.min(image.getWidth(), (long) image.getHeight() * across / down));
+            int height = (int) Math.max(1, Math.min(image.getHeight(), (long) image.getWidth() * down / across));
+            BufferedImage middle = image.getSubimage((image.getWidth() - width) / 2, (image.getHeight() - height) / 2, width, height);
             java.util.List<byte[]> out = new java.util.ArrayList<>();
             try {
-                for (int side : sides) out.add(encode(fit(square, side), 0.88f));
+                for (int side : sides) out.add(encode(fit(middle, side), 0.88f));
             } catch (IOException e) {
                 throw bad("사진을 처리하지 못했습니다.");
             }
@@ -209,7 +220,7 @@ public class AlbumImageProcessor {
                 int width = reader.getWidth(0);
                 int height = reader.getHeight(0);
                 long pixels = (long) width * height;
-                if (pixels <= 0 || pixels > MAX_PIXELS) {
+                if (pixels <= 0 || pixels > MAX_PIXELS || Math.max(width, height) > MAX_SIDE) {
                     throw bad("사진 해상도가 너무 큽니다(최대 2억 5천만 화소).");
                 }
                 // A photo that will be shrunk to 2048px is decoded already shrunk, so its full-size
