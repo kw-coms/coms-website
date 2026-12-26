@@ -6,11 +6,13 @@ import com.coms.backend.domain.Notification;
 import com.coms.backend.domain.Permission;
 import com.coms.backend.domain.StudyGroup;
 import com.coms.backend.domain.StudyGroupMember;
+import com.coms.backend.domain.StudySession;
 import com.coms.backend.repository.MemberRepository;
 import com.coms.backend.repository.MemberPermissionOverrideRepository;
 import com.coms.backend.repository.NotificationRepository;
 import com.coms.backend.repository.StudyGroupRepository;
 import com.coms.backend.repository.StudyGroupMemberRepository;
+import com.coms.backend.repository.StudySessionRepository;
 import com.coms.backend.security.JwtTokenProvider;
 import com.coms.backend.service.StudyGroupService;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -54,6 +56,7 @@ class StudyGroupIntegrationTest {
     @Autowired NotificationRepository notifications;
     @Autowired StudyGroupRepository groups;
     @Autowired StudyGroupMemberRepository memberships;
+    @Autowired StudySessionRepository rounds;
     @Autowired StudyGroupService studies;
     private final ObjectMapper json = new ObjectMapper();
 
@@ -476,6 +479,13 @@ class StudyGroupIntegrationTest {
         for (int i = 0; i < StudyGroupService.MAX_LISTED; i++) {
             StudyGroup ended = listed("끝난 모임 " + i, StudyGroup.Kind.STUDY, StudyGroup.Status.ENDED, false);
             groups.save(ended);
+            // One that really ran: an ended study with no round and no members is not listed at all.
+            StudySession round = new StudySession();
+            round.setGroupId(ended.getId());
+            round.setRoundNo(1);
+            round.setDate(java.time.LocalDate.of(2026, 12, 1));
+            round.setTopic("첫 모임");
+            rounds.save(round);
         }
         mvc.perform(get("/api/study-groups").param("kind", "STUDY").cookie(cookie(MEMBER))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(StudyGroupService.MAX_LISTED))

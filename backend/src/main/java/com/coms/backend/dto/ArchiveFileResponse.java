@@ -27,6 +27,7 @@ public record ArchiveFileResponse(
         List<ArchiveAttachmentResponse> attachments,
         @JsonInclude(JsonInclude.Include.NON_NULL) String uploaderProfileId,
         @JsonInclude(JsonInclude.Include.NON_NULL) String uploaderGeneration,
-        @Schema(description = "A study material uploaded by the study's current leader") boolean byLeader
+        @Schema(description = "A study material uploaded by the study's current leader") boolean byLeader,
+        @Schema(description = "The viewer reads this study file only because its study was opened: no recommending, editing or deleting") boolean readOnly
 ) {
 }

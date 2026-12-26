@@ -60,6 +60,17 @@ public class StudyGroupController {
         return studies.setHidden(id, write.hidden(), auth.getName());
     }
 
+    @PutMapping("/{id}/materials-open")
+    public View openStudyMaterials(@PathVariable Long id, @Valid @RequestBody MaterialsOpenWrite write, Authentication auth) {
+        return studies.setMaterialsOpen(id, write.open(), auth.getName());
+    }
+
+    @PutMapping("/{id}/members/{studentId}/co-leader")
+    public MemberView setStudyCoLeader(@PathVariable Long id, @PathVariable String studentId,
+                                       @Valid @RequestBody CoLeaderWrite write, Authentication auth) {
+        return studies.setCoLeader(id, studentId, write.coLeader(), auth.getName());
+    }
+
     @PostMapping("/{id}/invite-code")
     public View rotateInviteCode(@PathVariable Long id, Authentication auth) { return studies.rotateInviteCode(id, auth.getName()); }
 
@@ -72,6 +83,11 @@ public class StudyGroupController {
     @GetMapping("/{id}/members")
     public List<MemberView> listStudyMembers(@PathVariable Long id, Authentication auth) {
         return studies.memberList(id, auth.getName());
+    }
+
+    @GetMapping("/{id}/participants")
+    public List<Participant> listStudyParticipants(@PathVariable Long id, Authentication auth) {
+        return studies.participants(id, auth.getName());
     }
 
     @PutMapping("/{id}/members/{studentId}")

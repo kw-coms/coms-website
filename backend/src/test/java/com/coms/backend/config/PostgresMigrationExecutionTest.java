@@ -157,6 +157,37 @@ class PostgresMigrationExecutionTest {
     }
 
     /**
+     * The study page migration runs over a running invite-only study whose files belong to no round: the files keep their
+     * place and their visibility, nothing is opened to the club, and the round has no log yet.
+     */
+    @Test
+    void studyPageMigrationKeepsTheFilesOfARunningStudyWhereTheyAreAndClosed() {
+        DataSource dataSource = dataSource();
+        Flyway before = Flyway.configure().dataSource(dataSource).locations("classpath:db/migration")
+                .cleanDisabled(false).target("176").load();
+        before.clean();
+        before.migrate();
+        JdbcTemplate jdbc = new JdbcTemplate(dataSource);
+        Long group = jdbc.queryForObject(
+                "INSERT INTO study_groups (name, leader_student_id, term, status, created_by, join_mode) "
+                        + "VALUES ('기존 스터디', '2025123456', '2026 겨울방학', 'ACTIVE', '2025123456', 'INVITE') RETURNING id", Long.class);
+        jdbc.update("INSERT INTO study_sessions (group_id, round_no, session_date, topic) VALUES (?, 1, '2026-12-26', '1회차')", group);
+        for (String title : new String[]{"자료 1", "자료 2"}) {
+            jdbc.update("INSERT INTO archive_files (title, original_name, stored_name, mime_type, file_size, uploaded_by, uploaded_at, visibility, study_group_id) "
+                    + "VALUES (?, 'a.pdf', ?, 'application/pdf', 1, '2025123456', now(), 'GROUP', ?)", title, title, group);
+        }
+        var files = jdbc.queryForList("SELECT * FROM archive_files ORDER BY id");
+
+        assertThat(Flyway.configure().dataSource(dataSource).locations("classpath:db/migration").load().migrate().success).isTrue();
+
+        assertThat(jdbc.queryForList("SELECT * FROM archive_files ORDER BY id")).hasSize(2).isEqualTo(files);
+        Map<String, Object> study = jdbc.queryForMap("SELECT status, join_mode, materials_open, audience, preparation FROM study_groups WHERE id = ?", group);
+        assertThat(study).containsEntry("status", "ACTIVE").containsEntry("join_mode", "INVITE").containsEntry("materials_open", false)
+                .containsEntry("audience", null).containsEntry("preparation", null);
+        assertThat(jdbc.queryForMap("SELECT log FROM study_sessions WHERE group_id = ?", group)).containsEntry("log", null);
+    }
+
+    /**
      * The group-custom migration runs over rows that predate it: old groups get the approval join mode and stay visible,
      * old polls stay personal, and the new foreign keys behave as designed when a poll, a round or a group is deleted.
      */

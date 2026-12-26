@@ -19,6 +19,8 @@ async function noHorizontalScroll(page) {
 }
 
 async function noSeriousViolations(page) {
+  // The page fades in: until that ends, the letters are paler than they will be.
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => Number.isFinite(a.effect?.getComputedTiming().endTime)).map((a) => a.finished.catch(() => {}))))
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
   expect(results.violations.filter((v) => ['serious', 'critical'].includes(v.impact)).map((v) => v.id)).toEqual([])
 }

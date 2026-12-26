@@ -219,6 +219,7 @@ public class ArchiveService {
         if (!isVisibleTo(entity, editor)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
+        requireStudyWriter(entity, editor);
         if (!Objects.equals(entity.getUploadedBy(), editor.getStudentId())
                 && !permissionService.has(editor, Permission.ARCHIVE_EDIT_ANY)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
@@ -314,6 +315,7 @@ public class ArchiveService {
         ArchiveFile entity = repo.findByIdForUpdate(id)
                 .filter(file -> isVisibleTo(file, editor))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        requireStudyWriter(entity, editor);
         if (!permissionService.has(editor, Permission.ARCHIVE_AUTHOR_CHANGE)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
@@ -359,8 +361,8 @@ public class ArchiveService {
         if (studySessionId != null && studyGroupId == null)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "스터디 회차에는 모임이 필요합니다.");
         if (studyGroupId != null) {
-            studyAccess.requireStudy(studyGroupId);
-            studyAccess.requireParticipant(studyGroupId, studentId);
+            // An outsider of an opened study gets in too; the query below then leaves out the files without a round.
+            if (!studyAccess.opensRoundFiles(studyAccess.requireStudy(studyGroupId), studentId)) studyAccess.requireParticipant(studyGroupId, studentId);
             requireStudySession(studyGroupId, studySessionId);
         }
         Member viewer = member(studentId);
@@ -369,8 +371,9 @@ public class ArchiveService {
         Map<Long, List<ArchiveAttachment>> attachments = attachmentsFor(files);
         Map<String, Member> uploaders = studentId == null ? Map.of() : uploadersOf(files);
         boolean manager = archiveManager(viewer);
-        Map<Long, String> leaders = leadersOf(files);
-        return files.stream().map(file -> toResponse(file, stats, studentId, attachments.get(file.getId()), uploaders, manager, leaders)).toList();
+        Map<Long, Set<String>> runners = runnersOf(files);
+        Set<Long> inside = insideOf(files, viewer);
+        return files.stream().map(file -> toResponse(file, stats, studentId, attachments.get(file.getId()), uploaders, manager, runners, inside)).toList();
     }
 
     /**
@@ -385,8 +388,9 @@ public class ArchiveService {
         Map<Long, List<ArchiveAttachment>> attachments = attachmentsFor(files);
         Map<String, Member> uploaders = studentId == null ? Map.of() : uploadersOf(files);
         boolean manager = archiveManager(viewer);
-        Map<Long, String> leaders = leadersOf(files);
-        return files.stream().map(file -> toResponse(file, stats, studentId, attachments.get(file.getId()), uploaders, manager, leaders)).toList();
+        Map<Long, Set<String>> runners = runnersOf(files);
+        Set<Long> inside = insideOf(files, viewer);
+        return files.stream().map(file -> toResponse(file, stats, studentId, attachments.get(file.getId()), uploaders, manager, runners, inside)).toList();
     }
 
     @Transactional(readOnly = true)
@@ -424,9 +428,10 @@ public class ArchiveService {
         if (value < 0 || value > 1) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid vote value.");
         }
-        memberRepository.findByStudentId(studentId)
+        Member voter = memberRepository.findByStudentId(studentId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
         ArchiveFile file = get(id, studentId);
+        requireStudyWriter(file, voter);
         Optional<ArchiveFileVote> existing = voteRepository.findByArchiveFileIdAndStudentId(file.getId(), studentId);
         if (value == 0 || existing.isPresent()) {
             existing.ifPresent(voteRepository::delete);
@@ -445,10 +450,11 @@ public class ArchiveService {
         ArchiveFile file = repo.findByIdForUpdate(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         if (!isVisibleTo(file, actor)) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        // A study's current leader keeps its shelf tidy whoever uploaded the file. Editing stays with the uploader and officers.
+        requireStudyWriter(file, actor);
+        // Whoever runs a study keeps its shelf tidy whoever uploaded the file. Editing stays with the uploader and officers.
         if (!Objects.equals(file.getUploadedBy(), actorStudentId)
                 && !permissionService.has(actor, Permission.ARCHIVE_DELETE)
-                && !(file.getStudyGroupId() != null && studyAccess.isLeader(file.getStudyGroupId(), actorStudentId))) {
+                && !(file.getStudyGroupId() != null && studyAccess.runs(file.getStudyGroupId(), actorStudentId))) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
         List<ArchiveAttachment> attachments = attachmentsFor(file);
@@ -481,6 +487,22 @@ public class ArchiveService {
         ArchiveFile saved = repo.save(file);
         auditLogService.record(actorStudentId, "ARCHIVE_FILE_VISIBILITY_UPDATE", "ARCHIVE_FILE",
                 String.valueOf(id), before + "->" + saved.getVisibility().name(), null);
+        return toResponse(saved, voteStats(List.of(saved)), actorStudentId);
+    }
+
+    /** Puts a study's file that has no round into one of that study's rounds. In an opened study this shows it to every full member. */
+    public ArchiveFileResponse moveToRound(Long id, Long studySessionId, String actorStudentId) {
+        Member actor = requireMember(actorStudentId);
+        ArchiveFile file = repo.findByIdForUpdate(id).filter(row -> isVisibleTo(row, actor))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (file.getStudyGroupId() == null)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "스터디 자료만 회차로 옮길 수 있습니다.");
+        studyAccess.requireManager(file.getStudyGroupId(), actorStudentId);
+        requireStudySession(file.getStudyGroupId(), studySessionId);
+        if (file.getStudySessionId() != null && !file.getStudySessionId().equals(studySessionId))
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 다른 회차에 있는 자료입니다.");
+        file.setStudySessionId(studySessionId);
+        ArchiveFile saved = repo.save(file);
         return toResponse(saved, voteStats(List.of(saved)), actorStudentId);
     }
 
@@ -555,7 +577,13 @@ public class ArchiveService {
 
     private boolean isVisibleTo(ArchiveFile file, Member viewer) {
         return file.isVisibleTo(viewer, file.getStudyGroupId() != null && viewer != null
-                && studyAccess.canReadMaterials(file.getStudyGroupId(), viewer.getStudentId()));
+                && studyAccess.canReadFile(file, viewer.getStudentId()));
+    }
+
+    /** What an opened study shows to every full member stays read only for them, also for an uploader who has left. */
+    private void requireStudyWriter(ArchiveFile file, Member actor) {
+        if (file.getStudyGroupId() != null && !studyAccess.canReadMaterials(file.getStudyGroupId(), actor.getStudentId()))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "스터디 멤버가 아니면 자료를 읽을 수만 있습니다.");
     }
 
     private void requireStudySession(Long groupId, Long sessionId) {
@@ -597,12 +625,17 @@ public class ArchiveService {
 
     private ArchiveFileResponse toResponse(ArchiveFile file, Map<Long, VoteSummary> voteStats, String studentId,
                                            List<ArchiveAttachment> attachments) {
+        Member viewer = member(studentId);
         return toResponse(file, voteStats, studentId, attachments, studentId == null ? Map.of() : uploadersOf(List.of(file)),
-                archiveManager(member(studentId)), leadersOf(List.of(file)));
+                archiveManager(viewer), runnersOf(List.of(file)), insideOf(List.of(file), viewer));
     }
 
-    private Map<Long, String> leadersOf(List<ArchiveFile> files) {
-        return studyAccess.leadersOf(files.stream().map(ArchiveFile::getStudyGroupId).filter(Objects::nonNull).distinct().toList());
+    private Map<Long, Set<String>> runnersOf(List<ArchiveFile> files) {
+        return studyAccess.runnersOf(files.stream().map(ArchiveFile::getStudyGroupId).filter(Objects::nonNull).distinct().toList());
+    }
+
+    private Set<Long> insideOf(List<ArchiveFile> files, Member viewer) {
+        return studyAccess.insideOf(files.stream().map(ArchiveFile::getStudyGroupId).filter(Objects::nonNull).collect(Collectors.toSet()), viewer);
     }
 
     /** The uploader's student id goes only to the uploader and to holders of an archive grant (the admin files tab). */
@@ -613,7 +646,7 @@ public class ArchiveService {
 
     private ArchiveFileResponse toResponse(ArchiveFile file, Map<Long, VoteSummary> voteStats, String studentId,
                                            List<ArchiveAttachment> attachments, Map<String, Member> uploaders, boolean manager,
-                                           Map<Long, String> leaders) {
+                                           Map<Long, Set<String>> runners, Set<Long> inside) {
         // Signed-in viewers get a profile link only while the shown name is still the uploader's own name (an edited label stays plain).
         Member uploader = uploaders.get(file.getUploadedBy());
         boolean link = uploader != null && uploader.getName() != null && uploader.getName().equals(file.getUploaderName());
@@ -646,7 +679,8 @@ public class ArchiveService {
                 attachmentResponses,
                 link ? uploader.getProfileId() : null,
                 link ? CommunityDisplayNames.generationNumber(uploader.getGeneration(), uploader.getStudentId()) : null,
-                file.getStudyGroupId() != null && file.getUploadedBy().equals(leaders.get(file.getStudyGroupId()))
+                file.getStudyGroupId() != null && runners.getOrDefault(file.getStudyGroupId(), Set.of()).contains(file.getUploadedBy()),
+                file.getStudyGroupId() != null && !inside.contains(file.getStudyGroupId())
         );
     }
 

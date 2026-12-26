@@ -50,7 +50,7 @@ public class GroupScheduleService {
     }
 
     public MeetingPollDetailResponse createPoll(Long groupId, MeetingPollRequest request, String actor) {
-        StudyGroup group = access.requireLeader(groupId, actor);
+        StudyGroup group = access.requireRunner(groupId, actor);
         if (group.getStatus() == StudyGroup.Status.ENDED) throw conflict("종료된 모임입니다.");
         if (group.getStatus() == StudyGroup.Status.PROPOSED) throw conflict("승인되어 모집이 시작된 뒤에 날짜 투표를 만들 수 있습니다.");
         return polls.createForGroup(groupId, request, actor);
@@ -65,7 +65,7 @@ public class GroupScheduleService {
 
     public View confirm(Long groupId, Long pollId, Confirm write, String actor) {
         StudyGroup group = groups.findByIdForUpdate(groupId).orElseThrow(() -> notFound("모임을 찾을 수 없습니다."));
-        access.requireLeader(groupId, actor);
+        access.requireRunner(groupId, actor);
         if (group.getStatus() == StudyGroup.Status.ENDED) throw conflict("종료된 모임입니다.");
         MeetingPoll poll = polls.requirePoll(pollId);
         if (!groupId.equals(poll.getStudyGroupId())) throw notFound("일정 조율을 찾을 수 없습니다.");

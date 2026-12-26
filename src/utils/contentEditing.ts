@@ -4,8 +4,9 @@ export function ownsArchive(user: { studentId?: string } | null, file: { uploade
   return !!user?.studentId && user.studentId === file.uploadedBy
 }
 
-export function canEditArchive(user: { role?: string; studentId?: string } | null, file: { uploadedBy?: string }, permissions?: PermissionSet) {
-  return !!user && (user.role === 'ADMIN' || ownsArchive(user, file) || !!permissions && [...permissions].includes(PERMISSIONS.archiveEditAny))
+/** {@code readOnly}: a file of a study the reader is not in, opened to every full member. The server refuses any change to it. */
+export function canEditArchive(user: { role?: string; studentId?: string } | null, file: { uploadedBy?: string; readOnly?: boolean }, permissions?: PermissionSet) {
+  return !!user && !file.readOnly && (user.role === 'ADMIN' || ownsArchive(user, file) || !!permissions && [...permissions].includes(PERMISSIONS.archiveEditAny))
 }
 
 export function authorChangePayload(mode: string, name: string, studentId: string) {

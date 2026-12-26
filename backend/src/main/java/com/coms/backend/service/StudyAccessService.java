@@ -7,9 +7,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Service
 @Transactional(readOnly = true)
@@ -44,23 +47,80 @@ public class StudyAccessService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "모임을 찾을 수 없습니다."));
     }
 
-    /** Polls and the schedule manage by the current leader only; any other member of the group gets 403, an outsider 404. */
-    public StudyGroup requireLeader(Long groupId, String studentId) {
+    /**
+     * Who runs a group: its leader and, in a STUDY, its co-leaders. This is the only place that gives a co-leader anything;
+     * what stays with the leader and the officers asks {@link #requireOwner} instead.
+     */
+    public boolean runs(Long groupId, String studentId) {
+        return studentId != null && groups.findById(groupId).map(g -> runs(g, studentId)).orElse(false);
+    }
+
+    private boolean runs(StudyGroup group, String studentId) {
+        return (studentId.equals(group.getLeaderStudentId())
+                || members.findByGroupIdAndStudentId(group.getId(), studentId).map(row -> coLeads(group, row)).orElse(false))
+                && isFullMember(studentId);
+    }
+
+    private boolean isFullMember(String studentId) {
+        return accounts.findByStudentId(studentId).map(account -> account.getRole().isAtLeast(Member.Role.USER)).orElse(false);
+    }
+
+    /** The row alone; the account must also still have USER rank. */
+    private static boolean coLeads(StudyGroup group, StudyGroupMember row) {
+        return group.getKind() == StudyGroup.Kind.STUDY && row.getRole() == StudyGroupMember.Role.CO_LEADER
+                && row.getStatus() == StudyGroupMember.Status.APPROVED;
+    }
+
+    /** Polls and the schedule are managed by whoever runs the group; any other member of it gets 403, an outsider 404. */
+    public StudyGroup requireRunner(Long groupId, String studentId) {
         requireRoomMember(groupId, studentId);
         StudyGroup group = requireGroup(groupId);
-        if (!studentId.equals(group.getLeaderStudentId())) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "리더만 할 수 있습니다.");
+        if (!runs(group, studentId)) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "리더만 할 수 있습니다.");
         return group;
     }
 
-    public boolean isLeader(Long groupId, String studentId) {
-        return studentId != null && groups.findById(groupId).map(g -> studentId.equals(g.getLeaderStudentId())).orElse(false);
+    /** The co-leaders by group, longest-standing first, for a whole list in two queries; a group without one has no entry. */
+    public Map<Long, List<Member>> coLeadersOf(Collection<StudyGroup> of) {
+        Map<Long, StudyGroup> byId = of.stream().collect(Collectors.toMap(StudyGroup::getId, g -> g));
+        List<StudyGroupMember> rows = byId.isEmpty() ? List.of() : members.findByGroupIdInAndRoleOrderByJoinedAtAscIdAsc(byId.keySet(), StudyGroupMember.Role.CO_LEADER)
+                .stream().filter(row -> coLeads(byId.get(row.getGroupId()), row)).toList();
+        if (rows.isEmpty()) return Map.of();
+        Map<String, Member> people = accounts.findByStudentIdIn(rows.stream().map(StudyGroupMember::getStudentId).distinct().toList()).stream()
+                .filter(account -> account.getRole().isAtLeast(Member.Role.USER)).collect(Collectors.toMap(Member::getStudentId, m -> m));
+        return rows.stream().filter(row -> people.containsKey(row.getStudentId()))
+                .collect(Collectors.groupingBy(StudyGroupMember::getGroupId, Collectors.mapping(row -> people.get(row.getStudentId()), Collectors.toList())));
     }
 
-    /** Current leader by group, for a whole list in one query; a group without a leader has no entry. */
-    public Map<Long, String> leadersOf(Collection<Long> groupIds) {
+    /** Student ids of whoever runs each group, for a whole list. */
+    public Map<Long, Set<String>> runnersOf(Collection<Long> groupIds) {
         if (groupIds.isEmpty()) return Map.of();
-        return groups.findAllById(groupIds).stream().filter(g -> g.getLeaderStudentId() != null)
-                .collect(java.util.stream.Collectors.toMap(StudyGroup::getId, StudyGroup::getLeaderStudentId));
+        List<StudyGroup> found = groups.findAllById(groupIds);
+        Map<Long, List<Member>> coLeaders = coLeadersOf(found);
+        return found.stream().collect(Collectors.toMap(StudyGroup::getId, g -> Stream.concat(Stream.ofNullable(g.getLeaderStudentId()),
+                coLeaders.getOrDefault(g.getId(), List.of()).stream().map(Member::getStudentId)).collect(Collectors.toSet())));
+    }
+
+    /** The groups a member of USER rank or above is in and runs, by name. */
+    public List<StudyGroup> groupsRunBy(String studentId) {
+        if (accounts.findByStudentId(studentId).filter(account -> account.getRole().isAtLeast(Member.Role.USER)).isEmpty()) return List.of();
+        Map<Long, StudyGroupMember> mine = members.findByStudentIdAndStatus(studentId, StudyGroupMember.Status.APPROVED).stream()
+                .collect(Collectors.toMap(StudyGroupMember::getGroupId, row -> row));
+        return groups.findAllById(mine.keySet()).stream().filter(g -> studentId.equals(g.getLeaderStudentId()) || coLeads(g, mine.get(g.getId())))
+                .sorted(Comparator.comparing(StudyGroup::getName)).toList();
+    }
+
+    /**
+     * What a co-leader never gets: appointing co-leaders, handing the study over, ending it, opening its materials.
+     * The current leader of a STUDY or an activity officer; a CLUB leaves all of it to officers.
+     */
+    public void requireOwner(StudyGroup group, Member actor) {
+        boolean leader = group.getKind() == StudyGroup.Kind.STUDY && actor.getStudentId().equals(group.getLeaderStudentId())
+                && actor.getRole().isAtLeast(Member.Role.USER);
+        if (!leader && !permissions.has(actor, Permission.ACTIVITY_WRITE)) throw ownerOnly();
+    }
+
+    static ResponseStatusException ownerOnly() {
+        return new ResponseStatusException(HttpStatus.FORBIDDEN, "스터디장이나 활동 관리 권한이 있는 운영진만 할 수 있습니다.");
     }
 
     /** Who may see the group's private schedule: APPROVED members whose account still has USER rank or above. */
@@ -84,8 +144,7 @@ public class StudyAccessService {
         if (studentId == null) return false;
         Member actor = requireMember(studentId);
         if (!actor.getRole().isAtLeast(Member.Role.USER)) return false;
-        boolean leader = studentId.equals(group.getLeaderStudentId());
-        return leader || permissions.has(actor, Permission.ACTIVITY_WRITE);
+        return runs(group, studentId) || permissions.has(actor, Permission.ACTIVITY_WRITE);
     }
 
     public StudyGroup requireManager(Long groupId, String studentId) {
@@ -95,8 +154,7 @@ public class StudyAccessService {
     }
 
     public boolean isApprovedMember(Long groupId, String studentId) {
-        return studentId != null && accounts.findByStudentId(studentId)
-                .map(account -> account.getRole().isAtLeast(Member.Role.USER)).orElse(false)
+        return studentId != null && isFullMember(studentId)
                 && members.findByGroupIdAndStudentId(groupId, studentId)
                 .map(row -> row.getStatus() == StudyGroupMember.Status.APPROVED).orElse(false);
     }
@@ -104,6 +162,41 @@ public class StudyAccessService {
     public boolean canReadMaterials(Long groupId, String studentId) {
         if (studentId == null) return false;
         return isApprovedMember(groupId, studentId) || isManager(groupId, studentId);
+    }
+
+    /**
+     * The one rule for reading a study's file: the group's own people, and any full member once the leader opened the
+     * rounds' files. ArchiveFileRepository.findVisible says the same in SQL. Changing a file still needs {@link #requireParticipant}.
+     */
+    public boolean canReadFile(ArchiveFile file, String studentId) {
+        if (file.getStudyGroupId() == null || studentId == null) return false;
+        return canReadMaterials(file.getStudyGroupId(), studentId)
+                || file.getStudySessionId() != null && opensRoundFiles(requireGroup(file.getStudyGroupId()), studentId);
+    }
+
+    public boolean opensRoundFiles(StudyGroup group, String studentId) {
+        return group.getKind() == StudyGroup.Kind.STUDY && group.isMaterialsOpen() && isPublished(group) && studentId != null && isFullMember(studentId);
+    }
+
+    /** Whether anyone outside the study may read about its rounds and people at all: approved by an officer and not hidden. */
+    public static boolean isPublished(StudyGroup group) {
+        return !group.isHidden() && group.getStatus() != StudyGroup.Status.PROPOSED;
+    }
+
+    /** The log and who took part: every full member, in the study or not; an unpublished study looks missing to outsiders. */
+    public StudyGroup requireStudyReader(Long groupId, String studentId) {
+        StudyGroup group = requireStudy(groupId);
+        if (!isPublished(group) && !canReadMaterials(groupId, studentId)) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "스터디를 찾을 수 없습니다.");
+        if (!isFullMember(studentId)) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "정회원부터 볼 수 있습니다.");
+        return group;
+    }
+
+    /** {@link #canReadMaterials} for a whole list: which of these studies the member is in or looks after. */
+    public Set<Long> insideOf(Collection<Long> groupIds, Member member) {
+        if (groupIds.isEmpty() || member == null || !member.getRole().isAtLeast(Member.Role.USER)) return Set.of();
+        if (permissions.has(member, Permission.ACTIVITY_WRITE)) return Set.copyOf(groupIds);
+        return members.findByStudentIdAndStatus(member.getStudentId(), StudyGroupMember.Status.APPROVED).stream()
+                .map(StudyGroupMember::getGroupId).filter(groupIds::contains).collect(Collectors.toSet());
     }
 
     /**

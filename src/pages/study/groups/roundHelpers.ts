@@ -1,4 +1,4 @@
-import type { GroupEvent, StudySession } from '../../../services/studyGroupApi'
+import type { GroupEvent, GroupView, StudySession } from '../../../services/studyGroupApi'
 import { isHttpsUrl } from '../../../utils/memberProfile'
 
 export const todayKst = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' })
@@ -14,6 +14,9 @@ export const isHttps = (url: string) => /^https:/i.test(url) && isHttpsUrl(url)
 
 /** A list the server did not send (or an answer that is not one) is an empty list. */
 export const listOf = <T>(value: T[] | null | undefined): T[] => Array.isArray(value) ? value : []
+
+/** Said beside every file field. Only the files of rounds are ever opened to the whole club. */
+export const fileReaders = (group: GroupView, inRound: boolean) => inRound && group.materialsOpen ? '정회원 모두가 볼 수 있어요. 올린 사람 이름도 보여요.' : '스터디 멤버와 운영진만 볼 수 있어요.'
 
 export const newestFirst = (rounds: StudySession[]) => [...rounds].sort((a, b) => b.date.localeCompare(a.date) || b.roundNo - a.roundNo)
 

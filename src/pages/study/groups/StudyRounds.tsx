@@ -6,57 +6,78 @@ import { useAuth } from '../../../contexts/useAuth'
 import { requestBlob, requestNoContent } from '../../../services/apiClient'
 import {
   closeStudyAttendance, deleteMyHomework, deleteStudySession, getStudySession, listHomework, listStudyMaterials,
-  openStudyAttendance, saveMyHomework, uploadStudyMaterial, type GroupView, type Material, type StudySession,
+  moveStudyMaterial, openStudyAttendance, saveMyHomework, uploadStudyMaterial, type GroupView, type Material, type StudySession,
 } from '../../../services/studyGroupApi'
 import { Button, CheckInForm, RatesList, Roster } from './groupPanels'
 import { presentCount, useAction, useRoster, useRounds } from './groupHooks'
-import { dayText, isHttps, listOf, newestFirst, nowKst, saveBlob, todayKst } from './roundHelpers'
-import { GROUPS_KEY } from './studyGroupHelpers'
+import { dayText, fileReaders, isHttps, listOf, newestFirst, nowKst, saveBlob, todayKst } from './roundHelpers'
+import { GROUPS_KEY, runsGroup } from './studyGroupHelpers'
 import RoundForm from './RoundForm'
 
-
 /** Text a member typed: only its https addresses become links. */
-function Linked({ text }: { text: string }) {
+export function Linked({ text }: { text: string }) {
   return <>{text.split(/(\s+)/).map((part, index) => isHttps(part) ? <a key={index} href={part} target="_blank" rel="noopener noreferrer">{part}</a> : part)}</>
 }
 
-/** The leader may delete any file of the study, a member their own. */
-function FileRow({ group, item }: { group: GroupView; item: Material }) {
+/**
+ * Whoever runs the study may delete any of its files, a member their own; a reader from outside only downloads.
+ * `rounds` are where a file without a round may go; only its managers get them.
+ */
+function FileRow({ group, item, rounds = [] }: { group: GroupView; item: Material; rounds?: StudySession[] }) {
   const { user } = useAuth()
   const client = useQueryClient()
   const [confirming, setConfirming] = useState(false)
+  const [moving, setMoving] = useState(false)
+  const [target, setTarget] = useState('')
   const action = useAction(() => {})
+  const inside = group.manager || group.myMembership?.status === 'APPROVED'
   const mine = Boolean(user?.profileId && item.uploaderProfileId === user.profileId) || Boolean(user?.studentId && item.uploadedBy === user.studentId)
   const download = () => void action.run(async () => saveBlob(await requestBlob(`/api/files/${item.id}/download`), item.originalName || item.title))
   const remove = () => void action.run(async () => {
     await requestNoContent(`/api/files/${item.id}`, { method: 'DELETE' })
     await client.invalidateQueries({ queryKey: ['study', group.id, user?.studentId, 'materials'] })
   })
+  const move = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    void action.run(async () => {
+      await moveStudyMaterial(item.id, Number(target))
+      await client.invalidateQueries({ queryKey: ['study', group.id, user?.studentId, 'materials'] })
+    })
+  }
   return <li>
     <button type="button" className="study-round-file" disabled={action.busy} onClick={download}><span aria-hidden="true">↓</span> {item.title}<span className="sr-only"> 다운로드</span></button>
     {item.byLeader !== true && item.uploaderName && <span className="study-round-by"><MemberLink profileId={item.uploaderProfileId} name={item.uploaderName} generation={item.uploaderGeneration} dense /></span>}
-    {(group.leader || mine) && !confirming && <button type="button" className="study-file-remove" aria-label={`${item.title} 삭제`} onClick={() => setConfirming(true)}>삭제</button>}
+    {!confirming && !moving && <span className="study-file-tools">
+      {rounds.length > 0 && !item.studySessionId && <button type="button" className="study-file-remove" aria-label={`${item.title} 회차로 옮기기`} onClick={() => setMoving(true)}>회차로 옮기기</button>}
+      {inside && (runsGroup(group) || mine) && <button type="button" className="study-file-remove" aria-label={`${item.title} 삭제`} onClick={() => setConfirming(true)}>삭제</button>}
+    </span>}
     {item.description && <span className="study-round-by">{item.description}</span>}
     {confirming && <span className="study-file-confirm" role="group" aria-label={`${item.title} 삭제 확인`}>
       <span>지울까요?</span>
       <button type="button" className="apple-action-primary" disabled={action.busy} onClick={remove}>삭제하기</button>
       <button type="button" autoFocus className="apple-action-secondary" onClick={() => { setConfirming(false); action.clear() }}>남겨 두기</button>
     </span>}
+    {moving && <form className="study-file-confirm" aria-label={`${item.title} 회차로 옮기기`} onSubmit={move}>
+      <select required autoFocus aria-label="옮길 회차" value={target} onChange={event => setTarget(event.target.value)}><option value="">회차 고르기</option>{rounds.map(round => <option key={round.id} value={round.id}>{round.roundNo}회 · {round.topic}</option>)}</select>
+      <button className="apple-action-primary" disabled={action.busy || !target}>옮기기</button>
+      <button type="button" className="apple-action-secondary" onClick={() => { setMoving(false); action.clear() }}>취소</button>
+      {group.materialsOpen && <small>{fileReaders(group, true)}</small>}
+    </form>}
     {action.error && <span role="alert" className="ui-error">{action.error}</span>}
   </li>
 }
 
-function Shelf({ group, title, items, children }: { group: GroupView; title: string; items: Material[]; children?: ReactNode }) {
+function Shelf({ group, title, items, rounds, children }: { group: GroupView; title: string; items: Material[]; rounds?: StudySession[]; children?: ReactNode }) {
   if (!items.length && !children) return null
-  return <div className="study-round-shelf"><h4>{title}</h4><ul>{children}{items.map(item => <FileRow key={item.id} group={group} item={item} />)}</ul></div>
+  return <div className="study-round-shelf"><h4>{title}</h4><ul>{children}{items.map(item => <FileRow key={item.id} group={group} item={item} rounds={rounds} />)}</ul></div>
 }
 
 /** The old server says nothing about who uploaded a file, so those are listed as plain 자료. */
-function Materials({ group, items, links }: { group: GroupView; items: Material[]; links?: ReactNode }) {
+export function Materials({ group, items, links, rounds }: { group: GroupView; items: Material[]; links?: ReactNode; rounds?: StudySession[] }) {
   return <>
-    <Shelf group={group} title="스터디장 자료" items={items.filter(item => item.byLeader === true)}>{links}</Shelf>
-    <Shelf group={group} title="멤버 공유" items={items.filter(item => item.byLeader === false)} />
-    <Shelf group={group} title="자료" items={items.filter(item => item.byLeader == null)} />
+    <Shelf group={group} title="스터디장 자료" items={items.filter(item => item.byLeader === true)} rounds={rounds}>{links}</Shelf>
+    <Shelf group={group} title="멤버 공유" items={items.filter(item => item.byLeader === false)} rounds={rounds} />
+    <Shelf group={group} title="자료" items={items.filter(item => item.byLeader == null)} rounds={rounds} />
   </>
 }
 
@@ -77,7 +98,7 @@ function ShareForm({ group, sessionId, onClose }: { group: GroupView; sessionId?
     })
   }
   return <form className="study-group-form study-round-sub" onSubmit={submit} aria-label="자료 올리기">
-    <label>파일 <input type="file" required onChange={event => setFile(event.target.files?.[0] ?? null)} /></label>
+    <label>파일 <input type="file" required onChange={event => setFile(event.target.files?.[0] ?? null)} /><small>{fileReaders(group, Boolean(sessionId))}</small></label>
     <label>제목 (선택) <input maxLength={120} value={title} onChange={event => setTitle(event.target.value)} /></label>
     <label>설명 (선택) <input value={description} onChange={event => setDescription(event.target.value)} /></label>
     <div className="study-group-actions"><button className="apple-action-primary" disabled={action.busy || !file}>자료 올리기</button><button type="button" className="apple-action-secondary" onClick={onClose}>취소</button></div>
@@ -127,8 +148,8 @@ function Homework({ group, session }: { group: GroupView; session: StudySession 
     </div>}
     {change.isError && <p role="alert" className="ui-error">{change.error instanceof Error ? change.error.message : '저장하지 못했어요.'}</p>}
     {session.homeworkTotal != null && <div className="study-group-split"><span>완료 {session.homeworkDoneCount ?? 0}/{session.homeworkTotal}명</span>
-      {group.leader && <button type="button" className="apple-action-secondary" aria-expanded={listOpen} onClick={() => setListOpen(value => !value)}>제출 현황</button>}</div>}
-    {group.leader && listOpen && <HomeworkList group={group} sessionId={session.id} />}
+      {runsGroup(group) && <button type="button" className="apple-action-secondary" aria-expanded={listOpen} onClick={() => setListOpen(value => !value)}>제출 현황</button>}</div>}
+    {runsGroup(group) && listOpen && <HomeworkList group={group} sessionId={session.id} />}
   </section>
 }
 
@@ -138,6 +159,7 @@ function Card({ group, session, materials, canEdit, focused, onDeleted, onSaved 
   const manage = group.manager
   const ref = useRef<HTMLElement>(null)
   const [edit, setEdit] = useState<StudySession | null>(null)
+  const [logging, setLogging] = useState(false)
   const [sharing, setSharing] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const action = useAction(() => { void client.invalidateQueries({ queryKey: ['study', group.id, user?.studentId, 'sessions'] }) })
@@ -147,7 +169,13 @@ function Card({ group, session, materials, canEdit, focused, onDeleted, onSaved 
     ref.current?.scrollIntoView({ block: 'start' })
     ref.current?.focus({ preventScroll: true })
   }, [focused])
-  const startEdit = () => void action.run(async () => setEdit(await getStudySession(group.id, session.id)), false)
+  const startEdit = (log: boolean) => void action.run(async () => {
+    const latest = await getStudySession(group.id, session.id)
+    setLogging(log)
+    setEdit(latest)
+  }, false)
+  // The meeting is over once its attendance was taken and closed.
+  const logMissing = canEdit && runsGroup(group) && !session.log && session.attendanceSessionId != null && !session.attendanceOpen
   const remove = () => void action.run(async () => {
     await deleteStudySession(group.id, session.id)
     for (const key of ['materials', 'events', 'rates']) void client.invalidateQueries({ queryKey: ['study', group.id, user?.studentId, key] })
@@ -156,11 +184,12 @@ function Card({ group, session, materials, canEdit, focused, onDeleted, onSaved 
   })
   const links = (session.links ?? []).filter(link => isHttps(link.url))
   const headingId = `study-round-${session.id}-title`
-  if (edit) return <RoundForm group={group} session={edit} onClose={() => setEdit(null)} onDone={message => { setEdit(null); onSaved(message) }} />
+  if (edit) return <RoundForm group={group} session={edit} logging={logging} onClose={() => setEdit(null)} onDone={message => { setEdit(null); onSaved(message) }} />
   return <article ref={ref} id={`study-round-${session.id}`} tabIndex={-1} aria-labelledby={headingId} aria-current={focused ? 'true' : undefined} className={`study-group-panel study-round${focused ? ' group-room-focused' : ''}`}>
     <header className="study-group-round-head"><div><h3 id={headingId}>{session.roundNo}회 · {session.topic}</h3>
       <p>{dayText(session.date)}{session.startTime ? ` ${session.startTime}` : ''}{session.place ? ` · ${session.place}` : ''}</p></div>
       {session.attendanceOpen && <span className="study-group-state">출석 진행 중</span>}</header>
+    {session.log && <div className="study-round-shelf"><h4>한 일</h4><p className="study-group-description"><Linked text={session.log} /></p></div>}
     {session.notes && <div className="study-round-shelf"><h4>준비할 것</h4><p className="study-group-description"><Linked text={session.notes} /></p></div>}
     <Materials group={group} items={materials} links={links.length ? links.map((link, index) => <li key={`link-${index}`}><a className="study-round-file" href={link.url} target="_blank" rel="noopener noreferrer"><span aria-hidden="true">↗</span> {link.label || link.url}</a></li>) : undefined} />
     {session.homework && <Homework group={group} session={session} />}
@@ -172,10 +201,11 @@ function Card({ group, session, materials, canEdit, focused, onDeleted, onSaved 
     </details>
     {sharing && group.status !== 'ENDED' && <ShareForm group={group} sessionId={session.id} onClose={() => setSharing(false)} />}
     <div className="study-group-actions">
+      {logMissing && <Button disabled={action.busy} onClick={() => startEdit(true)}>한 일 쓰기</Button>}
       {!sharing && group.status !== 'ENDED' && <Button secondary onClick={() => setSharing(true)}>파일 올리기</Button>}
       {manage && canEdit && !session.attendanceOpen && session.date <= todayKst() && <Button secondary disabled={action.busy} onClick={() => void action.run(() => openStudyAttendance(group.id, session.id, 30))}>출석 열기 (30분)</Button>}
       {manage && session.attendanceOpen && <Button secondary disabled={action.busy} onClick={() => void action.run(() => closeStudyAttendance(group.id, session.id))}>출석 마감</Button>}
-      {canEdit && <Button secondary disabled={action.busy} onClick={startEdit}>회차 수정</Button>}
+      {canEdit && <Button secondary disabled={action.busy} onClick={() => startEdit(false)}>회차 수정</Button>}
       {canEdit && !confirming && <Button secondary onClick={() => setConfirming(true)}>회차 삭제</Button>}
     </div>
     {confirming && <div className="study-round-confirm" role="group" aria-label="회차 삭제 확인">
@@ -213,14 +243,14 @@ export default function StudyRounds({ group, focusId, creating, onCreating }: { 
     {rounds.isError && <ErrorState title="회차를 불러오지 못했습니다." retryLabel="다시 불러오기" onRetry={() => void rounds.refetch()} />}
     {materials.isError && <ErrorState title="자료를 불러오지 못했습니다." retryLabel="다시 불러오기" onRetry={() => void materials.refetch()} />}
     {missing && !rounds.isFetching && <p role="status" className="study-group-panel">삭제된 회차예요.</p>}
-    {rounds.isSuccess && list.length === 0 && <section className="study-group-panel">아직 등록된 회차가 없습니다.</section>}
+    {rounds.isSuccess && list.length === 0 && <section className="study-group-panel">아직 등록된 회차가 없습니다. {canEdit ? '회차 올리기로 첫 모임을 만들어 보세요.' : '스터디장이 회차를 올리면 여기에 나와요.'}</section>}
     {list.map(session => <Card key={session.id} group={group} session={session} canEdit={canEdit} focused={session.id === focusId}
       materials={files.filter(item => item.studySessionId === session.id)} onSaved={setMessage}
       onDeleted={() => { setMessage('회차를 삭제했어요.'); status.current?.focus(); void rounds.refetch() }} />)}
     <section className="study-group-panel study-round" aria-label="회차 없는 자료">
       <div className="study-group-split"><h2>회차 없는 자료</h2>{!sharing && group.status !== 'ENDED' && <Button secondary onClick={() => setSharing(true)}>파일 올리기</Button>}</div>
       {materials.isPending && <p role="status">자료를 불러오는 중…</p>}
-      <Materials group={group} items={loose} />
+      <Materials group={group} items={loose} rounds={group.manager ? list : undefined} />
       {sharing && group.status !== 'ENDED' && <ShareForm group={group} onClose={() => setSharing(false)} />}
     </section>
     {group.manager && <details className="study-group-panel" onToggle={event => setRates(event.currentTarget.open)}><summary>멤버별 출석률</summary>{rates && <RatesList group={group} manage />}</details>}

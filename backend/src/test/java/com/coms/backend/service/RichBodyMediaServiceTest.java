@@ -51,7 +51,7 @@ class RichBodyMediaServiceTest {
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.get(7L, "former-member"))
                 .isInstanceOfSatisfying(org.springframework.web.server.ResponseStatusException.class,
                         error -> assertThat(error.getStatusCode().value()).isEqualTo(404));
-        when(studyAccess.canReadMaterials(3L, "former-member")).thenReturn(true);
+        when(studyAccess.canReadFile(file, "former-member")).thenReturn(true);
         assertThat(service.get(7L, "former-member")).isSameAs(media);
     }
 
