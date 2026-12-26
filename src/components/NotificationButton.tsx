@@ -200,7 +200,7 @@ export default function NotificationButton({ alignLeft = false, variant = 'icon'
       >
         {mobileMenu ? (
           <>
-            <Bell size={15} className="text-blue-500" />
+            <Bell size={17} aria-hidden="true" className="nav-m-icon" />
             <span>알림</span>
             <span className="ml-auto text-xs text-[var(--app-muted)]">
               {unreadCount > 0 ? (
