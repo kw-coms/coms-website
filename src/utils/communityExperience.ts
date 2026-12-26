@@ -37,6 +37,7 @@ function timestamp(value) {
 
 function matchesCategory(post, category) {
   if (category === 'ALL') return true
+  if (category === 'NO_REPLY') return post?.category === 'QUESTION' && post.commentCount === 0
   if (category === 'CONCEPT') return Boolean(post?.conceptPost) || score(post) >= 5
   return (post?.category || 'GENERAL') === category
 }

@@ -60,3 +60,54 @@ test('a written question uses the existing QUESTION board and escapes its conten
   expect(blocks[0].content).toMatch(/href="https?:\/\/(?:localhost|127\.0\.0\.1):\d+\/study\/algorithms\/11001"/)
   expect(blocks[0].content).toContain('/study/algorithms/11001')
 })
+
+test('members can find questions without comments from both catalogs', async ({ page }) => {
+  await mockOptionalApis(page)
+  await asMember(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.route('**/api/ctf/challenges', route => route.fulfill({ json: [] }))
+  await page.route('**/api/ctf/progress', route => route.fulfill({ json: { solvedIds: [] } }))
+  await page.route('**/api/community/posts?*', route => route.fulfill({ json: [
+    { id: 10, category: 'QUESTION', title: '[문제 11001번] 입력이 안 읽혀요', commentCount: 0 },
+    { id: 11, category: 'QUESTION', title: '[CTF 3번] 이미 댓글이 있어요', commentCount: 2 },
+    { id: 12, category: 'GENERAL', title: '일반 글입니다', commentCount: 0 },
+  ] }))
+  for (const path of ['/study/algorithms', '/study/ctf']) {
+    await page.goto(path)
+    await page.getByRole('link', { name: '댓글 없는 질문' }).click()
+    await expect(page.getByRole('button', { name: '댓글 없는 질문', pressed: true })).toBeVisible()
+    await expect(page.getByText(/입력이 안 읽혀요/).first()).toBeVisible()
+    await expect(page.getByText(/이미 댓글이 있어요|일반 글입니다/)).toHaveCount(0)
+    await page.getByRole('button', { name: '질문', exact: true }).click()
+    await expect(page.getByText(/이미 댓글이 있어요/).first()).toBeVisible()
+  }
+  await page.goto('/study/algorithms/11001/help')
+  await page.getByRole('button', { name: '질문 보기·쓰기' }).click()
+  await expect(page.getByRole('link', { name: /첫 댓글 남기기/ })).toHaveAttribute('href', '/community/10')
+})
+
+test('the first comment removes a question from the waiting list but keeps it on the question board', async ({ page }) => {
+  await mockOptionalApis(page)
+  await asMember(page)
+  const post = {
+    id: 31, title: '[CTF 3번] 순서가 궁금해요', content: '어떤 순서로 읽나요?', category: 'QUESTION',
+    authorName: '질문자', authorDisplayName: '질문자', createdAt: '2026-12-26T09:00:00', commentCount: 0,
+  }
+  await page.route('**/api/community/posts?*', route => route.fulfill({ json: [post] }))
+  await page.route('**/api/community/posts/31', route => route.fulfill({ json: post }))
+  await page.route('**/api/community/posts/31/comments', route => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: [] })
+    post.commentCount++
+    return route.fulfill({ json: { id: 45, authorName: '답변자', content: '시간순으로 살펴보세요.', createdAt: '2026-12-26T09:01:00' } })
+  })
+  await page.goto('/community?cat=NO_REPLY')
+  await page.getByText(post.title, { exact: true }).filter({ visible: true }).click()
+  await page.getByRole('textbox', { name: '댓글', exact: true }).fill('시간순으로 살펴보세요.')
+  await page.getByRole('button', { name: '등록', exact: true }).click()
+  await expect(page.getByText('시간순으로 살펴보세요.', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: '목록', exact: true }).first().click()
+  await expect(page).toHaveURL(/community\?cat=NO_REPLY$/)
+  await expect(page.getByText('지금은 댓글 없는 질문이 없습니다.').filter({ visible: true })).toBeVisible()
+  await page.getByRole('button', { name: '질문', exact: true }).click()
+  await expect(page.getByText(post.title, { exact: true }).filter({ visible: true })).toBeVisible()
+})

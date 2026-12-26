@@ -154,4 +154,18 @@ for (const [name, source] of [
   )
 }
 
+const questions = [
+  { id: 20, category: 'QUESTION', title: '[문제 3번] 배열', commentCount: 0 },
+  { id: 21, category: 'QUESTION', title: '[CTF 3번] 기록', commentCount: 0 },
+  { id: 22, category: 'QUESTION', title: '답글 있음', commentCount: 1 },
+  { id: 23, category: 'GENERAL', title: '일반 글', commentCount: 0 },
+  { id: 24, category: 'QUESTION', title: '댓글 수 미확인' },
+]
+const waiting = (query = '') => filterAndSortCommunityPosts(questions, { category: 'NO_REPLY', query }).map(post => post.id)
+assert.deepEqual(waiting(), [20, 21])
+assert.deepEqual(waiting('ctf'), [21])
+questions[0].commentCount++
+assert.deepEqual(waiting(), [21])
+assert.equal(filterAndSortCommunityPosts(questions, { category: 'QUESTION' }).length, 4)
+
 console.log('community experience contract passed')

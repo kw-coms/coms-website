@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../contexts/useAuth'
 import { createCommunityPost, listCommunityPosts } from '../../../services/communityApi'
+import { queryKeys } from '../../../services/queryKeys'
 import { escapeHtml, MAX_TITLE_LENGTH } from '../../community/postEditorUtils'
 import { MiniMarkdown } from './markdown'
 import './problem-help.css'
@@ -49,15 +50,12 @@ export default function ProblemHelp({ number, title, hints, kind = 'algorithm' }
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const prefix = ctf ? `[CTF ${number}번] ` : `[문제 ${number}번] `
-  const queryKey = ['judge-questions', kind, number]
+  const queryKey = queryKeys.community.posts()
   const questions = useQuery({
     queryKey,
     enabled: open,
-    queryFn: async () => {
-      const posts = await listCommunityPosts()
-      if (!Array.isArray(posts)) return []
-      return (posts as Question[]).filter((post) => post.category === 'QUESTION' && post.title?.startsWith(prefix))
-    },
+    queryFn: listCommunityPosts,
+    select: (posts: Question[]) => posts.filter(post => post.category === 'QUESTION' && post.title?.startsWith(prefix)),
   })
 
   const submit = async (event: FormEvent) => {
@@ -96,7 +94,7 @@ export default function ProblemHelp({ number, title, hints, kind = 'algorithm' }
         {questions.isPending && <p role="status">질문을 불러오는 중...</p>}
         {questions.isError && <div role="alert"><p>질문을 불러오지 못했어요.</p><button type="button" onClick={() => void questions.refetch()}>다시 불러오기</button></div>}
         {questions.isSuccess && (questions.data.length > 0
-          ? <ul>{questions.data.map((post) => <li key={post.id}><Link to={`/community/${post.id}`}>{post.title.slice(prefix.length)}<span>{post.commentCount ? `답글 ${post.commentCount}개` : '답글 보기'}</span></Link></li>)}</ul>
+          ? <ul>{questions.data.map((post) => <li key={post.id}><Link to={`/community/${post.id}`}>{post.title.slice(prefix.length)}<span>{post.commentCount === 0 ? '첫 댓글 남기기' : post.commentCount ? `답글 ${post.commentCount}개` : '답글 보기'}</span></Link></li>)}</ul>
           : <p>아직 이 문제의 질문이 없어요.</p>)}
         <form onSubmit={(event) => void submit(event)}>
           <label>질문 제목<input value={questionTitle} onChange={(event) => setQuestionTitle(event.target.value)} maxLength={MAX_TITLE_LENGTH - prefix.length} placeholder="궁금한 내용을 짧게 적어 주세요" required /></label>
