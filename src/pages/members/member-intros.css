@@ -12,7 +12,8 @@
 .mi-card:has(.mi-card__link:focus-visible) { outline: 2px solid var(--app-accent); outline-offset: 2px; }
 .mi-face { position: relative; display: flex; aspect-ratio: 4 / 3; align-items: flex-end; overflow: hidden; background: var(--who); }
 .mi-face > img, .mi-face__art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.mi-face:has(.mi-face__art)::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgb(0 0 0 / .45), transparent 65%); }
+/* The art can be anything, up to white: at least .45 black behind the name keeps the white letters at 3:1. */
+.mi-face:has(.mi-face__art)::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgb(0 0 0 / .6), rgb(0 0 0 / .45) 50%, transparent 85%); }
 .mi-face > span { position: relative; z-index: 1; padding: 0 16px 12px; color: #fff; font-size: clamp(44px, 5vw, 64px); font-weight: 800; line-height: 1; letter-spacing: -.04em; text-shadow: 0 2px 14px rgb(0 0 0 / .55); }
 .mi-card__body { display: flex; min-width: 0; flex: 1; flex-direction: column; justify-content: space-between; gap: 12px; padding: 14px 16px 16px; border-top: 4px solid var(--who); }
 .mi-card__line { margin: 0; color: var(--app-text); font-size: 17px; font-weight: 700; line-height: 1.45; overflow-wrap: anywhere; word-break: keep-all; text-wrap: pretty; }
@@ -77,6 +78,7 @@
   .mi-grid .mi-card { flex-direction: row; }
   .mi-grid .mi-face { width: 104px; flex: none; aspect-ratio: auto; align-items: center; justify-content: center; }
   .mi-grid .mi-face > span { padding: 0; font-size: 32px; }
+  .mi-grid .mi-face:has(.mi-face__art)::after { background: rgb(0 0 0 / .45); } /* the name sits in the middle here */
   .mi-grid .mi-card__body { gap: 8px; padding: 12px 14px; border-top: 0; border-left: 4px solid var(--who); }
   .mi-grid .mi-card__line { font-size: 16px; }
   .mi-grid .mi-card__name { justify-content: flex-start; }
