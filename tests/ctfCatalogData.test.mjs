@@ -10,6 +10,7 @@ const expandedLevels = { BEGINNER: 5, INTERMEDIATE: 6, ADVANCED: 5 }
 // Technique packs: each challenge needs a real analysis step (decode, reassemble, correlate), not a row filter.
 const techniqueLevels = { BEGINNER: 2, INTERMEDIATE: 3, ADVANCED: 3 }
 const packs = [
+  { section: 'logs', file: 'logs-studio.json', expected: { BEGINNER: 2, INTERMEDIATE: 2, ADVANCED: 2 } },
   ...['app', 'network'].map(section => ({
     section, file: `${section}-detail.json`, expected: { BEGINNER: 8, INTERMEDIATE: 10, ADVANCED: 7 },
   })),
@@ -105,7 +106,7 @@ test('the CTF categories preserve the first packs and add unique challenges with
     assert.ok(attachments.length > 0, id)
     checkAttachments(exercise)
   }
-  assert.equal(ids.size, 462)
+  assert.equal(ids.size, 468)
 })
 
 test('CTF and course progress keep distinct OpenAPI response schemas', () => {
