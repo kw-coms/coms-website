@@ -14,6 +14,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class CtfCatalogTest {
+    private static final int CHALLENGE_COUNT = 412;
     @TempDir Path dir;
 
     /** Digest of a flag invented here; the real digests live only on the server. */
@@ -45,24 +46,24 @@ class CtfCatalogTest {
         var catalog = withFile("{\"" + id + "\":\"" + digestOf(id, "COMS{invented_for_this_test}") + "\",\"no-such-challenge\":\"" + "a".repeat(64) + "\"}");
         assertThat(catalog.get(id).answerDigest()).isEqualTo(digestOf(id, "COMS{invented_for_this_test}"));
         assertThat(catalog.get("no-such-challenge")).isNull();
-        assertThat(catalog.all().size()).isEqualTo(362);
-        assertThat(catalog.all().stream().filter(item -> item.answerDigest() == null).count()).isEqualTo(361);
+        assertThat(catalog.all().size()).isEqualTo(CHALLENGE_COUNT);
+        assertThat(catalog.all().stream().filter(item -> item.answerDigest() == null).count()).isEqualTo(CHALLENGE_COUNT - 1);
     }
 
     @Test void missingOrMalformedDigestFileStillStartsWithEveryChallengeListedUngradable() throws Exception {
         var absent = new CtfCatalog(dir.resolve("absent.json"));
-        assertThat(absent.all().stream().map(CtfCatalog.Source::answerDigest)).hasSize(362).containsOnlyNulls();
+        assertThat(absent.all().stream().map(CtfCatalog.Source::answerDigest)).hasSize(CHALLENGE_COUNT).containsOnlyNulls();
         String first = absent.all().get(0).id(), good = "\"" + first + "\":\"" + "a".repeat(64) + "\"";
         for (String broken : new String[]{"", "not json", "[1,2]", "{\"a\":", "null",
                 "{" + good + "," + good + "}",                           // duplicate key
                 "{" + good + "} {\"x\":\"" + "b".repeat(64) + "\"}",   // a second value after the object
                 "{" + good + "} garbage"})
-            assertThat(withFile(broken).all().stream().map(CtfCatalog.Source::answerDigest)).as(broken).hasSize(362).containsOnlyNulls();
+            assertThat(withFile(broken).all().stream().map(CtfCatalog.Source::answerDigest)).as(broken).hasSize(CHALLENGE_COUNT).containsOnlyNulls();
         String id = absent.all().get(0).id();
         // A bad value costs only its own entry; a directory in place of the file is simply unreadable.
         var partial = withFile("{\"" + id + "\":\"not-a-digest\"}");
         assertThat(partial.get(id).answerDigest()).isNull();
-        assertThat(new CtfCatalog(dir)).extracting(c -> c.all().size()).isEqualTo(362);
+        assertThat(new CtfCatalog(dir)).extracting(c -> c.all().size()).isEqualTo(CHALLENGE_COUNT);
     }
 
     /** A live lab's challenge is graded by its instance flag, so it has no digest and the server file holds none for it. */
@@ -81,7 +82,7 @@ class CtfCatalogTest {
         String file = System.getenv("COMS_CTF_DIGESTS_FILE");
         Assumptions.assumeTrue(file != null && Files.isRegularFile(Path.of(file)), "COMS_CTF_DIGESTS_FILE is not set; the digests are server-only");
         var catalog = new CtfCatalog(Path.of(file));
-        assertThat(catalog.all().size()).isEqualTo(362);
+        assertThat(catalog.all().size()).isEqualTo(CHALLENGE_COUNT);
         assertEveryChallengeHasAUniqueDigest(catalog);
     }
 
@@ -97,7 +98,7 @@ class CtfCatalogTest {
 
     @Test void loadsEveryAuthoredChallengeWithUniqueIds() throws Exception {
         var catalog = new CtfCatalog(dir.resolve("absent.json"));
-        assertThat(catalog.all().size()).isEqualTo(362);
+        assertThat(catalog.all().size()).isEqualTo(CHALLENGE_COUNT);
         assertThat(catalog.all().stream().map(CtfCatalog.Source::id)).doesNotHaveDuplicates();
         assertThat(catalog.all().stream().map(CtfCatalog.Source::number)).doesNotHaveDuplicates().allSatisfy(number -> assertThat(number).isPositive());
         assertThat(catalog.all().stream().map(CtfCatalog.Source::category).distinct())
