@@ -7,6 +7,7 @@
 .omx
 backend
 backend-data
+runner/algorithms
 uploads
 node_modules
 dist

@@ -213,7 +213,7 @@ for (const p of ['docs/images/home.png', 'src/assets/fonts/a.woff2', 'lab/public
 assert.equal(binary(`제출.${student}`)[0].match, '(binary)', 'an odd extension is not echoed')
 
 // Members-only material is refused whatever it holds: it belongs in the private repository. Its tests' own samples are not it.
-for (const p of [PUZZLE + 'x/a.db', PUZZLE + 'x/a.txt', 'backend/src/main/resources/ctf/web.json', 'backend/src/main/resources/study-lessons/c.html', 'backend/src/main/resources/Study-Lessons/new.html']) assert.deepEqual(rules(binary(p)), ['members-only'], `members only: ${p}`)
+for (const p of ['runner/algorithms/catalog.json', PUZZLE + 'x/a.db', PUZZLE + 'x/a.txt', 'backend/src/main/resources/ctf/web.json', 'backend/src/main/resources/study-lessons/c.html', 'backend/src/main/resources/Study-Lessons/new.html']) assert.deepEqual(rules(binary(p)), ['members-only'], `members only: ${p}`)
 assert.deepEqual(membersOnlyFindings([file('backend/src/test/resources/ctf/files/web-other-record/other.bin', 'x'), file('src/pages/ctf/a.tsx', 'x')]), [])
 
 // Exif: camera, location or an unreadable block is refused; the picture's own size and resolution are not.

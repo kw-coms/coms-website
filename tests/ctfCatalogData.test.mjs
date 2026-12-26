@@ -9,7 +9,10 @@ const starterLevels = { BEGINNER: 3, INTERMEDIATE: 3, ADVANCED: 2 }
 const expandedLevels = { BEGINNER: 5, INTERMEDIATE: 6, ADVANCED: 5 }
 // Technique packs: each challenge needs a real analysis step (decode, reassemble, correlate), not a row filter.
 const techniqueLevels = { BEGINNER: 2, INTERMEDIATE: 3, ADVANCED: 3 }
-const packs = [...sections.flatMap((section) => [
+const packs = [
+  ...['logs', 'misc', 'forensics'].map(section => ({
+    section, file: `${section}-wave.json`, expected: { BEGINNER: section === 'logs' ? 12 : 11, INTERMEDIATE: 11, ADVANCED: 11 },
+  })),...sections.flatMap((section) => [
   { section, file: `${section}.json`, expected: starterLevels },
   { section, file: `${section}-more.json`, expected: expandedLevels },
 ]), { section: 'misc', file: 'misc.json', expected: expandedLevels },
@@ -95,7 +98,7 @@ test('the CTF categories preserve the first packs and add unique challenges with
     assert.ok(attachments.length > 0, id)
     checkAttachments(exercise)
   }
-  assert.equal(ids.size, 262)
+  assert.equal(ids.size, 362)
 })
 
 test('CTF and course progress keep distinct OpenAPI response schemas', () => {

@@ -1,13 +1,14 @@
-# 회원 전용 자료 (스터디 자료와 CTF 문제)
+# 회원 전용 자료 (스터디, CTF, 알고리즘)
 
 이 저장소는 누구나 볼 수 있습니다. 회원에게만 보여 주는 스터디 자료와 CTF 문제는 비공개 저장소 [`kw-coms/coms-content`](https://github.com/kw-coms/coms-content)에 둡니다. 여기에는 어느 버전을 쓰는지만 `private-content.lock`에 적습니다.
 
-| 폴더 (`backend/src/main/resources/` 아래) | 내용 |
+| 사이트 작업 폴더 | 내용 |
 | --- | --- |
-| `study-lessons/` | 스터디 단원 HTML |
-| `ctf/` | CTF 문제 JSON과 첨부 파일 |
+| `backend/src/main/resources/study-lessons/` | 스터디 단원 HTML |
+| `backend/src/main/resources/ctf/` | CTF 문제 JSON과 첨부 파일 |
+| `runner/algorithms/` | 비공개 저장소의 `algorithms/catalog.json` (80000~89999번 지문, 예제, 채점 케이스) |
 
-두 폴더의 자리는 예전과 같습니다. 백엔드, 테스트, `scripts/gen-*`, `backend/ctf-gen`은 그대로 씁니다. 달라진 것은 git이 두 폴더를 무시한다는 점뿐입니다. 실수로 올리려 하면 커밋, push, PR 검사가 `members-only`로 막습니다.
+신규 알고리즘 문제는 이 카탈로그에만 추가합니다. 회원용 API는 예제만 공개하고 채점 케이스는 러너에서만 읽습니다. 실수로 올리려 하면 커밋, push, PR 검사가 `members-only`로 막습니다.
 
 정답은 비공개 저장소에도 넣지 않습니다. 서버에만 둡니다([서버 전용 정답 자료](server-only-answers.md)).
 
@@ -17,7 +18,7 @@
 
 ```bash
 gh auth login && gh auth setup-git   # GitHub에 로그인합니다
-npm run content                      # 두 폴더를 채웁니다
+npm run content                      # 세 폴더를 채웁니다
 ```
 
 `git pull` 뒤에 `private-content.lock`이 바뀌었으면 `npm run content`를 다시 실행합니다. 저장하지 않은 수정이 있으면 덮어쓰지 않고 멈춥니다. 다만 2026-12-24 전에 만든 브랜치로 옮기면 git이 두 폴더를 옛 내용으로 덮습니다. 고친 것이 있으면 먼저 저장하고 옮기세요.
@@ -26,7 +27,7 @@ npm run content                      # 두 폴더를 채웁니다
 
 ## 자료를 고칠 때
 
-1. 두 폴더의 파일을 평소처럼 고치고 테스트합니다.
+1. 해당 폴더의 파일을 평소처럼 고치고 테스트합니다.
 2. `scripts/private-content.sh save "바꾼 내용"`을 실행합니다. 비공개 저장소에 올리고 `private-content.lock`을 새 버전으로 바꿉니다.
 3. `private-content.lock`을 커밋하고 PR을 올립니다. 병합되어 배포될 때 사이트가 바뀝니다.
 
@@ -44,4 +45,4 @@ npm run content                      # 두 폴더를 채웁니다
 
 - 2026-12-24 전의 자료는 이 저장소의 옛 커밋에 남아 있습니다. 여기서 지키는 것은 그 뒤에 새로 쓰거나 고친 자료입니다.
 - 실패한 테스트의 로그는 공개 CI에 남습니다. 그래서 화면 기록(`test-results/`)은 올리지 않습니다. 새 테스트에서 자료의 긴 글을 그대로 비교하거나 출력하지 않습니다.
-- `src/pages/study/exercises/`의 연습 문제 글은 화면 코드에 들어가므로 공개입니다.
+- `src/pages/study/exercises/`의 기존 연습 문제 글은 화면 코드에 들어가므로 공개입니다.

@@ -414,9 +414,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const clubTournaments = createClubTournaments({ numberedProblems, store: createClubStore({
     directory: clubDirectory, filename: 'tournaments.json', initial: () => ({ version: 1, events: [] }),
   }) });
-  const clubProblems = createClubProblems({ numberedProblems, store: createClubStore({
-    directory: clubDirectory, filename: 'problems.json', initial: () => ({ version: 1, proposals: [], nextNumber: 90_000 }), maxBytes: 16 * 1024 * 1024,
-  }) });
+  const clubProblems = createClubProblems({
+    numberedProblems,
+    catalog: JSON.parse(fsSync.readFileSync('/opt/runner/catalog.json', 'utf8')),
+    store: createClubStore({
+      directory: clubDirectory, filename: 'problems.json', initial: () => ({ version: 1, proposals: [], nextNumber: 90_000 }), maxBytes: 16 * 1024 * 1024,
+    }),
+  });
   // ponytail: one file holds every problem's comments (16 MiB, 500 per problem); partition per problem if it nears the limit.
   const clubComments = createClubComments({ numberedProblems, judgeProgress, store: createClubStore({
     directory: clubDirectory, filename: 'comments.json', initial: () => ({ version: 1, comments: [] }), maxBytes: 16 * 1024 * 1024,

@@ -12,7 +12,10 @@ set -euo pipefail
 export LC_ALL=C # edited() reads the words of diff
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-folders=(study-lessons ctf)
+folders=(study-lessons ctf algorithms)
+destination() {
+  if [ "$1" = algorithms ]; then echo runner/algorithms; else echo "$target/$1"; fi
+}
 target=backend/src/main/resources
 placed="$target/.private-content" # the version that was placed here last
 cache="${COMS_CONTENT_CACHE:-$HOME/.cache/coms-content.git}"
@@ -32,11 +35,13 @@ if [ -n "${COMS_CONTENT_KEY_FILE:-}" ]; then
 fi
 export GIT_TERMINAL_PROMPT="${GIT_TERMINAL_PROMPT:-0}"
 
-# A link could bring a file from outside the two folders into the site or into the private repository.
+# A link could bring a file from outside the content folders into the site or into the private repository.
 no_links() {
   local folder links
   for folder in "${folders[@]}"; do
-    links="$(find "$1/$folder" -type l)"
+    local path="$1/$folder"
+    if [ "$1" = "$target" ]; then path="$(destination "$folder")"; fi
+    links="$(find "$path" -type l)"
     [ -z "$links" ] || fail "symbolic links are not allowed: $links"
   done
 }
@@ -55,9 +60,15 @@ unpack() {
     on_main "$1" || fail "$1 is not on the main branch of kw-coms/coms-content"
   fi
   mkdir -p "$2"
-  git -C "$cache" archive "$1" "${folders[@]}" | tar -x -C "$2"
+  local paths=("${folders[@]}")
+  # The previous installation can predate the algorithms directory.
+  if [ "$2" = "$work/last" ] && ! git -C "$cache" cat-file -e "$1:algorithms" 2>/dev/null; then
+    paths=(study-lessons ctf)
+    mkdir "$2/algorithms"
+  fi
+  git -C "$cache" archive "$1" "${paths[@]}" | tar -x -C "$2"
   no_links "$2"
-  for folder in "${folders[@]}"; do [ -n "$(ls "$2/$folder")" ] || fail "$folder is empty in $1"; done
+  for folder in "${paths[@]}"; do [ -n "$(ls "$2/$folder")" ] || fail "$folder is empty in $1"; done
 }
 
 # Local edits that were never saved: a folder that differs from the version placed last. Missing files do not count: nothing is
@@ -65,10 +76,10 @@ unpack() {
 edited() {
   local folder changes
   for folder in "${folders[@]}"; do
-    [ -d "$target/$folder" ] || continue
+    [ -d "$(destination "$folder")" ] || continue
     [ -f "$placed" ] || return 0
     [ -d "$work/last" ] || unpack "$(cat "$placed")" "$work/last"
-    changes="$(diff -rq -x .DS_Store "$work/last/$folder" "$target/$folder" | grep -v "^Only in $work/last/" || true)"
+    changes="$(diff -rq -x .DS_Store "$work/last/$folder" "$(destination "$folder")" | grep -v "^Only in $work/last/" || true)"
     [ -z "$changes" ] || return 0
   done
   return 1
@@ -80,10 +91,14 @@ case "${1:-place}" in
     unpack "$sha" "$work/new"
     if edited; then
       same=1
-      for folder in "${folders[@]}"; do diff -rq -x .DS_Store "$work/new/$folder" "$target/$folder" >/dev/null 2>&1 || same=0; done
-      [ "$same" = 1 ] || fail "$target/{study-lessons,ctf} hold edits that were not saved. If you changed nothing there yourself, delete both folders and run this again. If you did, save them: scripts/private-content.sh save \"<message>\""
+      for folder in "${folders[@]}"; do diff -rq -x .DS_Store "$work/new/$folder" "$(destination "$folder")" >/dev/null 2>&1 || same=0; done
+      [ "$same" = 1 ] || fail "private content folders hold edits that were not saved. If you did, save them: scripts/private-content.sh save \"<message>\""
     fi
-    for folder in "${folders[@]}"; do rm -rf "${target:?}/$folder"; mv "$work/new/$folder" "$target/$folder"; done
+    for folder in "${folders[@]}"; do
+      path="$(destination "$folder")"
+      rm -rf "${path:?}"
+      mv "$work/new/$folder" "$path"
+    done
     echo "$sha" > "$placed"
     echo "private-content: placed ${sha:0:12}"
     ;;
@@ -96,8 +111,8 @@ case "${1:-place}" in
     git clone -q "$url" "$work/repo"
     base="$(cat "$placed" 2>/dev/null || true)"
     [ "$(git -C "$work/repo" rev-parse HEAD)" = "$base" ] ||
-      fail "someone saved a newer version: $(git -C "$work/repo" rev-parse HEAD). Wait until its pull request here is merged, so nothing unreviewed goes out with yours. Then keep a copy of the files you changed, pull, delete both folders, run this script without arguments, and make only your own edits again."
-    for folder in "${folders[@]}"; do rm -rf "${work:?}/repo/$folder"; cp -R "$target/$folder" "$work/repo/$folder"; done
+      fail "someone saved a newer version: $(git -C "$work/repo" rev-parse HEAD). Wait until its pull request here is merged, so nothing unreviewed goes out with yours. Then keep a copy of the files you changed, pull, remove the placed folders, run this script without arguments, and make only your own edits again."
+    for folder in "${folders[@]}"; do rm -rf "${work:?}/repo/$folder"; cp -R "$(destination "$folder")" "$work/repo/$folder"; done
     find "$work/repo" -name .DS_Store -delete
     git -C "$work/repo" add -A -f # -f: a CTF attachment may have a name your own git ignores, such as *.log
     gone="$(git -C "$work/repo" diff --cached --name-only --no-renames --diff-filter=D)"
