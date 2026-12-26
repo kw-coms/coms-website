@@ -1,18 +1,19 @@
 /* The first screen of the standard one-screen home: members' works behind the club's name. */
+
+/* How far the name and the front work have settled. useBigOpening writes them on the things that move. A registered name counts for
+   the whole site, so these two are not to be used for anything else. */
+@property --settle-name { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --settle-work { syntax: '<number>'; inherits: false; initial-value: 1; }
+
 .compact-home:has(.works-wall) {
-  --wall-height: clamp(520px, 88vh, 820px);
+  --wall-height: clamp(520px, 100svh - var(--apple-nav-height, 44px), 1500px);
   /* How wide the words may run; the front work takes what is left. */
   --wall-words: 460px;
-  position: relative;
+  overflow-x: clip;
 }
 
-/* Members come for today's things, so theirs is a band and the list below stays on the first screen. */
-.compact-home--member:has(.works-wall) { --wall-height: clamp(340px, 50vh, 500px); }
-
 .compact-home__hero.compact-home__hero--wall {
-  grid-template-columns: minmax(0, 1fr);
-  min-height: var(--wall-height);
-  align-items: center;
+  display: block;
   margin-top: calc(-1 * clamp(24px, 4vw, 60px));
   border: 0;
   border-radius: 0;
@@ -20,15 +21,69 @@
   background: none;
 }
 
+/* While the name settles the first screen is held for most of a screen's scrolling. */
+.compact-home__hero--wall.is-big { height: calc(var(--wall-height) + 70vh); }
+
+.compact-home__pin {
+  position: sticky;
+  top: var(--apple-nav-height, 44px);
+  display: grid;
+  height: var(--wall-height);
+  align-items: center;
+}
+
 /* The words lie on the wall, which takes the pointer everywhere but on their links. */
-.compact-home__hero--wall .compact-home__intro {
+.compact-home__pin .compact-home__intro {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   max-width: var(--wall-words);
   pointer-events: none;
 }
 
-.compact-home__hero--wall .compact-home__intro a { pointer-events: auto; }
+.compact-home__pin .compact-home__intro a { pointer-events: auto; }
+.is-big h1 { height: 1em; }
+/* A link to /#recruit stays on the first screen, where the whole block already is. */
+.is-big .compact-home__recruit { scroll-margin-top: 100svh; }
+
+.compact-home__mark {
+  display: block;
+  background: linear-gradient(180deg, var(--app-text) 38%, color-mix(in srgb, var(--app-text) 62%, var(--app-accent)) 88%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  letter-spacing: -.065em;
+  line-height: 1;
+  /* Room for the last letter: the tight spacing would cut it off the gradient. */
+  padding-right: .08em;
+}
+
+.is-big .compact-home__mark {
+  width: max-content;
+  font-size: var(--big, 1em);
+  transform: translate(calc((-.035em - var(--spread, 0px)) * (1 - var(--settle-name, 1))), calc(var(--mark-y, 0px) * (1 - var(--settle-name, 1)))) scale(calc(1 + (var(--shrink, 1) - 1) * var(--settle-name, 1)));
+  transform-origin: 0 0;
+}
+
+.compact-home__pin .compact-home__intro > :not(h1) { transform: translate(calc(var(--spread, 0px) * (var(--settle-name, 1) - 1)), calc(var(--words-y, 0px) * (1 - var(--settle-name, 1)))); }
+
+.compact-home__today { display: grid; gap: 8px; margin-top: 26px; }
+
+.compact-home__today a {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--app-hairline);
+  border-radius: 12px;
+  padding: 0 16px;
+  background: color-mix(in srgb, var(--app-surface) 86%, transparent);
+  color: var(--app-text);
+  text-decoration: none;
+}
+
+.compact-home__today small { flex: none; color: var(--app-muted); font-size: 13px; }
+.compact-home__today strong { overflow: hidden; min-width: 0; flex: 1; font-size: 15px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.compact-home__today em { flex: none; color: var(--app-accent-text); font-size: 14px; font-style: normal; font-weight: 750; }
 
 .compact-home__below .compact-home__now {
   border: 0;
@@ -37,10 +92,9 @@
 
 .works-wall {
   /* Where the words begin: the edge of the page's own column. */
-  --wall-text: max(24px, 50% - 590px);
+  --wall-text: max(24px, 50vw - 590px);
   position: absolute;
-  inset: var(--apple-nav-height, 44px) 0 auto;
-  height: var(--wall-height);
+  inset: 0 calc(50% - 50vw);
   /* Out of sight the columns stop by themselves. */
   content-visibility: auto;
 }
@@ -49,18 +103,63 @@
   position: absolute;
   inset: 0;
   overflow: clip;
+  isolation: isolate;
 }
 
+.works-wall__columns::before,
 .works-wall__columns::after {
+  --settle-work: inherit;
   position: absolute;
+  z-index: 1;
   inset: 0;
+  content: '';
+  pointer-events: none;
+}
+
+/* Under the big name the whole width is wall, darker where the words are. */
+.works-wall__columns::before {
+  background:
+    radial-gradient(ellipse 760px 420px at var(--wall-text) 84%, color-mix(in srgb, var(--app-bg) 94%, transparent) 40%, transparent),
+    linear-gradient(0deg, var(--app-bg), transparent 26%),
+    linear-gradient(180deg, color-mix(in srgb, var(--app-bg) 60%, transparent), transparent 60%),
+    linear-gradient(color-mix(in srgb, var(--app-bg) 38%, transparent), color-mix(in srgb, var(--app-bg) 38%, transparent));
+  opacity: calc(1 - var(--settle-work, 1));
+}
+
+/* Once it has settled the left is the words' own. */
+.works-wall__columns::after {
   background:
     linear-gradient(90deg, var(--app-bg) calc(var(--wall-text) + 330px), color-mix(in srgb, var(--app-bg) 88%, transparent) calc(var(--wall-text) + 430px), transparent calc(var(--wall-text) + 660px)),
     linear-gradient(0deg, var(--app-bg), transparent 22%),
     linear-gradient(180deg, color-mix(in srgb, var(--app-bg) 70%, transparent), transparent 14%);
-  content: '';
+  opacity: var(--settle-work, 1);
+}
+
+/* The club's blue and violet over the dim wall; strongest behind the big name. */
+.works-wall__light {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  opacity: calc(1 - .45 * var(--settle-work, 1));
   pointer-events: none;
 }
+
+.works-wall__light i {
+  position: absolute;
+  width: 72vmax;
+  height: 72vmax;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--glow) 50%, transparent), transparent);
+  animation: works-light 36s ease-in-out infinite alternate;
+}
+
+.works-wall__light i:nth-child(1) { --glow: var(--app-accent); top: -22vmax; left: -16vmax; }
+.works-wall__light i:nth-child(2) { --glow: #8a4dff; top: -10vmax; right: -18vmax; animation-duration: 44s; animation-direction: alternate-reverse; }
+.works-wall__light i:nth-child(3) { --glow: color-mix(in srgb, var(--app-accent) 35%, #00c8e6); bottom: -50vmax; left: 14vmax; animation-duration: 52s; }
+.works-wall.is-still .works-wall__light i { animation-play-state: paused; }
+:root:not([data-theme-mode='dark']) .works-wall__light i { opacity: .5; }
+
+@keyframes works-light { to { transform: translate(10vmax, 6vmax) scale(1.12); } }
 
 .works-wall__columns > div {
   display: grid;
@@ -70,7 +169,7 @@
   /* Columns of different lengths: a stretched one would not come back to its start. */
   align-items: start;
   gap: 18px;
-  transform: perspective(1800px) rotateX(10deg) rotateZ(-7deg) translateY(-14%) scale(1.12);
+  transform: perspective(1800px) translateX(calc(-17% * (1 - var(--settle-work, 1)))) rotateX(10deg) rotateZ(-7deg) translateY(-14%) scale(calc(1.12 + .3 * (1 - var(--settle-work, 1))));
 }
 
 .works-wall ul {
@@ -144,7 +243,7 @@
   border-radius: 18px;
   background: var(--app-surface);
   box-shadow: 0 16px 40px -18px rgb(0 0 0 / .55);
-  transform: translateY(-50%);
+  transform: translate(calc(var(--spread, 0px) * (1 - var(--settle-work, 1))), calc(-50% + var(--front-y, 0px) * (1 - var(--settle-work, 1))));
 }
 
 .works-front__shot { position: relative; display: block; width: 100%; aspect-ratio: 16 / 10; max-height: calc(var(--wall-height) - 132px); background: var(--app-surface-soft); }
