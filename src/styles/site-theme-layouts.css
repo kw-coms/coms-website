@@ -111,7 +111,7 @@
 		border-bottom-width: 3px;
 	}
 
-	& :is(.nav-search, .nav-col, .nav-item, .nav-chip, .nav-m-close, .nav-m-login) {
+	& :is(.nav-search, .nav-col, .nav-item, .nav-chip, .nav-m-close, .nav-m-search, .nav-m-login) {
 		border-radius: 0.125rem;
 	}
 
@@ -238,7 +238,7 @@
 		box-shadow: var(--retro-bevel);
 	}
 
-	& :is(.nav-group-btn, .nav-search, .nav-m-close, .nav-m-login, .apps-directory .apps-chip, .apps-directory .app-card-open) {
+	& :is(.nav-group-btn, .nav-search, .nav-m-close, .nav-m-search, .nav-m-login, .apps-directory .apps-chip, .apps-directory .app-card-open) {
 		border-radius: 0;
 		box-shadow: var(--retro-bevel);
 	}
@@ -363,7 +363,7 @@
 		border-bottom-width: 3px;
 	}
 
-	& :is(.nav-search, .nav-chip, .nav-item, .nav-m-close, .nav-m-login, .apple-board-shell) {
+	& :is(.nav-search, .nav-chip, .nav-item, .nav-m-close, .nav-m-search, .nav-m-login, .apple-board-shell) {
 		border-radius: 0;
 	}
 
