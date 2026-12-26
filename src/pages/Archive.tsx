@@ -71,8 +71,9 @@ function ArchiveContent({ onBack }: { onBack: () => void }) {
 
   useScrollReveal([files.length, loading])
 
-  const canEdit = (file) => canEditArchive(user, file, permissions)
-  const canDelete = (file) => !!user && (user.studentId === file.uploadedBy || can(PERMISSIONS.archiveDelete))
+  // A file read only because its study was opened: the server refuses every change, also from an uploader who has left.
+  const canEdit = (file) => !file.readOnly && canEditArchive(user, file, permissions)
+  const canDelete = (file) => !!user && !file.readOnly && (user.studentId === file.uploadedBy || can(PERMISSIONS.archiveDelete))
 
   const loadFiles = ({ showLoading = true } = {}) => {
     if (showLoading) setLoading(true)
@@ -266,7 +267,7 @@ function ArchiveContent({ onBack }: { onBack: () => void }) {
             onEdit={canEdit(detailFile) ? () => setEditingId(detailFile.id) : undefined}
             detailFile={detailFile}
             canDelete={canDelete(detailFile)}
-            canVote={!!user}
+            canVote={!!user && !detailFile.readOnly}
             voting={voting}
             onVote={handleVote}
             onDelete={handleDelete}

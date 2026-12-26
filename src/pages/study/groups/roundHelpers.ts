@@ -16,7 +16,7 @@ export const isHttps = (url: string) => /^https:/i.test(url) && isHttpsUrl(url)
 export const listOf = <T>(value: T[] | null | undefined): T[] => Array.isArray(value) ? value : []
 
 /** Said beside every file field. Only the files of rounds are ever opened to the whole club. */
-export const fileReaders = (group: GroupView, inRound: boolean) => inRound && group.materialsOpen ? '정회원 모두가 볼 수 있어요.' : '스터디 멤버와 운영진만 볼 수 있어요.'
+export const fileReaders = (group: GroupView, inRound: boolean) => inRound && group.materialsOpen ? '정회원 모두가 볼 수 있어요. 올린 사람 이름도 보여요.' : '스터디 멤버와 운영진만 볼 수 있어요.'
 
 export const newestFirst = (rounds: StudySession[]) => [...rounds].sort((a, b) => b.date.localeCompare(a.date) || b.roundNo - a.roundNo)
 

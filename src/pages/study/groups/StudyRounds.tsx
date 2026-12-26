@@ -6,7 +6,7 @@ import { useAuth } from '../../../contexts/useAuth'
 import { requestBlob, requestNoContent } from '../../../services/apiClient'
 import {
   closeStudyAttendance, deleteMyHomework, deleteStudySession, getStudySession, listHomework, listStudyMaterials,
-  openStudyAttendance, saveMyHomework, uploadStudyMaterial, type GroupView, type Material, type StudySession,
+  moveStudyMaterial, openStudyAttendance, saveMyHomework, uploadStudyMaterial, type GroupView, type Material, type StudySession,
 } from '../../../services/studyGroupApi'
 import { Button, CheckInForm, RatesList, Roster } from './groupPanels'
 import { presentCount, useAction, useRoster, useRounds } from './groupHooks'
@@ -19,11 +19,16 @@ export function Linked({ text }: { text: string }) {
   return <>{text.split(/(\s+)/).map((part, index) => isHttps(part) ? <a key={index} href={part} target="_blank" rel="noopener noreferrer">{part}</a> : part)}</>
 }
 
-/** Whoever runs the study may delete any of its files, a member their own; a reader from outside only downloads. */
-function FileRow({ group, item }: { group: GroupView; item: Material }) {
+/**
+ * Whoever runs the study may delete any of its files, a member their own; a reader from outside only downloads.
+ * `rounds` are where a file without a round may go; only its managers get them.
+ */
+function FileRow({ group, item, rounds = [] }: { group: GroupView; item: Material; rounds?: StudySession[] }) {
   const { user } = useAuth()
   const client = useQueryClient()
   const [confirming, setConfirming] = useState(false)
+  const [moving, setMoving] = useState(false)
+  const [target, setTarget] = useState('')
   const action = useAction(() => {})
   const inside = group.manager || group.myMembership?.status === 'APPROVED'
   const mine = Boolean(user?.profileId && item.uploaderProfileId === user.profileId) || Boolean(user?.studentId && item.uploadedBy === user.studentId)
@@ -32,31 +37,47 @@ function FileRow({ group, item }: { group: GroupView; item: Material }) {
     await requestNoContent(`/api/files/${item.id}`, { method: 'DELETE' })
     await client.invalidateQueries({ queryKey: ['study', group.id, user?.studentId, 'materials'] })
   })
+  const move = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    void action.run(async () => {
+      await moveStudyMaterial(item.id, Number(target))
+      await client.invalidateQueries({ queryKey: ['study', group.id, user?.studentId, 'materials'] })
+    })
+  }
   return <li>
     <button type="button" className="study-round-file" disabled={action.busy} onClick={download}><span aria-hidden="true">↓</span> {item.title}<span className="sr-only"> 다운로드</span></button>
     {item.byLeader !== true && item.uploaderName && <span className="study-round-by"><MemberLink profileId={item.uploaderProfileId} name={item.uploaderName} generation={item.uploaderGeneration} dense /></span>}
-    {inside && (runsGroup(group) || mine) && !confirming && <button type="button" className="study-file-remove" aria-label={`${item.title} 삭제`} onClick={() => setConfirming(true)}>삭제</button>}
+    {!confirming && !moving && <span className="study-file-tools">
+      {rounds.length > 0 && !item.studySessionId && <button type="button" className="study-file-remove" aria-label={`${item.title} 회차로 옮기기`} onClick={() => setMoving(true)}>회차로 옮기기</button>}
+      {inside && (runsGroup(group) || mine) && <button type="button" className="study-file-remove" aria-label={`${item.title} 삭제`} onClick={() => setConfirming(true)}>삭제</button>}
+    </span>}
     {item.description && <span className="study-round-by">{item.description}</span>}
     {confirming && <span className="study-file-confirm" role="group" aria-label={`${item.title} 삭제 확인`}>
       <span>지울까요?</span>
       <button type="button" className="apple-action-primary" disabled={action.busy} onClick={remove}>삭제하기</button>
       <button type="button" autoFocus className="apple-action-secondary" onClick={() => { setConfirming(false); action.clear() }}>남겨 두기</button>
     </span>}
+    {moving && <form className="study-file-confirm" aria-label={`${item.title} 회차로 옮기기`} onSubmit={move}>
+      <select required autoFocus aria-label="옮길 회차" value={target} onChange={event => setTarget(event.target.value)}><option value="">회차 고르기</option>{rounds.map(round => <option key={round.id} value={round.id}>{round.roundNo}회 · {round.topic}</option>)}</select>
+      <button className="apple-action-primary" disabled={action.busy || !target}>옮기기</button>
+      <button type="button" className="apple-action-secondary" onClick={() => { setMoving(false); action.clear() }}>취소</button>
+      {group.materialsOpen && <small>{fileReaders(group, true)}</small>}
+    </form>}
     {action.error && <span role="alert" className="ui-error">{action.error}</span>}
   </li>
 }
 
-function Shelf({ group, title, items, children }: { group: GroupView; title: string; items: Material[]; children?: ReactNode }) {
+function Shelf({ group, title, items, rounds, children }: { group: GroupView; title: string; items: Material[]; rounds?: StudySession[]; children?: ReactNode }) {
   if (!items.length && !children) return null
-  return <div className="study-round-shelf"><h4>{title}</h4><ul>{children}{items.map(item => <FileRow key={item.id} group={group} item={item} />)}</ul></div>
+  return <div className="study-round-shelf"><h4>{title}</h4><ul>{children}{items.map(item => <FileRow key={item.id} group={group} item={item} rounds={rounds} />)}</ul></div>
 }
 
 /** The old server says nothing about who uploaded a file, so those are listed as plain 자료. */
-export function Materials({ group, items, links }: { group: GroupView; items: Material[]; links?: ReactNode }) {
+export function Materials({ group, items, links, rounds }: { group: GroupView; items: Material[]; links?: ReactNode; rounds?: StudySession[] }) {
   return <>
-    <Shelf group={group} title="스터디장 자료" items={items.filter(item => item.byLeader === true)}>{links}</Shelf>
-    <Shelf group={group} title="멤버 공유" items={items.filter(item => item.byLeader === false)} />
-    <Shelf group={group} title="자료" items={items.filter(item => item.byLeader == null)} />
+    <Shelf group={group} title="스터디장 자료" items={items.filter(item => item.byLeader === true)} rounds={rounds}>{links}</Shelf>
+    <Shelf group={group} title="멤버 공유" items={items.filter(item => item.byLeader === false)} rounds={rounds} />
+    <Shelf group={group} title="자료" items={items.filter(item => item.byLeader == null)} rounds={rounds} />
   </>
 }
 
@@ -229,7 +250,7 @@ export default function StudyRounds({ group, focusId, creating, onCreating }: { 
     <section className="study-group-panel study-round" aria-label="회차 없는 자료">
       <div className="study-group-split"><h2>회차 없는 자료</h2>{!sharing && group.status !== 'ENDED' && <Button secondary onClick={() => setSharing(true)}>파일 올리기</Button>}</div>
       {materials.isPending && <p role="status">자료를 불러오는 중…</p>}
-      <Materials group={group} items={loose} />
+      <Materials group={group} items={loose} rounds={group.manager ? list : undefined} />
       {sharing && group.status !== 'ENDED' && <ShareForm group={group} onClose={() => setSharing(false)} />}
     </section>
     {group.manager && <details className="study-group-panel" onToggle={event => setRates(event.currentTarget.open)}><summary>멤버별 출석률</summary>{rates && <RatesList group={group} manage />}</details>}

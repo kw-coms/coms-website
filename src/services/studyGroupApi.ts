@@ -6,6 +6,8 @@ export type JoinMode = 'OPEN' | 'APPROVAL' | 'INVITE'
 export type GroupLevel = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED'
 export type GroupCard = { id: number; name: string; topicTags: string[]; schedule: string | null; leaderName: string | null; status: GroupStatus; interestCount?: number | null; kind?: GroupKind; unreadCount?: number | null; joinMode?: JoinMode; level?: GroupLevel | null; hidden?: boolean; leaderProfileId?: string | null; leaderGeneration?: string | null; capacity?: number | null; memberCount?: number | null; myStatus?: 'LEADER' | 'APPROVED' | 'PENDING' | null; nextRound?: NextRound | null; openHomeworkCount?: number | null; removed?: boolean | null; term?: string | null; coLeaders?: CoLeader[] | null; roundsDone?: number | null; myAttendance?: { attended: number; eligible: number } | null }
 export type CoLeader = { name: string; profileId?: string | null; generation?: string | null }
+/** Who took part in a study, as every full member sees it. */
+export type Participant = { name: string; role: 'LEADER' | 'CO_LEADER' | 'MEMBER'; profileId?: string | null; generation?: string | null }
 export type NextRound = { id: number; roundNo?: number; date: string; topic?: string; startTime?: string | null; place?: string | null }
 export type GroupWrite = { name: string; description: string; topicTags: string[]; term: string; schedule: string; place: string; capacity: number | null; leaderStudentId?: string; kind?: GroupKind; joinMode?: JoinMode; scheduleDays?: string[]; startTime?: string; onlineUrl?: string; level?: GroupLevel | 'NONE'; roadmapNodeId?: string; audience?: string; preparation?: string }
 export type Interest = { level?: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED' | null; slots: string[] }
@@ -50,6 +52,7 @@ export const setMaterialsOpen = (id: number, open: boolean): Promise<GroupView> 
 export const saveStudyInterest = (id: number, interest: Interest): Promise<Interest> => request(`${groupPath(id)}/interest`, { method: 'PUT', body: JSON.stringify(interest) })
 export const removeStudyInterest = (id: number): Promise<void> => requestNoContent(`${groupPath(id)}/interest`, { method: 'DELETE' })
 export const listStudySessions = (id: number): Promise<StudySession[]> => request(`${groupPath(id)}/sessions`)
+export const listStudyParticipants = (id: number): Promise<Participant[]> => request(`${groupPath(id)}/participants`)
 export const getStudyLog = (id: number): Promise<StudyLogEntry[]> => request(`${groupPath(id)}/log`)
 export const getStudySession = (groupId: number, id: number): Promise<StudySession> => request(sessionPath(groupId, id))
 export const createStudySession = (groupId: number, data: SessionWrite): Promise<StudySession> => request(`${groupPath(groupId)}/sessions`, { method: 'POST', body: JSON.stringify(data) })
@@ -65,6 +68,7 @@ export const markStudyAttendance = (groupId: number, id: number, studentId: stri
 export const getStudyRates = (id: number): Promise<RateRow[]> => request(`${groupPath(id)}/attendance/rates`)
 export const downloadStudyRates = (id: number): Promise<Blob> => requestBlob(`${groupPath(id)}/attendance/rates.csv`)
 export const listStudyMaterials = (groupId: number, sessionId?: number): Promise<Material[]> => request(`/api/files?studyGroupId=${groupId}${sessionId ? `&studySessionId=${sessionId}` : ''}`)
+export const moveStudyMaterial = (id: number, studySessionId: number): Promise<Material> => request(`/api/files/${id}/round`, { method: 'PATCH', body: JSON.stringify({ studySessionId }) })
 export const uploadStudyMaterial = (groupId: number, data: { title: string; description: string; file: File; sessionId?: number }): Promise<Material> => {
   const body = new FormData()
   body.append('title', data.title)

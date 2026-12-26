@@ -7,6 +7,8 @@ export const STUDY_LIST = { to: '/study/groups', label: '스터디 모임' }
 export const CLUB_LIST = { to: '/groups', label: '소모임' }
 export const statusLabel = (status: GroupStatus) => ({ PROPOSED: '제안', RECRUITING: '모집 중', ACTIVE: '진행 중', ENDED: '종료' })[status]
 export const levelLabels = { BEGINNER: '입문', INTERMEDIATE: '중급', ADVANCED: '심화' } as const
+/** Said wherever someone opens a study or applies to one. */
+export const NAMES_SHOWN = '참여하면 이름이 정회원에게 보여요.'
 /** The leader, or a co-leader of a study: whoever runs it, officers aside. */
 export const runsGroup = (group: GroupView) => group.leader || Boolean(group.coLeader)
 

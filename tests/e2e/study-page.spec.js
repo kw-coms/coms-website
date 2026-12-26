@@ -27,7 +27,7 @@ const people = [
 ]
 
 /** A study over a small in-memory server; returns every request it got as [method, path, body]. */
-async function open(page, group, { sessions = [], log = [], members = people, materials = [] } = {}) {
+async function open(page, group, { sessions = [], log = [], members = people, materials = [], participants = [] } = {}) {
   await mockOptionalApis(page)
   await asMember(page)
   const sent = []
@@ -43,6 +43,8 @@ async function open(page, group, { sessions = [], log = [], members = people, ma
     const body = request.postDataJSON()
     sent.push([method, path, body])
     if (path === 'log') return route.fulfill({ json: log })
+    if (path === 'participants') return route.fulfill({ json: participants })
+    if (path === 'join') { group = { ...group, materialsOpen: false, myMembership: membership('MEMBER', 'PENDING') }; return route.fulfill({ json: group.myMembership }) }
     if (path === 'sessions') return route.fulfill({ json: sessions })
     if (/^sessions\/\d+$/.test(path)) {
       const id = Number(path.split('/')[1])
@@ -62,6 +64,13 @@ async function open(page, group, { sessions = [], log = [], members = people, ma
     return route.fulfill({ json: [] })
   })
   await page.route(/\/api\/files(\?.*)?$/, (route) => { sent.push([route.request().method(), 'files', null]); return route.fulfill({ json: materials }) })
+  await page.route(/\/api\/files\/\d+\/round$/, (route) => {
+    const id = Number(new URL(route.request().url()).pathname.split('/')[3])
+    const body = route.request().postDataJSON()
+    sent.push([route.request().method(), `files/${id}/round`, body])
+    materials = materials.map((item) => (item.id === id ? { ...item, ...body } : item))
+    return route.fulfill({ json: materials.find((item) => item.id === id) })
+  })
   return sent
 }
 const fits = async (page, label) => {
@@ -86,6 +95,7 @@ test('the list says who runs a study, how far it is and what I took part in; fin
   await expect(running).toContainText('김리더 · 공동 61기 박공동')
   await expect(running).toContainText('입문 · 4회차 진행 · 멤버 5명 · 남은 자리 3')
   await expect(running).not.toContainText('출석')
+  await expect(running).toContainText('참여하면 이름이 정회원에게 보여요.')
   await expect(page.getByRole('region', { name: '내 스터디' })).toContainText('내 출석 3/4')
   const ended = page.getByRole('region', { name: '끝난 스터디' })
   await expect(ended.getByRole('heading', { level: 3 })).toHaveText(['2026 1학기', '2025 2학기'])
@@ -112,7 +122,7 @@ test('a member outside the study reads what it is and its log, and nothing meant
   await expect(log.getByRole('button')).toHaveCount(0)
   await expect(page.getByRole('tab')).toHaveCount(0)
   // The study keeps its files, and the rooms of the members are not even asked for.
-  expect(sent.filter(([, path]) => path !== 'log')).toEqual([])
+  expect(sent.filter(([, path]) => path !== 'log' && path !== 'participants')).toEqual([])
   await fits(page, 'outside')
 })
 
@@ -138,7 +148,108 @@ test('an empty log says what will come, and an associate is told who reads it wi
   await page.route('**/api/auth/me', (route) => route.fulfill({ json: { id: 5, studentId, profileId, name: '홍길동', role: 'ASSOCIATE', emailVerified: true } }))
   await page.goto('/study/groups/42')
   await expect(page.getByText('정회원이 되면 회차마다 한 일을 볼 수 있어요.')).toBeVisible()
-  expect(sent.filter(([, path]) => path === 'log')).toEqual([])
+  await expect(page.getByRole('heading', { name: /참여한 사람/ })).toHaveCount(0)
+  expect(sent.filter(([, path]) => path === 'log' || path === 'participants')).toEqual([])
+})
+
+const tookPart = [
+  { name: '김리더', role: 'LEADER', profileId: 'lead', generation: '60' },
+  { name: '박공동', role: 'CO_LEADER', profileId: 'co', generation: '61' },
+  { name: '이멤버', role: 'MEMBER', profileId: 'mem', generation: '61' },
+]
+
+test('a member outside the study sees who took part, by generation and role, and is told their own name will show', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await open(page, study(), { participants: tookPart })
+  await page.goto('/study/groups/42')
+  const list = page.getByRole('region', { name: '참여한 사람 · 3명' })
+  await expect(list.getByRole('listitem')).toHaveText(['60기 김리더스터디장', '61기 박공동공동 스터디장', '61기 이멤버'])
+  await expect(list.getByRole('link', { name: '61기 이멤버' })).toHaveAttribute('href', '/members/mem')
+  expect((await list.getByRole('link').first().boundingBox()).height).toBeGreaterThanOrEqual(44)
+  await expect(page.getByRole('button', { name: '참여 신청' })).toBeVisible()
+  await expect(page.getByText('참여하면 이름이 정회원에게 보여요.')).toBeVisible()
+  await fits(page, 'participants')
+
+  await open(page, study({ status: 'ENDED' }), { participants: tookPart })
+  await page.goto('/study/groups/42')
+  await expect(page.getByRole('region', { name: '참여한 사람 · 3명' })).toBeVisible()
+  await expect(page.getByText('참여하면 이름이 정회원에게 보여요.')).toHaveCount(0)
+})
+
+test('a proposal asks for neither the log nor the names, and its leader cannot open files yet', async ({ page }) => {
+  const sent = await open(page, study({ status: 'PROPOSED' }), { log: entries, participants: tookPart })
+  await page.goto('/study/groups/42')
+  await expect(page.getByRole('heading', { name: '모임 소개' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /수요조사/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /스터디 일지|참여한 사람/ })).toHaveCount(0)
+  expect(sent).toEqual([])
+
+  await open(page, study({ ...asLeader, status: 'PROPOSED' }))
+  await page.goto('/study/groups/42')
+  await page.getByRole('button', { name: '관리', exact: true }).click()
+  await expect(page.getByText('현재 제안')).toBeVisible()
+  await expect(page.getByText('참여하면 이름이 정회원에게 보여요.')).toBeVisible()
+  await expect(page.getByRole('heading', { name: '회차 자료 공개' })).toHaveCount(0)
+})
+
+test('once the files are closed again the log drops the titles it had read', async ({ page }) => {
+  await open(page, study({ materialsOpen: true }), { log: entries, materials: [{ id: 1, title: '발표 자료', originalName: '1.pdf', studyGroupId: 42, studySessionId: 8, byLeader: true }] })
+  await page.goto('/study/groups/42')
+  const log = page.getByRole('region', { name: '스터디 일지' })
+  await expect(log.getByRole('button', { name: '발표 자료 다운로드' })).toBeVisible()
+  // The answer after applying says the leader has closed the files meanwhile.
+  await page.getByRole('button', { name: '참여 신청' }).click()
+  await expect(page.getByText('참여 승인을 기다리는 중입니다.')).toBeVisible()
+  await expect(log.getByRole('button', { name: '발표 자료 다운로드' })).toHaveCount(0)
+  await expect(log).toContainText('2회 · 최단 경로')
+})
+
+test('whoever manages the study moves a loose file into a round and is told who will read it', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const materials = [
+    { id: 1, title: '첫 자료', originalName: '1.pdf', studyGroupId: 42, studySessionId: null, byLeader: true },
+    { id: 2, title: '회차 자료', originalName: '2.pdf', studyGroupId: 42, studySessionId: 7, byLeader: true },
+  ]
+  const sessions = [round(), round({ id: 8, roundNo: 2, topic: '트리' })]
+  const sent = await open(page, study({ ...asCoLeader, materialsOpen: true }), { sessions, materials })
+  await page.goto('/study/groups/42?tab=rounds')
+  const loose = page.getByRole('region', { name: '회차 없는 자료' })
+  await expect(page.getByRole('button', { name: /회차로 옮기기/ })).toHaveCount(1)
+  await loose.getByRole('button', { name: '첫 자료 회차로 옮기기' }).click()
+  const form = loose.getByRole('form', { name: '첫 자료 회차로 옮기기' })
+  await expect(form.getByText('정회원 모두가 볼 수 있어요. 올린 사람 이름도 보여요.')).toBeVisible()
+  await expect(form.getByRole('button', { name: '옮기기' })).toBeDisabled()
+  await fits(page, 'move')
+  await form.getByLabel('옮길 회차').selectOption({ label: '2회 · 트리' })
+  await form.getByRole('button', { name: '옮기기' }).click()
+  await expect(page.getByRole('article', { name: '2회 · 트리' }).getByRole('button', { name: '첫 자료 다운로드' })).toBeVisible()
+  await expect(loose.getByRole('button', { name: '첫 자료 다운로드' })).toHaveCount(0)
+  expect(sent.filter(([, path]) => path.startsWith('files/'))).toEqual([['PATCH', 'files/1/round', { studySessionId: 8 }]])
+
+  // Closed files keep their readers, so nothing is announced; an ordinary member cannot move anything.
+  await open(page, study(asLeader), { sessions, materials })
+  await page.goto('/study/groups/42?tab=rounds')
+  await loose.getByRole('button', { name: '첫 자료 회차로 옮기기' }).click()
+  await expect(form).toBeVisible()
+  await expect(form.getByText(/정회원 모두가/)).toHaveCount(0)
+  await open(page, study({ myMembership: membership() }), { sessions, materials })
+  await page.goto('/study/groups/42?tab=rounds')
+  await expect(loose.getByRole('button', { name: '첫 자료 다운로드' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /회차로 옮기기/ })).toHaveCount(0)
+})
+
+test('an opened study file has no recommend, edit or delete button in the archive for whoever only reads it', async ({ page }) => {
+  await mockOptionalApis(page)
+  await asMember(page)
+  const file = (id, readOnly) => ({ id, title: `자료 ${id}`, originalName: `${id}.pdf`, mimeType: 'application/pdf', fileSize: 10, category: 'GENERAL', visibility: 'GROUP', studyGroupId: 42, studySessionId: 8,
+    uploadedBy: studentId, uploaderName: '홍길동', viewCount: 0, upvotes: 2, myVote: 0, uploadedAt: '2026-12-20T10:00:00', attachments: [], readOnly })
+  await page.route('**/api/files', (route) => route.fulfill({ json: [file(1, true), file(2, false)] }))
+  await page.goto('/resources/1')
+  await expect(page.getByRole('heading', { name: '자료 1' })).toBeVisible()
+  await expect(page.getByRole('link', { name: '다운로드' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /추천|수정|삭제/ })).toHaveCount(0)
+  await page.goto('/resources/2')
+  for (const name of [/추천/, '수정', /삭제/]) await expect(page.getByRole('button', { name })).toBeVisible()
 })
 
 test('after attendance closes a co-leader writes what was done, and the members read it in the round', async ({ page }) => {
@@ -233,7 +344,8 @@ test('the leader edits the introduction and opens the files of the rounds; the u
   expect(sent.find(([method, path]) => method === 'PUT' && path === '')[2]).toMatchObject({ level: 'INTERMEDIATE', audience: '파이썬 문법은 알지만\n알고리즘은 처음인 분', preparation: '백준 계정', version: 1 })
   await page.getByRole('button', { name: '정회원에게 공개' }).click()
   await expect(page.getByRole('button', { name: '멤버만 보기' })).toBeVisible()
-  await expect(card.getByText('정회원 모두가 볼 수 있어요.')).toBeVisible()
+  await expect(card.getByText('정회원 모두가 볼 수 있어요. 올린 사람 이름도 보여요.')).toBeVisible()
+  await expect(page.getByText('정회원이면 누구나 회차에 올린 파일을 볼 수 있어요. 올린 사람 이름도 보여요.')).toBeVisible()
   // A file without a round is never opened.
   const loose = page.getByRole('region', { name: '회차 없는 자료' })
   await loose.getByRole('button', { name: '파일 올리기' }).click()
@@ -262,7 +374,9 @@ test('a proposal says who the study is for; a 소모임 has no such fields', asy
   await form.getByLabel('종류').selectOption('CLUB')
   await expect(form.getByLabel('추천 대상')).toHaveCount(0)
   await expect(form.getByLabel('참여 준비')).toHaveCount(0)
+  await expect(form.getByText('참여하면 이름이 정회원에게 보여요.')).toHaveCount(0)
   await form.getByLabel('종류').selectOption('STUDY')
+  await expect(form.getByText('참여하면 이름이 정회원에게 보여요.')).toBeVisible()
   await form.getByRole('button', { name: '제안 등록' }).click()
   await expect.poll(() => posted).toMatchObject({ kind: 'STUDY', level: 'BEGINNER', audience: '처음인 분', preparation: '노트북' })
 })

@@ -6,7 +6,7 @@ import PageHeading from '../../../components/PageHeading'
 import { useAuth } from '../../../contexts/useAuth'
 import { usePermissions } from '../../../contexts/usePermissions'
 import { createStudyGroup, listStudyGroups, type GroupKind, type GroupWrite } from '../../../services/studyGroupApi'
-import { groupCounts, GROUPS_KEY } from './studyGroupHelpers'
+import { groupCounts, GROUPS_KEY, NAMES_SHOWN } from './studyGroupHelpers'
 import { GroupCards } from './StudyGroupCards'
 import StudyList from './StudyList'
 import IntroFields from './IntroFields'
@@ -67,6 +67,7 @@ function ProposalForm({ onCreated, onCancel, direct, kind: initialKind }: { onCr
     </div>
     {direct && <label>리더 학번 <input required={user?.role === 'ASSOCIATE'} value={value.leaderStudentId ?? ''} onChange={event => setValue({ ...value, leaderStudentId: event.target.value })} placeholder={user?.role === 'ASSOCIATE' ? '정회원 학번 입력' : '비워 두면 본인'} /><small>정회원만 리더가 될 수 있습니다.</small></label>}
     {error && <p role="alert" className="ui-error">{error}</p>}
+    {kind === 'STUDY' && <p className="study-quiet">{NAMES_SHOWN}</p>}
     <div className="study-group-actions"><button disabled={pending} className="apple-action-primary" type="submit">{pending ? '저장 중…' : direct || kind === 'CLUB' ? '모임 만들기' : '제안 등록'}</button><button className="apple-action-secondary" type="button" onClick={onCancel}>취소</button></div>
   </form>
 }

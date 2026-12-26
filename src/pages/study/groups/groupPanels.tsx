@@ -15,7 +15,7 @@ import {
 } from '../../../services/studyGroupApi'
 import { presentCount, useAction, useRoster } from './groupHooks'
 import IntroFields from './IntroFields'
-import { attendancePercent, clearPrivateGroupQueries, interestBars, levelLabels, statusLabel } from './studyGroupHelpers'
+import { attendancePercent, clearPrivateGroupQueries, interestBars, levelLabels, NAMES_SHOWN, statusLabel } from './studyGroupHelpers'
 import { saveBlob, todayKst } from './roundHelpers'
 import { memberLabel } from '../../../utils/memberProfile'
 
@@ -137,6 +137,7 @@ export function IntroTab({ group, refresh, invite, log }: { group: GroupView; re
         <label>초대 코드 <input required value={code} onChange={event => setCode(event.target.value)} autoComplete="off" /></label>
         <button className="apple-action-primary" disabled={action.busy}>가입하기</button></form>}
       {canJoin && mode !== 'INVITE' && <Button disabled={action.busy} onClick={() => void action.run(() => joinStudyGroup(group.id))}>{mode === 'OPEN' ? '바로 참여' : '참여 신청'}</Button>}
+      {canJoin && !club && <p className="study-quiet">{NAMES_SHOWN}</p>}
       {group.myMembership?.status === 'PENDING' && <p>참여 승인을 기다리는 중입니다.</p>}
       {group.myMembership?.status === 'REMOVED' && <p role="status">리더가 멤버에서 제거했습니다. 리더가 복원해야 다시 참여할 수 있습니다.</p>}
       {group.myMembership?.status === 'APPROVED' && <p>이 {club ? '소모임' : '스터디'}에 참여 중입니다.</p>}
@@ -250,12 +251,12 @@ export function ManageTab({ group, refresh }: { group: GroupView; refresh: () =>
         <button className="apple-action-primary" disabled={action.busy}>정보 저장</button>
         <Button secondary disabled={action.busy} onClick={() => setDraft(null)}>수정 취소</Button>
       </div>
-    </form> : <section className={cardClass}><Button secondary disabled={action.busy} onClick={startEdit}>스터디 정보 수정</Button></section>}
+    </form> : <section className={cardClass}><Button secondary disabled={action.busy} onClick={startEdit}>스터디 정보 수정</Button>{study && <p className="study-quiet">{NAMES_SHOWN}</p>}</section>}
     {group.joinMode === 'INVITE' && <section className={cardClass}><h2>초대 링크</h2>
       <p className="group-invite">{`${window.location.origin}${group.kind === 'CLUB' ? '/groups' : '/study/groups'}/${group.id}#invite=${group.inviteCode ?? ''}`}</p>
       <div className="study-group-actions"><Button secondary disabled={action.busy} onClick={() => void action.run(() => rotateInviteCode(group.id))}>코드 새로 만들기</Button></div>
       <p>새로 만들면 이전 링크는 더 이상 쓸 수 없습니다.</p></section>}
-    {study && owner && <section className={cardClass}><h2>회차 자료 공개</h2><p>{group.materialsOpen ? '정회원이면 누구나 회차에 올린 파일을 볼 수 있어요.' : '지금은 스터디 멤버와 운영진만 볼 수 있어요. 공개하면 지금까지 회차에 올린 파일도 정회원 모두가 볼 수 있어요.'}</p>
+    {study && owner && group.status !== 'PROPOSED' && <section className={cardClass}><h2>회차 자료 공개</h2><p>{group.materialsOpen ? '정회원이면 누구나 회차에 올린 파일을 볼 수 있어요. 올린 사람 이름도 보여요.' : '지금은 스터디 멤버와 운영진만 볼 수 있어요. 공개하면 지금까지 회차에 올린 파일도 정회원 모두가 볼 수 있어요. 올린 사람 이름도 보여요.'}</p>
       <div className="study-group-actions"><Button secondary disabled={action.busy} onClick={() => void action.run(() => setMaterialsOpen(group.id, !group.materialsOpen))}>{group.materialsOpen ? '멤버만 보기' : '정회원에게 공개'}</Button></div></section>}
     {can('activity.write') && <section className={cardClass}><h2>노출</h2><p>{group.hidden ? '지금은 목록에서 숨겨져 있습니다.' : '목록에 보입니다.'}</p>
       <div className="study-group-actions"><Button secondary disabled={action.busy} onClick={() => void action.run(() => setStudyGroupHidden(group.id, !group.hidden))}>{group.hidden ? '다시 보이기' : '목록에서 숨기기'}</Button></div></section>}

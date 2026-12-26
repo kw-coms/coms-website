@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../../../contexts/useAuth'
 import { joinStudyGroup, type GroupCard } from '../../../services/studyGroupApi'
 import { memberLabel } from '../../../utils/memberProfile'
-import { byTerm, GROUPS_KEY, levelLabels, statusLabel } from './studyGroupHelpers'
+import { byTerm, GROUPS_KEY, levelLabels, NAMES_SHOWN, statusLabel } from './studyGroupHelpers'
 import { dayText } from './roundHelpers'
 
 function Card({ group, mine }: { group: GroupCard; mine: boolean }) {
@@ -47,7 +47,7 @@ function Card({ group, mine }: { group: GroupCard; mine: boolean }) {
     {mine && Boolean(group.openHomeworkCount) && <p className="study-list-todo">안 한 과제 {group.openHomeworkCount}개</p>}
     {open && !status && group.removed && <p>리더가 내보내서 신청할 수 없어요. 리더에게 문의해 주세요.</p>}
     {open && !status && !group.removed && user && user.role !== 'ASSOCIATE' && (mode === 'INVITE' ? <p>초대로만 참여</p>
-      : !full && <button type="button" className="apple-action-primary study-list-apply" disabled={busy} aria-label={`${group.name} ${mode === 'OPEN' ? '바로 참여' : '신청'}`} onClick={() => void apply()}>{mode === 'OPEN' ? '바로 참여' : '신청'}</button>)}
+      : !full && <><button type="button" className="apple-action-primary study-list-apply" disabled={busy} aria-label={`${group.name} ${mode === 'OPEN' ? '바로 참여' : '신청'}`} onClick={() => void apply()}>{mode === 'OPEN' ? '바로 참여' : '신청'}</button><small>{NAMES_SHOWN}</small></>)}
     <span role="status" className="sr-only">{applied === 'PENDING' ? '신청했어요. 승인 대기' : applied === 'APPROVED' ? '참여했어요.' : ''}</span>
     {error && <p role="alert" className="ui-error">{error}</p>}
   </article>
