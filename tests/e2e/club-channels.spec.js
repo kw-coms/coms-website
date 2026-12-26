@@ -30,6 +30,7 @@ test('a guest sees the members gate and no address is asked for', async ({ page 
   await mockOptionalApis(page)
   let asked = 0
   await page.route('**/api/club-channels', (route) => { asked += 1; return route.fulfill({ status: 401, json: {} }) })
+  await page.goto('/channels')
   await expectMembersGate(page, '/channels')
   expect(asked).toBe(0)
 })

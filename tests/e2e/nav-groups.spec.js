@@ -211,7 +211,7 @@ test.describe('desktop panel', () => {
     await page.keyboard.press('Enter')
     await expect(panel(page)).toBeVisible()
     // Past the last entry the focus leaves the panel for the search button.
-    for (let i = 0; i < 9; i += 1) await page.keyboard.press('Tab')
+    for (let i = 0; i < 10; i += 1) await page.keyboard.press('Tab')
     await expect(page.getByRole('button', { name: '빠른 이동 열기' }).first()).toBeFocused()
     await expect(panel(page)).toHaveCount(0)
   })
