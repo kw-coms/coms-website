@@ -124,7 +124,8 @@ export default function AlgorithmPage() {
 
   return <main className="study-page ex-page judge-catalog">
     <div className="ex-container">
-      <PageHeading back={{ to: '/study', label: '스터디 자료' }}>알고리즘 문제</PageHeading>
+      <PageHeading back={{ to: '/study', label: '스터디 자료' }}
+        action={user && <Link className="apple-action-secondary inline-flex items-center px-3 text-sm" to="/community?cat=NO_REPLY">댓글 없는 질문</Link>}>알고리즘 문제</PageHeading>
 
       {user && !progressLoading && <TierProgress items={familyCounts} summary={progressSummary}>
         {verified && <button type="button" onClick={() => void share()}><Share2 size={16} aria-hidden="true" />기록 공유</button>}

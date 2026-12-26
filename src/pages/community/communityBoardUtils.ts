@@ -78,6 +78,7 @@ export function boardFilterOptionsForUser(user, permissions) {
   return [
     { value: 'ALL', label: '전체글' },
     { value: 'CONCEPT', label: '개념글' },
+    { value: 'NO_REPLY', label: '댓글 없는 질문' },
     ...categoryOptionsForUser(user, permissions),
   ]
 }
