@@ -16,6 +16,7 @@ import { useAction, useRoster } from './groupHooks'
 import { ChatPanel, NoticesPanel, PinnedNotices } from './GroupRoomPanels'
 import { NextMeeting, SchedulePanel } from './GroupSchedulePanels'
 import { AlbumsPanel } from './GroupAlbumsPanel'
+import StudyLog from './StudyLog'
 import StudyRoom from './StudyRoom'
 import './studyGroups.css'
 
@@ -127,7 +128,7 @@ export default function StudyGroupPage() {
     {query.isPending && <p role="status">스터디를 불러오는 중…</p>}{query.isError && <ErrorState title="스터디를 불러오지 못했습니다." retryLabel="다시 불러오기" onRetry={() => void query.refetch()} />}
     {data && !club && inRoom && <StudyRoom key={id} group={data} invite={invite} refresh={refresh} />}
     {data && !club && !inRoom && <><GroupHead group={data} />
-      <IntroTab group={data} refresh={refresh} invite={invite} /></>}
+      <IntroTab group={data} refresh={refresh} invite={invite} log={<StudyLog group={data} />} /></>}
     {data && club && <><GroupHead group={data} />
       <NextMeeting group={data} />
       <PinnedNotices group={data} />

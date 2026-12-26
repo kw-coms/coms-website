@@ -7,6 +7,7 @@ import { useAuth } from '../../../contexts/useAuth'
 import {
   confirmGroupPoll, createGroupPoll, listGroupEvents, listGroupPolls, type GroupEvent, type GroupPoll, type GroupView,
 } from '../../../services/studyGroupApi'
+import { runsGroup } from './studyGroupHelpers'
 
 // The schedule belongs to the leader and APPROVED members who are still full members; officers outside the group get nothing.
 const canRead = (group: GroupView, role?: string) => role !== 'ASSOCIATE' && group.myMembership?.status === 'APPROVED'
@@ -116,7 +117,7 @@ export function SchedulePanel({ group }: { group: GroupView }) {
   const client = useQueryClient()
   const events = useEvents(group)
   const polls = useQuery({ queryKey: ['study', group.id, user?.studentId, 'polls'], queryFn: () => listGroupPolls(group.id), enabled: canRead(group, user?.role), retry: false })
-  const leader = group.leader
+  const leader = runsGroup(group)
   const refresh = () => { void client.invalidateQueries({ queryKey: ['study', group.id, user?.studentId, 'events'] }); void polls.refetch(); void client.invalidateQueries({ queryKey: ['study', group.id, user?.studentId, 'sessions'] }) }
   if (!canRead(group, user?.role) || (events.isError && lostAccess(events.error)) || (polls.isError && lostAccess(polls.error)))
     return <section className="study-group-panel">참여가 승인된 정회원만 모임 일정을 볼 수 있습니다.</section>
