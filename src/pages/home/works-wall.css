@@ -1,0 +1,171 @@
+/* The first screen of the standard one-screen home: members' works behind the club's name. */
+.compact-home:has(.works-wall) {
+  --wall-height: clamp(520px, 88vh, 820px);
+  position: relative;
+}
+
+/* Members come for today's things, so theirs is a band and the list below stays on the first screen. */
+.compact-home--member:has(.works-wall) { --wall-height: clamp(300px, 46vh, 420px); }
+
+.compact-home__hero.compact-home__hero--wall {
+  grid-template-columns: minmax(0, 1fr);
+  min-height: var(--wall-height);
+  align-items: center;
+  margin-top: calc(-1 * clamp(24px, 4vw, 60px));
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: none;
+}
+
+/* The words lie on the wall, which takes the pointer everywhere but on their links. */
+.compact-home__hero--wall .compact-home__intro {
+  position: relative;
+  z-index: 1;
+  max-width: 460px;
+  pointer-events: none;
+}
+
+.compact-home__hero--wall .compact-home__intro a { pointer-events: auto; }
+
+.compact-home__below .compact-home__now {
+  border: 0;
+  padding: 0;
+}
+
+.works-wall {
+  /* Where the words begin: the edge of the page's own column. */
+  --wall-text: max(24px, 50% - 590px);
+  position: absolute;
+  inset: var(--apple-nav-height, 44px) 0 auto;
+  height: var(--wall-height);
+  /* Out of sight the columns stop by themselves. */
+  content-visibility: auto;
+}
+
+.works-wall__columns {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+}
+
+.works-wall__columns::after {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, var(--app-bg) calc(var(--wall-text) + 330px), color-mix(in srgb, var(--app-bg) 88%, transparent) calc(var(--wall-text) + 430px), transparent calc(var(--wall-text) + 660px)),
+    linear-gradient(0deg, var(--app-bg), transparent 22%),
+    linear-gradient(180deg, color-mix(in srgb, var(--app-bg) 70%, transparent), transparent 14%);
+  content: '';
+  pointer-events: none;
+}
+
+.works-wall__columns > div {
+  display: grid;
+  width: 82%;
+  margin-left: 26%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* Columns of different lengths: a stretched one would not come back to its start. */
+  align-items: start;
+  gap: 18px;
+  transform: perspective(1800px) rotateX(10deg) rotateZ(-7deg) translateY(-14%) scale(1.12);
+}
+
+.works-wall ul {
+  display: grid;
+  gap: 18px;
+  animation: works-wall-up 80s linear infinite;
+}
+
+.works-wall ul:nth-child(even) { animation-direction: reverse; }
+.works-wall.is-still ul { animation-play-state: paused; }
+
+.works-wall a {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  border-radius: 14px;
+  background: var(--app-surface-soft);
+  box-shadow: 0 24px 50px -28px rgb(0 0 0 / .7);
+  transition: opacity .25s ease;
+}
+
+.works-wall__columns:has(.is-named) a:not(.is-named) { opacity: .45; }
+.works-wall img { width: 100%; height: 100%; object-fit: cover; }
+
+.works-wall a span {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 40px 18px 14px;
+  background: linear-gradient(0deg, rgb(6 8 12 / .88), transparent);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 750;
+  opacity: 0;
+  transition: opacity .2s ease;
+}
+
+.works-wall a small { display: block; font-size: 13px; font-weight: 500; }
+.works-wall .is-named span { opacity: 1; }
+
+.works-wall > button {
+  position: absolute;
+  /* At the top: on a low screen the question button lies in the corner below. */
+  top: 16px;
+  right: 24px;
+  z-index: 1;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 50%;
+  background: rgb(8 10 14 / .72);
+  color: #fff;
+}
+
+.works-wall > button:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
+
+@keyframes works-wall-up { to { transform: translateY(calc(-50% - 9px)); } }
+
+@media (min-width: 800px) {
+  .compact-home__below .compact-home__learning { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* Narrow screens. Inside the card the row runs to its edges, so the next work shows that there is more. */
+.compact-home__hero.compact-home__hero--row { grid-template-columns: minmax(0, 1fr); }
+
+.works-row { --row-edge: 0px; min-width: 0; }
+
+.compact-home__hero .works-row {
+  --row-edge: clamp(20px, 5vw, 64px);
+  margin: 4px calc(-1 * var(--row-edge)) 0;
+}
+
+.works-row ul {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 0 var(--row-edge);
+  scroll-padding: 0 var(--row-edge);
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.works-row ul::-webkit-scrollbar { display: none; }
+.works-row li { flex: 0 0 min(88%, 420px); min-width: 0; scroll-snap-align: start; }
+
+.works-row__shot {
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  border-radius: 14px;
+  background: var(--app-surface-soft);
+}
+
+.works-row img { width: 100%; height: 100%; object-fit: cover; }
+.works-row li > div { display: flex; min-height: 48px; align-items: center; gap: 4px; padding: 4px 0 0 2px; }
+.works-row p { min-width: 0; flex: 1; line-height: 1.3; }
+.works-row strong { display: block; overflow: hidden; font-size: 16px; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
+.works-row small { color: var(--app-muted); font-size: 13px; }
+.works-row div a { display: inline-flex; min-height: 44px; flex: none; align-items: center; gap: 4px; padding: 0 8px; color: var(--app-accent-text); font-size: 15px; font-weight: 700; }
