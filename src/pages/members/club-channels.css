@@ -17,7 +17,7 @@
 .cc-text p { margin: 4px 0 0; font-size: 14px; color: var(--app-muted); }
 .cc-rows { display: grid; gap: 8px; }
 .cc-rows > li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 14px; }
-.cc-rows .cc-text { flex-basis: 180px; }
+.cc-rows .cc-text { flex-basis: 130px; }
 .cc-rows .cc-join { margin-left: auto; }
 .cc-join { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
 .cc-notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; }
