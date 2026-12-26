@@ -383,3 +383,24 @@
 }
 
 .compact-home__work-feature > div { align-content: center; }
+
+/* Keep the identity visible on phones and when there are too few approved works for the wall. */
+:root[data-appearance-theme='standard'] .compact-home__hero:not(.compact-home__hero--wall) > .compact-home__intro h1 {
+  display: flex;
+  align-items: center;
+  gap: .12em;
+  letter-spacing: -.065em;
+}
+
+:root[data-appearance-theme='standard'] .compact-home__hero:not(.compact-home__hero--wall) > .compact-home__intro h1::after {
+  content: '';
+  flex: 1 1 0;
+  max-width: 2.2em;
+  height: 1em;
+  background: linear-gradient(110deg, var(--app-accent), #38c9ef 60%, #8878fa);
+  mask: url('/home-signal.svg') center / contain no-repeat;
+}
+
+:root[data-appearance-theme='standard'] .is-big .compact-home__mark {
+  background-image: linear-gradient(165deg, var(--app-text) 36%, color-mix(in srgb, var(--app-text) 55%, var(--app-accent)) 68%, var(--app-accent));
+}

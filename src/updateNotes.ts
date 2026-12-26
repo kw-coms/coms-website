@@ -9,6 +9,13 @@ export const UPDATE_NOTE_SEEN_KEY = 'kwcoms-update-note-seen:v1'
 // Keep IDs stable and use an increasing two-digit suffix for notes on the same day.
 export const UPDATE_NOTES: readonly UpdateDay[] = [
   {
+    date: '2026-12-27',
+    notes: [
+      { id: '02', category: 'feature', text: 'CTF에 로그 분석 문제가 난이도별로 2개씩 늘었어요. 시간대가 다른 예약 기록부터 병렬 작업의 완료 시간까지 6문제를 풀어 보세요.' },
+      { id: '01', category: 'improvement', text: '기본 테마의 「한눈에 보기」 홈에서 휴대폰으로 보면 동아리 이름 옆에 회로 모양이 보여요. 컴퓨터에서는 작품 위에 뜨는 이름에 푸른빛을 더했어요.' },
+    ],
+  },
+  {
     date: '2026-12-26',
     notes: [
       { id: '20', category: 'improvement', text: '컴퓨터에서 보는 홈의 첫 화면이 커졌어요. COM\'s가 화면 폭 가득 나오고, 내리면 왼쪽으로 작아지면서 부원 작품 하나가 앞으로 올라와요. 로그인하면 첫 화면에서 다음 일정과 최근 공지를 볼 수 있어요. 기본 테마의 「한눈에 보기」 홈에서 보여요. 「스크롤형」 홈과 휴대폰 화면은 그대로예요.' },
