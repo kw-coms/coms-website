@@ -19,6 +19,7 @@ test('numbered problem hints open in order and discussion stays on the same prob
   const help = page.locator('#judge-help')
   await expect(help).toBeVisible()
   expect(listCalls).toBe(0)
+  await expect(help.getByRole('button').first()).toHaveText('질문 보기·쓰기')
   await expect(help.getByRole('button', { name: '힌트 1 보기' })).toBeVisible()
   await help.getByRole('button', { name: '힌트 1 보기' }).click()
   await expect(help.getByText('힌트 1', { exact: true })).toBeVisible()

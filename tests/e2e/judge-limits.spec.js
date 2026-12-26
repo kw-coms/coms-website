@@ -21,6 +21,15 @@ async function mockClub(page, problem, stats = {}) {
   await page.route('**/study/api/progress**', route => route.fulfill({ json: { solved: [], solvedToday: 0, streak: 0 } }))
 }
 
+test('curated problem constraints and explanation accompany the sample', async ({ page }) => {
+  await mockClub(page, published({ constraints: '정수는 1 이상입니다.', examples: [{ stdin: '5', expected: '10', explain: '5를 두 번 더하면 10입니다.' }] }))
+  await page.goto('/study/algorithms/90000')
+  const statement = page.locator('#judge-statement')
+  await expect(statement.getByRole('heading', { name: '제한 조건' })).toBeVisible()
+  await expect(statement).toContainText('정수는 1 이상입니다.')
+  await expect(statement).toContainText('5를 두 번 더하면 10입니다.')
+})
+
 test('the problem page shows its own time and memory limits with the solver counts', async ({ page }, info) => {
   await mockClub(page, published({ timeLimitMs: 500, memoryLimitMb: 64 }), { 90000: { solved: 7, accepted: 7, wrong: 21 } })
   await page.goto('/study/algorithms/90000')
