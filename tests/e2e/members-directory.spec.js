@@ -82,6 +82,20 @@ test('one line puts the own card in its generation, keeping the bio and links; i
   expect(state.saved[1]).toMatchObject({ headline: '', bio: '긴 자기소개', interests: ['게임'], color: 'teal' })
 })
 
+test('after taking the card down the editor starts again from what is saved', async ({ page }) => {
+  await mockMembers(page, { headline: '처음 한 줄' })
+  await page.goto('/members')
+  await page.getByRole('button', { name: '고치기' }).click()
+  await mine(page).getByRole('button', { name: '게임', exact: true }).click()
+  await mine(page).getByRole('button', { name: '청록' }).click()
+  await mine(page).getByRole('button', { name: '목록에서 내리기' }).click()
+  await page.getByRole('button', { name: '내리기', exact: true }).click()
+  await expect(page.getByText('카드를 목록에서 내렸어요.')).toBeVisible()
+  await expect(mine(page).getByLabel('홍길동님, 요즘 뭐 하고 있어요?')).toHaveValue('')
+  await expect(mine(page).getByRole('button', { name: '게임', exact: true })).toHaveAttribute('aria-pressed', 'false')
+  await expect(mine(page).getByRole('button', { name: '청록' })).toHaveAttribute('aria-pressed', 'false')
+})
+
 // Another tab saves while this editor is open: what the member did not touch here is sent as it is there now.
 const ELSEWHERE = {
   headline: '다른 탭에서 쓴 한 줄', bio: '다른 탭에서 쓴 자기소개', interests: ['보안'], color: 'rose',

@@ -77,7 +77,8 @@ function Directory() {
     <div className="member-intros">
       <PageHeading note="정회원에게만 보여요. 한 줄 소개를 쓴 사람만 나와요.">멤버 소개</PageHeading>
       {own.isError && !own.data && <ErrorState title="내 소개를 불러오지 못했어요." onRetry={() => void own.refetch()} />}
-      {me && (editing || unwritten) && <MyIntro key={me.profileId} profile={me} onClose={editing ? close : undefined} onSaved={close} />}
+      {/* Keyed by whether there is a line: taking the card down starts the editor again from what is saved. */}
+      {me && (editing || unwritten) && <MyIntro key={`${me.profileId}:${Boolean(me.headline)}`} profile={me} onClose={editing ? close : undefined} onSaved={close} />}
 
       {list.isPending && (
         <SkeletonGroup label="멤버 소개를 불러오는 중">
