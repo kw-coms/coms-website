@@ -82,6 +82,43 @@ test('one line puts the own card in its generation, keeping the bio and links; i
   expect(state.saved[1]).toMatchObject({ headline: '', bio: '긴 자기소개', interests: ['게임'], color: 'teal' })
 })
 
+// Another tab saves while this editor is open: what the member did not touch here is sent as it is there now.
+const ELSEWHERE = {
+  headline: '다른 탭에서 쓴 한 줄', bio: '다른 탭에서 쓴 자기소개', interests: ['보안'], color: 'rose',
+  links: [{ type: 'GITHUB', url: 'https://github.com/elsewhere' }],
+}
+
+test('saving from the members page keeps what another tab changed meanwhile', async ({ page }) => {
+  const state = await mockMembers(page, { headline: '처음 한 줄' })
+  await page.goto('/members')
+  await page.getByRole('button', { name: '고치기' }).click()
+  await expect(mine(page).getByLabel('홍길동님, 요즘 뭐 하고 있어요?')).toHaveValue('처음 한 줄')
+  Object.assign(state.profile, ELSEWHERE)
+  await mine(page).getByRole('button', { name: '청록' }).click()
+  await mine(page).getByRole('button', { name: '저장' }).click()
+  await expect.poll(() => state.saved.length).toBe(1)
+  expect(state.saved[0]).toEqual({ ...ELSEWHERE, color: 'teal' })
+})
+
+test('saving from settings keeps what another tab changed meanwhile, on a second save too', async ({ page }) => {
+  const state = await mockMembers(page)
+  await page.goto('/settings#settings-customize')
+  const editor = page.getByRole('form', { name: '프로필 꾸미기' })
+  await expect(editor.getByLabel('한 줄 소개')).toHaveValue('')
+  Object.assign(state.profile, ELSEWHERE)
+  await editor.getByLabel('자기소개').fill('설정에서 고친 자기소개')
+  await editor.getByRole('button', { name: '프로필 저장' }).click()
+  await expect.poll(() => state.saved.length).toBe(1)
+  expect(state.saved[0]).toEqual({ ...ELSEWHERE, bio: '설정에서 고친 자기소개' })
+  // The form shows what was saved, and a line taken down elsewhere after that is not brought back.
+  await expect(editor.getByLabel('한 줄 소개')).toHaveValue(ELSEWHERE.headline)
+  state.profile.headline = ''
+  await editor.getByLabel('자기소개').fill('한 번 더 고친 자기소개')
+  await editor.getByRole('button', { name: '프로필 저장' }).click()
+  await expect.poll(() => state.saved.length).toBe(2)
+  expect(state.saved[1]).toEqual({ ...ELSEWHERE, headline: '', bio: '한 번 더 고친 자기소개' })
+})
+
 test('search and interest narrow the cards, and a miss offers the whole list back', async ({ page }) => {
   await mockMembers(page, { headline: '서버 일이 재미있어요' })
   await page.goto('/members')

@@ -69,6 +69,20 @@ export function updateMyProfile(profile: ProfileUpdate): Promise<MemberProfile> 
   return request('/api/members/me/profile', { method: 'PUT', body: JSON.stringify(profile) })
 }
 
+/**
+ * The PUT replaces the whole profile, and another tab may have saved since the form was opened. So the profile is read
+ * again right before it, and only what `edited` changed from `opened` (the form as it was opened) replaces that.
+ */
+export async function saveProfileEdits(profileId: string, opened: Partial<ProfileUpdate>, edited: Partial<ProfileUpdate>): Promise<MemberProfile> {
+  const latest = await getMemberProfile(profileId)
+  const pick = <Key extends 'headline' | 'bio' | 'interests' | 'links' | 'color'>(key: Key): MemberProfile[Key] =>
+    edited[key] !== undefined && JSON.stringify(edited[key]) !== JSON.stringify(opened[key]) ? edited[key] as MemberProfile[Key] : latest[key]
+  return updateMyProfile({
+    headline: pick('headline'), bio: pick('bio'), interests: pick('interests'), links: pick('links'), color: pick('color'),
+    featuredBadges: edited.featuredBadges,
+  })
+}
+
 export function uploadMyAvatar(file: Blob): Promise<ProfileAvatar> {
   const body = new FormData()
   body.append('file', file, 'avatar.jpg')

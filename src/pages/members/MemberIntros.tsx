@@ -12,7 +12,7 @@ import { useAuth } from '../../contexts/useAuth'
 import ProfileBackground from '../../features/rewards/art/ProfileBackground'
 import { apiUrl } from '../../services/apiClient'
 import {
-  equipRewards, getIntroductions, getMemberProfile, getMyRewards, updateMyProfile,
+  equipRewards, getIntroductions, getMemberProfile, getMyRewards, saveProfileEdits,
   type MemberIntroduction, type MemberProfile,
 } from '../../services/memberProfileApi'
 import { queryKeys } from '../../services/queryKeys'
@@ -164,6 +164,8 @@ function MyIntro({ profile, onClose, onSaved }: { profile: MemberProfile; onClos
   const queryClient = useQueryClient()
   const { user } = useAuth()
   const studentId = user?.studentId ?? ''
+  // The values the editor opened with: what still equals these was not touched here.
+  const [opened] = useState(profile)
   const [headline, setHeadline] = useState(profile.headline)
   const [interests, setInterests] = useState(profile.interests)
   const [color, setColor] = useState(profile.color)
@@ -171,14 +173,8 @@ function MyIntro({ profile, onClose, onSaved }: { profile: MemberProfile; onClos
   const rewards = useQuery({ queryKey: queryKeys.members.rewards(studentId), queryFn: getMyRewards, retry: false })
 
   const save = useMutation({
-    // The save replaces the whole profile, so bio and links are read again right before it and sent back as they are.
-    mutationFn: async (line: string) => {
-      const latest = await getMemberProfile(profile.profileId)
-      return updateMyProfile({
-        headline: line, bio: latest.bio, links: latest.links,
-        interests: line ? interests : latest.interests, color: line ? color : latest.color,
-      })
-    },
+    // An empty line is "목록에서 내리기": it goes whatever the form opened with, and nothing else does.
+    mutationFn: (line: string) => saveProfileEdits(profile.profileId, line ? opened : {}, line ? { headline: line, interests, color } : { headline: '' }),
     onSuccess: async (saved) => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.members.introductions() })
       queryClient.setQueryData(queryKeys.members.profile(saved.profileId), saved)
