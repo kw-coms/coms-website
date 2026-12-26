@@ -289,6 +289,8 @@ function App() {
       <ScrollToTop />
       <GlobalNavigation />
       <SectionTabs />
+      {/* Before the page: the keyboard and a screen reader meet it first. */}
+      {location.pathname === '/' && <ChannelsWelcome />}
       <div key={page} id="main-content" tabIndex={-1} className={`coms-page-enter${location.pathname === '/' ? '' : ' coms-inner-page'}`} style={appearanceTheme === 'retro' ? { '--rs-page-title': JSON.stringify(retroWindowTitle(location.pathname)) } as React.CSSProperties : undefined}>
       <RouteErrorBoundary>
       <Routes location={location}>
@@ -404,7 +406,6 @@ function App() {
       {/* Client-side navigations are silent to screen readers; announce the new page title. */}
       <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">{routeAnnouncement}</div>
       <PerfNotice />
-      {location.pathname === '/' && <ChannelsWelcome />}
       <ToastHost />
       <ConfirmHost />
     </Suspense>

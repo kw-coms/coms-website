@@ -244,14 +244,21 @@
 	}
 }
 
-/* The newcomer card on the home: same corner and look as the notice above, which goes first when both are due. */
-.coms-channels-welcome { position: fixed; left: 50%; bottom: 1rem; z-index: 82; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.25rem 0.75rem; width: max-content; max-width: calc(100vw - 2rem); transform: translateX(-50%); padding: 0.5rem 0.85rem; border: 1px solid var(--app-hairline); border-radius: 0.75rem; background: var(--app-surface); color: var(--app-text); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18); font-size: 0.875rem; }
-.coms-channels-welcome p { margin: 0; word-break: keep-all; }
-.coms-channels-welcome div { display: flex; gap: 0.4rem; }
-.coms-channels-welcome :is(a, button) { display: inline-flex; min-height: 44px; align-items: center; padding: 0 0.85rem; border: 1px solid var(--app-hairline); border-radius: 9999px; background: var(--app-surface-soft); color: var(--app-text); font-size: 0.8125rem; font-weight: 600; white-space: nowrap; }
+/* The newcomer card on the home: one row near the bottom, which gives way to the notice above when both are due.
+   --welcome-bottom lifts it over whatever a theme keeps at the foot of the screen. */
+:root { --welcome-bottom: 1rem; }
+html:has(.rs-scroll) { --welcome-bottom: 3.5rem; } /* the taskbar */
+html:has(.tm-scroll:not(.tm-home)) { --welcome-bottom: 7.5rem; } /* the prompt and the status line */
+html:has(.tm-home) { --welcome-bottom: 5rem; } /* the prompt at the foot of the first screen */
+.coms-channels-welcome { position: fixed; left: 50%; bottom: calc(var(--welcome-bottom) + env(safe-area-inset-bottom)); z-index: 82; display: flex; align-items: center; gap: 0.4rem; width: max-content; max-width: calc(100vw - 1.5rem); transform: translateX(-50%); padding: 0.35rem 0.4rem 0.35rem 0.85rem; border: 1px solid var(--app-hairline); border-radius: 0.75rem; background: var(--app-surface); color: var(--app-text); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18); font-size: 0.875rem; }
+.coms-channels-welcome p { margin: 0 0.35rem 0 0; white-space: nowrap; }
+.coms-channels-welcome :is(a, button) { display: inline-flex; min-width: 44px; min-height: 44px; align-items: center; justify-content: center; padding: 0 0.75rem; border: 1px solid var(--app-hairline); border-radius: 9999px; background: var(--app-surface-soft); color: var(--app-text); font-size: 0.8125rem; font-weight: 600; white-space: nowrap; }
+.coms-channels-welcome button { padding: 0; }
 .coms-channels-welcome :is(a, button):focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
 body:has(.coms-perf-notice) .coms-channels-welcome { display: none; }
-@media (max-width: 640px) {
-	/* Clear of the back-to-top button (2.75rem at bottom 1.1rem). */
-	.coms-channels-welcome { bottom: 4.75rem; }
+/* The end of the page can be scrolled clear of the card. */
+body:has(.coms-channels-welcome) #root { padding-bottom: calc(var(--welcome-bottom) + 4.5rem); }
+@media (max-width: 767px) {
+	/* To the left, clear of the back-to-top button in the right corner. */
+	.coms-channels-welcome { left: 0.75rem; transform: none; }
 }

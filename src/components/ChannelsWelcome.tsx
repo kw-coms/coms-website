@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
+import { X } from 'lucide-react'
 import { useAuth } from '../contexts/useAuth'
 import { queryKeys } from '../services/queryKeys'
 import { getClubChannels } from '../services/siteSettingsApi'
@@ -22,11 +23,9 @@ export default function ChannelsWelcome() {
 
   return (
     <aside className="coms-channels-welcome" aria-label="처음 온 부원 안내">
-      <p>처음 오셨죠? 먼저 들어올 채널이 {left}곳 있어요</p>
-      <div>
-        <Link to="/channels">채널 보기</Link>
-        <button type="button" onClick={() => { dismissWelcome(owner); setDismissed(owner) }}>그만 보기</button>
-      </div>
+      <p>먼저 들어올 채널 {left}곳</p>
+      <Link to="/channels">보기</Link>
+      <button type="button" aria-label="그만 보기" title="그만 보기" onClick={() => { dismissWelcome(owner); setDismissed(owner) }}><X size={18} aria-hidden="true" /></button>
     </aside>
   )
 }

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
+import { confirmDialog } from '../../components/common/ConfirmDialog'
 import { showToast } from '../../components/common/Toast'
 import { getClubChannels, saveClubChannels, type ChannelGroup, type ClubChannel, type ClubChannels } from '../../services/siteSettingsApi'
 import { isDiscordInvite } from '../../utils/clubChannels'
@@ -31,14 +33,31 @@ export default function AdminClubChannels() {
     if (saved && window.location.hash === '#club-channels') section.current?.scrollIntoView()
   }, [Boolean(saved)])
 
-  useUnsavedGuard(Boolean(saved) && JSON.stringify(strip(rows)) !== JSON.stringify(saved!.channels))
+  const dirty = Boolean(saved) && JSON.stringify(strip(rows)) !== JSON.stringify(saved!.channels)
+  useUnsavedGuard(dirty)
+
+  const reload = async () => {
+    if (dirty && !(await confirmDialog({ message: '저장하지 않은 변경이 사라져요. 다시 불러올까요?', confirmText: '다시 불러오기', tone: 'danger' }))) return
+    void load()
+  }
+  const focus = (selector: string) => section.current?.querySelector<HTMLElement>(selector)?.focus()
 
   const update = (key: string, patch: Partial<ClubChannel>) => setRows((prev) => prev.map((row) => row.key === key ? { ...row, ...patch } : row))
-  const move = (from: number, to: number) => setRows((prev) => {
-    const next = [...prev]
+  const move = (from: number, to: number) => {
+    const { key } = rows[from]
+    const next = [...rows]
     next.splice(to, 0, ...next.splice(from, 1))
-    return next
-  })
+    flushSync(() => setRows(next))
+    // At either end the button just pressed is disabled: its neighbour takes the focus.
+    const end = to === 0 ? 'down' : to === next.length - 1 ? 'up' : null
+    focus(`[data-row="${key}"] [data-move="${end ?? (to < from ? 'up' : 'down')}"]`)
+  }
+  const remove = (index: number) => {
+    const next = rows.filter((_, at) => at !== index)
+    flushSync(() => setRows(next))
+    const neighbour = next[index] ?? next[index - 1]
+    focus(neighbour ? `[data-row="${neighbour.key}"] input` : '[data-add]')
+  }
 
   const save = async (event: React.FormEvent) => {
     event.preventDefault()
@@ -63,13 +82,13 @@ export default function AdminClubChannels() {
       {error && (
         <div role="alert" className="mt-3 flex flex-wrap items-center gap-2">
           <p className="text-sm font-semibold text-[var(--verdict-wrong)]">{error}</p>
-          <button type="button" className="ui-btn ui-btn--secondary min-h-11" onClick={() => void load()}>다시 불러오기</button>
+          <button type="button" className="ui-btn ui-btn--secondary min-h-11" onClick={() => void reload()}>다시 불러오기</button>
         </div>
       )}
       {saved && (
         <form onSubmit={save}>
           {rows.map((row, index) => (
-            <fieldset key={row.key} className="mt-3 rounded-lg border border-[var(--app-hairline)] p-3">
+            <fieldset key={row.key} data-row={row.key} className="mt-3 rounded-lg border border-[var(--app-hairline)] p-3">
               <legend className="px-1 text-sm font-bold text-[var(--theme-body-dark)]">채널 {index + 1}</legend>
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="text-sm font-semibold text-[var(--theme-body-dark)]">
@@ -95,14 +114,14 @@ export default function AdminClubChannels() {
                 </label>
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
-                <button type="button" className="ui-btn ui-btn--secondary min-h-11 min-w-11" aria-label={`채널 ${index + 1} 위로`} disabled={index === 0} onClick={() => move(index, index - 1)}><ArrowUp size={16} aria-hidden="true" /></button>
-                <button type="button" className="ui-btn ui-btn--secondary min-h-11 min-w-11" aria-label={`채널 ${index + 1} 아래로`} disabled={index === rows.length - 1} onClick={() => move(index, index + 1)}><ArrowDown size={16} aria-hidden="true" /></button>
-                <button type="button" className="ui-btn ui-btn--secondary ml-auto min-h-11" aria-label={`채널 ${index + 1} 지우기`} onClick={() => setRows((prev) => prev.filter((item) => item.key !== row.key))}><Trash2 size={16} aria-hidden="true" />지우기</button>
+                <button type="button" className="ui-btn ui-btn--secondary min-h-11 min-w-11" data-move="up" aria-label={`채널 ${index + 1} 위로`} disabled={index === 0} onClick={() => move(index, index - 1)}><ArrowUp size={16} aria-hidden="true" /></button>
+                <button type="button" className="ui-btn ui-btn--secondary min-h-11 min-w-11" data-move="down" aria-label={`채널 ${index + 1} 아래로`} disabled={index === rows.length - 1} onClick={() => move(index, index + 1)}><ArrowDown size={16} aria-hidden="true" /></button>
+                <button type="button" className="ui-btn ui-btn--secondary ml-auto min-h-11" aria-label={`채널 ${index + 1} 지우기`} onClick={() => remove(index)}><Trash2 size={16} aria-hidden="true" />지우기</button>
               </div>
             </fieldset>
           ))}
           <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" className="ui-btn ui-btn--secondary min-h-11" disabled={rows.length >= MAX}
+            <button type="button" className="ui-btn ui-btn--secondary min-h-11" disabled={rows.length >= MAX} data-add
               onClick={() => setRows((prev) => [...prev, { key: `new-${nextKey.current++}`, id: null, name: '', url: '', description: '', group: 'MUST' }])}>
               <Plus size={16} aria-hidden="true" />채널 더하기
             </button>
