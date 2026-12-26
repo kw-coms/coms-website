@@ -126,8 +126,9 @@ public class SecurityConfig {
                 auth.requestMatchers("/api/maintenance/**").hasRole("ADMIN");
                 // 회장이 조정하는 권한(site_settings.edit / activity.write / project.write)로 열리는
                 // 관리 경로 — 로그인 경계만 URL 에 두고, 직급 판정은 컨트롤러의 @perm.has 가 맡는다.
-                auth.requestMatchers("/api/admin/site-settings", "/api/admin/club-room", "/api/admin/club-channels", "/api/admin/club-activity-categories/**",
+                auth.requestMatchers("/api/admin/site-settings", "/api/admin/club-room", "/api/admin/club-activity-categories/**",
                         "/api/admin/club-project-categories/**", "/api/admin/recurring-schedules/**").authenticated();
+                auth.requestMatchers("/api/admin/club-channels").authenticated();
                 // 모집 FAQ 편집: 판정은 컨트롤러의 권한 게이트가 한다.
                 auth.requestMatchers("/api/admin/recruit-faq").authenticated();
                 // The controller enforces activity.write for every review and collection action.
