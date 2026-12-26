@@ -1,11 +1,30 @@
 import type { QueryClient } from '@tanstack/react-query'
-import type { GroupCard, GroupMessage, GroupStatus, RateRow } from '../../../services/studyGroupApi'
+import type { CSSProperties } from 'react'
+import type { GroupCard, GroupMessage, GroupStatus, GroupView, RateRow } from '../../../services/studyGroupApi'
+import { PROFILE_COLORS, profileColor } from '../../../utils/memberProfile.ts'
 
 export const GROUPS_KEY = ['study-groups']
 /** Where the back link of a group's page leads. */
 export const STUDY_LIST = { to: '/study/groups', label: '스터디 모임' }
 export const CLUB_LIST = { to: '/groups', label: '소모임' }
 export const statusLabel = (status: GroupStatus) => ({ PROPOSED: '제안', RECRUITING: '모집 중', ACTIVE: '진행 중', ENDED: '종료' })[status]
+export const levelLabels = { BEGINNER: '입문', INTERMEDIATE: '중급', ADVANCED: '심화' } as const
+/** Said wherever someone opens a study or applies to one. */
+export const NAMES_SHOWN = '참여하면 이름이 정회원에게 보여요.'
+/** The leader, or a co-leader of a study: whoever runs it, officers aside. */
+export const runsGroup = (group: GroupView) => group.leader || Boolean(group.coLeader)
+
+// '2026 2학기' -> 2026.3, so terms stand in time order; a term without a year goes last.
+const termOrder = (term: string) => Number(/\d{4}/.exec(term)?.[0] ?? 0) + (/여름/.test(term) ? 0.2 : /겨울/.test(term) ? 0.4 : /2\s*학기|-\s*2$/.test(term) ? 0.3 : 0.1)
+/** The studies of each term, the latest term first. */
+export function byTerm(groups: GroupCard[]): [string, GroupCard[]][] {
+  const terms = new Map<string, GroupCard[]>()
+  for (const group of groups) {
+    const term = group.term?.trim() || '학기 미정'
+    terms.set(term, [...terms.get(term) ?? [], group])
+  }
+  return [...terms].sort(([a], [b]) => termOrder(b) - termOrder(a))
+}
 export const groupCounts = (groups: GroupCard[]) => groups.reduce((counts, group) => ({ ...counts, [group.status]: counts[group.status] + 1 }), { PROPOSED: 0, RECRUITING: 0, ACTIVE: 0, ENDED: 0 } as Record<GroupStatus, number>)
 export const interestBars = (values: Record<string, number>, total: number) => Object.entries(values).sort((a, b) => b[1] - a[1]).map(([key, count]) => ({ key, count, width: total ? Math.round(count / total * 100) : 0 }))
 export const attendancePercent = (row: Pick<RateRow, 'attended' | 'eligible'>) => row.eligible ? Math.round(row.attended / row.eligible * 100) : 0
@@ -45,3 +64,8 @@ export function clearPrivateGroupQueries(client: QueryClient, groupId: number) {
   // A poll opened on its own page (/meet/:id) is cached apart from the group.
   client.removeQueries({ queryKey: ['meeting-polls', 'detail'] })
 }
+
+export type Look = Pick<GroupCard, 'id' | 'name' | 'color' | 'picture'>
+/** The chosen colour, else one that follows from the id, so a list is not all one colour. */
+export const colorToken = (group: Look) => group.color ?? Object.keys(PROFILE_COLORS)[group.id % Object.keys(PROFILE_COLORS).length]
+export const whoStyle = (group: Look) => ({ '--who': profileColor(colorToken(group)) }) as CSSProperties

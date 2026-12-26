@@ -4,6 +4,7 @@ import com.coms.backend.domain.ArchiveFile;
 import com.coms.backend.domain.ArchiveAttachment;
 import com.coms.backend.dto.ArchiveAuthorUpdateRequest;
 import com.coms.backend.dto.ArchiveFileResponse;
+import com.coms.backend.dto.ArchiveRoundUpdateRequest;
 import com.coms.backend.dto.ArchiveVisibilityUpdateRequest;
 import com.coms.backend.dto.EngagementVoteRequest;
 import com.coms.backend.service.ArchiveService;
@@ -127,6 +128,12 @@ public class ArchiveController {
                                                                  @RequestBody ArchiveVisibilityUpdateRequest request,
                                                                  Authentication authentication) {
         return ResponseEntity.ok(archiveService.updateVisibility(id, request.visibility(), request.selectedStudentIds(), authentication.getName()));
+    }
+
+    @PatchMapping("/{id}/round")
+    public ResponseEntity<ArchiveFileResponse> moveToRound(@PathVariable Long id, @Valid @RequestBody ArchiveRoundUpdateRequest request,
+                                                           Authentication authentication) {
+        return ResponseEntity.ok(archiveService.moveToRound(id, request.studySessionId(), authentication.getName()));
     }
 
     @PostMapping("/{id}/vote")

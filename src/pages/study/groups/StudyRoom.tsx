@@ -12,8 +12,9 @@ import { SchedulePanel } from './GroupSchedulePanels'
 import { AlbumsPanel } from './GroupAlbumsPanel'
 import StudyRounds from './StudyRounds'
 import { useRounds } from './groupHooks'
-import { STUDY_LIST } from './studyGroupHelpers'
+import { runsGroup, STUDY_LIST } from './studyGroupHelpers'
 import { dayText, isHttps, listOf, nextMeeting, openHomework, nowKst } from './roundHelpers'
+import { GroupHero } from './GroupLook'
 import { confirmLeave } from '../../../hooks/useLeaveGuard'
 
 type Tab = '홈' | '회차' | '대화' | '멤버'
@@ -33,7 +34,7 @@ function Home({ group, onRound, onNewRound, onMembers }: { group: GroupView; onR
   const rounds = useRounds(group)
   // Confirmed meetings belong to approved full members only.
   const events = useQuery({ queryKey: ['study', group.id, user?.studentId, 'events'], queryFn: () => listGroupEvents(group.id), enabled: approved && user?.role !== 'ASSOCIATE', retry: false })
-  const members = useQuery({ queryKey: ['study', group.id, user?.studentId, 'members', group.manager], queryFn: () => listStudyMembers(group.id), enabled: group.leader })
+  const members = useQuery({ queryKey: ['study', group.id, user?.studentId, 'members', group.manager], queryFn: () => listStudyMembers(group.id), enabled: runsGroup(group) })
   const list = listOf(rounds.data)
   const next = nextMeeting(list, events.isError ? [] : listOf(events.data), nowKst())
   const todo = approved && !group.leader && group.status !== 'ENDED' ? openHomework(list) : []
@@ -113,6 +114,7 @@ export default function StudyRoom({ group, invite, refresh }: { group: GroupView
   const activeIndex = tabs.indexOf(current.tab)
   const view = current.view
   return <>
+    <GroupHero group={group} />
     <PageHeading back={STUDY_LIST} note={<GroupLine group={group} />} action={group.manager && <button type="button" className="apple-action-secondary" aria-expanded={managing} aria-controls={manageId} onClick={() => setManaging(open => !open)}>{managing ? '관리 닫기' : '관리'}</button>}>{group.name}</PageHeading>
     <div id={manageId} className="study-manage">{managing && <ManageTab group={group} refresh={refresh} />}
       {managing && can('activity.write') && <div className="study-group-related"><Link to="/admin?tab=club-forms&category=STUDY">스터디 설문 양식 관리</Link></div>}</div>
@@ -134,9 +136,9 @@ export default function StudyRoom({ group, invite, refresh }: { group: GroupView
       </div>}
       {current.tab === '회차' && <StudyRounds group={group} focusId={current.round} creating={Boolean(current.creating)} onCreating={creating => go({ tab: '회차', round: current.round, creating })} />}
       {current.tab === '대화' && <ChatPanel group={group} onRead={() => { void client.invalidateQueries({ queryKey: ['study-groups'] }); void client.invalidateQueries({ queryKey: ['study', group.id, user?.studentId], exact: true }) }} />}
-      {current.tab === '멤버' && <><MembersTab group={group} refresh={refresh} />
-        {user && group.leader && <StudyGroupCourseProgress key={`${group.id}:${user.studentId}`} groupId={group.id} managerId={String(user.studentId)} />}
-      </>}
+      {current.tab === '멤버' && <div className="study-group-stack"><MembersTab group={group} refresh={refresh} />
+        {user && runsGroup(group) && <StudyGroupCourseProgress key={`${group.id}:${user.studentId}`} groupId={group.id} managerId={String(user.studentId)} />}
+      </div>}
     </div>
   </>
 }

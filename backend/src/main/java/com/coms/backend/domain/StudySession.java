@@ -23,6 +23,9 @@ public class StudySession {
     private String topic;
     @Column(columnDefinition = "TEXT")
     private String notes;
+    /** What was done, readable by every full member; {@link #notes} stay with the study. */
+    @Column(columnDefinition = "TEXT")
+    private String log;
     @Column(name = "start_time", length = 5)
     private String startTime;
     @Column(length = 200)
@@ -54,6 +57,8 @@ public class StudySession {
     public void setTopic(String topic) { this.topic = topic; }
     public String getNotes() { return notes; }
     public void setNotes(String notes) { this.notes = notes; }
+    public String getLog() { return log; }
+    public void setLog(String log) { this.log = log; }
     public String getStartTime() { return startTime; }
     public void setStartTime(String startTime) { this.startTime = startTime; }
     public String getPlace() { return place; }

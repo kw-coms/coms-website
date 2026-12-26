@@ -121,6 +121,9 @@ class AlbumImageProcessorTest {
 
         assertThatThrownBy(() -> processor.process(bomb))
                 .isInstanceOf(ResponseStatusException.class).hasMessageContaining("해상도가 너무 큽니다");
+        // Few pixels, but the reader would hold rows this wide in full.
+        assertThatThrownBy(() -> processor.process(pngHeaderOnly(67_000_000, 1)))
+                .isInstanceOf(ResponseStatusException.class).hasMessageContaining("해상도가 너무 큽니다");
     }
 
     @Test
@@ -289,7 +292,7 @@ class AlbumImageProcessorTest {
         assertThat(processed.height()).isBetween(1360, 1366);
     }
 
-    private static byte[] pngHeaderOnly(int width, int height) {
+    static byte[] pngHeaderOnly(int width, int height) {
         ByteBuffer ihdr = ByteBuffer.allocate(13).putInt(width).putInt(height).put((byte) 8).put((byte) 2).put((byte) 0).put((byte) 0).put((byte) 0);
         byte[] type = "IHDR".getBytes(StandardCharsets.US_ASCII);
         CRC32 crc = new CRC32();

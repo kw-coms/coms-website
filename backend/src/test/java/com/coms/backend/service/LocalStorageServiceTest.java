@@ -59,6 +59,14 @@ class LocalStorageServiceTest {
     }
 
     @Test
+    void aPictureWiderThanAnyRealOneIsRefusedFromItsHeader() {
+        // Few pixels, but the PNG reader holds whole rows: this one would take hundreds of megabytes.
+        var storage = new LocalStorageService(uploads.toString());
+        var wide = new MockMultipartFile("image", "wide.png", "image/png", AlbumImageProcessorTest.pngHeaderOnly(50_000_000, 1));
+        assertThatThrownBy(() -> storage.storeImage(wide, "image/png")).hasMessageContaining("dimensions are too large");
+    }
+
+    @Test
     void declaredWebpThatIsNotAWellFormedContainerIsRejectedInsteadOfStoredRaw() throws Exception {
         var storage = new LocalStorageService(uploads.toString());
         // Passes the RIFF/WEBP signature check, then claims a size the file does not have.

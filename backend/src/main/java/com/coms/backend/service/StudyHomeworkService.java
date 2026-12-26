@@ -62,7 +62,7 @@ public class StudyHomeworkService {
     public List<HomeworkRow> list(Long groupId, Long sessionId, String actor) {
         StudyGroup group = access.requireGroup(groupId);
         StudySession round = requireRound(group, sessionId, actor);
-        if (!actor.equals(group.getLeaderStudentId())) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "제출 내용은 스터디장만 볼 수 있습니다.");
+        if (!access.runs(groupId, actor)) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "제출 내용은 스터디장만 볼 수 있습니다.");
         if (round.getHomework() == null) return List.of();
         List<String> ids = rounds.assignedMembers(group).stream().sorted(Comparator.comparing(StudyGroupMember::getId)).map(StudyGroupMember::getStudentId).toList();
         Map<String, MemberGenerations.Person> people = generations.of(ids);

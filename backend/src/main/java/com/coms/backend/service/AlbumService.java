@@ -524,15 +524,15 @@ public class AlbumService {
             return isStaff(member);
         }
         return member != null && (member.getId().equals(album.getCreatedByMemberId())
-                || access.isLeader(album.getStudyGroupId(), member.getStudentId()));
+                || access.runs(album.getStudyGroupId(), member.getStudentId()));
     }
 
-    /** Removing someone else's photo: staff for a club album, only the current group leader for a group one (not the album's creator). */
+    /** Removing someone else's photo: staff for a club album, only whoever runs the group for a group one (not the album's creator). */
     private boolean canModeratePhotos(Album album, Member member) {
         if (album.getStudyGroupId() == null) {
             return isStaff(member);
         }
-        return member != null && access.isLeader(album.getStudyGroupId(), member.getStudentId());
+        return member != null && access.runs(album.getStudyGroupId(), member.getStudentId());
     }
 
     private LocalDate checkedDate(LocalDate date) {

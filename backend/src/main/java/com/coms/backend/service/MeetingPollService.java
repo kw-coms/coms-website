@@ -254,9 +254,9 @@ public class MeetingPollService {
         }
     }
 
-    /** Own polls and the president's say stay as they were; a group's polls are deleted by its current leader only. */
+    /** Own polls and the president's say stay as they were; a group's polls are deleted by whoever runs it. */
     private boolean canDelete(MeetingPoll poll, Member member) {
-        if (poll.getStudyGroupId() != null) return studyAccess.isLeader(poll.getStudyGroupId(), member.getStudentId());
+        if (poll.getStudyGroupId() != null) return studyAccess.runs(poll.getStudyGroupId(), member.getStudentId());
         return poll.getCreatorStudentId().equals(member.getStudentId()) || member.getRole() == Member.Role.ADMIN;
     }
 

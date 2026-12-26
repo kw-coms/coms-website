@@ -14,6 +14,8 @@ const detail = { period, records: [record('2024000001', '김하나', 'PAID', '�
 const shot = async (page, name) => { if (process.env.DUES_SHOT_DIR) await page.screenshot({ path: `${process.env.DUES_SHOT_DIR}/${name}.png`, fullPage: true }) }
 
 async function noSeriousViolations(page) {
+  // The page fades in: until that ends, the letters are paler than they will be.
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => Number.isFinite(a.effect?.getComputedTiming().endTime)).map((a) => a.finished.catch(() => {}))))
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
   expect(violations.filter((v) => ['serious', 'critical'].includes(v.impact)).map((v) => v.id + ' ' + v.nodes.map((n) => n.html.slice(0, 90) + ' ' + n.any[0]?.message).join(' | '))).toEqual([])
 }

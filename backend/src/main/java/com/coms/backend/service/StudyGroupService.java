@@ -88,7 +88,7 @@ public class StudyGroupService {
         Collection<StudyGroup.Status> statuses = signedIn ? List.of(StudyGroup.Status.values())
                 : List.of(StudyGroup.Status.RECRUITING, StudyGroup.Status.ACTIVE);
         List<StudyGroup> visible = groups.findListed(kind, statuses, officer, joined.isEmpty() ? List.of(-1L) : joined,
-                PageRequest.of(0, MAX_LISTED));
+                LocalDate.now(clock.withZone(SEOUL)), PageRequest.of(0, MAX_LISTED));
         Map<String, String> names = names(visible.stream().map(StudyGroup::getLeaderStudentId).filter(Objects::nonNull).toList());
         Map<String, MemberGenerations.Person> leaders = generations.of(names.keySet());
         Map<Long, Long> unread = room.unreadCounts(actor, joined);
@@ -102,6 +102,13 @@ public class StudyGroupService {
                 .filter(round -> !over(round.getDate(), round.getStartTime(), now))
                 .collect(Collectors.toMap(StudySession::getGroupId, round -> round, java.util.function.BinaryOperator.minBy(NEXT_ROUND)));
         Map<Long, Long> openHomework = running.isEmpty() ? Map.of() : counts(sessions.countOpenHomework(running, actorId));
+        List<Long> ids = visible.stream().map(StudyGroup::getId).toList();
+        Map<Long, List<CoLeader>> coLeaders = signedIn ? coLeaders(visible) : Map.of();
+        // A CLUB card stays as it was.
+        boolean reader = full && kind == StudyGroup.Kind.STUDY;
+        Map<Long, Long> done = !reader || ids.isEmpty() ? Map.of() : counts(sessions.countDone(ids, now.toLocalDate()));
+        Map<Long, Attendance> own = !reader || joined.isEmpty() ? Map.of() : sessions.countOwnAttendance(joined, actorId, now.toLocalDate(), LocalDateTime.now(clock)).stream()
+                .collect(Collectors.toMap(StudySessionRepository.OwnAttendance::getGroupId, row -> new Attendance(row.getAttended(), row.getEligible())));
         List<Card> result = visible.stream().map(g -> {
             Long id = g.getId();
             boolean leader = full && actorId.equals(g.getLeaderStudentId());
@@ -115,19 +122,35 @@ public class StudyGroupService {
                     memberCounts.getOrDefault(id, 0L), status,
                     round == null ? null : new NextRound(round.getId(), round.getRoundNo(), round.getDate(), round.getStartTime(), round.getTopic(), round.getPlace()),
                     !running.contains(id) ? null : leader ? 0L : openHomework.getOrDefault(id, 0L),
-                    full && mine.get(id) == StudyGroupMember.Status.REMOVED ? true : null);
+                    full && mine.get(id) == StudyGroupMember.Status.REMOVED ? true : null,
+                    coLeaders.getOrDefault(id, List.of()),
+                    reader && (StudyAccessService.isPublished(g) || officer || joined.contains(id)) ? done.getOrDefault(id, 0L) : null,
+                    reader && joined.contains(id) ? own.getOrDefault(id, new Attendance(0, 0)) : null,
+                    full ? StudyGroupLookService.picture(g) : null);
         }).toList();
         if (!signedIn || !"interest".equals(sort)) return result;
         return result.stream().sorted(Comparator.comparingLong((Card c) -> c.interestCount() == null ? 0 : c.interestCount()).reversed().thenComparing(Card::id)).toList();
     }
 
+    private boolean isFullMember(String studentId) {
+        return studentId != null && members.findByStudentId(studentId).map(m -> m.getRole().isAtLeast(Member.Role.USER)).orElse(false);
+    }
+
+    /** Whether this account may see the group at all: a hidden one looks missing to outsiders. */
+    @Transactional(readOnly = true)
+    public StudyGroup requireVisible(Long id, String actorId) {
+        StudyGroup group = access.requireGroup(id);
+        StudyGroupMember membership = memberships.findByGroupIdAndStudentId(id, actorId).orElse(null);
+        if (group.isHidden() && !access.isManager(id, actorId) && (membership == null || membership.getStatus() == StudyGroupMember.Status.REMOVED) && !permissions.has(access.requireMember(actorId), Permission.ACTIVITY_WRITE))
+            throw notFound();
+        return group;
+    }
+
     @Transactional(readOnly = true)
     public View view(Long id, String actorId) {
-        StudyGroup group = access.requireGroup(id);
+        StudyGroup group = requireVisible(id, actorId);
         boolean manager = access.isManager(id, actorId);
         StudyGroupMember membership = memberships.findByGroupIdAndStudentId(id, actorId).orElse(null);
-        if (group.isHidden() && !manager && (membership == null || membership.getStatus() == StudyGroupMember.Status.REMOVED) && !permissions.has(access.requireMember(actorId), Permission.ACTIVITY_WRITE))
-            throw notFound();
         StudyInterest own = interests.findByGroupIdAndStudentId(id, actorId).orElse(null);
         // The video-meeting link lets anyone who has it walk in, so only participants get it.
         boolean participant = access.isApprovedMember(id, actorId);
@@ -137,6 +160,7 @@ public class StudyGroupService {
         boolean leader = actorId != null && actorId.equals(group.getLeaderStudentId());
         boolean admin = manager || actorId != null && members.findByStudentId(actorId)
                 .map(actor -> permissions.has(actor, Permission.ACTIVITY_WRITE)).orElse(false);
+        List<Member> coLeaders = access.coLeadersOf(List.of(group)).getOrDefault(id, List.of());
         return new View(group.getId(), group.getName(), group.getDescription(), tags(group.getTopicTags()),
                 admin || leader ? group.getLeaderStudentId() : null, group.getLeaderStudentId() == null ? "리더 없음" : name(group.getLeaderStudentId()),
                 group.getTerm(), group.getSchedule(), group.getPlace(),
@@ -147,7 +171,10 @@ public class StudyGroupService {
                 group.getKind(), access.isApprovedMember(id, actorId) ? room.unreadCounts(members.findByStudentId(actorId).orElse(null), List.of(id)).getOrDefault(id, 0L) : null,
                 group.getJoinMode(), days(group.getScheduleDays()), group.getStartTime(), participant ? group.getOnlineUrl() : null, group.getLevel(),
                 group.getRoadmapNodeId(), manager ? group.getInviteCode() : null, group.isHidden(),
-                generations.of(group.getLeaderStudentId()), generations.profileId(group.getLeaderStudentId()), leader);
+                generations.of(group.getLeaderStudentId()), generations.profileId(group.getLeaderStudentId()), leader,
+                group.getAudience(), group.getPreparation(), group.isMaterialsOpen(),
+                coLeaders.stream().map(StudyGroupService::coLeader).toList(), coLeaders.stream().anyMatch(m -> m.getStudentId().equals(actorId)),
+                group.getColor(), isFullMember(actorId) ? StudyGroupLookService.picture(group) : null);
     }
 
     public View create(Write write, String actorId, boolean direct) {
@@ -221,19 +248,21 @@ public class StudyGroupService {
     public View end(Long id, String actorId) {
         StudyGroup group = groups.findByIdForUpdate(id).orElseThrow(() -> notFound());
         Member actor = access.requireMember(actorId);
-        // The current leader may end their own study; a CLUB is still ended by an activity officer.
-        boolean ownStudy = group.getKind() == StudyGroup.Kind.STUDY && actorId.equals(group.getLeaderStudentId()) && actor.getRole().isAtLeast(Member.Role.USER);
-        if (!ownStudy) requireActivityWrite(actor);
+        access.requireOwner(group, actor);
         if (group.getStatus() == StudyGroup.Status.ENDED) throw conflict("이미 종료된 스터디입니다.");
         group.setStatus(StudyGroup.Status.ENDED);
         return view(groups.saveAndFlush(group).getId(), actorId);
     }
 
     public View appointLeader(Long id, String newLeaderId, String actorId) {
-        if (!newLeaderId.equals(actorId)) requireActivityWrite(access.requireMember(actorId));
+        // An officer may bring anyone in as the leader; the leader hands the study to one of its members only. Both are refused
+        // before the account is locked, so nobody can try out student ids here, and looked at again under the group's lock.
+        boolean handover = !newLeaderId.equals(actorId) && !permissions.has(access.requireMember(actorId), Permission.ACTIVITY_WRITE);
+        if (handover && !groups.existsByIdAndKindAndLeaderStudentId(id, StudyGroup.Kind.STUDY, actorId)) throw StudyAccessService.ownerOnly();
+        if (handover && !memberships.existsByGroupIdAndStudentIdAndStatus(id, newLeaderId, StudyGroupMember.Status.APPROVED)) throw membersOnly();
         Member next = lockLeaderAccount(newLeaderId);
-        if (newLeaderId.equals(actorId)) requireActivityWrite(next);
         StudyGroup group = groups.findByIdForUpdate(id).orElseThrow(() -> notFound());
+        access.requireOwner(group, newLeaderId.equals(actorId) ? next : access.requireMember(actorId));
         requireFullMember(next);
         String previousLeaderId = group.getLeaderStudentId();
         if (group.getStatus() == StudyGroup.Status.ENDED && previousLeaderId != null) throw conflict("종료된 스터디입니다.");
@@ -241,6 +270,7 @@ public class StudyGroupService {
         StudyGroupMember old = previousLeaderId == null ? null : memberships.findByGroupIdAndStudentId(id, previousLeaderId)
                 .orElseThrow(() -> conflict("기존 리더 정보가 없습니다."));
         StudyGroupMember candidate = memberships.findByGroupIdAndStudentId(id, newLeaderId).orElse(null);
+        if (handover && (candidate == null || candidate.getStatus() != StudyGroupMember.Status.APPROVED)) throw membersOnly();
         if (candidate == null) {
             checkCapacity(group);
             candidate = new StudyGroupMember();
@@ -279,7 +309,7 @@ public class StudyGroupService {
         row.setJoinedAt(LocalDateTime.now(clock));
         if (immediate) row.setStatus(StudyGroupMember.Status.APPROVED);
         memberships.saveAndFlush(row);
-        notifications.notifyStudy(group.getLeaderStudentId(), actorId, id,
+        notifications.notifyStudyMembers(access.runnersOf(List.of(id)).getOrDefault(id, Set.of()), actorId, id,
                 actor.getName() + (immediate ? "님이 참여했습니다." : "님이 가입을 신청했습니다."));
         return memberView(row, actor.getName(), generations.of(Set.of(actorId)).get(actorId));
     }
@@ -289,6 +319,32 @@ public class StudyGroupService {
         requireActivityWrite(access.requireMember(actorId));
         group.setHidden(hidden);
         return view(groups.saveAndFlush(group).getId(), actorId);
+    }
+
+    /** Also for an ended study, whose files are what later members look for. */
+    public View setMaterialsOpen(Long id, boolean open, String actorId) {
+        StudyGroup group = groups.findByIdForUpdate(id).orElseThrow(() -> notFound());
+        access.requireStudy(id);
+        access.requireOwner(group, access.requireMember(actorId));
+        if (group.getStatus() == StudyGroup.Status.PROPOSED) throw conflict("승인된 뒤에 자료를 공개할 수 있습니다.");
+        group.setMaterialsOpen(open);
+        return view(groups.saveAndFlush(group).getId(), actorId);
+    }
+
+    /** Appoints or dismisses a co-leader. What one may do is decided in StudyAccessService.runs. */
+    public MemberView setCoLeader(Long id, String studentId, boolean coLeader, String actorId) {
+        StudyGroup group = groups.findByIdForUpdate(id).orElseThrow(() -> notFound());
+        access.requireStudy(id);
+        access.requireOwner(group, access.requireMember(actorId));
+        if (group.getStatus() == StudyGroup.Status.ENDED) throw conflict("종료된 스터디입니다.");
+        StudyGroupMember row = memberships.findByGroupIdAndStudentId(id, studentId).orElseThrow(() -> notFound());
+        if (studentId.equals(group.getLeaderStudentId())) throw conflict("스터디장은 공동 스터디장이 될 수 없습니다.");
+        if (row.getStatus() != StudyGroupMember.Status.APPROVED) throw conflict("승인된 스터디 멤버만 공동 스터디장이 될 수 있습니다.");
+        if (coLeader) requireFullMember(access.requireMember(studentId));
+        boolean appointed = coLeader && row.getRole() != StudyGroupMember.Role.CO_LEADER;
+        row.setRole(coLeader ? StudyGroupMember.Role.CO_LEADER : StudyGroupMember.Role.MEMBER);
+        if (appointed) notifications.notifyStudy(studentId, actorId, id, group.getName() + "의 공동 스터디장이 되었습니다.");
+        return memberView(memberships.saveAndFlush(row), name(studentId), generations.of(Set.of(studentId)).get(studentId));
     }
 
     public View rotateInviteCode(Long id, String actorId) {
@@ -318,6 +374,19 @@ public class StudyGroupService {
         // Members see each other by name and profile link; the manager needs the ids to approve or remove.
         return rows.stream().map(row -> memberView(row, names.get(row.getStudentId()), gens.get(row.getStudentId()),
                 manager || row.getStudentId().equals(actorId))).toList();
+    }
+
+    /** Who took part, for every full member: approved members only, the leader and the co-leaders first. No student id, no attendance. */
+    @Transactional(readOnly = true)
+    public List<Participant> participants(Long id, String actorId) {
+        access.requireStudyReader(id, actorId);
+        List<StudyGroupMember> rows = access.approvedMembers(id).stream()
+                .sorted(Comparator.comparing(StudyGroupMember::getRole).thenComparing(StudyGroupMember::getJoinedAt).thenComparing(StudyGroupMember::getId)).toList();
+        Map<String, MemberGenerations.Person> people = generations.of(rows.stream().map(StudyGroupMember::getStudentId).toList());
+        return rows.stream().filter(row -> people.containsKey(row.getStudentId())).map(row -> {
+            MemberGenerations.Person person = people.get(row.getStudentId());
+            return new Participant(person.name(), row.getRole(), person.profileId(), person.generation());
+        }).toList();
     }
 
     public MemberView decideMember(Long id, String studentId, boolean approved, String actorId) {
@@ -350,6 +419,9 @@ public class StudyGroupService {
             memberships.delete(row);
             return;
         }
+        // Taking the role away by removing the member is still taking the role away.
+        if (row.getRole() == StudyGroupMember.Role.CO_LEADER) access.requireOwner(group, access.requireMember(actorId));
+        row.setRole(StudyGroupMember.Role.MEMBER);
         // The row stays as REMOVED so an open group or a still-valid link cannot take the member straight back.
         row.setStatus(StudyGroupMember.Status.REMOVED);
         memberships.save(row);
@@ -454,7 +526,8 @@ public class StudyGroupService {
     }
 
     private Card card(StudyGroup group, Map<String, String> leaderNames, Map<String, MemberGenerations.Person> leaders, Long interestCount, Long unread,
-                      long memberCount, MyStatus myStatus, NextRound nextRound, Long openHomeworkCount, Boolean removed) {
+                      long memberCount, MyStatus myStatus, NextRound nextRound, Long openHomeworkCount, Boolean removed,
+                      List<CoLeader> coLeaders, Long roundsDone, Attendance myAttendance, Picture picture) {
         String leaderId = group.getLeaderStudentId();
         String leaderName = leaderId == null ? "리더 없음" : leaderNames.getOrDefault(leaderId, "탈퇴한 회원");
         return new Card(group.getId(), group.getName(), tags(group.getTopicTags()), group.getSchedule(),
@@ -462,7 +535,17 @@ public class StudyGroupService {
                 group.getKind(), unread, group.getJoinMode(), group.getLevel(), group.isHidden(),
                 // identity of the leader only for signed-in viewers: guests got the leader's name and nothing more on main
                 interestCount != null ? MemberGenerations.pid(leaders, leaderId) : null, interestCount != null ? MemberGenerations.gen(leaders, leaderId) : null,
-                group.getCapacity(), memberCount, myStatus, nextRound, openHomeworkCount, removed);
+                group.getCapacity(), memberCount, myStatus, nextRound, openHomeworkCount, removed,
+                group.getTerm(), coLeaders, roundsDone, myAttendance, group.getColor(), picture);
+    }
+
+    private Map<Long, List<CoLeader>> coLeaders(Collection<StudyGroup> of) {
+        return access.coLeadersOf(of).entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey, row -> row.getValue().stream()
+                .map(StudyGroupService::coLeader).toList()));
+    }
+
+    private static CoLeader coLeader(Member m) {
+        return new CoLeader(m.getName(), m.getProfileId(), CommunityDisplayNames.generationNumber(m.getGeneration(), m.getStudentId()));
     }
 
     private static Map<Long, Long> counts(List<StudyInterestRepository.GroupCount> rows) {
@@ -530,6 +613,8 @@ public class StudyGroupService {
             if (!node.isEmpty()) StudyCourseProgressService.requireCourse(node);
             group.setRoadmapNodeId(node.isEmpty() ? null : node);
         }
+        if (write.audience() != null) group.setAudience(studyText(group, write.audience(), 500));
+        if (write.preparation() != null) group.setPreparation(studyText(group, write.preparation(), 1000));
         if (group.getSchedule() == null && group.getScheduleDays() != null) {
             String when = days(group.getScheduleDays()).stream().map(d -> WEEK_KO.get(WEEK.indexOf(d))).collect(Collectors.joining("·"));
             group.setSchedule("매주 " + when + (group.getStartTime() == null ? "" : " " + group.getStartTime()));
@@ -561,6 +646,12 @@ public class StudyGroupService {
     }
 
     private static List<String> days(String raw) { return raw == null || raw.isBlank() ? List.of() : List.of(raw.split(",")); }
+
+    private static String studyText(StudyGroup group, String value, int max) {
+        String result = text(value, max, false);
+        if (result != null && group.getKind() != StudyGroup.Kind.STUDY) throw badRequest("추천 대상과 참여 준비는 스터디에만 쓸 수 있습니다.");
+        return result;
+    }
 
     private static String text(String value, int max, boolean required) {
         String result = value == null ? "" : value.trim();
@@ -598,5 +689,6 @@ public class StudyGroupService {
     private static List<String> slots(String raw) { return raw == null || raw.isBlank() ? List.of() : List.of(raw.split(",")); }
     private static ResponseStatusException badRequest(String message) { return new ResponseStatusException(HttpStatus.BAD_REQUEST, message); }
     private static ResponseStatusException conflict(String message) { return new ResponseStatusException(HttpStatus.CONFLICT, message); }
+    private static ResponseStatusException membersOnly() { return conflict("스터디 멤버에게만 스터디장을 넘길 수 있습니다."); }
     private static ResponseStatusException notFound() { return new ResponseStatusException(HttpStatus.NOT_FOUND, "스터디를 찾을 수 없습니다."); }
 }

@@ -7,6 +7,7 @@ export type ArchiveFileRow = {
   originalName?: string
   uploaderName?: string
   uploadedBy?: string
+  readOnly?: boolean
   category?: string
   description?: string
   visibility?: ArchiveVisibility

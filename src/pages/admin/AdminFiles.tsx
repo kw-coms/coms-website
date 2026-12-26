@@ -137,8 +137,8 @@ export default function AdminFiles() {
               </div></div>
               <div className="flex flex-wrap gap-2 sm:justify-end">
                 {canEditArchive(user, file, can(PERMISSIONS.archiveEditAny) ? [PERMISSIONS.archiveEditAny] : []) && <button type="button" onClick={() => setEditingFile(file)} className={ACTION_CLASS}>수정</button>}
-                {can(PERMISSIONS.archiveAuthorChange) && <button type="button" onClick={() => setAuthorFile(file)} className={ACTION_CLASS}>작성자 변경</button>}
-                {(owns || can(PERMISSIONS.archiveDelete)) && <button type="button" onClick={() => void handleDelete(file.id)} className={`${ACTION_CLASS} text-[var(--verdict-wrong)]`}>삭제</button>}
+                {!file.readOnly && can(PERMISSIONS.archiveAuthorChange) && <button type="button" onClick={() => setAuthorFile(file)} className={ACTION_CLASS}>작성자 변경</button>}
+                {!file.readOnly && (owns || can(PERMISSIONS.archiveDelete)) && <button type="button" onClick={() => void handleDelete(file.id)} className={`${ACTION_CLASS} text-[var(--verdict-wrong)]`}>삭제</button>}
               </div>
             </div>
             {canChange && <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[var(--app-hairline)] pt-3">

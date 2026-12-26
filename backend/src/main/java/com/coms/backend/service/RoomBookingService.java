@@ -129,7 +129,7 @@ public class RoomBookingService {
         StudyGroup group = null;
         if (request.groupId() != null) {
             access.lockAnyGroup(request.groupId());
-            group = access.requireLeader(request.groupId(), studentId);
+            group = access.requireRunner(request.groupId(), studentId);
             if (group.getStatus() == StudyGroup.Status.ENDED) throw new ResponseStatusException(HttpStatus.CONFLICT, "종료된 모임입니다.");
             if (group.getStatus() == StudyGroup.Status.PROPOSED) throw new ResponseStatusException(HttpStatus.CONFLICT, "아직 시작하지 않은 모임입니다.");
         }
@@ -153,12 +153,11 @@ public class RoomBookingService {
         return dto(saved, who, purpose, true, true, null, group);
     }
 
-    /** The groups (not ended) the member leads, to choose whom a booking is for. */
+    /** The groups (not ended) the member runs, to choose whom a booking is for. */
     @Transactional(readOnly = true)
     public List<BookingDto.LedGroup> ledGroups(String studentId) {
-        return groups.findByLeaderStudentIdAndStatusNotOrderByNameAsc(studentId, StudyGroup.Status.ENDED).stream()
-                .filter(g -> g.getStatus() != StudyGroup.Status.PROPOSED)
-                .filter(g -> access.isApprovedMember(g.getId(), studentId))
+        return access.groupsRunBy(studentId).stream()
+                .filter(g -> g.getStatus() != StudyGroup.Status.PROPOSED && g.getStatus() != StudyGroup.Status.ENDED)
                 .map(g -> new BookingDto.LedGroup(g.getId(), g.getName(), g.getKind().name())).toList();
     }
 

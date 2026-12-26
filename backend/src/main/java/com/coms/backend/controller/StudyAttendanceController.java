@@ -1,6 +1,7 @@
 package com.coms.backend.controller;
 
 import com.coms.backend.dto.StudyAttendanceDto;
+import com.coms.backend.dto.StudyLogDto;
 import com.coms.backend.service.StudyAttendanceService;
 import com.coms.backend.service.StudyHomeworkService;
 import jakarta.validation.Valid;
@@ -28,6 +29,11 @@ public class StudyAttendanceController {
     @GetMapping("/sessions")
     public List<StudyAttendanceDto.Session> listStudySessions(@PathVariable Long groupId, Authentication auth) {
         return service.list(groupId, auth.getName());
+    }
+
+    @GetMapping("/log")
+    public List<StudyLogDto.Entry> readStudyLog(@PathVariable Long groupId, Authentication auth) {
+        return service.log(groupId, auth.getName());
     }
 
     @PostMapping("/sessions")
