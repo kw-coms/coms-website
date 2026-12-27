@@ -25,7 +25,7 @@ export default function UpdateNotes() {
             aria-labelledby={`updates-${date}`}
             className="grid min-w-0 gap-3 py-6 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-6 sm:py-7"
           >
-            <h2 id={`updates-${date}`} className="text-base font-bold text-[var(--app-text)]">
+            <h2 id={`updates-${date}`} className="text-lg font-semibold text-[var(--app-text)]">
               <time dateTime={date}>{dateLabel(date)}</time>
             </h2>
             <ul className="grid gap-3" role="list">
@@ -33,11 +33,11 @@ export default function UpdateNotes() {
                 const { Icon, label } = CATEGORIES[category]
                 return (
                   <li key={id} className="grid min-w-0 grid-cols-[4.5rem_minmax(0,1fr)] items-start gap-2 sm:gap-3">
-                    <span className="inline-flex w-fit items-center gap-1 rounded-md bg-[var(--app-surface-soft)] px-1.5 py-0.5 text-xs font-bold leading-5 text-[var(--app-text)]">
+                    <span className="inline-flex w-fit items-center gap-1 rounded-md bg-[var(--app-surface-soft)] px-1.5 py-0.5 text-[13px] font-medium leading-5 text-[var(--app-text)]">
                       <Icon size={13} aria-hidden="true" />
                       {label}
                     </span>
-                    <p className="break-words text-sm leading-6 text-[var(--app-muted)] sm:text-base">{text}</p>
+                    <p className="break-keep [overflow-wrap:anywhere] text-[15px] leading-[1.7] text-[var(--app-muted)] sm:text-base">{text}</p>
                   </li>
                 )
               })}

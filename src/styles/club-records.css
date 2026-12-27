@@ -12,8 +12,8 @@
 /* Highlight strip */
 .record-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin: 0; }
 .record-stats > div { display: grid; gap: 0.15rem; padding: 0.7rem 0.9rem; border: 1px solid var(--app-hairline); border-radius: var(--r-md, 8px); background: var(--app-surface-soft); }
-.record-stats dt { font-size: 0.75rem; color: var(--app-muted); }
-.record-stats dd { margin: 0; font-size: 1.6rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--app-text); }
+.record-stats dt { font-size: 0.8125rem; color: var(--app-muted); }
+.record-stats dd { margin: 0; font-size: 1.6rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--app-text); }
 .record-stats dd small { margin-left: 0.15rem; font-size: 0.8rem; font-weight: 600; color: var(--app-muted); }
 .record-stat-medals { grid-column: 1 / -1; }
 .record-stat-medals dd { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; font-size: 1rem; font-weight: 700; }
@@ -40,9 +40,9 @@
 @media (hover: none), (pointer: coarse) { .record-search { min-height: 46px; } .record-search input { min-height: 44px; } }
 
 /* Year groups and cards */
-.record-year-title { display: flex; align-items: baseline; gap: 0.5rem; margin: 0 0 0.5rem; font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.record-year-title { display: flex; align-items: baseline; gap: 0.5rem; margin: 0 0 0.5rem; font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .record-year-title small { font-size: 0.78rem; font-weight: 600; color: var(--app-muted); }
-.record-mine h2 { margin: 0 0 0.5rem; font-size: 1rem; font-weight: 800; }
+.record-mine h2 { margin: 0 0 0.5rem; font-size: 1rem; font-weight: 700; }
 .record-list { display: grid; gap: 0.5rem; grid-template-columns: 1fr; }
 @media (min-width: 900px) { .record-list { grid-template-columns: 1fr 1fr; } }
 
@@ -54,7 +54,7 @@
 .record-card.is-bronze .record-thumb { color: #a0522d; }
 .record-body { display: grid; flex: 1; gap: 0.2rem; min-width: 0; align-content: start; }
 .record-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; }
-.record-title { margin: 0; overflow-wrap: anywhere; font-size: 0.98rem; font-weight: 800; line-height: 1.3; }
+.record-title { margin: 0; overflow-wrap: anywhere; font-size: 0.98rem; font-weight: 700; line-height: 1.3; }
 .record-link { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; margin: -0.6rem -0.6rem 0 0; border-radius: var(--r-md, 8px); color: var(--app-muted); }
 .record-link:hover { color: var(--app-accent-text); }
 .record-award { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin: 0; font-size: 0.88rem; }
@@ -92,13 +92,13 @@
 
 /* Member profile block */
 .member-awards { display: grid; gap: 0.5rem; padding: 0.8rem 0.9rem; border: 1px solid var(--app-hairline); border-radius: var(--r-md, 8px); background: var(--app-surface); }
-.member-awards-title { display: flex; align-items: center; gap: 0.35rem; margin: 0; font-size: 0.9rem; font-weight: 800; }
-.member-awards-title span { font-size: 0.75rem; font-weight: 600; color: var(--app-muted); }
+.member-awards-title { display: flex; align-items: center; gap: 0.35rem; margin: 0; font-size: 0.9rem; font-weight: 700; }
+.member-awards-title span { font-size: 0.8125rem; font-weight: 600; color: var(--app-muted); }
 .member-awards-list { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
 .member-awards-list li { display: flex; align-items: center; gap: 0.5rem; min-width: 0; font-size: 0.85rem; }
 .member-awards-main { display: grid; flex: 1; min-width: 0; }
 .member-awards-main strong { overflow-wrap: anywhere; }
-.member-awards-main span, .member-awards-meta { font-size: 0.75rem; color: var(--app-muted); }
+.member-awards-main span, .member-awards-meta { font-size: 0.8125rem; color: var(--app-muted); }
 .member-awards-meta { flex: none; font-variant-numeric: tabular-nums; }
 .member-awards-more { justify-self: start; font-size: 0.8rem; color: var(--app-accent-text); }
 
@@ -113,27 +113,27 @@
 .cohort-gen small { margin-left: 0.1rem; font-size: 1rem; font-weight: 700; }
 .cohort-cover img + .cohort-gen { padding: 0.15rem 0.55rem; border-radius: var(--r-md, 8px); background: var(--app-surface); color: var(--app-text); }
 .cohort-body { display: grid; align-content: start; gap: 0.45rem; padding: 0.75rem 0.9rem 0.9rem; }
-.cohort-year { font-size: 0.75rem; font-weight: 700; color: var(--app-muted); }
+.cohort-year { font-size: 0.8125rem; font-weight: 700; color: var(--app-muted); }
 .cohort-summary { font-size: 0.85rem; line-height: 1.45; color: var(--app-muted); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .cohort-numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.6rem, 1fr)); gap: 0.4rem; }
 .cohort-numbers > div { display: grid; gap: 0.1rem; padding: 0.4rem 0.5rem; border-radius: var(--r-md, 8px); background: var(--app-surface-soft); }
 .cohort-numbers dt { font-size: 0.68rem; color: var(--app-muted); line-height: 1.25; overflow-wrap: anywhere; }
-.cohort-numbers dd { margin: 0; font-size: 1.3rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.cohort-numbers dd { margin: 0; font-size: 1.3rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .cohort-hero-photo { display: block; width: 100%; max-height: 20rem; object-fit: cover; border-radius: var(--r-lg, 16px); }
-.cohort-section h2 { display: flex; align-items: baseline; gap: 0.5rem; margin: 0 0 0.5rem; font-size: 1.05rem; font-weight: 800; }
-.cohort-section h2 small { font-size: 0.75rem; font-weight: 600; color: var(--app-muted); }
+.cohort-section h2 { display: flex; align-items: baseline; gap: 0.5rem; margin: 0 0 0.5rem; font-size: 1.05rem; font-weight: 700; }
+.cohort-section h2 small { font-size: 0.8125rem; font-weight: 600; color: var(--app-muted); }
 .cohort-highlights { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
 .cohort-highlights a { display: grid; gap: 0.1rem; padding: 0.55rem 0.75rem; border: 1px solid var(--app-hairline); border-radius: var(--r-md, 8px); color: var(--app-text); text-decoration: none; }
 /* tiles in one row end at the same line; a long title stops at two lines instead of making one tile four lines tall */
 .cohort-highlights a { height: 100%; align-content: start; }
 .cohort-highlights strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
 .cohort-highlights a:hover { border-color: var(--app-hairline-strong); }
-.cohort-highlights span { font-size: 0.75rem; color: var(--app-muted); }
+.cohort-highlights span { font-size: 0.8125rem; color: var(--app-muted); }
 
 /* Cohort admin */
 .cohort-admin-list { display: grid; gap: 0.6rem; }
 .cohort-admin { display: grid; gap: 0.7rem; grid-template-columns: 10rem minmax(0, 1fr); padding: 0.8rem; border: 1px solid var(--app-hairline); border-radius: var(--r-md, 8px); background: var(--app-surface-soft); }
-.cohort-admin-cover { display: flex; align-items: center; justify-content: center; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--r-md, 8px); background: var(--app-accent-soft); color: var(--app-accent-text); font-weight: 800; }
+.cohort-admin-cover { display: flex; align-items: center; justify-content: center; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--r-md, 8px); background: var(--app-accent-soft); color: var(--app-accent-text); font-weight: 700; }
 .cohort-admin-cover img { width: 100%; height: 100%; object-fit: cover; }
 .cohort-admin-fields { display: grid; gap: 0.5rem; min-width: 0; }
 .cohort-admin-fields small { font-weight: 400; color: var(--app-muted); }

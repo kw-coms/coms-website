@@ -11,6 +11,7 @@ export const UPDATE_NOTES: readonly UpdateDay[] = [
   {
     date: '2026-12-27',
     notes: [
+      { id: '07', category: 'improvement', text: '페이지 제목의 글자 간격을 넓히고, 스터디 과목과 작품 설명, 문제 난이도, 업데이트 소식을 작은 화면에서도 읽기 쉽게 다듬었어요.' },
       { id: '06', category: 'improvement', text: 'Code · Make · Share의 한눈에 보기에서도 글자와 큐브가 함께 움직여요. 홈과 학술회지의 로고를 통일하고 프로젝트 제목과 목록을 읽기 편하게 다듬었어요.' },
       { id: '05', category: 'improvement', text: '모든 테마의 상단에서 화면 설정을 열 수 있어요. 홈의 글자와 버튼을 다듬고, Code · Make · Share에서는 C·M·S 글자에 마우스를 올리면 큐브의 해당 면이 열리도록 했어요.' },
       { id: '04', category: 'improvement', text: '알고리즘 문제에서 예시 채점기를 덜어내 문제 지도와 목록을 바로 볼 수 있어요.' },

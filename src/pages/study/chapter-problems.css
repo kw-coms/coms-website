@@ -62,14 +62,14 @@
 
 .study-page .chapter-problems-meta {
   color: var(--muted);
-  font-size: 0.78rem;
-  font-weight: 700;
+  font-size: 0.8125rem;
+  font-weight: 500;
 }
 
 .study-page .chapter-problems-title {
   justify-content: space-between;
   min-width: 0;
-  font-weight: 750;
+  font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
   overflow-wrap: anywhere;

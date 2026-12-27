@@ -65,8 +65,8 @@ function RowList({ rows }: { rows: Row[] }) {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-3">
-      <h2 className="text-lg font-bold text-[var(--app-text)]">{title}</h2>
-      <div className="space-y-3 text-[15px] leading-7 text-[var(--theme-body-mid)]">{children}</div>
+      <h2 className="text-xl font-semibold text-[var(--app-text)]">{title}</h2>
+      <div className="space-y-3 break-keep [overflow-wrap:anywhere] text-base leading-7 text-[var(--theme-body-mid)]">{children}</div>
     </section>
   )
 }

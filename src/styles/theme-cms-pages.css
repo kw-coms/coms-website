@@ -58,6 +58,12 @@
 		color: var(--cms-blue, #075be4);
 	}
 
+	& .coms-inner-page {
+		--font-weight-bold: 600;
+		--font-weight-extrabold: 700;
+		--font-weight-black: 700;
+	}
+
 	/* Existing page widths and title order come from page-frame.css. */
 	& :is(.page-frame, .site-page, .study-hub, .study-page, .apps-directory, .apple-detail-page, .about-story__main) {
 		background: var(--app-bg);
@@ -81,15 +87,15 @@
 
 	& :is(.page-crumb, .apple-eyebrow, .site-head-eyebrow, .coms-eyebrow, .act-kind, .study-card-sub) {
 		color: var(--cms-blue, #075be4);
-		font-size: 0.75rem;
-		font-weight: 700;
-		letter-spacing: 0.02em;
+		font-size: 0.8125rem;
+		font-weight: 500;
+		letter-spacing: 0;
 	}
 
 	& :is(.site-head h1, .study-hub-head h1, .ex-head h1, .pj-head h1, .act-head h1, .page-heading h1.page-title) {
 		color: var(--app-text);
-		font-weight: 750;
-		letter-spacing: -0.055em;
+		font-weight: 700;
+		letter-spacing: -0.025em;
 		text-wrap: balance;
 	}
 
@@ -97,6 +103,7 @@
 		max-width: 62ch;
 		color: var(--app-muted);
 		line-height: 1.65;
+		text-wrap: pretty;
 	}
 
 	& .page-heading {
@@ -147,8 +154,8 @@
 
 	& :is(.study-card-head, .app-card-title, .act-card-title, .apps-group-head h2) {
 		color: var(--app-text);
-		font-weight: 720;
-		letter-spacing: -0.035em;
+		font-weight: 600;
+		letter-spacing: -0.01em;
 	}
 
 	& :is(.app-card-foot, .study-card-sub, .act-date, .site-stats-label) {

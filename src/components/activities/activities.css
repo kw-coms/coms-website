@@ -30,7 +30,7 @@
 .act-title {
 	color: var(--app-text);
 	font-size: clamp(2.25rem, 4.6vw, 3.9rem);
-	font-weight: 800;
+	font-weight: 700;
 	line-height: 1.08;
 	letter-spacing: -0.02em;
 	word-break: keep-all;
@@ -85,7 +85,7 @@
 
 .act-jump b {
 	font-size: 2rem;
-	font-weight: 800;
+	font-weight: 700;
 	line-height: 1;
 	font-variant-numeric: tabular-nums;
 }
@@ -126,7 +126,7 @@
 .act-term-title {
 	color: var(--app-text);
 	font-size: clamp(1.5rem, 2.6vw, 2.1rem);
-	font-weight: 800;
+	font-weight: 700;
 	letter-spacing: -0.015em;
 }
 
@@ -139,8 +139,8 @@
 	border: 1px solid var(--app-hairline-strong);
 	border-radius: var(--r-pill);
 	color: var(--app-muted);
-	font-size: 0.78rem;
-	font-weight: 700;
+	font-size: 0.8125rem;
+	font-weight: 500;
 	line-height: 1.4;
 }
 
@@ -462,7 +462,7 @@
 .act-date {
 	color: var(--app-text);
 	font-size: 1.05rem;
-	font-weight: 800;
+	font-weight: 700;
 	font-variant-numeric: tabular-nums;
 }
 
@@ -559,7 +559,7 @@
 .act-founding-title {
 	margin-top: 0.9rem;
 	font-size: clamp(1.6rem, 2.6vw, 2.2rem);
-	font-weight: 800;
+	font-weight: 700;
 	line-height: 1.2;
 	letter-spacing: -0.015em;
 	word-break: keep-all;
@@ -736,7 +736,7 @@
 
 .act-recruit-title {
 	font-size: 1.3rem;
-	font-weight: 800;
+	font-weight: 700;
 	letter-spacing: -0.01em;
 }
 
