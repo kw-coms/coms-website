@@ -2,7 +2,7 @@
   background:var(--cms-sky);
   color:var(--cms-ink);
   word-break:keep-all;
-  letter-spacing:-.035em;
+  letter-spacing:-.018em;
   & :is(h1,h2,p,ul) {margin:0;padding:0}
   & ul {list-style:none}
   & .cms-home__inner {
@@ -10,8 +10,9 @@
     align-items:center;min-height:100svh;padding:clamp(88px,11svh,130px) 0 76px;
   }
   & .cms-home__hero {text-align:center}
-  & .cms-home__hero>span {font-weight:650;font-size:clamp(14px,1.12vw,20px)}
-  & h1 {color:var(--cms-blue);font-size:min(12vw,18svh,218px);font-weight:810;letter-spacing:-.09em;line-height:1.12}
+  & .cms-home__hero>span {font-weight:550;font-size:clamp(14px,1.12vw,20px)}
+  & h1 {color:var(--cms-blue);font-size:min(12vw,18svh,218px);font-weight:680;letter-spacing:-.04em;line-height:1.12}
+  & h1 svg {display:block;width:min(100%,55svh);margin:8px auto;height:auto;overflow:visible}
   & .cms-home__cube {margin:0 auto;width:min(33vw,41svh);height:auto;filter:drop-shadow(0 26px 24px #2157bb24)}
   & .cms-home__hero-bottom p {font-size:clamp(16px,1.4vw,24px);font-weight:650;line-height:1.45}
   & .cms-home__hero-bottom button {display:inline-flex;gap:6px;align-items:center;font-weight:650;color:var(--cms-blue);min-height:42px;font-size:14px}
@@ -19,7 +20,7 @@
   & .cms-home__recruit a {display:flex;gap:9px;align-items:center;font-weight:700;min-height:42px;font-size:15px}
   & .cms-home__apply {background:var(--app-accent);color:var(--app-accent-on);border-radius:30px;padding:8px 20px}
   & .cms-home__group {border-top:1px solid var(--app-hairline);display:grid;grid-template-columns:45% 1fr;align-items:center;padding:clamp(12px,2.5svh,34px) 0;scroll-margin-top:80px}
-  & .cms-home__group h2 {display:flex;align-items:center;font-size:min(4.9vw,8svh,92px);font-weight:750;letter-spacing:-.075em;line-height:1}
+  & .cms-home__group h2 {display:flex;align-items:center;font-size:min(4.9vw,8svh,92px);font-weight:655;letter-spacing:-.04em;line-height:1}
   & .cms-home__group img {width:1.35em;margin:0 -.23em 0 -.28em;height:1.35em;transition:transform .35s ease}
   & .cms-home__group:is(:hover,:focus-within) img {transform:translateY(-.08em) rotate(-7deg)}
   & li a {color:var(--cms-ink);display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:clamp(34px,4.5svh,50px);padding:5px 0}

@@ -1,10 +1,10 @@
 // C, O, M, apostrophe and s in the wordmark's 770-unit viewBox.
-const centres = [94, 284, 497, 635, 700]
+const centres = [92, 278, 491, 635, 697]
 const initials = [0, 2, 4]
-const sessionKey = 'kwcoms-cms-hint:v1'
-let played = false
+const played = new Set<string>()
 
 export function attachOpening(stage: HTMLElement, queue: () => void) {
+  const sessionKey = stage.classList.contains('cms-pin') ? 'kwcoms-cms-hint:v1' : 'kwcoms-cms-compact:v1'
   const title = stage.querySelector('h1')!
   const cube = stage.querySelector<HTMLElement>('.cms-cube-stage')!
   const letters = [...title.querySelectorAll('path')]
@@ -24,7 +24,7 @@ export function attachOpening(stage: HTMLElement, queue: () => void) {
     const scale = 770 / title.getBoundingClientRect().width
     letters.forEach((el, i) => {
       const weight = x === null ? 0 : amount * Math.exp(-(((centres[i] - x) / 119) ** 2))
-      el.style.setProperty('--lift', -weight * 14 * scale + 'px')
+      el.style.setProperty('--lift', -weight * Math.min(14 * scale, 23) + 'px')
       el.style.setProperty('--light', weight * 32 + '%')
     })
   }
@@ -66,12 +66,12 @@ export function attachOpening(stage: HTMLElement, queue: () => void) {
   }
 
   timer = window.setTimeout(() => {
-    if (played || moving || document.hidden || lit) return
+    if (played.has(sessionKey) || moving || document.hidden || lit) return
     try {
       if (sessionStorage.getItem(sessionKey)) return
       sessionStorage.setItem(sessionKey, '1')
     } catch { /* Fall back to the in-memory flag if storage is disabled. */ }
-    played = true
+    played.add(sessionKey)
     start = performance.now()
     queue()
   }, 450)
@@ -86,7 +86,7 @@ export function attachOpening(stage: HTMLElement, queue: () => void) {
     const dt = Math.min(40, now - lastTime)
     lastTime = now
     if (start) {
-      const t = (now - start) / 550
+      const t = (now - start) / 720
       if (t < 3) {
         face = Math.floor(t)
         const wave = Math.sin(Math.PI * (t - face)) ** 2
@@ -107,7 +107,8 @@ export function attachOpening(stage: HTMLElement, queue: () => void) {
       if (moving) depth = Math.min(depth, Math.max(0, 8 * (1 - progress / .026)))
       if (depth !== goal || (desired >= 0 && desired !== face)) queue()
     }
-    const frame = Math.round(depth)
+    const t = depth / 8
+    const frame = Math.round(start ? depth : 8 * t * t * (3 - 2 * t))
     return frame ? `/cms/open/${face}-0${frame}.webp` : undefined
   }
 

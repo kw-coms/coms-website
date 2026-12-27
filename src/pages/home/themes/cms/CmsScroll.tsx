@@ -64,9 +64,9 @@ export default function CmsScroll({ settings, member, activity, latestNotice }: 
           </section>
         ))}
         <div className="cms-demo" aria-hidden="true">
-          <span className="cms-tag">&lt;h1&gt;</span><b>COM’s</b><span className="cms-tag">&lt;/h1&gt;</span>
+          <span className="cms-tag">&lt;h1&gt;</span><b><Wordmark /></b><span className="cms-tag">&lt;/h1&gt;</span>
           <div className="cms-mini"><span>동아리</span><span>배움</span><span>멤버</span></div>
-          <div className="cms-volume">학술회지 · 57</div>
+          <div className="cms-volume">학술회지 제57호</div>
         </div>
         <section className="cms-invite" inert={current !== 4}>
           <small>{cohortState}</small>
