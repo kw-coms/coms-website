@@ -1,0 +1,29 @@
+@import "../theme-cms-scroll.css";
+@import "../theme-cms-home.css";
+@import "../theme-cms-pages.css";
+
+:root[data-appearance-theme='cms'] {
+  --app-bg: #f5f9ff;
+  --app-surface: #fff;
+  --app-surface-soft: #e6f0ff;
+  --app-surface-elevated: #fff;
+  --app-text: #081835;
+  --app-muted: #425977;
+  --app-subtle: #536884;
+  --app-hairline: #c9d8ed;
+  --cms-ink: var(--app-text);
+  --cms-muted: var(--app-muted);
+  --cms-blue: var(--app-accent-text, #0659e4);
+  --cms-sky: radial-gradient(ellipse at 50% 60%, #cde4ff 0%, transparent 66%), linear-gradient(#fafdff,#e0f1ff 72%,#f4faff);
+}
+:root[data-appearance-theme='cms'][data-theme-mode='dark'] {
+  --app-bg:#071529;
+  --app-surface:#0e203b;
+  --app-surface-soft:#132a49;
+  --app-surface-elevated:#182e4e;
+  --app-text:#f2f7ff;
+  --app-muted:#bfcee6;
+  --app-subtle:#a7bfdd;
+  --app-hairline:#344f71;
+  --cms-sky:radial-gradient(ellipse at 50% 65%,#123972,transparent 67%),linear-gradient(#071327,#081b36);
+}

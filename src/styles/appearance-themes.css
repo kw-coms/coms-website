@@ -474,3 +474,17 @@
 	border-top: 1px solid var(--app-hairline-strong);
 	border-bottom: 1px solid var(--app-hairline-strong);
 }
+
+.appearance-theme-preview[data-theme-preview='cms'] {
+  background: linear-gradient(145deg, #edf7ff, #b8d9ff);
+  color: #1052c7;
+}
+.appearance-theme-preview[data-theme-preview='cms']::after {
+  content: 'CMS';
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 800 10px/1 system-ui;
+  letter-spacing: -.07em;
+}

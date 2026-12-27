@@ -23,8 +23,10 @@ import { lockPageScroll } from '../../utils/scrollLock'
 import { listClubActivityTimeline } from '../../services/clubActivityApi'
 import { photoUrl, type AlbumSummary } from '../../services/albumApi'
 import { useActivityAlbums } from '../../features/albums/useActivityAlbums'
+import { useAppearanceTheme } from '../../utils/useAppearanceTheme'
 import PageHeading from '../PageHeading'
 import './activities.css'
+import '../../styles/cms-activities.css'
 
 const photoById = new Map(timelinePhotos.map((p) => [p.id, p]))
 const HACKATHON_TICK_MS = 60_000
@@ -61,10 +63,12 @@ function usePhotoSlots() {
 
 function PhotoButton({ photo, onOpen, sizes, className = '' }: { photo: TimelinePhoto; onOpen: OpenPhoto; sizes: string; className?: string }) {
   const { user } = useAuth()
+  const [failedId, setFailedId] = useState<string | null>(null)
   // No <img> before the session is known, so no photo URL is requested that would be refused.
   if (!user) {
     return <div className={`act-photo act-photo-locked ${className}`} aria-hidden="true" aria-busy="true" />
   }
+  if (failedId === photo.id) return <div className={`act-photo act-photo-unavailable ${className}`} role="status">사진을 불러올 수 없습니다</div>
   const { src, srcSet } = photoSrc(photo)
   return (
     <button type="button" className={`act-photo ${className}`} onClick={() => onOpen(photo.id)} aria-label={`${photo.caption ?? photo.alt} 사진 크게 보기`}>
@@ -77,6 +81,7 @@ function PhotoButton({ photo, onOpen, sizes, className = '' }: { photo: Timeline
         alt={photo.alt}
         loading="lazy"
         decoding="async"
+        onError={() => setFailedId(photo.id)}
         style={photo.focus ? ({ objectPosition: photo.focus } as CSSProperties) : undefined}
       />
       <span className="act-photo-zoom" aria-hidden="true"><Maximize2 size={14} strokeWidth={2.4} /></span>
@@ -86,9 +91,10 @@ function PhotoButton({ photo, onOpen, sizes, className = '' }: { photo: Timeline
 
 /** An uploaded activity shows its album's cover and opens the album. */
 function AlbumCover({ album, title }: { album: AlbumSummary; title: string }) {
+  const [failedId, setFailedId] = useState<number | null>(null)
   return (
     <Link to={`/albums/${album.id}`} className="act-photo act-photo-album" aria-label={`${title} 사진 ${album.photoCount}장 보기`}>
-      <img src={photoUrl(album.coverPhotoId, 'thumb')} width={480} height={360} alt="" loading="lazy" decoding="async" />
+      {failedId === album.coverPhotoId ? <span className="act-photo-unavailable">사진첩 보기</span> : <img src={photoUrl(album.coverPhotoId, 'thumb')} width={480} height={360} alt="" loading="lazy" decoding="async" onError={() => setFailedId(album.coverPhotoId)} />}
       <span className="act-photo-count" aria-hidden="true"><Images size={14} strokeWidth={2.4} /> {album.photoCount}</span>
     </Link>
   )
@@ -122,12 +128,33 @@ function EventBody({ event, status, children }: { event: TimelineEvent; status: 
 }
 
 /** 1학기: the sources give no day, so these are a plain grid and not a dated spine. Events without a photo share one card. */
-function SpringGrid({ events, onOpen }: { events: TimelineEvent[]; onOpen: OpenPhoto }) {
+function SpringGrid({ events, onOpen, cms }: { events: TimelineEvent[]; onOpen: OpenPhoto; cms: boolean }) {
   const slots = usePhotoSlots()
   const withPhoto = events.filter((e) => e.photoId)
   const textOnly = events.filter((e) => !e.photoId)
+  const academicKinds = new Set(['스터디', '프로젝트', '출간'])
+  const textEvents = cms ? [...textOnly].sort((a, b) => Number(academicKinds.has(b.kind)) - Number(academicKinds.has(a.kind))) : textOnly
+  const textList = (
+    <li className="act-card act-card-list">
+      <div className="act-body">
+        <div className="act-meta">
+          <StatusBadge status="done" />
+          <span className="act-kind">그 밖의 활동</span>
+        </div>
+        <ul className="act-mini">
+          {textEvents.map((event) => (
+            <li key={event.id}>
+              <h4 className="act-mini-title">{event.title}<span>{event.kind}</span></h4>
+              <p>{event.summary}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </li>
+  )
   return (
     <ul className="act-grid" data-has-photo={slots ? 'true' : 'false'}>
+      {cms && textList}
       {withPhoto.map((event) => {
         const photo = photoById.get(event.photoId ?? '')
         return (
@@ -137,22 +164,7 @@ function SpringGrid({ events, onOpen }: { events: TimelineEvent[]; onOpen: OpenP
           </li>
         )
       })}
-      <li className="act-card act-card-list">
-        <div className="act-body">
-          <div className="act-meta">
-            <StatusBadge status="done" />
-            <span className="act-kind">그 밖의 활동</span>
-          </div>
-          <ul className="act-mini">
-            {textOnly.map((event) => (
-              <li key={event.id}>
-                <h4 className="act-mini-title">{event.title}<span>{event.kind}</span></h4>
-                <p>{event.summary}</p>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </li>
+      {!cms && textList}
     </ul>
   )
 }
@@ -274,6 +286,7 @@ function FallSpine({ events, now, onOpen }: { events: TimelineEvent[]; now: numb
 }
 
 function Lightbox({ dialogRef, openId, setOpenId }: { dialogRef: React.RefObject<HTMLDialogElement | null>; openId: string | null; setOpenId: (id: string | null) => void }) {
+  const [failedId, setFailedId] = useState<string | null>(null)
   const index = timelinePhotos.findIndex((p) => p.id === openId)
   const photo = index >= 0 ? timelinePhotos[index] : undefined
   const step = (delta: number) => {
@@ -295,7 +308,7 @@ function Lightbox({ dialogRef, openId, setOpenId }: { dialogRef: React.RefObject
     >
       {photo && sources && (
         <figure className="act-lightbox-figure">
-          <img key={photo.id} src={sources.src} srcSet={sources.srcSet} sizes="96vw" width={photo.width} height={photo.height} alt={photo.alt} decoding="async" />
+          {failedId === photo.id ? <p className="act-photo-unavailable" role="status">사진을 불러올 수 없습니다</p> : <img key={photo.id} src={sources.src} srcSet={sources.srcSet} sizes="96vw" width={photo.width} height={photo.height} alt={photo.alt} decoding="async" onError={() => setFailedId(photo.id)} />}
           <figcaption>
             <span>{photo.caption ?? photo.alt}</span>
             <span className="act-lightbox-count" aria-live="polite">{index + 1} / {timelinePhotos.length}</span>
@@ -310,6 +323,7 @@ function Lightbox({ dialogRef, openId, setOpenId }: { dialogRef: React.RefObject
 }
 
 export default function ActivityTimeline({ actions }: { actions?: ReactNode }) {
+  const cms = useAppearanceTheme() === 'cms'
   const { data: siteSettings = defaultSiteSettings } = useQuery({ queryKey: ['site-settings', 'public'], queryFn: getPublicSiteSettings })
   const { user, loading } = useAuth()
   const location = useLocation()
@@ -320,6 +334,7 @@ export default function ActivityTimeline({ actions }: { actions?: ReactNode }) {
   const [timelineLoading, setTimelineLoading] = useState(true)
   const [timelineError, setTimelineError] = useState(false)
   const [attempt, setAttempt] = useState(0)
+  const [activeTerm, setActiveTerm] = useState('act-spring')
   const memberId = String(user?.studentId ?? '')
 
   const setOpenId = useCallback((id: string | null) => setOpenIdState(id), [])
@@ -356,19 +371,34 @@ export default function ActivityTimeline({ actions }: { actions?: ReactNode }) {
     }
   }, [showUpcoming, location.hash])
 
+  useEffect(() => {
+    if (!cms) return
+    const ids = [...sections.map((section) => section.id), ...(showUpcoming ? ['act-upcoming'] : [])]
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) if (entry.isIntersecting) setActiveTerm(entry.target.id)
+    }, { rootMargin: '-25% 0px -55% 0px' })
+    for (const id of ids) {
+      const section = document.getElementById(id)
+      if (section) observer.observe(section)
+    }
+    return () => observer.disconnect()
+  }, [cms, sections, showUpcoming])
+
   return (
-    <section className="coms-sec coms-sec-top act-timeline page-section" id="timeline" aria-labelledby="act-timeline-title">
+    <section className={`coms-sec coms-sec-top act-timeline page-section${cms ? ' cms-activities' : ''}`} id="timeline" aria-labelledby="act-timeline-title">
       <div className="coms-sec-inner page-column">
         <header className="act-head">
           <div>
+            {cms && <p className="cms-act-kicker">KW COM’s / 활동 기록</p>}
             <PageHeading id="act-timeline-title" className="act-title" action={actions}>활동</PageHeading>
+            {cms && <p className="cms-act-lede">한 해 동안 함께 배우고, 만들고, 나눈 시간을 기록합니다.</p>}
           </div>
           <nav className="act-jump" aria-label="타임라인 구간 바로가기">
-            {sections.map((section) => <a key={section.id} href={`#${section.id}`}>
+            {sections.map((section) => <a key={section.id} href={`#${section.id}`} aria-current={cms && activeTerm === section.id ? 'location' : undefined}>
               <b>{section.id === 'act-summer' ? summerClubs.length + section.events.length : section.events.length}</b>
               <span>{section.term}{liveTerms.has(section.term) ? ' · 진행 중' : ''}</span>
             </a>)}
-            {showUpcoming && <a href="#act-upcoming"><b>{upcoming.length + liveSchedules.length}</b><span>{liveSchedules.length ? '진행 중 · 예정' : '예정'}</span></a>}
+            {showUpcoming && <a href="#act-upcoming" aria-current={cms && activeTerm === 'act-upcoming' ? 'location' : undefined}><b>{upcoming.length + liveSchedules.length}</b><span>{liveSchedules.length ? '진행 중 · 예정' : '예정'}</span></a>}
           </nav>
         </header>
 
@@ -382,12 +412,13 @@ export default function ActivityTimeline({ actions }: { actions?: ReactNode }) {
           </p>
         )}
 
-        {sections.map((section) => <section key={section.id} className="act-term" id={section.id} aria-labelledby={`${section.id}-title`}>
+        {sections.map((section, index) => <section key={section.id} className="act-term" id={section.id} aria-labelledby={`${section.id}-title`}>
           <div className="act-term-head">
+            {cms && <span className="cms-act-index" aria-hidden="true">{String(index + 1).padStart(2, '0')} / {String(sections.length).padStart(2, '0')}</span>}
             <h3 id={`${section.id}-title`} className="act-term-title">{section.id === 'act-summer' ? '2026 여름방학 소모임' : section.term}</h3>
             {liveTerms.has(section.term) ? <StatusBadge status="live" /> : section.id === 'act-spring' || section.id === 'act-summer' ? <StatusBadge status="done" /> : null}
           </div>
-          {section.id === 'act-spring' && <SpringGrid events={spring.filter((event) => !event.fromDb)} onOpen={open} />}
+          {section.id === 'act-spring' && <SpringGrid events={spring.filter((event) => !event.fromDb)} onOpen={open} cms={cms} />}
           {section.id === 'act-summer' && <SummerClubs onOpen={open} />}
           {section.id !== 'act-summer' && section.id !== 'act-spring' && <FallSpine events={section.events} now={now} onOpen={open} />}
           {(section.id === 'act-spring' || section.id === 'act-summer') && section.events.some((event) => event.fromDb) &&

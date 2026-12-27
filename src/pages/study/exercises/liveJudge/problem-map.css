@@ -1,5 +1,5 @@
 /* Problem map of the algorithm hub and the CTF catalog. One cell per problem; cells differ only in brightness
-   (tier). The one accent marks what is lit: the problem the visitor's judge just ran, or the member's solved ones.
+   (tier). The one accent marks the member's solved problems.
    `평면` is a plain grid. `입체` tilts the board and gives each cell a wall as high as its tier; a hand on the board lays it flat.
    The walls are stacked box-shadows, so the tilted board is one 3D layer, not one per cell. */
 
@@ -8,7 +8,7 @@
 .judge-zone .pm-sw i, .judge-zone .pm-key i { display: block; width: 14px; height: 14px; border-radius: 3px; }
 .judge-zone .pm-key { display: inline-flex; align-items: center; gap: 8px; margin-left: 14px; }
 .judge-zone .pm-key code { color: var(--app-text); font-weight: 600; }
-.judge-zone .pm-key i.pm-live, .judge-zone .pm-key i.pm-done { background: var(--zone-acc, var(--app-accent)); }
+.judge-zone .pm-key i.pm-done { background: var(--zone-acc, var(--app-accent)); }
 .judge-zone .pm-view { display: inline-flex; margin-left: auto; padding: 2px; border: 1px solid var(--app-hairline-strong); border-radius: 8px; }
 .judge-zone .pm-view button { min-width: 56px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; color: var(--app-muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .judge-zone .pm-view button[aria-pressed='true'] { background: var(--app-text); color: var(--app-bg); }
@@ -37,11 +37,11 @@
 :root:not([data-theme-mode='dark']) .judge-zone .pm-l2 { --lv: 68; } :root:not([data-theme-mode='dark']) .judge-zone .pm-l3 { --lv: 83; }
 :root:not([data-theme-mode='dark']) .judge-zone .pm-l4 { --lv: 100; }
 .judge-zone .pm-sw i { background: color-mix(in srgb, var(--app-text) calc(var(--lv) * 1%), var(--app-bg)); }
-.judge-zone .pm-cell.pm-live, .judge-zone .pm-cell.pm-done, .judge-zone .pm-key i.pm-live, .judge-zone .pm-key i.pm-done { --top: var(--zone-acc, var(--app-accent)); background: var(--top); }
+.judge-zone .pm-cell.pm-done, .judge-zone .pm-key i.pm-done { --top: var(--zone-acc, var(--app-accent)); background: var(--top); }
 .judge-zone .pm-cell.pm-off { opacity: .09; transform: scale(.7); }
 .judge-zone .pm-cell.pm-off:hover { opacity: .6; }
 .judge-zone .pm-cell:hover, .judge-zone .pm-cell:focus-visible { position: relative; z-index: 1; outline: 2px solid var(--app-text); outline-offset: 1px; }
-.judge-zone .pm-cell.pm-live:hover, .judge-zone .pm-cell.pm-live:focus-visible, .judge-zone .pm-cell.pm-done:hover, .judge-zone .pm-cell.pm-done:focus-visible { outline-color: var(--zone-acc, var(--app-accent)); }
+.judge-zone .pm-cell.pm-done:hover, .judge-zone .pm-cell.pm-done:focus-visible { outline-color: var(--zone-acc, var(--app-accent)); }
 
 /* A cell solved since the member's last visit lights once. */
 @keyframes pm-pulse { 0% { box-shadow: 0 0 0 0 var(--zone-acc, var(--app-accent)); filter: brightness(1.6); } 100% { box-shadow: 0 0 0 9px transparent; filter: none; } }

@@ -15,7 +15,7 @@ import { applyAppearanceTheme, getStoredAppearanceTheme, getStoredThemeMode } fr
 import { initPerfMode } from './utils/perfMode'
 import { loadThemeStyles, startupTheme } from './utils/themeStyles'
 
-// index.html ships dark; a visitor who chose light gets it before the first render.
+// Restore an explicit brightness preference before the first render.
 document.documentElement.dataset.themeMode = getStoredThemeMode()
 // data-perf = 'lite' | 'full', decided before the first render (see utils/perfMode).
 initPerfMode()

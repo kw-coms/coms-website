@@ -21,15 +21,13 @@ import { useNumberedCatalog, usePublishedProblems } from './useNumberedCatalog'
 import { catalogStatsQuery } from './clubApi'
 import { useProgress } from './progress'
 import { LANG_NAMES } from './types'
-import { LIVE_PROBLEM_NUMBER } from './liveJudge/judgeCases'
 import { MapHold } from './liveJudge/MapFold'
 import { useMapOpen } from './liveJudge/mapOpen'
 import '../study.css'
 import './exercises.css'
 import './judge-catalog.css'
 
-// Chunks of the visitor demo and of the map: loaded only where they are shown, never for the list itself.
-const LiveJudge = lazy(() => import('./liveJudge/LiveJudge'))
+// The map loads when needed, keeping the initial problem list light.
 const ProblemMap = lazy(() => import('./liveJudge/ProblemMap'))
 
 const PAGE_SIZE = 30
@@ -163,10 +161,8 @@ export default function AlgorithmPage() {
         </div>)}
       </nav>}
 
-      {!user && !loading && <div className="judge-live"><Suspense fallback={<div className="judge-live-hold" aria-hidden="true" />}><LiveJudge /></Suspense></div>}
-
       {!loading && <Suspense fallback={<MapHold kind="algorithm" open={mapOpen} onToggle={toggleMap} />}>
-        <ProblemMap open={mapOpen} onToggle={toggleMap} kind="algorithm" listId="algorithm-list" entries={numberedExercises} stats={catalogStats} solved={solvedKeys} solvedReady={Boolean(user) && verified !== null} liveNumber={!user ? LIVE_PROBLEM_NUMBER : undefined} />
+        <ProblemMap open={mapOpen} onToggle={toggleMap} kind="algorithm" listId="algorithm-list" entries={numberedExercises} stats={catalogStats} solved={solvedKeys} solvedReady={Boolean(user) && verified !== null} />
       </Suspense>}
 
       <section className="judge-catalog-list" aria-labelledby="algorithm-list">

@@ -11,6 +11,8 @@ export const UPDATE_NOTES: readonly UpdateDay[] = [
   {
     date: '2026-12-27',
     notes: [
+      { id: '04', category: 'improvement', text: '알고리즘 문제에서 예시 채점기를 덜어내 문제 지도와 목록을 바로 볼 수 있어요.' },
+      { id: '03', category: 'feature', text: '처음 방문하면 Code · Make · Share 테마가 열립니다. 동아리 소개부터 모집까지 스크롤로 둘러보거나, 한눈에 보기에서 원하는 활동으로 바로 이동하세요. 기존 기본 테마는 클래식으로 이름이 바뀌었어요.' },
       { id: '02', category: 'feature', text: 'CTF에 로그 분석 문제가 난이도별로 2개씩 늘었어요. 시간대가 다른 예약 기록부터 병렬 작업의 완료 시간까지 6문제를 풀어 보세요.' },
       { id: '01', category: 'improvement', text: '기본 테마의 「한눈에 보기」 홈에서 휴대폰으로 보면 동아리 이름 옆에 회로 모양이 보여요. 컴퓨터에서는 작품 위에 뜨는 이름에 푸른빛을 더했어요.' },
     ],

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { asMember, mockActivityTimeline, mockAdminApis, mockOptionalApis } from './visualSupport.js'
 
 const routes = ['/', '/activities', '/study', '/recruit', '/login', '/admin?tab=files']
-const themes = ['standard', 'terminal', 'retro', 'blueprint', 'room403', 'folio']
+const themes = ['standard', 'terminal', 'retro', 'blueprint', 'room403', 'folio', 'cms']
 const modes = ['light', 'dark']
 
 // Resolve semantic tokens in the browser, so color-mix() and user accents are measured after cascading.
@@ -97,7 +97,11 @@ for (const theme of themes) {
           '/recruit': '.apple-board-shell',
           '/login': '.appearance-auth-panel',
         }[route]
-        if (cardSelector && theme !== 'standard' && theme !== 'folio') {
+        if (theme === 'cms' && cardSelector && route !== '/recruit') {
+          const card = page.locator(`#main-content ${cardSelector}`).first()
+          await expect(card).toHaveCSS('border-top-left-radius', route === '/login' ? '8px' : '9.6px')
+          await expect(card).toHaveCSS('box-shadow', route === '/login' ? /0px 24px 70px/ : 'none')
+        } else if (cardSelector && theme !== 'standard' && theme !== 'folio') {
           const card = page.locator(`#main-content ${cardSelector}`).first()
           // Retro: the activity and study cards are raised panels (square, four-line bevel, hard 4px drop shadow); the board and auth panels keep the flat 4px card.
           const retroPanel = theme === 'retro' && (route === '/activities' || route === '/study')
@@ -161,7 +165,7 @@ for (const theme of themes) {
         if (route === '/activities' && theme !== 'standard' && theme !== 'folio') {
           const badge = page.locator('.act-status').first()
           await expect(badge).toBeAttached()
-          await expect(badge).toHaveCSS('border-top-left-radius', theme === 'terminal' ? '0px' : theme === 'retro' ? '3px' : '2px')
+          await expect(badge).toHaveCSS('border-top-left-radius', theme === 'terminal' ? '0px' : theme === 'retro' ? '3px' : theme === 'cms' ? '9999px' : '2px')
         }
 
         if (theme === 'standard') {

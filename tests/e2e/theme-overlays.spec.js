@@ -4,7 +4,7 @@ import { mockOptionalApis } from './visualSupport.js'
 // A theme restyles windows that open over the page (colours, frames, shadows) but must not move them.
 // 403호 once forced every [role=dialog] to position: relative, which dropped the fixed 질문하기 panel
 // into the page flow at the top left. Each window here must keep the box the standard theme gives it.
-const themes = ['standard', 'room403', 'folio', 'terminal', 'retro', 'blueprint']
+const themes = ['standard', 'room403', 'folio', 'terminal', 'retro', 'blueprint', 'cms']
 
 const overlays = [
   { name: '질문하기', open: (page) => page.getByRole('button', { name: '질문하기' }).click(), dialog: (page) => page.getByRole('dialog', { name: "COM's 질문하기" }) },

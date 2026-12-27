@@ -1,4 +1,4 @@
-import { OPEN_APPEARANCE_EVENT } from './AppearanceControl'
+import { OPEN_APPEARANCE_EVENT } from '../utils/useAppearanceTheme'
 import { useAskObstacle } from './ask/askObstacles'
 import { dismissPerfNotice, usePerfState } from '../utils/perfMode'
 

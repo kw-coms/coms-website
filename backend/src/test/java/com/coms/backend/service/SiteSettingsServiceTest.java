@@ -99,6 +99,54 @@ class SiteSettingsServiceTest {
                 .isInstanceOf(ResponseStatusException.class);
     }
 
+    @Test
+    void existingDiscordLinksStayInAdminSettingsButNeverReachPublicSettings() {
+        siteSettingsService.current();
+        var settings = siteSettingsRepository.findById(1L).orElseThrow();
+        settings.setContactLinksJson("""
+                [{"label":"Mail","href":"mailto:test@example.com"},
+                 {"label":"Discord","href":"https://discord.gg/coms"},
+                 {"label":"Discord subdomain","href":"https://invite.discord.com/coms"},
+                 {"label":"Community","href":"https://example.com/community"}]
+                """);
+        siteSettingsRepository.save(settings);
+
+        assertThat(siteSettingsService.current().contactLinks()).extracting("label")
+                .containsExactly("Mail", "Community");
+        assertThat(siteSettingsService.adminCurrent().contactLinks()).extracting("label")
+                .containsExactly("Mail", "Discord", "Discord subdomain", "Community");
+        assertThat(siteSettingsRepository.findById(1L).orElseThrow().getContactLinksJson())
+                .contains("https://discord.gg/coms");
+        siteSettingsService.publish(new SiteSettingsRequest(
+                "Updated term", "모집 예정", "별도 공지", "COM's", "학술 활동을 소개합니다.",
+                List.of(
+                        new SiteSettingsRequest.ContactLinkRequest("Mail", "mailto:test@example.com"),
+                        new SiteSettingsRequest.ContactLinkRequest("Discord", "https://discord.gg/coms"),
+                        new SiteSettingsRequest.ContactLinkRequest("Discord subdomain", "https://invite.discord.com/coms"),
+                        new SiteSettingsRequest.ContactLinkRequest("Community", "https://example.com/community")), ""));
+        assertThat(siteSettingsService.adminCurrent().contactLinks()).hasSize(4);
+        assertThat(siteSettingsService.current().contactLinks()).extracting("label")
+                .containsExactly("Mail", "Community");
+    }
+
+    @Test
+    void publicContactLinksRejectDiscordHostsWithoutBlockingLookalikeHosts() {
+        for (String href : List.of(
+                "https://discord.gg/coms",
+                "https://Discord.COM/invite/coms",
+                "https://discordapp.com/invite/coms",
+                "https://join.discord.gg/invite/coms",
+                "https://discord.com./invite/coms")) {
+            assertThatThrownBy(() -> siteSettingsService.publish(requestWithLink(href)))
+                    .isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
+                        assertThat(ex.getStatusCode().value()).isEqualTo(400);
+                        assertThat(ex.getReason()).contains("회원 전용");
+                    });
+        }
+        assertThat(siteSettingsService.publish(requestWithLink("https://discord.com.example.org/info"))
+                .contactLinks().get(0).href()).isEqualTo("https://discord.com.example.org/info");
+    }
+
     private SiteSettingsRequest requestWithLink(String href) {
         return new SiteSettingsRequest(
                 "2026-2 운영 중",
