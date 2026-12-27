@@ -210,10 +210,12 @@ test.describe('desktop panel', () => {
     await group(page, '멤버').focus()
     await page.keyboard.press('Enter')
     await expect(panel(page)).toBeVisible()
-    // Past the last entry the focus leaves the panel for the search button.
+    // The shared settings shortcut is now immediately before quick search.
     for (let i = 0; i < 10; i += 1) await page.keyboard.press('Tab')
-    await expect(page.getByRole('button', { name: '빠른 이동 열기' }).first()).toBeFocused()
+    await expect(page.getByRole('button', { name: '화면 설정 열기' })).toBeFocused()
     await expect(panel(page)).toHaveCount(0)
+    await page.keyboard.press('Tab')
+    await expect(page.getByRole('button', { name: '빠른 이동 열기' }).first()).toBeFocused()
   })
 
   test('hover opens it after a short delay, and leaving closes it', async ({ page }) => {

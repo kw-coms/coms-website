@@ -198,8 +198,8 @@ const student = '2021' + '305' + '147'
 const email = 'minsu.kim' + '@' + 'naver.com'
 
 // Photos, media and documents are refused outside the reviewed artwork folders, whatever the letter case.
-for (const p of ['public/activities/2026/a.webp', 'public/hackathon-2026/x/demo.mp4', 'src/assets/team.jpg', 'public/team.png', 'a.JPG', 'docs/명단.xlsx', 'docs/a.hwp', 'b.HEIC', 'x/c.pdf', 'tests/fixtures/members.csv', 'my/docs/images/a.png']) assert.deepEqual(rules(scan(p)), ['private-file'], `refused: ${p}`)
-for (const p of ['docs/images/home.png', 'public/og-image.jpg', 'public/icon-192.png', 'public/study-media/android/a.webp', 'src/assets/rewards/badges/a.webp', 'lab/public/parts/a.webp', 'tests/e2e/visual.spec.js-snapshots/a.png', 'public/icons.svg', 'src/pages/memberCsv.ts']) assert.deepEqual(scan(p), [], `allowed: ${p}`)
+for (const p of ['public/cms/open/0-09.webp', 'public/cms/open/3-01.webp', 'public/cms/open/team.webp', 'public/activities/2026/a.webp', 'public/hackathon-2026/x/demo.mp4', 'src/assets/team.jpg', 'public/team.png', 'a.JPG', 'docs/명단.xlsx', 'docs/a.hwp', 'b.HEIC', 'x/c.pdf', 'tests/fixtures/members.csv', 'my/docs/images/a.png']) assert.deepEqual(rules(scan(p)), ['private-file'], `refused: ${p}`)
+for (const p of ['public/cms/open/0-01.webp', 'public/cms/open/2-08.webp', 'docs/images/home.png', 'public/og-image.jpg', 'public/icon-192.png', 'public/study-media/android/a.webp', 'src/assets/rewards/badges/a.webp', 'lab/public/parts/a.webp', 'tests/e2e/visual.spec.js-snapshots/a.png', 'public/icons.svg', 'src/pages/memberCsv.ts']) assert.deepEqual(scan(p), [], `allowed: ${p}`)
 
 // Fail closed: whatever the guard does not read as text is refused, by name or by content, unless its exact kind of file is allowed there.
 const binary = (path, bytes = [0x53, 0, 0x51]) => scanNew({ files: [{ path, content: Buffer.from(bytes) }], known: [] })
@@ -209,7 +209,7 @@ assert.deepEqual(rules(binary('members', [0xc8, 0xab, 0xb1, 0xe6])), ['private-f
 assert.deepEqual(scan('members', '홍길동'), [], 'readable text needs no extension')
 // An artwork folder takes its own image types only.
 for (const p of ['docs/images/roster.xlsx', 'docs/images/a.pdf', 'docs/images/a.zip', 'lab/public/parts/a.mp4', 'public/study-media/android/a.pdf', 'public/og-team.pdf', 'src/assets/rewards/badges/a.csv', 'src/assets/fonts/a.zip', 'tests/e2e/visual.spec.js-snapshots/a.webm']) assert.deepEqual(rules(binary(p)), ['private-file'], `wrong type: ${p}`)
-for (const p of ['docs/images/home.png', 'src/assets/fonts/a.woff2', 'lab/public/blockly-media/handopen.cur', 'backend/gradle/wrapper/gradle-wrapper.jar']) assert.deepEqual(binary(p), [], `needed: ${p}`)
+for (const p of ['public/cms/open/0-01.webp', 'public/cms/open/2-08.webp', 'docs/images/home.png', 'src/assets/fonts/a.woff2', 'lab/public/blockly-media/handopen.cur', 'backend/gradle/wrapper/gradle-wrapper.jar']) assert.deepEqual(binary(p), [], `needed: ${p}`)
 assert.equal(binary(`제출.${student}`)[0].match, '(binary)', 'an odd extension is not echoed')
 
 // Members-only material is refused whatever it holds: it belongs in the private repository. Its tests' own samples are not it.

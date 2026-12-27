@@ -80,7 +80,7 @@ export default function FolioHome({ member, settings, activity, recentActivity }
           <li key={row.to}>
             <span className="folio-home__index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
             <div><h3>{row.title}</h3><p>{row.body}</p></div>
-            <Link to={row.to}>{row.label}<ArrowRight size={15} aria-hidden="true" /></Link>
+            <Link to={row.to} aria-label={row.label}><ArrowRight size={17} aria-hidden="true" /></Link>
           </li>
         ))}
       </ol>

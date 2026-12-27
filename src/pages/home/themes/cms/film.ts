@@ -1,3 +1,5 @@
+import { attachOpening } from './opening'
+
 export const stops = [0, .268, .499, .738, 1]
 const clamp = (x: number) => Math.max(0, Math.min(1, x))
 function ease(x: number, a: number, b: number) {
@@ -8,9 +10,9 @@ function ease(x: number, a: number, b: number) {
 // Keep the previous frame on screen until the next one is decoded, even on a fast reverse scroll.
 function player(image: HTMLImageElement, prefix: string, frames: number) {
   let requested = image.getAttribute('src')
-  return (progress: number) => {
+  return (progress: number, override?: string) => {
     const frame = String(Math.round(clamp(progress) * (frames - 1))).padStart(prefix ? 2 : 3, '0')
-    const src = '/cms/' + prefix + frame + '.webp'
+    const src = override ?? '/cms/' + prefix + frame + '.webp'
     if (requested === src) return
     requested = src
     const pending = new Image()
@@ -46,6 +48,15 @@ export function mountFilm(root: HTMLElement, calm: boolean, onChange: (step: num
   }
   let frame = 0
   let current = -1
+  // The last cube and first C share a contour. Decode both before the crossfade.
+  if (!calm) {
+    for (const src of ['/cms/047.webp', '/cms/0-00.webp']) {
+      const image = new Image()
+      image.src = src
+      void image.decode().catch(() => { /* The frame player retries on demand. */ })
+    }
+  }
+  const opening = calm ? null : attachOpening(stage, queue)
   const draw = () => {
     frame = 0
     const pos = clamp(-root.getBoundingClientRect().top / Math.max(1, root.offsetHeight - stage.clientHeight))
@@ -62,7 +73,8 @@ export function mountFilm(root: HTMLElement, calm: boolean, onChange: (step: num
     set('cube', 1 - ease(p, .126, .151) + ease(p, .79, .869))
     set('join', end)
     set('build', ease(p, .32, .49) * (1 - ease(p, .55, .73)))
-    if (p < .19) main(p / .12)
+    const pose = opening?.sample(p)
+    if (p < .19) main(p / .12, pose)
     if (p > .78) main(1 - ease(p, .79, .98))
     const spans = [[.151,.242,.31,.395],[.32,.455,.54,.64],[.555,.7,.788,.86]]
     chapters.forEach(({ el, paint }, i) => {
@@ -91,6 +103,7 @@ export function mountFilm(root: HTMLElement, calm: boolean, onChange: (step: num
   return () => {
     removeEventListener('scroll', queue)
     removeEventListener('resize', queue)
+    opening?.dispose()
     observer.disconnect()
     cancelAnimationFrame(frame)
   }

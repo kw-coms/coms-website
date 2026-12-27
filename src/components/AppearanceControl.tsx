@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { OPEN_APPEARANCE_EVENT } from '../utils/useAppearanceTheme'
 import FooterBottom from './FooterBottom'
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
@@ -44,6 +45,11 @@ const subscribeReduced = (notify: () => void) => {
   return () => mq.removeEventListener('change', notify)
 }
 const isReduced = () => window.matchMedia(REDUCED_QUERY).matches
+
+// A fixed panel inside a themed footer can be clipped by its transforms.
+function PanelLayer({ fromHeader, children }: { fromHeader: boolean; children: React.ReactNode }) {
+  return fromHeader ? createPortal(children, document.body) : children
+}
 
 export default function AppearanceControl({
   accentColor,
@@ -103,12 +109,16 @@ export default function AppearanceControl({
   const { pathname } = useLocation()
   const filmFooter = appearanceTheme === 'cms' && pathname === '/' && homeLayout === 'scenes'
   const footerRef = useRef<HTMLElement>(null)
-  const footerId = useId()
+  const footerId = 'coms-site-directory'
+  const [fromHeader, setFromHeader] = useState(false)
   const headerTrigger = useRef<HTMLElement | null>(null)
   // The footer outlives route changes: remembering the page it was opened on closes it when the page changes.
   const [openAt, setOpenAt] = useState<string | null>(null)
   // Derived-state reset during render: coming back to the page it was opened on must not reopen it.
-  if (openAt !== null && openAt !== pathname) setOpenAt(null)
+  if (openAt !== null && openAt !== pathname) {
+    setOpenAt(null)
+    setFromHeader(false)
+  }
   const open = openAt === pathname
   const focusFrameRef = useRef(0)
   const setOpen = useCallback((value: boolean) => setOpenAt(value ? pathname : null), [pathname])
@@ -116,6 +126,7 @@ export default function AppearanceControl({
   const close = useCallback((returnFocus: boolean) => {
     focusPerfRef.current = false
     setOpen(false)
+    setFromHeader(false)
     if (headerTrigger.current) {
       if (footerRef.current?.matches(':popover-open')) footerRef.current.hidePopover()
       if (returnFocus) headerTrigger.current.focus()
@@ -129,20 +140,24 @@ export default function AppearanceControl({
   // Lets the "settings" button of the low-power notice open the panel from anywhere on the page.
   useEffect(() => {
     const openFromOutside = (event: Event) => {
-      const fromHeader = event instanceof CustomEvent && event.detail === 'header'
-      if (fromHeader) headerTrigger.current = document.activeElement as HTMLElement
-      if (filmFooter) footerRef.current?.showPopover()
-      focusPerfRef.current = !fromHeader
+      const trigger = event instanceof CustomEvent && event.detail instanceof HTMLElement ? event.detail : null
+      if (trigger && trigger === headerTrigger.current && dialogRef.current) {
+        close(true)
+        return
+      }
+      headerTrigger.current = trigger
+      setFromHeader(Boolean(trigger))
+      if (filmFooter && !trigger) footerRef.current?.showPopover()
+      focusPerfRef.current = !trigger
       setOpen(true)
     }
     window.addEventListener(OPEN_APPEARANCE_EVENT, openFromOutside)
     return () => window.removeEventListener(OPEN_APPEARANCE_EVENT, openFromOutside)
-  }, [setOpen, filmFooter])
+  }, [setOpen, filmFooter, close])
 
   useEffect(() => {
     if (!open) return undefined
     const dialog = dialogRef.current
-    if (dialog && headerTrigger.current) dialog.dataset.fromHeader = 'true'
     if (focusPerfRef.current) {
       focusPerfRef.current = false
       dialog?.querySelector<HTMLElement>('[data-perf-choice][tabindex="0"]')?.focus()
@@ -173,7 +188,8 @@ export default function AppearanceControl({
     }
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target as Node
-      if (dialog?.contains(target) || buttonRef.current?.contains(target)) return
+      if (dialog?.contains(target) || buttonRef.current?.contains(target) || headerTrigger.current?.contains(target)) return
+      const returnTo = headerTrigger.current ?? buttonRef.current
       const onBackdrop = Boolean((target as Element).closest?.('.appearance-backdrop'))
       const returnFocus = onBackdrop || Boolean(dialog?.contains(document.activeElement))
       close(false)
@@ -181,7 +197,7 @@ export default function AppearanceControl({
       if (returnFocus) {
         focusFrameRef.current = window.requestAnimationFrame(() => {
           const active = document.activeElement
-          if (!active || active === document.body) buttonRef.current?.focus()
+          if (!active || active === document.body) returnTo?.focus({ preventScroll: true })
         })
       }
     }
@@ -241,7 +257,7 @@ export default function AppearanceControl({
               ref={buttonRef}
               type="button"
               data-tour="appearance"
-              onClick={() => setOpen(!open)}
+              onClick={() => { if (open) close(true); else setOpen(true) }}
               aria-expanded={open}
               aria-controls={dialogId}
               aria-haspopup="dialog"
@@ -253,11 +269,12 @@ export default function AppearanceControl({
             </button>
 
             {open && (
-              <>
+              <PanelLayer fromHeader={fromHeader}>
                 <div className="appearance-backdrop" aria-hidden="true" />
                 <div
                   ref={dialogRef}
                   id={dialogId}
+                  data-from-header={fromHeader || undefined}
                   role="dialog"
                   aria-label="화면 설정"
                   aria-modal={sheet ? true : undefined}
@@ -267,10 +284,11 @@ export default function AppearanceControl({
                 >
                   <div className="flex items-center justify-between gap-3">
                     <h2 className="text-sm font-semibold">화면 설정</h2>
-                    {filmFooter && <button type="button" className="cms-directory-open" onClick={() => {
-                      headerTrigger.current = null
+                    {fromHeader && <button type="button" className="directory-open" onClick={() => {
                       close(false)
-                      footerRef.current?.querySelector('button')?.focus()
+                      if (filmFooter) footerRef.current?.showPopover()
+                      else footerRef.current?.scrollIntoView({ block: 'start' })
+                      footerRef.current?.querySelector('button')?.focus({ preventScroll: true })
                     }}>사이트맵 · 튜토리얼</button>}
                     <button
                       type="button"
@@ -599,7 +617,7 @@ export default function AppearanceControl({
                     </details>
                   </div>
                 </div>
-              </>
+              </PanelLayer>
             )}
           </div>
         </div>

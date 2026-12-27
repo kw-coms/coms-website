@@ -305,6 +305,28 @@ export default function FolioField({ calm }: { calm: boolean }) {
       }
       ctx.globalCompositeOperation = 'source-over'
 
+      // Leave a soft reading space in the lattice while the actual letter particles assemble above it.
+      const mark = main.querySelector<HTMLElement>('.fs-opening__mark')
+      const markRect = mark?.getBoundingClientRect()
+      if (markRect && markRect.bottom > 0 && markRect.top < H) {
+        const cx = markRect.left + markRect.width / 2
+        const cy = markRect.top + markRect.height / 2
+        ctx.save()
+        ctx.globalCompositeOperation = 'destination-out'
+        ctx.translate(cx, cy)
+        ctx.scale(1, 0.48)
+        const radius = markRect.width * 0.58
+        const fade = ctx.createRadialGradient(0, 0, radius * 0.26, 0, 0, radius)
+        fade.addColorStop(0, 'rgba(0,0,0,0.98)')
+        fade.addColorStop(0.55, 'rgba(0,0,0,0.94)')
+        fade.addColorStop(1, 'rgba(0,0,0,0)')
+        ctx.fillStyle = fade
+        ctx.beginPath()
+        ctx.arc(0, 0, radius, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.restore()
+      }
+
       // Assembly of the wordmark.
       if (particles.length) {
         const t = (now - assembleStart) / 1000

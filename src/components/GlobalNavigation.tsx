@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useLocation, type NavigateOptions, type To } from 'react-router-dom'
 import { ChevronDown, SlidersHorizontal, LogOut, Menu, MessageCircle, Search, UserRound } from 'lucide-react'
-import { OPEN_APPEARANCE_EVENT, useAppearanceTheme } from '../utils/useAppearanceTheme'
+import { OPEN_APPEARANCE_EVENT } from '../utils/useAppearanceTheme'
 import { getLogoAsset } from '../utils/logoAssets'
 import { useAuth } from '../contexts/useAuth'
 import { navGroups, navItemPages, navPages, type NavItem } from '../data/homeContent'
@@ -53,10 +53,9 @@ export default function GlobalNavigation() {
   const { permissions } = usePermissions()
   const navigate = useNavigate()
   const location = useLocation()
-  const theme = useAppearanceTheme()
-  const preferences = theme === 'cms' && location.pathname === '/' && (
-    <button type="button" className="cms-preferences" title="화면 설정" aria-label="화면 설정 열기" aria-haspopup="dialog"
-      onClick={() => window.dispatchEvent(new CustomEvent(OPEN_APPEARANCE_EVENT, { detail: 'header' }))}>
+  const preferences = (
+    <button type="button" className="nav-preferences" title="화면 설정" aria-label="화면 설정 열기" aria-haspopup="dialog"
+      onClick={(event) => window.dispatchEvent(new CustomEvent(OPEN_APPEARANCE_EVENT, { detail: event.currentTarget }))}>
       <SlidersHorizontal size={18} aria-hidden="true" />
     </button>
   )

@@ -65,6 +65,9 @@ export default function CompactHome({ member, latestNotice, settings, activity, 
   const calm = useCalm()
   const tall = useMediaQuery('(min-height: 600px)')
   const stage = useRef<HTMLDivElement | null>(null)
+  const recruit = recruitState(settings)
+  const status = `${settings.recruitCohort} ${recruit.label}`.trim()
+  const period = settings.recruitmentPeriod?.trim()
   // Also while the works are still loading, so the name does not jump from small to big.
   const big = useBigOpening(stage, Boolean(wall && tall && !calm), settings.homeHeroTitle, `${member} ${Boolean(works?.length)}`)
 
@@ -76,10 +79,10 @@ export default function CompactHome({ member, latestNotice, settings, activity, 
 
       {!member && (
         <div id="recruit" className="compact-home__recruit">
-          <p className="compact-home__status">{settings.recruitCohort} {recruitState(settings).label}</p>
-          <p className="compact-home__period">{settings.recruitmentPeriod}</p>
+          <p className="compact-home__status">{status}</p>
+          {period && period !== status && period !== recruit.label && <p className="compact-home__period">{period}</p>}
           <div className="compact-home__actions">
-            <Link className="compact-home__primary" to="/recruit">{recruitState(settings).canApply ? '지원하기' : '모집 알림 받기'} <ArrowRight size={17} aria-hidden="true" /></Link>
+            <Link className="compact-home__primary" to="/recruit">{recruit.canApply ? '지원하기' : '모집 알림 받기'} <ArrowRight size={17} aria-hidden="true" /></Link>
             <Link className="compact-home__secondary" to="/recruit-notice">모집 공지</Link>
           </div>
         </div>

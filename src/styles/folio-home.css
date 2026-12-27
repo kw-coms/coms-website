@@ -288,3 +288,35 @@
 		justify-content: center;
 	}
 }
+
+/* The compact reading path keeps its hierarchy while using less blank space and fewer repeated link words. */
+:root[data-appearance-theme='folio'] .folio-home__inner {
+	padding-top: calc(var(--apple-nav-height, 44px) + clamp(1.5rem, 3vw, 3rem));
+}
+
+:root[data-appearance-theme='folio'] .folio-home__opening {
+	padding-bottom: clamp(1.75rem, 3vw, 2.75rem);
+}
+
+:root[data-appearance-theme='folio'] .folio-home__opening h1 {
+	max-width: 23ch;
+	font-size: clamp(2.4rem, 1.2rem + 4.3vw, 4.4rem);
+}
+
+:root[data-appearance-theme='folio'] .folio-home__now {
+	padding-block: 0.85rem;
+}
+
+:root[data-appearance-theme='folio'] .folio-home__section {
+	padding-block: clamp(1.65rem, 3vw, 2.8rem);
+}
+
+:root[data-appearance-theme='folio'] .folio-home__rows > li {
+	padding-block: 0.75rem;
+}
+
+:root[data-appearance-theme='folio']:not([data-theme-mode='dark']) .folio-home__actions > .apple-action-primary {
+	border: 1px solid color-mix(in srgb, var(--app-accent) 82%, var(--app-text));
+	background: color-mix(in srgb, var(--app-accent) 82%, var(--app-text));
+	color: #fff;
+}

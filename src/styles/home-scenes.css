@@ -1482,3 +1482,15 @@
 		transition: width 200ms var(--cine-ease), background-color 200ms var(--cine-ease);
 	}
 }
+
+@media (min-width: 361px) and (max-width: 640px) {
+	:root[data-appearance-theme='standard'] .scene-opening__layout {
+		transform: translateY(-3svh);
+	}
+}
+
+@media (max-width: 360px) {
+	:root[data-appearance-theme='standard'] .scenes .scene-opening .scene-opening__cube {
+		display: none;
+	}
+}
