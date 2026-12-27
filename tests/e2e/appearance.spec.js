@@ -598,3 +598,21 @@ for (const theme of ['standard', 'terminal', 'retro', 'room403', 'blueprint', 'f
     }
   })
 }
+
+test('CMS reading pages keep Korean titles open and captions quieter than the text', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.addInitScript(() => localStorage.setItem('kwcoms-appearance-theme:v1', 'cms'))
+  await page.goto('/updates')
+  const title = page.locator('#main-content h1')
+  await expect(title).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  const tracking = await title.evaluate(el => {
+    const style = getComputedStyle(el)
+    return parseFloat(style.letterSpacing) / parseFloat(style.fontSize)
+  })
+  expect(tracking).toBeGreaterThanOrEqual(-0.03)
+  const entry = page.locator('#main-content li').first()
+  await expect(entry.locator('p')).toHaveCSS('font-size', '15px')
+  await expect(entry.locator('span').first()).toHaveCSS('font-size', '13px')
+  await expect(entry.locator('span').first()).toHaveCSS('font-weight', '500')
+})

@@ -1,3 +1,13 @@
+/* Inside forms and reading pages the chosen Korean family also covers Latin UI text. */
+:root[data-appearance-theme='retro'] .coms-inner-page {
+	--appearance-font-ui: var(--apple-font-family);
+	--appearance-font-display: var(--apple-font-family);
+}
+
+:root[data-appearance-theme='blueprint'] .coms-inner-page {
+	--appearance-label-spacing: .035em;
+}
+
 /* The standard appearance stays on the original component recipes. */
 :root:is([data-appearance-theme='terminal'], [data-appearance-theme='retro'], [data-appearance-theme='blueprint'], [data-appearance-theme='room403']) {
 	& body {

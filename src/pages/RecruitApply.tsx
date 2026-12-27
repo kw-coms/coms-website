@@ -625,7 +625,7 @@ export default function RecruitApply({ onBack }: { onBack: () => void }) {
               </div>
             </div>
 
-            <p className="text-xs leading-5 text-[var(--app-subtle)]">
+            <p className="text-[13px] leading-5 text-[var(--app-subtle)]">
               제출 전 연락처와 이메일을 다시 확인해주세요. 제출 내용에 대한 연락은 작성한 연락처로 진행됩니다.
             </p>
           </aside>

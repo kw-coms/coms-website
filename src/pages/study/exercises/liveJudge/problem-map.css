@@ -19,7 +19,7 @@
 .judge-zone .pm-chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border: 1px solid var(--app-hairline-strong); border-radius: 999px; background: transparent; color: var(--app-text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: border-color .15s, background-color .15s; }
 .judge-zone .pm-chip:hover { border-color: var(--app-muted); }
 .judge-zone .pm-chip[aria-pressed='true'] { border-color: var(--app-text); background: var(--app-surface-soft); box-shadow: inset 0 0 0 1px var(--app-text); }
-.judge-zone .pm-chip small { margin-left: 7px; color: var(--app-muted); font-size: 12px; font-weight: 500; }
+.judge-zone .pm-chip small { margin-left: 7px; color: var(--app-muted); font-size: 13px; font-weight: 500; }
 .judge-zone .pm-fl { margin-right: 4px; color: var(--app-muted); font-size: 13px; font-weight: 600; }
 .judge-zone .pm-tolist { display: none; color: var(--app-muted); font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .judge-zone .pm-cnt { margin-left: auto; color: var(--app-muted); font-size: 13px; }
@@ -101,7 +101,7 @@
 @media (max-width: 640px) {
   .judge-zone .pm-cell { width: 14px; height: 14px; }
   .judge-zone .pm-grid { gap: 3px; }
-  .judge-zone .pm-bl { height: 14px; margin-left: 8px; font-size: 11px; }
+  .judge-zone .pm-bl { height: 14px; margin-left: 8px; font-size: 12px; }
   .judge-zone .pm-view { margin-left: 0; }
   .judge-zone .pm-tolist { display: inline-flex; align-items: center; min-height: 44px; }
   /* One line of chips that scrolls sideways, instead of a wall of them above the map. */

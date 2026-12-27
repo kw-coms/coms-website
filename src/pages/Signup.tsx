@@ -381,7 +381,7 @@ export default function Signup({ onBack }: { onBack: () => void }) {
                   />
                 )}
                 {isCurrentSignup && (
-                  <p className="shape-cut-sm bg-[var(--app-accent-soft)] px-4 py-3 text-xs leading-5 text-[var(--app-accent-text)]">
+                  <p className="shape-cut-sm bg-[var(--app-accent-soft)] px-4 py-3 text-[13px] leading-5 text-[var(--app-accent-text)]">
                     기수는 입력하지 않아도 됩니다. 올해 들어오는 분은 <strong>{thisYearGeneration}기</strong>이고,
                     해가 바뀌면 {thisYearGeneration + 1}기가 됩니다. 이미 명부에 기수가 등록되어 있으면 그 기수를 그대로 씁니다.
                   </p>
@@ -595,7 +595,7 @@ export default function Signup({ onBack }: { onBack: () => void }) {
               </div>
             </div>
 
-            <p className="text-xs leading-5 text-[var(--app-subtle)]">
+            <p className="text-[13px] leading-5 text-[var(--app-subtle)]">
               이메일 인증 전에는 계정이 생성되지 않아 로그인할 수 없습니다. 인증코드를 확인하면 계정이 생성되고 로그인할 수 있습니다. 명부에 이메일이 등록되어 있지 않으면 운영진이 본인인지 확인한 뒤 계정이 생성됩니다.
             </p>
           </aside>

@@ -47,7 +47,7 @@ function TextInput({ id, label, value, onChange, type = 'text', placeholder, aut
 }) {
   return (
     <div>
-      <label htmlFor={id} className="mb-2 block text-sm text-[var(--theme-body-muted)]/90">{label}</label>
+      <label htmlFor={id} className="mb-2 block text-sm font-semibold text-[var(--theme-body-muted)]">{label}</label>
       <div className={frameClass}>
         <input
           id={id}
@@ -281,8 +281,8 @@ export default function Login({ onCancel, onSuccess, goSignup }: {
         <section className={panelClass}>
           <div className="mb-5 flex flex-col items-center gap-3 text-center sm:mb-6 sm:flex-row sm:items-center sm:gap-4 sm:text-left" data-reveal style={{ '--reveal-delay': '80ms' } as React.CSSProperties}>
             <img src={getLogoAsset('COMs_logo_vec')} alt="KW COM's" className="h-10 w-10 flex-shrink-0 object-contain sm:h-12 sm:w-12" />
-            <div className="min-w-0">
-              <PageHeading className="text-lg font-bold leading-snug sm:text-xl">{stepTitle}</PageHeading>
+            <div className="min-w-0 max-sm:[&_.page-title-row]:justify-center">
+              <PageHeading className="text-xl font-bold leading-snug sm:text-2xl">{stepTitle}</PageHeading>
               <p className="break-keep text-sm leading-5 text-[var(--theme-body-muted)]/85">{stepDescription}</p>
             </div>
           </div>
@@ -434,7 +434,7 @@ export default function Login({ onCancel, onSuccess, goSignup }: {
                 </button>
               </div>
 
-              <p className="mt-4 text-xs leading-5 text-[var(--theme-body-muted)]/80">
+              <p className="mt-4 text-[13px] leading-5 text-[var(--theme-body-muted)]/80">
                 학번이 기억나지 않는 졸업생은 가입 이메일로 로그인하거나 비밀번호를 재설정할 수 있습니다.
               </p>
             </form>

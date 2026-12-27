@@ -23,9 +23,9 @@
 	& .cms-act-kicker,
 	& .cms-act-index {
 		color: var(--app-accent-text);
-		font-size: 0.75rem;
-		font-weight: 750;
-		letter-spacing: 0.055em;
+		font-size: 0.8125rem;
+		font-weight: 600;
+		letter-spacing: 0.015em;
 	}
 
 	& .cms-act-kicker {
@@ -164,7 +164,7 @@
 	& .act-card-title,
 	& .act-founding-title {
 		color: var(--app-text);
-		font-weight: 740;
+		font-weight: 600;
 		letter-spacing: -0.035em;
 	}
 

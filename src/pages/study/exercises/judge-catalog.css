@@ -37,8 +37,9 @@
 .judge-solved { color: var(--verdict-ok); font-size: 14px; font-weight: 700; }
 .judge-schedule { margin: 8px 0 48px; color: var(--app-muted); font-size: 13px; }
 
-.judge-tier { display: inline-flex; align-items: center; gap: 6px; width: fit-content; max-width: 100%; padding: 3px 8px; border-radius: var(--r-sm); font-size: 12px; font-weight: 750; line-height: 1.55; white-space: nowrap; border: 1px solid currentColor; }
-.judge-tier small { font-size: var(--t-caption); font-weight: 650; }
+.judge-tier { display: inline-flex; align-items: center; gap: 6px; width: fit-content; max-width: 100%; padding: 3px 8px; border-radius: var(--r-sm); font-size: 13px; font-weight: 600; line-height: 1.55; white-space: nowrap; border: 1px solid currentColor; }
+.judge-tier small { font-size: inherit; font-weight: 500; }
+.judge-catalog .ui-chip { font-size: 13px; font-weight: 500; line-height: 1.4; }
 .judge-tier[data-family='unrated'] { color: var(--app-muted); }
 .judge-tier[data-family='bronze'] { color: #c78960; }
 .judge-tier[data-family='silver'] { color: #a8b8ce; }

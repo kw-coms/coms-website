@@ -181,9 +181,9 @@ function MemberDraw({ memberId }: { memberId?: number | string }) {
                 이름 <span className="text-[var(--app-accent-text)]">{names.length}명</span>
               </label>
               <div className="flex flex-wrap gap-1.5">
-                {memberId != null && <button type="button" onClick={() => setImporting((open) => !open)} aria-expanded={importing} className="apple-action-secondary min-h-8 max-sm:min-h-11 px-3 text-xs">가져오기</button>}
-                <button type="button" onClick={() => changeText(SAMPLE.join('\n'))} className="apple-action-secondary min-h-8 max-sm:min-h-11 px-3 text-xs">예시 넣기</button>
-                <button type="button" onClick={() => { changeText(''); setResult(null) }} disabled={!text && !result} className="apple-action-secondary min-h-8 max-sm:min-h-11 px-3 text-xs disabled:cursor-not-allowed disabled:opacity-50">지우기</button>
+                {memberId != null && <button type="button" onClick={() => setImporting((open) => !open)} aria-expanded={importing} className="apple-action-secondary min-h-8 max-sm:min-h-11 px-3 text-[13px]">가져오기</button>}
+                <button type="button" onClick={() => changeText(SAMPLE.join('\n'))} className="apple-action-secondary min-h-8 max-sm:min-h-11 px-3 text-[13px]">예시 넣기</button>
+                <button type="button" onClick={() => { changeText(''); setResult(null) }} disabled={!text && !result} className="apple-action-secondary min-h-8 max-sm:min-h-11 px-3 text-[13px] disabled:cursor-not-allowed disabled:opacity-50">지우기</button>
               </div>
             </div>
             {importing && (
@@ -204,14 +204,14 @@ function MemberDraw({ memberId }: { memberId?: number | string }) {
               className="coms-draw-names"
               aria-describedby="drawNamesHelp"
             />
-            <p id="drawNamesHelp" className="mt-2 text-xs text-[var(--app-muted)]">
+            <p id="drawNamesHelp" className="mt-2 text-[13px] text-[var(--app-muted)]">
               {memberId == null ? '로그인하면 이 브라우저의 내 계정에 이름과 마지막 결과를 저장합니다.' : '이름과 마지막 결과는 이 브라우저의 내 계정에만 저장됩니다. 지우거나 로그아웃하면 사라집니다.'}
             </p>
             {duplicates.length > 0 && (
-              <p className="mt-1 text-xs font-semibold text-amber-600 dark:text-amber-300">같은 이름이 여러 번 있습니다: {duplicates.join(', ')}</p>
+              <p className="mt-1 text-[13px] font-semibold text-amber-600 dark:text-amber-300">같은 이름이 여러 번 있습니다: {duplicates.join(', ')}</p>
             )}
             {dropped > 0 && (
-              <p className="mt-1 text-xs font-semibold text-amber-600 dark:text-amber-300">{MAX_DRAW_NAMES}명까지만 씁니다. 뒤의 {dropped}명은 빠졌습니다.</p>
+              <p className="mt-1 text-[13px] font-semibold text-amber-600 dark:text-amber-300">{MAX_DRAW_NAMES}명까지만 씁니다. 뒤의 {dropped}명은 빠졌습니다.</p>
             )}
           </div>
 
@@ -243,7 +243,7 @@ function MemberDraw({ memberId }: { memberId?: number | string }) {
                 {poolEmpty ? '처음부터 다시' : rolling ? '섞는 중...' : current.action}
               </button>
             </div>
-            <p className="mt-2 min-h-5 text-xs text-[var(--app-muted)]">
+            <p className="mt-2 min-h-5 text-[13px] text-[var(--app-muted)]">
               {!enough
                 ? '이름을 두 명 이상 넣어 주세요.'
                 : mode === 'pick' && skipPicked
@@ -254,7 +254,7 @@ function MemberDraw({ memberId }: { memberId?: number | string }) {
             </p>
 
             {mode === 'teams' && TEAM_MATE && (
-              <p className="text-xs text-[var(--app-muted)]">
+              <p className="text-[13px] text-[var(--app-muted)]">
                 역할이나 조건을 맞춰 나누려면{' '}
                 <a href={TEAM_MATE.href} target="_blank" rel="noopener noreferrer" className="font-semibold text-[var(--app-accent-text)] underline underline-offset-2">{TEAM_MATE.title}</a>
                 를 쓰세요. 여기서는 인원만 고르게 나눕니다.
@@ -269,7 +269,7 @@ function MemberDraw({ memberId }: { memberId?: number | string }) {
                     <li key={teamIndex} className="coms-draw-team" style={{ '--i': teamIndex } as React.CSSProperties}>
                       <p className="coms-draw-team-head">
                         <span>{teamIndex + 1}조</span>
-                        <span className="text-xs font-semibold text-[var(--app-muted)]">{team.length}명</span>
+                        <span className="text-[13px] font-semibold text-[var(--app-muted)]">{team.length}명</span>
                       </p>
                       <ul className="mt-2 flex flex-wrap gap-1.5">
                         {team.map((name, index) => (
@@ -300,7 +300,7 @@ function MemberDraw({ memberId }: { memberId?: number | string }) {
             </div>
             {result && !rolling && (
               <div className="mt-3 flex justify-end">
-                <button type="button" onClick={copy} className="apple-action-secondary inline-flex min-h-9 items-center gap-1.5 px-3 text-xs">
+                <button type="button" onClick={copy} className="apple-action-secondary inline-flex min-h-9 items-center gap-1.5 px-3 text-[13px]">
                   <Copy size={13} aria-hidden="true" />
                   결과 복사
                 </button>
@@ -324,7 +324,7 @@ function Stepper({ label, unit, value, min, max, onChange }: {
 }) {
   return (
     <div className="coms-draw-stepper" role="group" aria-label={label}>
-      <span className="text-xs font-bold text-[var(--app-muted)]">{label}</span>
+      <span className="text-[13px] font-bold text-[var(--app-muted)]">{label}</span>
       <button type="button" onClick={() => onChange(Math.max(min, value - 1))} disabled={value <= min} aria-label={`${label} 줄이기`}>
         <Minus size={14} aria-hidden="true" />
       </button>
@@ -359,16 +359,16 @@ function ImportPanel({ onPick }: { onPick: (names: string[]) => void }) {
       setBusy(false)
     }
   }
-  const row = 'apple-action-secondary flex min-h-11 w-full items-center justify-between gap-2 px-3 text-left text-xs disabled:opacity-50'
+  const row = 'apple-action-secondary flex min-h-11 w-full items-center justify-between gap-2 px-3 text-left text-[13px] disabled:opacity-50'
 
   return (
     <div className="mt-2 space-y-3 rounded-lg border border-[var(--app-hairline)] p-3" aria-label="이름 가져오기" role="group">
       <div>
-        <p className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-[var(--app-text)]"><UsersRound size={13} aria-hidden="true" />모임 신청자</p>
-        {gatherings.isLoading && <p className="text-xs text-[var(--app-muted)]">불러오는 중...</p>}
+        <p className="mb-1.5 flex items-center gap-1.5 text-[13px] font-bold text-[var(--app-text)]"><UsersRound size={13} aria-hidden="true" />모임 신청자</p>
+        {gatherings.isLoading && <p className="text-[13px] text-[var(--app-muted)]">불러오는 중...</p>}
         {gatherings.isError && <ErrorState title="모임 목록을 불러오지 못했습니다." onRetry={() => void gatherings.refetch()} />}
         {gatherings.isSuccess && (gatherings.data.length === 0
-          ? <p className="text-xs text-[var(--app-muted)]">신청을 받은 모임이 없습니다.</p>
+          ? <p className="text-[13px] text-[var(--app-muted)]">신청을 받은 모임이 없습니다.</p>
           : (
             <ul className="space-y-1.5">
               {gatherings.data.map((gathering) => (
@@ -384,11 +384,11 @@ function ImportPanel({ onPick }: { onPick: (names: string[]) => void }) {
       </div>
       {manager && (
         <div>
-          <p className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-[var(--app-text)]"><Users size={13} aria-hidden="true" />출석한 사람</p>
-          {sessions.isLoading && <p className="text-xs text-[var(--app-muted)]">불러오는 중...</p>}
+          <p className="mb-1.5 flex items-center gap-1.5 text-[13px] font-bold text-[var(--app-text)]"><Users size={13} aria-hidden="true" />출석한 사람</p>
+          {sessions.isLoading && <p className="text-[13px] text-[var(--app-muted)]">불러오는 중...</p>}
           {sessions.isError && <ErrorState title="출석 목록을 불러오지 못했습니다." onRetry={() => void sessions.refetch()} />}
           {sessions.isSuccess && (sessions.data.length === 0
-            ? <p className="text-xs text-[var(--app-muted)]">출석 기록이 없습니다.</p>
+            ? <p className="text-[13px] text-[var(--app-muted)]">출석 기록이 없습니다.</p>
             : (
               <ul className="space-y-1.5">
                 {sessions.data.map((session) => (
