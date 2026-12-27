@@ -1,3 +1,4 @@
+import { OPEN_APPEARANCE_EVENT } from '../utils/useAppearanceTheme'
 import FooterBottom from './FooterBottom'
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { Link, useLocation } from 'react-router-dom'
@@ -43,8 +44,6 @@ const subscribeReduced = (notify: () => void) => {
   return () => mq.removeEventListener('change', notify)
 }
 const isReduced = () => window.matchMedia(REDUCED_QUERY).matches
-
-export const OPEN_APPEARANCE_EVENT = 'coms:open-appearance'
 
 export default function AppearanceControl({
   accentColor,
