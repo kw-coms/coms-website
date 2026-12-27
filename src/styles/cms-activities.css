@@ -34,7 +34,7 @@
 
 	& .act-title {
 		font-size: clamp(2.25rem, 4vw, 3.25rem);
-		letter-spacing: -0.055em;
+		letter-spacing: -0.035em;
 	}
 
 	& .cms-act-lede {
@@ -86,8 +86,8 @@
 
 	& .act-jump b {
 		font-size: 1.55rem;
-		font-weight: 760;
-		letter-spacing: -0.06em;
+		font-weight: 650;
+		letter-spacing: -0.038em;
 	}
 
 	& .act-jump span {
@@ -126,8 +126,8 @@
 
 	& .act-term-title {
 		font-size: clamp(1.65rem, 2.5vw, 2.35rem);
-		font-weight: 760;
-		letter-spacing: -0.055em;
+		font-weight: 650;
+		letter-spacing: -0.035em;
 		line-height: 1.2;
 		text-wrap: balance;
 	}

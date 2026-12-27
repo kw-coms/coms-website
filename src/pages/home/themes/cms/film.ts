@@ -10,16 +10,39 @@ function ease(x: number, a: number, b: number) {
 // Keep the previous frame on screen until the next one is decoded, even on a fast reverse scroll.
 function player(image: HTMLImageElement, prefix: string, frames: number) {
   let requested = image.getAttribute('src')
+  let sequence = 0
+  let shown = 0
   return (progress: number, override?: string) => {
     const frame = String(Math.round(clamp(progress) * (frames - 1))).padStart(prefix ? 2 : 3, '0')
     const src = override ?? '/cms/' + prefix + frame + '.webp'
     if (requested === src) return
     requested = src
+    const ticket = ++sequence
     const pending = new Image()
     pending.onload = () => {
-      if (image.isConnected && requested === src) image.src = src
+      // On a cold connection the next pose may be requested before this one loads.
+      if (!image.isConnected || ticket <= shown) return
+      shown = ticket
+      image.src = src
     }
     pending.src = src
+  }
+}
+
+export function mountCompactOpening(stage: HTMLElement) {
+  const cube = stage.querySelector<HTMLImageElement>('.cms-home__cube')!
+  const paint = player(cube, '', 48)
+  let frame = 0
+  const opening = attachOpening(stage, () => {
+    if (!frame) frame = requestAnimationFrame(() => {
+      frame = 0
+      paint(0, opening.sample(0))
+    })
+  })
+  return () => {
+    cancelAnimationFrame(frame)
+    opening.dispose()
+    paint(0)
   }
 }
 
@@ -48,6 +71,8 @@ export function mountFilm(root: HTMLElement, calm: boolean, onChange: (step: num
   }
   let frame = 0
   let current = -1
+  let position = 0
+  let lastDraw = 0
   // The last cube and first C share a contour. Decode both before the crossfade.
   if (!calm) {
     for (const src of ['/cms/047.webp', '/cms/0-00.webp']) {
@@ -65,7 +90,16 @@ export function mountFilm(root: HTMLElement, calm: boolean, onChange: (step: num
       current = step
       onChange(step)
     }
-    const p = calm ? stops[step] : pos
+    // Ease wheel notches without delaying native scrolling or restored positions.
+    const now = performance.now()
+    const dt = lastDraw ? Math.min(32, now - lastDraw) : 0
+    lastDraw = now
+    if (calm || !dt || pos === 0 || Math.abs(pos - position) > .18 || Math.abs(pos - position) < .0001) position = pos
+    else {
+      position += (pos - position) * (1 - Math.exp(-dt / 46))
+      queue()
+    }
+    const p = calm ? stops[step] : position
     const end = ease(p, .855, .97)
     const set = (key: string, value: number) => stage.style.setProperty('--' + key, String(value))
     set('cover', 1 - ease(p, .025, .13))

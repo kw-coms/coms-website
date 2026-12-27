@@ -503,6 +503,33 @@ test.describe('first visit', () => {
   })
 })
 
+test('CMS compact has its own opening, responsive S and a still reduced-motion state', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.addInitScript(() => {
+    localStorage.setItem('kwcoms-appearance-theme:v1', 'cms')
+    localStorage.setItem('kwcoms-home-layout:v1', 'scenes')
+    localStorage.setItem('kwcoms-perf-mode:v1', 'full')
+    sessionStorage.setItem('kwcoms-cms-hint:v1', '1')
+  })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  const mark = page.locator('.cms-cover h1 svg')
+  await expect(mark).toBeVisible()
+  const shape = await mark.locator('path').evaluateAll(paths => paths.map(path => path.getAttribute('d')))
+  expect(await page.locator('.cms-demo svg path').evaluateAll(paths => paths.map(path => path.getAttribute('d')))).toEqual(shape)
+  await page.locator('.cms-cover button').click()
+  const cube = page.locator('.cms-home__cube')
+  await expect(cube).toHaveAttribute('src', /\/cms\/open\/0-0[1-8]\.webp/)
+  const logo = page.locator('.cms-home h1 svg')
+  expect(await logo.locator('path').evaluateAll(paths => paths.map(path => path.getAttribute('d')))).toEqual(shape)
+  const box = await logo.boundingBox()
+  await page.mouse.move(box.x + box.width * .91, box.y + box.height * .6)
+  await expect(cube).toHaveAttribute('src', '/cms/open/2-08.webp')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(cube).toHaveAttribute('src', '/cms/000.webp')
+  await expect(logo.locator('path').last()).toHaveCSS('transform', 'none')
+})
+
 test('CMS opening plays once, maps each initial to its face, and yields to scrolling', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.addInitScript(() => {

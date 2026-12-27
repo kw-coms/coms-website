@@ -1,10 +1,21 @@
+:root[data-appearance-theme='cms'] :is(.cms-home,.cms-film) {
+  & h1 path {
+    transform:translateY(var(--lift,0px));
+    color:color-mix(in srgb, var(--cms-blue), #6bbaff var(--light,0%));fill:currentColor;
+    transition:transform 230ms cubic-bezier(.2,.75,.25,1),color 230ms cubic-bezier(.2,.75,.25,1);
+  }
+  & :is(.cms-share,#about.cms-home__group) h2 { letter-spacing:-.02em; }
+  & :is(.cms-share,#about.cms-home__group) h2 img { margin-right:-.28em; filter:brightness(.73) saturate(1.55) contrast(1.13); }
+  @media(prefers-reduced-motion:reduce) { & h1 path {transition:none;transform:none} }
+}
+
 :root[data-appearance-theme='cms'] .cms-film {
   --gap: 6vw;
   position: relative;
   height: 680svh;
   color: var(--cms-ink);
   background: var(--cms-sky);
-  letter-spacing: -.035em;
+  letter-spacing: -.018em;
   word-break: keep-all;
 
   & .cms-pin {
@@ -39,11 +50,6 @@
     filter:drop-shadow(0 24px 25px #075bd528);opacity:var(--cube);pointer-events:none;
   }
   & h1 svg { display:block;width:min(53.8vw,77.4svh);height:auto;overflow:visible; }
-  & h1 path {
-    transform:translateY(var(--lift,0px));
-    color:color-mix(in srgb, var(--cms-blue), #6bbaff var(--light,0%));fill:currentColor;
-    transition:transform 145ms ease-out,color 145ms ease-out;
-  }
   & .cms-cube { display:block;width:100%;height:100%;object-fit:contain; }
   & .cms-pin[data-moving] h1 path {transition:none}
   @media(min-width:821px) and (max-aspect-ratio: 3/2) {
@@ -52,18 +58,18 @@
     & .cms-meta p {max-width:13em}
   }
   @media(max-width:820px) { & h1 svg {width:min(84vw,43svh)} }
-  @media(prefers-reduced-motion:reduce) { & h1 path {transition:none;transform:none} }
+
   & .cms-meta { position:absolute;left:var(--gap);bottom:12%;z-index:2; }
   & small { font-size:clamp(13px,1.03vw,18px);font-weight:640;color:var(--cms-muted); }
-  & .cms-meta p { font-size:min(2.06vw,3.8svh);line-height:1.2;font-weight:720;letter-spacing:-.055em;margin:8px 0; }
+  & .cms-meta p { font-size:min(2.06vw,3.8svh);line-height:1.2;font-weight:650;letter-spacing:-.036em;margin:8px 0; }
   & .cms-links { display:flex;align-items:center;gap:8px 22px;flex-wrap:wrap;font-size:clamp(14px,1.08vw,18px);font-weight:650;color:var(--cms-blue); }
   & .cms-links :is(button,a) { display:inline-flex;align-items:center;min-height:38px; }
   & .cms-links :is(button,a):hover { text-decoration:underline;text-underline-offset:5px; }
   & .cms-pass { opacity:0;position:absolute;inset:0;pointer-events:none; }
   & .cms-pass:not([inert]) a { pointer-events:auto; }
   & .cms-pass h2 {
-    position:absolute;display:flex;align-items:center;font-size:min(22vw,30svh);font-weight:760;
-    line-height:1;letter-spacing:-.085em;transform:translate(-50%,-50%);left:50%;top:31%;
+    position:absolute;display:flex;align-items:center;font-size:min(22vw,30svh);font-weight:655;
+    line-height:1;letter-spacing:-.042em;transform:translate(-50%,-50%);left:50%;top:31%;
   }
   & .cms-pass h2 img {
     width:1.32em;max-width:none;height:1.32em;margin:0 -.23em 0 -.26em;object-fit:contain;
@@ -79,7 +85,7 @@
     position:absolute;bottom:13%;width:min(86%,760px);left:50%;transform:translateX(-50%);
     text-align:center;opacity:var(--copy);
   }
-  & .cms-copy strong { font-size:min(3.3vw,5.1svh);line-height:1.17;letter-spacing:-.06em;font-weight:715; }
+  & .cms-copy strong { font-size:min(3.3vw,5.1svh);line-height:1.24;letter-spacing:-.038em;font-weight:650; }
   & :is(.cms-copy,.cms-invite) p { margin:12px 0;color:var(--cms-muted);line-height:1.55;font-size:clamp(16px,min(1.45vw,2.4svh),24px); }
   & .cms-copy .cms-links { justify-content:center; }
   & .cms-make h2 { left:30%;top:32%;font-size:min(18vw,25svh); }
@@ -99,12 +105,14 @@
     background:color-mix(in srgb,var(--app-surface) calc(var(--render)*92%),transparent);
     box-shadow:0 12px 46px rgb(14 70 167 / calc(var(--render)*.13));
   }
-  & .cms-demo b { font-family:var(--app-font,inherit);font-size:calc(1em + 1.6vw * var(--render));letter-spacing:-.065em; }
+  & .cms-demo b { flex:none;width:calc(3.4em + 7vw * var(--render)); }
+  & .cms-demo svg { display:block;width:100%;height:auto }
+  & .cms-demo::before {content:"";position:absolute;inset:0 auto 0 5%;width:1px;background:var(--cms-blue);opacity:calc(.35 * var(--publish))}
   & .cms-tag { opacity:calc(1 - var(--render));font-weight:400; }
-  & .cms-mini { display:flex;gap:2vw;opacity:calc(var(--render) - var(--publish));font:600 1.15vw system-ui;color:var(--cms-ink);white-space:nowrap;width:calc(var(--render)*27vw - var(--publish)*27vw);overflow:hidden;justify-content:center; }
-  & .cms-volume { position:absolute;bottom:12%;opacity:var(--publish);font:600 1.2vw system-ui;white-space:nowrap; }
+  & .cms-mini { display:flex;gap:2vw;opacity:calc(var(--render) - var(--publish));font:550 1.15vw var(--app-font,sans-serif);color:var(--cms-ink);white-space:nowrap;width:calc(var(--render)*27vw - var(--publish)*27vw);overflow:hidden;justify-content:center; }
+  & .cms-volume { position:absolute;bottom:12%;opacity:var(--publish);font-size:clamp(13px,1.15vw,20px);font-family:var(--app-font,sans-serif);font-weight:550;letter-spacing:-.015em;white-space:nowrap; }
   & .cms-invite { position:absolute;top:50%;left:51%;width:40%;transform:translateY(-50%);opacity:var(--join); }
-  & .cms-invite h2 { font-size:min(7vw,11svh);line-height:1.05;letter-spacing:-.075em;font-weight:750;margin:2svh 0; }
+  & .cms-invite h2 { font-size:min(7vw,11svh);line-height:1.05;letter-spacing:-.045em;font-weight:660;margin:2svh 0; }
   & .cms-apply { background:var(--app-accent);color:var(--app-accent-on);border-radius:30px;padding:11px 22px; }
   & .cms-steps { position:absolute;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:1.1vw;white-space:nowrap;color:var(--cms-muted);font-size:14px;font-weight:650; }
   & .cms-steps button { padding:10px;min-height:42px;border-bottom:2px solid transparent; }
@@ -124,7 +132,7 @@
     & .cms-demo { width:79%;height:9svh;top:44%;left:50%;transform:translate(-50%,-50%);font-size:16px; }
     & .cms-volume { bottom:auto;right:8%;font-size:12px; }
     & .cms-mini { font-size:11px;gap:8px; }
-    & .cms-demo b { font-size:19px; }
+    & .cms-demo b { width:calc(52px + 6vw * var(--render));transform:translateX(calc(-18vw * var(--publish))) }
     & .cms-tag { width:calc(3em - 3em * var(--render));overflow:hidden; }
     & .cms-invite { top:45%;width:88%;left:6%;text-align:center;transform:none; }
     & .cms-invite h2 {font-size:min(10vw,6svh);margin:1vh 0; }
