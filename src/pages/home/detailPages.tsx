@@ -1,3 +1,5 @@
+import { lazy } from 'react'
+import { useAppearanceTheme } from '../../utils/useAppearanceTheme'
 import PageHeading from '../../components/PageHeading'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation } from 'react-router-dom'
@@ -20,6 +22,9 @@ import { useScrollReveal } from '../../hooks/useScrollReveal'
 // The guest photo note reuses .act-guest-note; import it here so /about does not depend on ActivityTimeline's import.
 import '../../components/activities/activities.css'
 import { LearningStackVisual, ProjectLabVisual } from './HomeVisuals'
+
+const CmsAbout = lazy(() => import('./themes/cms/CmsAbout'))
+const CmsProjects = lazy(() => import('./themes/cms/CmsProjects'))
 
 const ABOUT_ACTIVITIES = [
   { title: '세미나와 스터디', body: '프로그래밍 기초, 웹 개발, 알고리즘, Arduino를 함께 배우고 실습합니다.', to: '/activities', label: '활동 보기', icon: BookOpen },
@@ -95,6 +100,7 @@ function AboutPhotos() {
 }
 
 export function AboutPage() {
+  if (useAppearanceTheme() === 'cms') return <CmsAbout numbers={<AboutNumbers />} photos={<AboutPhotos />} />
   return (
     <div className="about-story apple-detail-page theme-home">
       <main className="about-story__main apple-detail-main">
@@ -246,6 +252,7 @@ function RecentWorks() {
 }
 
 export function ProjectsDetailPage() {
+  if (useAppearanceTheme() === 'cms') return <CmsProjects />
   return (
     <DetailStoryPage
       className="projects-page"

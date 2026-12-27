@@ -5,6 +5,7 @@ import type { AppearanceTheme } from './themeColors'
 // only afterwards, so the page never paints half-styled. The <link> goes right after the entry
 // stylesheet: a runtime switch then has the same cascade order as a fresh load.
 const urls: Partial<Record<AppearanceTheme, () => Promise<{ default: string }>>> = {
+  cms: () => import('../styles/themes/cms.css?url'),
   terminal: () => import('../styles/themes/terminal.css?url'),
   retro: () => import('../styles/themes/retro.css?url'),
   blueprint: () => import('../styles/themes/blueprint.css?url'),

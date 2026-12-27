@@ -428,12 +428,12 @@ function* sourceFiles(dir) {
   }
 }
 
-test('the judge frame is sandboxed without allow-same-origin and is not a srcdoc frame', () => {
+test('the shared home judge frame is sandboxed without allow-same-origin and is not a srcdoc frame', () => {
   assert.equal(SANDBOX_ATTRIBUTE, 'allow-scripts')
   assert.equal(SANDBOX_URL, '/judge-sandbox.html')
   const dir = new URL('../src/pages/study/exercises/liveJudge', import.meta.url).pathname
   let frameSeen = false
-  for (const path of sourceFiles(dir)) {
+  for (const path of [...sourceFiles(dir), 'src/pages/home/kit/JudgePanel.tsx']) {
     const text = readFileSync(path, 'utf8')
     const code = text.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')
     assert.doesNotMatch(code, /allow-same-origin/, `${path} must not allow the site's origin`)
@@ -445,7 +445,7 @@ test('the judge frame is sandboxed without allow-same-origin and is not a srcdoc
       assert.match(code, /src=\{SANDBOX_URL\}/)
     }
   }
-  assert.ok(frameSeen, 'the card renders the sandbox iframe')
+  assert.ok(frameSeen, 'the home judge renders the sandbox iframe')
 })
 
 test('nginx serves the sandbox page with its own sandboxed CSP and leaves the site CSP alone', () => {
@@ -540,7 +540,7 @@ test('the A4 tokens stay inside .judge-zone and the zone wraps only the algorith
   for (const selector of selectors) {
     for (const part of selector.replace(/:is\([^)]*\)/g, ':is()').split(',')) assert.match(part.trim(), /^(:root(\[[^\]]*\])? )?\.judge-zone\b/, `unscoped selector: ${part.trim()}`)
   }
-  for (const file of ['liveJudge/live-judge.css', 'liveJudge/problem-map.css', 'liveJudge/map-fold.css']) {
+  for (const file of ['liveJudge/problem-map.css', 'liveJudge/map-fold.css']) {
     const text = read(`src/pages/study/exercises/${file}`).replace(/\/\*[\s\S]*?\*\//g, '').replace(/@keyframes[^{]+\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '')
     for (const m of text.matchAll(/(?:^|\})\s*([^{}@]+)\{/g)) {
       for (const part of m[1].split(',')) assert.match(part.trim(), /^(:root[^ ]* )?\.judge-zone\b/, `${file}: unscoped selector: ${part.trim()}`)
@@ -553,9 +553,11 @@ test('the A4 tokens stay inside .judge-zone and the zone wraps only the algorith
   assert.ok(paths.every((path) => path.startsWith('/study/algorithms') || path.startsWith('/study/ctf')), paths.join(' '))
 })
 
-test('only the visitor path imports the demo; the member path does not', () => {
+test('the algorithm hub has no visitor live judge or reserved slot', () => {
   const page = read('src/pages/study/exercises/AlgorithmPage.tsx')
-  assert.match(page, /const LiveJudge = lazy\(\(\) => import\('\.\/liveJudge\/LiveJudge'\)\)/)
-  assert.doesNotMatch(page, /^import .*liveJudge\/LiveJudge/m)
-  assert.match(page, /!user && !loading && <div className="judge-live">/)
+  const styles = read('src/pages/study/exercises/judge-zone.css')
+  assert.doesNotMatch(page, /LiveJudge|judge-live|liveNumber/)
+  assert.doesNotMatch(styles, /judge-live/)
+  assert.match(page, /<ProblemMap /)
+  assert.match(page, /<section className="judge-catalog-list"/)
 })

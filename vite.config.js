@@ -81,7 +81,7 @@ export const pwaOptions = {
     // The SPA shell plus the documents a page embeds or links straight to (the two sandboxes, the hackathon
     // share page). The prerendered per-page .html files (study/*.html, about.html, ...) are for crawlers and
     // first requests; navigateFallback answers them with index.html.
-    globPatterns: ['index.html', '*-sandbox.html', 'hackathon/share.html', '**/*.{js,css,svg,png,woff,woff2}'],
+    globPatterns: ['index.html', 'cms/000.webp', 'cms/?-18.webp', '*-sandbox.html', 'hackathon/share.html', '**/*.{js,css,svg,png,woff,woff2}'],
     // Layer push + notificationclick handlers onto the generated SW without
     // rewriting to injectManifest — the script is served verbatim from /public
     // and only adds event listeners, leaving the precache/offline logic intact.
@@ -167,7 +167,7 @@ const judgeSandboxHeaders = (server) => {
 }
 const judgeSandboxHeadersPlugin = { name: 'judge-sandbox-headers', configureServer: judgeSandboxHeaders, configurePreviewServer: judgeSandboxHeaders }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   // sentryVitePlugin must come AFTER react/tailwind so it sees the final build output.
   plugins: [judgeSandboxHeadersPlugin, react(), tailwindcss(), pwaPlugin, publicPageHtmlPlugin, ...sentryPlugins, ...analyzePlugins],
   define: {
@@ -214,9 +214,12 @@ export default defineConfig({
     },
   },
 
+  // Browser fixtures use the static preview. Only dev and the real-backend lane should contact local services.
+  preview: { proxy: {} },
   server: {
     port: 3000,
     proxy: {
+      ...(mode === 'cms' ? { '/lab/': { target: 'http://127.0.0.1:4311', changeOrigin: true, ws: true } } : {}),
       '/api': {
         target: 'http://localhost:8080',
         changeOrigin: true,
@@ -228,4 +231,4 @@ export default defineConfig({
       }
     }
   }
-})
+}))

@@ -31,6 +31,7 @@ public class SiteSettingsService {
             new SiteSettingsResponse.ContactLink("Mail", "mailto:kwcoms69@gmail.com")
     );
 
+    private static final Set<String> PRIVATE_DISCORD_HOSTS = Set.of("discord.gg", "discord.com", "discordapp.com");
     private static final int MAX_CHANNELS = 20;
     private static final Set<String> CHANNEL_GROUPS = Set.of("MUST", "ACTIVITY", "OTHER");
 
@@ -161,7 +162,7 @@ public class SiteSettingsService {
         applyRecruitMode(settings, request);
         settings.setHomeHeroTitle(required(request.homeHeroTitle(), "Home hero title is required."));
         settings.setHomeHeroCopy(required(request.homeHeroCopy(), "Home hero copy is required."));
-        settings.setContactLinksJson(writeContactLinks(normalizeContactLinks(request.contactLinks())));
+        settings.setContactLinksJson(writeContactLinks(normalizeContactLinks(request.contactLinks(), readContactLinks(settings.getContactLinksJson()))));
         if (request.askInboxEmail() != null) {
             String rawInbox = request.askInboxEmail();
             String inbox = rawInbox.trim();
@@ -254,7 +255,9 @@ public class SiteSettingsService {
                 settings.getRecruitHeadline(),
                 settings.getHomeHeroTitle(),
                 settings.getHomeHeroCopy(),
-                readContactLinks(settings.getContactLinksJson()),
+                readContactLinks(settings.getContactLinksJson()).stream()
+                        .filter(link -> !isDiscordHost(link.href()))
+                        .toList(),
                 settings.getCreatedAt(),
                 settings.getUpdatedAt(),
                 mailEnabled && !settings.getAskInboxEmail().isBlank(),
@@ -269,25 +272,50 @@ public class SiteSettingsService {
                 publicFields.id(), publicFields.semesterLabel(), publicFields.recruitmentStatus(),
                 publicFields.recruitmentPeriod(), publicFields.recruitCohort(), publicFields.recruitFee(),
                 publicFields.recruitRoom(), publicFields.recruitHeadline(), publicFields.homeHeroTitle(), publicFields.homeHeroCopy(),
-                publicFields.contactLinks(), publicFields.createdAt(), publicFields.updatedAt(),
+                readContactLinks(settings.getContactLinksJson()), publicFields.createdAt(), publicFields.updatedAt(),
                 publicFields.askEnabled(), settings.getAskInboxEmail(),
                 publicFields.recruitMode(), publicFields.recruitStartAt(), publicFields.recruitEndAt(),
                 publicFields.recruitApplyUrl()
         );
     }
 
-    private List<SiteSettingsResponse.ContactLink> normalizeContactLinks(List<SiteSettingsRequest.ContactLinkRequest> links) {
+    private List<SiteSettingsResponse.ContactLink> normalizeContactLinks(List<SiteSettingsRequest.ContactLinkRequest> links,
+                                                                             List<SiteSettingsResponse.ContactLink> existing) {
         List<SiteSettingsResponse.ContactLink> normalized = (links == null ? List.<SiteSettingsRequest.ContactLinkRequest>of() : links)
                 .stream()
                 .map(link -> new SiteSettingsResponse.ContactLink(
                         required(link.label(), "Contact label is required."),
-                        validatedContactHref(link.href())
+                        validatedPublicContactHref(link.href(), existing)
                 ))
                 .toList();
         if (normalized.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least one contact link is required.");
         }
         return normalized;
+    }
+
+    private String validatedPublicContactHref(String value, List<SiteSettingsResponse.ContactLink> existing) {
+        String href = validatedContactHref(value);
+        if (isDiscordHost(href) && existing.stream().noneMatch(link -> link.href().equals(href))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Discord 초대 링크는 공개 연락처에 넣을 수 없어요. 회원 전용 동아리 채널에 등록해 주세요.");
+        }
+        return href;
+    }
+
+    private boolean isDiscordHost(String href) {
+        try {
+            String host = new URI(href).getHost();
+            if (host == null) return false;
+            host = host.toLowerCase(Locale.ROOT);
+            while (host.endsWith(".")) host = host.substring(0, host.length() - 1);
+            for (String domain : PRIVATE_DISCORD_HOSTS) {
+                if (host.equals(domain) || host.endsWith("." + domain)) return true;
+            }
+        } catch (URISyntaxException ignored) {
+            // Existing malformed links cannot match a Discord host.
+        }
+        return false;
     }
 
     private String validatedContactHref(String value) {

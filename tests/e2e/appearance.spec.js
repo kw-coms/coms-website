@@ -35,7 +35,7 @@ test('home layout switches independently of the site theme and survives reload',
   await openFromFooter(page)
   await layouts.getByRole('radio', { name: '한눈에 보기' }).click()
   await expect(page.locator('.bp-home').getByRole('link', { name: /오늘의 문제/ })).toHaveAttribute('href', '/study/algorithms#daily-challenge')
-  await dialog(page).getByRole('radiogroup', { name: '사이트 테마' }).getByRole('radio', { name: '기본' }).click()
+  await dialog(page).getByRole('radiogroup', { name: '사이트 테마' }).getByRole('radio', { name: '클래식' }).click()
   await expect(page.getByRole('navigation', { name: '지금 둘러보기' }).getByRole('link', { name: /오늘의 문제/ })).toHaveAttribute('href', '/study/algorithms#daily-challenge')
 })
 
@@ -208,7 +208,7 @@ test.describe('desktop popover', () => {
     await openFromFooter(page)
     const themes = dialog(page).getByRole('radiogroup', { name: '사이트 테마' })
     const choice = (name) => themes.getByRole('radio', { name, exact: true })
-    await choice('기본').focus()
+    await choice('클래식').focus()
     await page.keyboard.press('ArrowRight')
     await expect(choice('터미널')).toBeFocused()
     await expect(choice('터미널')).toHaveAttribute('aria-checked', 'true')
@@ -221,7 +221,7 @@ test.describe('desktop popover', () => {
     await dialog(page).getByText('폰트와 색상', { exact: true }).click()
     await dialog(page).getByLabel('커스텀 색상 선택').fill('#227a4a')
     await expect.poll(accent).toBe('#227a4a')
-    await choice('기본').click()
+    await choice('클래식').click()
     await expect.poll(accent).toBe('#7440bc')
     await choice('터미널').click()
     await expect.poll(accent).toBe('#227a4a')
@@ -396,7 +396,7 @@ test('folio theme turns the aligned layout on and picking another theme turns it
   await page.goto('/')
   await openFromFooter(page)
   const themes = dialog(page).getByRole('radiogroup', { name: '사이트 테마' })
-  await expect(themes.getByRole('radio')).toHaveCount(6)
+  await expect(themes.getByRole('radio')).toHaveCount(7)
   await themes.getByRole('radio', { name: '폴리오' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-appearance-theme', 'folio')
   await expect(page.locator('html')).toHaveAttribute('data-appearance-layout', 'aligned')
@@ -404,7 +404,101 @@ test('folio theme turns the aligned layout on and picking another theme turns it
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-appearance-layout', 'aligned')
   await openFromFooter(page)
-  await themes.getByRole('radio', { name: '기본' }).click()
+  await themes.getByRole('radio', { name: '클래식' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-appearance-theme', 'standard')
   await expect(page.locator('html')).not.toHaveAttribute('data-appearance-layout', /.*/)
+})
+
+for (const width of [320, 390, 1440]) {
+  test(`CMS keeps both home layouts and the question widget reachable at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 844 })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.addInitScript(() => {
+      localStorage.setItem('kwcoms-appearance-theme:v1', 'cms')
+      localStorage.setItem('kwcoms-home-layout:v1', 'scenes')
+    })
+    await page.goto('/')
+    const film = page.locator('.cms-film')
+    await expect(film).toBeVisible()
+    for (const name of ['Code', 'Make', 'Share', '모집']) {
+      const step = film.getByRole('button', { name, exact: true })
+      await step.click()
+      await expect(step).toHaveAttribute('aria-current', 'step')
+    }
+    await expect.poll(() => page.evaluate(() => Math.abs(document.documentElement.scrollHeight - innerHeight - scrollY))).toBeLessThan(2)
+    const contacts = film.locator('.apple-footer-bottom')
+    await expect(contacts).toContainText("KW COM's. All rights reserved.")
+    const links = contacts.getByRole('link')
+    await expect(links).toHaveText(['Instagram', 'GitHub', 'YouTube', '메일', '업데이트 소식', '개인정보처리방침'])
+    await expect(contacts.getByText('메일')).toHaveAttribute('href', 'mailto:kwcoms69@gmail.com')
+    for (const link of await links.all()) await link.click({ trial: true })
+    await film.getByRole('button', { name: '질문하기' }).click()
+    await expect(page.locator('#coms-ask-panel')).toBeVisible()
+    await page.getByRole('button', { name: '질문 창 닫기' }).click()
+    await page.getByRole('button', { name: '화면 설정 열기' }).click()
+    await dialog(page).getByRole('button', { name: '사이트맵 · 튜토리얼' }).click()
+    await expect(page.getByRole('navigation', { name: '사이트맵' })).toBeVisible()
+    await trigger(page).click()
+    await dialog(page).getByRole('radio', { name: '한눈에 보기' }).click()
+    await page.keyboard.press('Escape')
+    const compact = page.locator('.cms-home')
+    await expect(compact).toBeVisible()
+    await expect(page.locator('.apple-footer-bottom').getByRole('link')).toHaveCount(6)
+    for (const path of ['/about', '/activities', '/study', '/apps', '/hackathon', '/lab/']) {
+      await expect(compact.locator(`a[href="${path}"]`)).toBeVisible()
+    }
+    await expect(page.locator('html')).toHaveAttribute('data-appearance-theme', 'cms')
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+    await compact.getByRole('button', { name: '스크롤형 보기' }).click()
+    await expect(film).toBeVisible()
+  })
+}
+
+test('CMS hands the C face directly from the cube to Code on scroll and rewind', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('kwcoms-appearance-theme:v1', 'cms')
+    localStorage.setItem('kwcoms-home-layout:v1', 'scenes')
+    localStorage.setItem('kwcoms-perf-mode:v1', 'full')
+  })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  await expect(page.locator('.cms-film')).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  for (const [width, height] of [[1440,900], [390,844], [320,568]]) {
+    await page.setViewportSize({width, height})
+    for (const progress of [0.135, 0.268, 0.135]) {
+      await page.evaluate(p => window.scrollTo({top: (document.documentElement.scrollHeight - innerHeight) * p, behavior: 'instant'}), progress)
+      if (progress === 0.268) {
+        await expect(page.locator('.cms-code img')).toHaveAttribute('src', '/cms/0-18.webp')
+        continue
+      }
+      await expect(page.locator('.cms-cube')).toHaveAttribute('src', '/cms/047.webp')
+      await expect(page.locator('.cms-code img')).toHaveAttribute('src', '/cms/0-00.webp')
+      await expect.poll(() => page.evaluate(() => {
+        const cube = document.querySelector('.cms-cube').getBoundingClientRect()
+        const c = document.querySelector('.cms-code img').getBoundingClientRect()
+        return Math.max(
+          Math.abs(c.x + c.width / 2 - cube.x - cube.width * 272 / 888),
+          Math.abs(c.y + c.height / 2 - cube.y - cube.height * 576 / 888),
+          Math.abs(c.width - cube.width * 720 * 0.68 / 888),
+        )
+      })).toBeLessThan(2)
+    }
+  }
+})
+
+test.describe('first visit', () => {
+  test.use({ storageState: { cookies: [], origins: [] } })
+  test('CMS is light and scrollable on first entry, then remembers the classic theme', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.locator('html')).toHaveAttribute('data-appearance-theme', 'cms')
+    await expect(page.locator('html')).toHaveAttribute('data-theme-mode', 'light')
+    await expect(page.locator('.cms-film')).toBeVisible()
+    await expect(page.locator('[data-coms-intro]')).toHaveCount(0)
+    await page.getByRole('button', { name: '화면 설정 열기' }).click()
+    await dialog(page).getByRole('radio', { name: '클래식' }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-appearance-theme', 'standard')
+    await page.reload()
+    await expect(page.locator('html')).toHaveAttribute('data-appearance-theme', 'standard')
+  })
 })

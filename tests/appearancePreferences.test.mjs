@@ -8,10 +8,10 @@ assert.equal(typeof preferences.getStoredAccentStrength, 'function')
 window.localStorage.clear()
 assert.equal(preferences.getStoredIntroStyle(), 'off')
 assert.equal(preferences.getStoredAccentStrength(), 'standard')
-assert.equal(preferences.getStoredAppearanceTheme(), 'standard')
+assert.equal(preferences.getStoredAppearanceTheme(), 'cms')
 
-// The structural layer is a second switch: folio turns it on, the other five leave it off.
-assert.deepEqual(preferences.APPEARANCE_THEMES.map(({ value }) => value), ['standard', 'terminal', 'retro', 'blueprint', 'room403', 'folio'])
+// The structural layer is a second switch: folio turns it on, the others leave it off.
+assert.deepEqual(preferences.APPEARANCE_THEMES.map(({ value }) => value), ['standard', 'terminal', 'retro', 'blueprint', 'room403', 'folio', 'cms'])
 for (const { value } of preferences.APPEARANCE_THEMES) assert.equal(preferences.appearanceLayoutOf(value), value === 'folio' ? 'aligned' : null)
 {
   const root = document.createElement('html')
@@ -30,7 +30,7 @@ for (const { value, lightAccent, darkAccent } of preferences.APPEARANCE_THEMES) 
   assert.equal(preferences.getAppearanceAccent(value, 'dark'), darkAccent)
 }
 window.localStorage.setItem(preferences.APPEARANCE_THEME_KEY, 'unknown')
-assert.equal(preferences.getStoredAppearanceTheme(), 'standard')
+assert.equal(preferences.getStoredAppearanceTheme(), 'cms')
 window.localStorage.setItem(preferences.ACCENT_COLOR_KEY, '#8c4')
 preferences.storeAppearanceAccent('terminal', '#259557')
 assert.deepEqual(preferences.getStoredAppearanceAccents(), { standard: '#88cc44', terminal: '#259557' })
@@ -55,7 +55,7 @@ Object.defineProperty(window, 'localStorage', { configurable: true, get() { thro
 try {
   assert.equal(preferences.getStoredIntroStyle(), 'off')
   assert.equal(preferences.getStoredAccentStrength(), 'standard')
-  assert.equal(preferences.getStoredAppearanceTheme(), 'standard')
+  assert.equal(preferences.getStoredAppearanceTheme(), 'cms')
   assert.deepEqual(preferences.getStoredAppearanceAccents(), {})
   assert.doesNotThrow(() => preferences.storeValue(preferences.INTRO_STYLE_KEY, 'legacy'))
 } finally {

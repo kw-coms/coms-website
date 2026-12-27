@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useLocation, type NavigateOptions, type To } from 'react-router-dom'
-import { ChevronDown, LogOut, Menu, MessageCircle, Search, UserRound } from 'lucide-react'
+import { ChevronDown, SlidersHorizontal, LogOut, Menu, MessageCircle, Search, UserRound } from 'lucide-react'
+import { useAppearanceTheme } from '../utils/useAppearanceTheme'
+import { OPEN_APPEARANCE_EVENT } from './AppearanceControl'
 import { getLogoAsset } from '../utils/logoAssets'
 import { useAuth } from '../contexts/useAuth'
 import { navGroups, navItemPages, navPages, type NavItem } from '../data/homeContent'
@@ -52,6 +54,13 @@ export default function GlobalNavigation() {
   const { permissions } = usePermissions()
   const navigate = useNavigate()
   const location = useLocation()
+  const theme = useAppearanceTheme()
+  const preferences = theme === 'cms' && location.pathname === '/' && (
+    <button type="button" className="cms-preferences" title="화면 설정" aria-label="화면 설정 열기" aria-haspopup="dialog"
+      onClick={() => window.dispatchEvent(new CustomEvent(OPEN_APPEARANCE_EVENT, { detail: 'header' }))}>
+      <SlidersHorizontal size={18} aria-hidden="true" />
+    </button>
+  )
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [openGroup, setOpenGroup] = useState<string | null>(null)
   const [tourSurface, setTourSurface] = useState<TourSurface>(null)
@@ -424,6 +433,7 @@ export default function GlobalNavigation() {
 
         {user ? (
           <div className="hidden items-center gap-1 lg:flex lg:justify-self-end">
+            {preferences}
             <QuickSearchPill />
             <NotificationButton />
             <button
@@ -457,6 +467,7 @@ export default function GlobalNavigation() {
           </div>
         ) : (
           <div className="hidden items-center gap-2 lg:flex lg:justify-self-end">
+            {preferences}
             <QuickSearchPill />
             <button
               type="button"
@@ -471,6 +482,7 @@ export default function GlobalNavigation() {
         )}
 
         <div className="flex items-center lg:hidden">
+          {preferences}
           <button type="button" onClick={openAsk} className="coms-quick-open coms-ask-open" aria-label="질문하기" aria-haspopup="dialog">
             <MessageCircle size={19} aria-hidden="true" />
           </button>

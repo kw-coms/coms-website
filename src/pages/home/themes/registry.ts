@@ -7,6 +7,7 @@ import type { AppearanceTheme } from '../../../utils/themeColors'
 export type ScrollHome = LazyExoticComponent<ComponentType<any>>
 
 export const SCROLL_HOMES: Partial<Record<AppearanceTheme, ScrollHome>> = {
+  cms: lazy(() => import('./cms/CmsScroll')),
   folio: lazy(() => import('./folio/FolioScroll')),
   terminal: lazy(() => import('./terminal/TerminalScroll')),
   retro: lazy(() => import('./retro/RetroScroll')),
@@ -17,6 +18,7 @@ export const SCROLL_HOMES: Partial<Record<AppearanceTheme, ScrollHome>> = {
 // Theme value -> its one-screen home (the `compact` layout). Themes not listed render the shared CompactHome.
 // On top of the props above it takes latestNotice.
 export const COMPACT_HOMES: Partial<Record<AppearanceTheme, ScrollHome>> = {
+  cms: lazy(() => import('./cms/CmsHome')),
   retro: lazy(() => import('./retro/RetroHome')),
   terminal: lazy(() => import('./terminal/TerminalHome')),
   blueprint: lazy(() => import('./blueprint/BlueprintHome')),

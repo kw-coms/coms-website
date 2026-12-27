@@ -1,16 +1,20 @@
 import { useSyncExternalStore } from 'react'
+import { getStoredAppearanceTheme } from './themeColors'
 
 export type HomeLayout = 'scenes' | 'compact'
 
 const STORAGE_KEY = 'kwcoms-home-layout:v1'
 const CHANGE_EVENT = 'coms:home-layout-change'
-let memoryLayout: HomeLayout = 'compact'
+// Remember the old implicit compact layout when a returning visitor had another theme.
+const initialLayout: HomeLayout = getStoredAppearanceTheme() === 'cms' ? 'scenes' : 'compact'
+let memoryLayout: HomeLayout = initialLayout
 let storageWriteFailed = false
 
 function getHomeLayout(): HomeLayout {
   if (storageWriteFailed) return memoryLayout
   try {
-    return localStorage.getItem(STORAGE_KEY) === 'scenes' ? 'scenes' : 'compact'
+    const stored = localStorage.getItem(STORAGE_KEY)
+    return stored === 'scenes' || stored === 'compact' ? stored : initialLayout
   } catch {
     return memoryLayout
   }
@@ -36,4 +40,4 @@ export function setHomeLayout(layout: HomeLayout) {
   window.dispatchEvent(new Event(CHANGE_EVENT))
 }
 
-export const useHomeLayout = () => useSyncExternalStore(subscribe, getHomeLayout, () => 'compact')
+export const useHomeLayout = () => useSyncExternalStore(subscribe, getHomeLayout, () => 'scenes')

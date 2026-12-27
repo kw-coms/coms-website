@@ -1,6 +1,5 @@
 export const DEFAULT_ACCENT = '#0071e3'
-// v2: the default look is dark. The first key stored whatever the OS preferred on the first
-// visit, so it cannot tell a deliberate choice from that default; it is no longer read.
+// The old v1 key mirrored the OS automatically. Only v2 records a site choice.
 export const THEME_MODE_KEY = 'kwcoms-theme-mode:v2'
 export const ACCENT_COLOR_KEY = 'kwcoms-accent-color'
 export const APPEARANCE_THEME_KEY = 'kwcoms-appearance-theme:v1'
@@ -11,12 +10,13 @@ export type IntroStyle = 'cinematic' | 'legacy' | 'off'
 export type AccentStrength = 'standard' | 'vivid'
 
 export const APPEARANCE_THEMES = [
-  { value: 'standard', label: '기본', description: 'COM’s 기본 화면', lightAccent: DEFAULT_ACCENT, darkAccent: DEFAULT_ACCENT },
+  { value: 'standard', label: '클래식', description: '기존 COM’s 화면', lightAccent: DEFAULT_ACCENT, darkAccent: DEFAULT_ACCENT },
   { value: 'terminal', label: '터미널', description: '명령어 창과 디렉터리 목록', lightAccent: '#17653e', darkAccent: '#42e88e' },
   { value: 'retro', label: '레트로', description: '청록색 데스크톱과 파일 탐색기', lightAccent: '#26539b', darkAccent: '#91c6ff' },
   { value: 'blueprint', label: '청사진', description: '제도 격자와 도면형 패널', lightAccent: '#245ebb', darkAccent: '#70b9fa' },
   { value: 'room403', label: '403호', description: '동아리방 도면과 제도 주석', lightAccent: '#a84800', darkAccent: '#ff8a2e' },
   { value: 'folio', label: '폴리오', description: '한 줄에 맞춘 넓은 화면, 선으로 나눈 구획', lightAccent: '#4f6b00', darkAccent: '#c8f052' },
+  { value: 'cms', label: 'Code · Make · Share', description: '기본 테마 · COM’s 입체 심볼과 세 가지 활동', lightAccent: '#0659e4', darkAccent: '#87baff' },
 ] as const
 
 export type AppearanceTheme = (typeof APPEARANCE_THEMES)[number]['value']
@@ -114,17 +114,12 @@ export function mixHex(base, overlay, overlayRatio) {
 }
 
 export function getStoredThemeMode() {
-  if (typeof window === 'undefined') return 'dark'
-  try {
-    return window.localStorage.getItem(THEME_MODE_KEY) === 'light' ? 'light' : 'dark'
-  } catch {
-    return 'dark'
-  }
+  return readStoredValue(THEME_MODE_KEY) === 'dark' ? 'dark' : 'light'
 }
 
 export function getStoredAppearanceTheme(): AppearanceTheme {
   const stored = readStoredValue(APPEARANCE_THEME_KEY)
-  return APPEARANCE_THEMES.find(({ value }) => value === stored)?.value ?? 'standard'
+  return APPEARANCE_THEMES.find(({ value }) => value === stored)?.value ?? 'cms'
 }
 
 export function getAppearanceAccent(theme: AppearanceTheme, mode: string) {

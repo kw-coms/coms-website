@@ -15,8 +15,8 @@ type Tip = { cell: MapCell; prefix: string; left: number; top: number }
 /** A run of neighbouring cells that belong together (a CTF field, a thousand of problem numbers), with its label. */
 type Band = { key: string; label: string; from: number; to: number }
 
-const Grid = memo(function Grid({ cells, bands, dimmed, label, kind, solved, fresh, liveNumber, onOpen }: {
-  cells: MapCell[]; bands: Band[]; dimmed: boolean[]; label: string; kind: 'a' | 'c'; solved: ReadonlySet<string>; fresh: ReadonlySet<string>; liveNumber?: number
+const Grid = memo(function Grid({ cells, bands, dimmed, label, kind, solved, fresh, onOpen }: {
+  cells: MapCell[]; bands: Band[]; dimmed: boolean[]; label: string; kind: 'a' | 'c'; solved: ReadonlySet<string>; fresh: ReadonlySet<string>
   onOpen: (event: MouseEvent) => void
 }) {
   return (
@@ -29,7 +29,6 @@ const Grid = memo(function Grid({ cells, bands, dimmed, label, kind, solved, fre
           <span className="pm-bl" aria-hidden="true">{band.label}</span>
           {cells.slice(band.from, band.to).map((cell, k) => {
             const i = band.from + k
-            const live = liveNumber !== undefined && 'number' in cell && cell.number === liveNumber
             const done = solved.has(cell.key)
             return (
               <a
@@ -37,8 +36,8 @@ const Grid = memo(function Grid({ cells, bands, dimmed, label, kind, solved, fre
                 href={cell.to}
                 data-i={i}
                 tabIndex={i === 0 ? 0 : -1}
-                aria-label={`${cell.label}${done ? ', 해결' : ''}${live ? ', 위에서 채점한 문제' : ''}`}
-                className={`pm-cell pm-l${brightness(cell.tier)}${live ? ' pm-live' : ''}${done ? ' pm-done' : ''}${fresh.has(cell.key) ? ' pm-fresh' : ''}${dimmed[i] ? ' pm-off' : ''}`}
+                aria-label={`${cell.label}${done ? ', 해결' : ''}`}
+                className={`pm-cell pm-l${brightness(cell.tier)}${done ? ' pm-done' : ''}${fresh.has(cell.key) ? ' pm-fresh' : ''}${dimmed[i] ? ' pm-off' : ''}`}
               />
             )
           })}
@@ -51,7 +50,7 @@ const Grid = memo(function Grid({ cells, bands, dimmed, label, kind, solved, fre
 const rad = (degrees: number) => (degrees * Math.PI) / 180
 
 /** Chips that dim every cell outside one group of the map (not of the list below). Pressing the active chip, or "전체", clears it. */
-function Block<T extends MapCell>({ cells, bands, groups, matches, kind, prefixOf, gridLabel, filterLabel, setTip, view, solved, fresh, liveNumber, onOpen }: {
+function Block<T extends MapCell>({ cells, bands, groups, matches, kind, prefixOf, gridLabel, filterLabel, setTip, view, solved, fresh, onOpen }: {
   cells: T[]
   bands: Band[]
   groups: { name: string; count: number }[]
@@ -64,7 +63,6 @@ function Block<T extends MapCell>({ cells, bands, groups, matches, kind, prefixO
   view: MapView
   solved: ReadonlySet<string>
   fresh: ReadonlySet<string>
-  liveNumber?: number
   onOpen: (event: MouseEvent) => void
 }) {
   const [selected, setSelected] = useState(-1)
@@ -204,7 +202,7 @@ function Block<T extends MapCell>({ cells, bands, groups, matches, kind, prefixO
       </div>
       {/* Arrow keys only move between cells; on a chip they keep their own meaning. */}
       <div className="pm-gridbox" onKeyDown={onKeyDown}>
-        <Grid cells={cells} bands={bands} dimmed={dimmed} label={gridLabel} kind={kind} solved={solved} fresh={fresh} liveNumber={liveNumber} onOpen={onOpen} />
+        <Grid cells={cells} bands={bands} dimmed={dimmed} label={gridLabel} kind={kind} solved={solved} fresh={fresh} onOpen={onOpen} />
       </div>
     </div>
   )
@@ -247,8 +245,6 @@ type Props = {
   solved?: ReadonlySet<string>
   /** True once `solved` is the member's real record, not a placeholder. */
   solvedReady?: boolean
-  /** The problem the visitor's live judge runs; its cell is marked. */
-  liveNumber?: number
   /** Id of the heading the list below carries, for the "문제 목록으로" link. */
   listId?: string
   /** Folded: only the header row (title and toggle) shows. The map stays mounted so the toggle keeps focus. */
@@ -271,7 +267,7 @@ function runsOf<T extends MapCell>(cells: T[], bandOf: (cell: T) => { key: strin
   return bands
 }
 
-const ProblemMap = memo(function ProblemMap({ kind, entries = NO_ENTRIES, stats, solved = NONE, solvedReady = false, liveNumber, listId, open, onToggle }: Props) {
+const ProblemMap = memo(function ProblemMap({ kind, entries = NO_ENTRIES, stats, solved = NONE, solvedReady = false, listId, open, onToggle }: Props) {
   const navigate = useNavigate()
   const navigateRef = useRef(navigate)
   useEffect(() => { navigateRef.current = navigate })
@@ -325,7 +321,6 @@ const ProblemMap = memo(function ProblemMap({ kind, entries = NO_ENTRIES, stats,
           <span className="pm-sw" aria-hidden="true"><i className="pm-l0" /><i className="pm-l1" /><i className="pm-l2" /><i className="pm-l3" /><i className="pm-l4" /></span>
           <span>어려움</span>
           {member && solvedReady && <span className="pm-key"><i className="pm-done" aria-hidden="true" />푼 문제 <code>{lit}</code></span>}
-          {liveNumber !== undefined && !member && <span className="pm-key"><i className="pm-live" aria-hidden="true" />위에서 채점한 {liveNumber}번</span>}
         </p>}
         {open && !forcedFlat && <ViewToggle view={view} />}
         <MapFold open={open} onToggle={onToggle} />
@@ -333,7 +328,7 @@ const ProblemMap = memo(function ProblemMap({ kind, entries = NO_ENTRIES, stats,
       {open && <div className="pm-maps" aria-busy={near && !loaded && !failed && !empty}>
         {kind === 'algorithm' && algorithms && loaded && (
           <Block<AlgorithmCell>
-            cells={algorithms.cells} bands={algorithmBands} groups={algorithmGroups} matches={matchAlgorithm} kind="a" view={view} solved={solved} fresh={fresh} liveNumber={liveNumber} onOpen={openCell}
+            cells={algorithms.cells} bands={algorithmBands} groups={algorithmGroups} matches={matchAlgorithm} kind="a" view={view} solved={solved} fresh={fresh} onOpen={openCell}
             prefixOf={(cell) => String(cell.number)} gridLabel="알고리즘 문제 지도" filterLabel="지도 필터" setTip={hideTip}
           />
         )}

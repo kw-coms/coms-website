@@ -27,7 +27,14 @@ const STACK_URL = process.env.E2E_STACK_URL || 'http://127.0.0.1:3000'
 const ORIGIN_FOR_STORAGE = STACK_MODE ? new URL(STACK_URL).origin : process.env.E2E_BACKEND === '1' ? `http://localhost:${process.env.PLAYWRIGHT_DEV_PORT || 3000}` : `http://127.0.0.1:${PORT}`
 const perfStorage = (value) => ({
   cookies: [],
-  origins: [{ origin: ORIGIN_FOR_STORAGE, localStorage: [{ name: 'kwcoms-perf-mode:v1', value }] }],
+  origins: [{ origin: ORIGIN_FOR_STORAGE, localStorage: [
+    { name: 'kwcoms-perf-mode:v1', value },
+    // The original theme's regression fixtures describe a returning visitor.
+    // The first-visit contract explicitly starts from an empty browser below.
+    { name: 'kwcoms-appearance-theme:v1', value: 'standard' },
+    { name: 'kwcoms-theme-mode:v2', value: 'dark' },
+    { name: 'kwcoms-home-layout:v1', value: 'compact' },
+  ] }],
 })
 const BACKEND_MODE = process.env.E2E_BACKEND === '1'
 const DEV_PORT = process.env.PLAYWRIGHT_DEV_PORT || 3000

@@ -1,3 +1,4 @@
+import FooterBottom from './FooterBottom'
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Check, ChevronDown, ChevronUp, Compass, Moon, Sun, X } from 'lucide-react'
@@ -101,6 +102,10 @@ export default function AppearanceControl({
   const reducedMotion = useSyncExternalStore(subscribeReduced, isReduced, () => false)
   const cannotPreview = introStyle === 'off' || perf.mode === 'lite' || reducedMotion
   const { pathname } = useLocation()
+  const filmFooter = appearanceTheme === 'cms' && pathname === '/' && homeLayout === 'scenes'
+  const footerRef = useRef<HTMLElement>(null)
+  const footerId = useId()
+  const headerTrigger = useRef<HTMLElement | null>(null)
   // The footer outlives route changes: remembering the page it was opened on closes it when the page changes.
   const [openAt, setOpenAt] = useState<string | null>(null)
   // Derived-state reset during render: coming back to the page it was opened on must not reopen it.
@@ -112,7 +117,11 @@ export default function AppearanceControl({
   const close = useCallback((returnFocus: boolean) => {
     focusPerfRef.current = false
     setOpen(false)
-    if (returnFocus) buttonRef.current?.focus()
+    if (headerTrigger.current) {
+      if (footerRef.current?.matches(':popover-open')) footerRef.current.hidePopover()
+      if (returnFocus) headerTrigger.current.focus()
+      headerTrigger.current = null
+    } else if (returnFocus) buttonRef.current?.focus()
   }, [setOpen])
 
   useEffect(() => () => window.cancelAnimationFrame(focusFrameRef.current), [])
@@ -120,14 +129,21 @@ export default function AppearanceControl({
 
   // Lets the "settings" button of the low-power notice open the panel from anywhere on the page.
   useEffect(() => {
-    const openFromOutside = () => { focusPerfRef.current = true; setOpen(true) }
+    const openFromOutside = (event: Event) => {
+      const fromHeader = event instanceof CustomEvent && event.detail === 'header'
+      if (fromHeader) headerTrigger.current = document.activeElement as HTMLElement
+      if (filmFooter) footerRef.current?.showPopover()
+      focusPerfRef.current = !fromHeader
+      setOpen(true)
+    }
     window.addEventListener(OPEN_APPEARANCE_EVENT, openFromOutside)
     return () => window.removeEventListener(OPEN_APPEARANCE_EVENT, openFromOutside)
-  }, [setOpen])
+  }, [setOpen, filmFooter])
 
   useEffect(() => {
     if (!open) return undefined
     const dialog = dialogRef.current
+    if (dialog && headerTrigger.current) dialog.dataset.fromHeader = 'true'
     if (focusPerfRef.current) {
       focusPerfRef.current = false
       dialog?.querySelector<HTMLElement>('[data-perf-choice][tabindex="0"]')?.focus()
@@ -189,8 +205,12 @@ export default function AppearanceControl({
   const segmentOff = 'text-[var(--app-muted)] hover:text-[var(--app-text)]'
 
   return (
-    <footer className="appearance-control apple-footer-surface border-t border-[var(--app-hairline)] bg-[var(--app-surface-soft)] px-5 pb-6 pt-6 text-[var(--app-muted)]">
+    <>
+    <footer ref={footerRef} id={footerId} popover={filmFooter ? 'auto' : undefined} onToggle={(event) => {
+      if (event.newState === 'closed') close(false)
+    }} className="appearance-control apple-footer-surface border-t border-[var(--app-hairline)] bg-[var(--app-surface-soft)] px-5 pb-6 pt-6 text-[var(--app-muted)]">
       <div className="mx-auto w-full max-w-5xl">
+        {filmFooter && <button type="button" popoverTarget={footerId} popoverTargetAction="hide" className="cms-footer-close" aria-label="사이트맵 닫기"><X size={20} /></button>}
         <div className="appearance-panel flex flex-col gap-4 border-b border-[var(--app-hairline)] pb-5 sm:flex-row sm:items-start sm:justify-between sm:gap-8">
           <div className="apple-footer-note min-w-0 max-w-xl text-xs leading-5">
             <p>KW COM&apos;s는 광운대학교 학생들이 함께 공부하고 프로젝트를 만드는 중앙 컴퓨터 학술동아리입니다.</p>
@@ -209,7 +229,10 @@ export default function AppearanceControl({
             </button>
             <button
               type="button"
-              onClick={startSiteTour}
+              onClick={() => {
+                if (filmFooter) footerRef.current?.hidePopover()
+                startSiteTour()
+              }}
               className="appearance-tour-trigger inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full border border-[var(--app-hairline)] bg-[var(--app-surface)] px-4 text-xs font-semibold text-[var(--app-text)] transition hover:bg-[var(--app-surface-elevated)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)]/40 sm:min-h-9 sm:flex-none"
             >
               <Compass size={14} aria-hidden="true" />
@@ -245,6 +268,11 @@ export default function AppearanceControl({
                 >
                   <div className="flex items-center justify-between gap-3">
                     <h2 className="text-sm font-semibold">화면 설정</h2>
+                    {filmFooter && <button type="button" className="cms-directory-open" onClick={() => {
+                      headerTrigger.current = null
+                      close(false)
+                      footerRef.current?.querySelector('button')?.focus()
+                    }}>사이트맵 · 튜토리얼</button>}
                     <button
                       type="button"
                       onClick={() => close(true)}
@@ -320,7 +348,7 @@ export default function AppearanceControl({
                               tabIndex={active ? 0 : -1}
                               data-appearance-theme-choice={choice.value}
                               onClick={() => setAppearanceTheme(choice.value)}
-                              className={`flex min-h-11 min-w-0 items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-xs font-semibold text-[var(--app-text)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-text)] ${active ? 'border-[var(--app-accent-border)] bg-[var(--app-accent-soft)]' : 'border-[var(--app-hairline)] bg-[var(--app-surface)] hover:bg-[var(--app-surface-soft)]'}`}
+                              className={`${choice.value === 'cms' ? 'col-span-2 ' : ''}flex min-h-11 min-w-0 items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-xs font-semibold text-[var(--app-text)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-text)] ${active ? 'border-[var(--app-accent-border)] bg-[var(--app-accent-soft)]' : 'border-[var(--app-hairline)] bg-[var(--app-surface)] hover:bg-[var(--app-surface-soft)]'}`}
                             >
                               <span
                                 aria-hidden="true"
@@ -329,6 +357,7 @@ export default function AppearanceControl({
                                 style={{ '--preview-accent': isDark ? choice.darkAccent : choice.lightAccent } as React.CSSProperties}
                               />
                               <span id={choiceId} className="whitespace-nowrap">{choice.label}</span>
+                              {choice.value === 'cms' && <span className="text-[11px] text-[var(--app-muted)]">기본</span>}
                               <span id={`${choiceId}-description`} hidden>{choice.description}</span>
                               {active && <Check size={14} strokeWidth={2.5} className="ml-auto shrink-0" aria-hidden="true" />}
                             </button>
@@ -626,18 +655,9 @@ export default function AppearanceControl({
 
         <p className="coms-footer-wordmark" aria-hidden="true">COM's</p>
 
-        <div className="apple-footer-bottom flex flex-col gap-1 pt-3 text-xs sm:flex-row sm:items-center sm:justify-between">
-          <p>Copyright © {new Date().getFullYear()} KW COM&apos;s. All rights reserved.</p>
-          <div className="coms-footer-links">
-            <a href="https://www.instagram.com/kw_coms" target="_blank" rel="noreferrer" className="coms-footer-link hover:text-[var(--app-text)]">Instagram</a>
-            <a href="https://github.com/kw-coms" target="_blank" rel="noreferrer" className="coms-footer-link hover:text-[var(--app-text)]">GitHub</a>
-            <a href="https://www.youtube.com/@kw_coms" target="_blank" rel="noreferrer" className="coms-footer-link hover:text-[var(--app-text)]">YouTube</a>
-            <a href="mailto:kwcoms69@gmail.com" className="coms-footer-link hover:text-[var(--app-text)]">메일</a>
-            <Link to="/updates" className="coms-footer-link hover:text-[var(--app-text)]">업데이트 소식</Link>
-            <Link to="/privacy" className="coms-footer-link hover:text-[var(--app-text)]">개인정보처리방침</Link>
-          </div>
-        </div>
+        {!filmFooter && <FooterBottom />}
       </div>
     </footer>
+    </>
   )
 }
