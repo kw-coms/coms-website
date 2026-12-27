@@ -176,7 +176,7 @@ export default function BlueprintScroll({ member, settings, activity, recentActi
     const top = parseFloat(getComputedStyle(st).top) || 0
     const travel = rw.offsetHeight - st.offsetHeight
     const start = window.scrollY + rw.getBoundingClientRect().top - top
-    window.scrollTo({ top: start + (key / (REGIONS.length + 1)) * travel, behavior: calm || instant ? 'auto' : 'smooth' })
+    window.scrollTo({ top: start + (key / REGIONS.length) * travel, behavior: calm || instant ? 'auto' : 'smooth' })
   }, [calm, REGIONS.length])
 
   useEffect(() => {
@@ -196,10 +196,10 @@ export default function BlueprintScroll({ member, settings, activity, recentActi
       const vw = v.clientWidth
       const vh = v.clientHeight
       const all = fit({ x: 0, y: 0, w: g.W, h: g.H }, vw, vh)
-      // The overview leaves room for the key plan: the sheet sits a little right of centre.
+      // Open on the cover. The full drawing remains the final camera stop and in the key plan.
       const hs = Math.min(vw / g.W, vh / g.H) * 0.94
       const home = { ...all, s: hs, cx: g.W / 2 }
-      const keys = [home, ...g.rects.map((r) => fit(r, vw, vh)), home]
+      const keys = [...g.rects.map((r) => fit(r, vw, vh)), home]
       const n = keys.length
       const top = parseFloat(getComputedStyle(st).top) || 0
       const travel = rw.offsetHeight - st.offsetHeight
@@ -226,12 +226,12 @@ export default function BlueprintScroll({ member, settings, activity, recentActi
         hud.style.width = `${((vw / s / g.W) * 100).toFixed(2)}%`
         hud.style.height = `${((vh / s / g.H) * 100).toFixed(2)}%`
       }
-      leaders.forEach((l, k) => { l.style.strokeDashoffset = String(1 - clamp01(seg - (k + 1))) })
+      leaders.forEach((l, k) => { l.style.strokeDashoffset = String(1 - clamp01(seg - k)) })
       b.toggleAttribute('data-stamp', seg >= n - 1.65)
       // Level of detail: far out the regions are an index (titles only); the content appears as the camera comes in.
       b.toggleAttribute('data-far', s < 0.5)
       const key = u < 0.5 ? i : i + 1
-      const region = key === 0 || key === n - 1 ? -1 : key - 1
+      const region = key === n - 1 ? -1 : key
       if (region !== lastCur) { lastCur = region; setCur(region) }
     }
     const kick = () => { if (!frame) frame = requestAnimationFrame(tick) }
@@ -570,6 +570,7 @@ export default function BlueprintScroll({ member, settings, activity, recentActi
     <div className="bp-cover">
       <Wordmark semester={rev} room={settings.recruitRoom?.trim() ?? ''} founded={FOUNDED_YEAR} years={year - FOUNDED_YEAR} />
       <div className="bp-cover__copy">
+        <p className="bp-cover__identity"><strong>COM’s</strong><span>광운대학교 중앙 컴퓨터 학술동아리</span></p>
         <h1 id="bp-cover-h" tabIndex={-1}>{String(settings.homeHeroCopy ?? '').split('\n').map((line, i, all) => <span key={i} className="bp-hline">{line}{i < all.length - 1 ? '\n' : ''}</span>)}</h1>
         <div className="bp-actions">
           <Link className="apple-action-primary" to="/recruit">{recruit.canApply ? '지원하기' : '모집 알림 받기'}<ArrowRight size={16} aria-hidden="true" /></Link>
@@ -653,7 +654,7 @@ export default function BlueprintScroll({ member, settings, activity, recentActi
     const ref = refOf(g.rects[k], g)
     return (
       <section key={r.id} id={r.id} data-fs-section="" data-cur={cur === k ? '' : undefined} className={`bp-region ${isCover ? 'bp-region--cover' : ''}`} aria-labelledby={`${r.id}-h`} style={{ gridColumn: r.col, gridRow: r.row } as CSSProperties}
-        onFocusCapture={() => { if (cur !== k) jump(k + 1, true) }}>
+        onFocusCapture={() => { if (cur !== k) jump(k, true) }}>
         <div className="bp-region__paper">
           {isCover ? (
             <p className="bp-label bp-cover__label"><span className="bp-no">{r.no}</span>{settings.homeHeroTitle}{rev ? ` / ${rev}` : ''}<span className="bp-ref" aria-hidden="true">{ref}</span></p>
@@ -672,7 +673,7 @@ export default function BlueprintScroll({ member, settings, activity, recentActi
   }
 
   return (
-    <main className="bp-scroll bp-master theme-home" ref={root} data-cam="" data-motion="on" style={{ '--bp-seg': REGIONS.length + 1 } as CSSProperties} onPointerMove={onPointerMove} onPointerLeave={onPointerLeave}>
+    <main className="bp-scroll bp-master theme-home" ref={root} data-cam="" data-motion="on" style={{ '--bp-seg': REGIONS.length } as CSSProperties} onPointerMove={onPointerMove} onPointerLeave={onPointerLeave}>
       <div className="bp-paper" aria-hidden="true"><i className="bp-paper__fine" /><i className="bp-paper__coarse" /></div>
       <div className="bp-cross" ref={cross} aria-hidden="true"><i className="bp-cross__v" /><i className="bp-cross__h" /><span ref={readout} /></div>
       <div className="bp-runway" ref={runway}>
@@ -716,9 +717,9 @@ export default function BlueprintScroll({ member, settings, activity, recentActi
           <aside className="bp-hud" aria-label="도면 위치">
             <p className="bp-hud__ref" aria-hidden="true"><b>{cur >= 0 ? regionOf(cur).no : `A-00 – ${REGIONS[REGIONS.length - 1].no}`}</b> {cur >= 0 ? `${regionOf(cur).label} · ${refOf(g.rects[cur], g)}` : '전체 도면'}</p>
             <div className="bp-keymap" style={{ aspectRatio: `${g.W} / ${g.H}` }}>
-              <button type="button" className="bp-keymap__all" aria-label="전체 도면 보기" aria-current={cur === -1 ? 'true' : undefined} onClick={() => jump(0)} />
+              <button type="button" className="bp-keymap__all" aria-label="전체 도면 보기" aria-current={cur === -1 ? 'true' : undefined} onClick={() => jump(REGIONS.length)} />
               {REGIONS.map((r, k) => (
-                <button key={r.id} type="button" aria-label={`${r.no} ${r.label} 영역으로 이동`} aria-current={cur === k ? 'true' : undefined} onClick={() => jump(k + 1)}
+                <button key={r.id} type="button" aria-label={`${r.no} ${r.label} 영역으로 이동`} aria-current={cur === k ? 'true' : undefined} onClick={() => jump(k)}
                   style={{ left: `${(g.rects[k].x / g.W) * 100}%`, top: `${(g.rects[k].y / g.H) * 100}%`, width: `${(g.rects[k].w / g.W) * 100}%`, height: `${(g.rects[k].h / g.H) * 100}%` }}>
                   <span aria-hidden="true">{r.no.slice(2)}</span>
                 </button>

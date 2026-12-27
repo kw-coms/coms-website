@@ -502,3 +502,72 @@ test.describe('first visit', () => {
     await expect(page.locator('html')).toHaveAttribute('data-appearance-theme', 'standard')
   })
 })
+
+test('CMS opening plays once, maps each initial to its face, and yields to scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.addInitScript(() => {
+    localStorage.setItem('kwcoms-appearance-theme:v1', 'cms')
+    localStorage.setItem('kwcoms-home-layout:v1', 'scenes')
+    localStorage.setItem('kwcoms-perf-mode:v1', 'full')
+  })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  const title = page.getByRole('heading', { name: 'COM’s', level: 1 })
+  const cube = page.locator('.cms-cube')
+  await expect(title).toBeVisible()
+  await expect(cube).toHaveAttribute('src', /\/cms\/open\/0-0[1-6]\.webp/)
+  const glyphs = title.locator('path')
+  await expect(glyphs).toHaveCount(5)
+  expect(await glyphs.evaluateAll(paths => paths.every(path => {
+    const fill = getComputedStyle(path).fill
+    return fill !== 'none' && fill !== 'rgba(0, 0, 0, 0)'
+  }))).toBe(true)
+  await page.evaluate(() => window.scrollTo({ top: 12, behavior: 'instant' }))
+  await expect(page.locator('.cms-pin')).toHaveAttribute('data-moving', '')
+  await expect(cube).toHaveAttribute('src', '/cms/001.webp')
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+  await expect(cube).toHaveAttribute('src', '/cms/000.webp')
+  const box = await title.boundingBox()
+  for (const [i, position] of [94, 497, 700].entries()) {
+    await page.mouse.move(box.x + box.width * position / 770, box.y + box.height / 2)
+    await expect(cube).toHaveAttribute('src', `/cms/open/${i}-08.webp`)
+  }
+  const bounds = await cube.boundingBox()
+  await page.mouse.move(bounds.x + bounds.width * .28, bounds.y + bounds.height * .6)
+  await expect(cube).toHaveAttribute('src', '/cms/open/0-08.webp')
+  await page.keyboard.press('Tab')
+  await expect(cube).toHaveAttribute('src', '/cms/000.webp')
+  await page.reload()
+  await expect(title).toBeVisible()
+  await expect(cube).toHaveAttribute('src', '/cms/000.webp')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.mouse.move(box.x + box.width * .12, box.y + box.height / 2)
+  await expect(cube).toHaveAttribute('src', '/cms/000.webp')
+  await expect(page.locator('.cms-cover path').first()).toHaveCSS('transform', 'none')
+})
+
+for (const theme of ['standard', 'terminal', 'retro', 'room403', 'blueprint', 'folio', 'cms']) {
+  test(`shared header settings in ${theme} preserve focus and all public destinations`, async ({ page }) => {
+    await page.addInitScript(t => {
+      localStorage.setItem('kwcoms-appearance-theme:v1', t)
+      localStorage.setItem('kwcoms-home-layout:v1', 'scenes')
+    }, theme)
+    for (const [path, width] of [['/', 320], ['/about', 1280]]) {
+      await page.setViewportSize({ width, height: width === 320 ? 568 : 800 })
+      await page.goto(path)
+      await expect(page.locator('html')).toHaveAttribute('data-appearance-theme', theme)
+      const settings = page.getByRole('button', { name: '화면 설정 열기' })
+      await settings.click()
+      await expect(dialog(page)).toBeInViewport()
+      await page.keyboard.press('Escape')
+      await expect(settings).toBeFocused()
+      await settings.click()
+      await dialog(page).getByRole('button', { name: '사이트맵 · 튜토리얼' }).click()
+      await expect(page.getByRole('navigation', { name: '사이트맵' })).toBeVisible()
+      await expect(page.locator('.appearance-tour-trigger')).toBeVisible()
+      await expect(page.locator('.apple-footer-bottom a')).toHaveCount(6)
+      await expect(page.locator('.apple-footer-bottom a[href*="discord"]')).toHaveCount(0)
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1)
+    }
+  })
+}

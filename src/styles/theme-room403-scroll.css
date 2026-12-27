@@ -7,21 +7,21 @@
 	& .rm-scroll {
 		--rm-acc: var(--app-accent, #ff8a2e);
 		--rm-acc-text: var(--app-accent-text, #ff8a2e);
-		--rm-ink: rgba(226, 229, 224, 0.84);
-		--rm-ink2: rgba(226, 229, 224, 0.5);
-		--rm-ink3: rgba(226, 229, 224, 0.24);
-		--rm-wall: #14181a;
-		--rm-ceil: #0d1011;
-		--rm-floor: #0b0e0f;
-		--rm-obj: #1a1f22;
-		--rm-room: #3a2a1a;
+		--rm-ink: rgba(237, 241, 236, 0.95);
+		--rm-ink2: rgba(230, 238, 233, 0.7);
+		--rm-ink3: rgba(220, 234, 227, 0.39);
+		--rm-wall: #242d30;
+		--rm-ceil: #182124;
+		--rm-floor: #1c2629;
+		--rm-obj: #38464a;
+		--rm-room: #6f5135;
 		--rm-sky: #101a26;
-		--rm-lamp: #ffa24e;
+		--rm-lamp: #ffb966;
 		--rm-shadow: #000;
 		--rm-paper: #15191b;
 		--rm-sheet: #15191b;
 		--rm-sheet-edge: rgba(226, 229, 224, 0.2);
-		--rm-glass: #4a3319;
+		--rm-glass: #87653f;
 		--rm-screenbg: #1a2226;
 		--rm-sw: 1.6;
 		background: var(--app-bg);
@@ -47,6 +47,17 @@
 		--rm-sheet-edge: rgba(30, 34, 36, 0.22);
 		--rm-glass: #f1dcb4;
 		--rm-screenbg: #1b2225;
+	}
+
+	&[data-theme-mode='dark'] .rm-scroll .rm-art:not(.rm-art--still) { --sw: 2.1; }
+	&[data-theme-mode='dark'] .rm-scroll .rm-door-sign {
+		fill: color-mix(in srgb, var(--rm-obj) 65%, var(--rm-lamp) 35%);
+		stroke: var(--rm-ink);
+		stroke-width: 2.1;
+	}
+	&[data-theme-mode='dark'] .rm-scroll .rm-door-sign-inner {
+		stroke: var(--rm-ink2);
+		stroke-width: 2;
 	}
 
 	& .rm-sr {

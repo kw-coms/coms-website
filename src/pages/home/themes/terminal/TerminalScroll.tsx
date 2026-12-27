@@ -610,6 +610,7 @@ export default function TerminalScroll({ member, settings, activity, recentActiv
                   <section {...stepProps(LEARN)} aria-labelledby="tm-learn-h">
                     {head(LEARN, '배울 것')}
                     {phone ? (
+                      <>
                       <Shelf className="tm-shelf" label="분야별 스터디 트랙" calm={calm} hint={(h) => shelfHint(h)} panes={panes.map((p) => ({
                         key: p.id,
                         label: `${p.title}/`,
@@ -628,10 +629,11 @@ export default function TerminalScroll({ member, settings, activity, recentActiv
                                 </li>
                               ))}
                             </ul>
-                            <p className="tm-more"><Link to="/study">{p.title} {p.total}개 모두 보기<ArrowRight size={15} aria-hidden="true" /></Link></p>
                           </div>
                         ),
                       }))} />
+                      <p className="tm-more"><Link to="/study">스터디 전체 보기<ArrowRight size={15} aria-hidden="true" /></Link></p>
+                      </>
                     ) : (
                     <div className="tm-tree3">
                       {smap.groups.map((g) => (

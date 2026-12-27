@@ -9,6 +9,14 @@
 	color: var(--app-text);
 }
 
+/* The entrance mark keeps its moving particles; a light-mode CTA remains readable after the field settles. */
+:root[data-appearance-theme='folio']:not([data-theme-mode='dark']) .fs-scroll .fs-actions > .apple-action-primary {
+	border: 1px solid color-mix(in srgb, var(--app-accent) 82%, var(--app-text));
+	background: color-mix(in srgb, var(--app-accent) 82%, var(--app-text));
+	color: #fff;
+	box-shadow: none;
+}
+
 .fs-scroll__inner {
 	width: 100%;
 	max-width: var(--al-box, 1244px);
@@ -2136,7 +2144,7 @@
 }
 
 [data-field='on'].fs-scroll[data-motion='on'] .fs-letter {
-	animation-delay: calc(1250ms + var(--i) * 80ms);
+	animation-delay: calc(350ms + var(--i) * 30ms);
 }
 
 [data-field='on'].fs-scroll[data-motion='on'] .fs-opening__line {

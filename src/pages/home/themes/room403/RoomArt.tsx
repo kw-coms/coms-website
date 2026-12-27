@@ -117,8 +117,8 @@ function Door() {
         <rect x="690" y="196" width="110" height="14" className="rm-obj rm-l2" />
       </g>
       <path d="M672 800 L848 800 L930 1000 L590 1000Z" fill="url(#rm-spill)" className="rm-spill" />
-      <rect x="930" y="352" width="190" height="100" className="rm-obj rm-l" />
-      <rect x="938" y="360" width="174" height="84" className="rm-l3 rm-nofill" />
+      <rect x="930" y="352" width="190" height="100" className="rm-door-sign rm-obj rm-l" />
+      <rect x="938" y="360" width="174" height="84" className="rm-door-sign-inner rm-l3 rm-nofill" />
       <circle cx="946" cy="368" r="2.5" className="rm-l" />
       <circle cx="1104" cy="436" r="2.5" className="rm-l" />
       <text x="1025" y="420" textAnchor="middle" className="rm-plate">403호</text>

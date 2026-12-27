@@ -474,6 +474,47 @@
 	}
 }
 
+/* The camera opens on the cover, so its wordmark must be legible immediately. */
+:root[data-appearance-theme='blueprint'] {
+	& .bp-master[data-cam][data-motion='on'] .bp-glyph__line {
+		animation-delay: calc(0.1s + var(--i, 0) * 0.08s);
+	}
+
+	& .bp-master[data-cam][data-motion='on'] .bp-glyph__fill,
+	& .bp-master[data-cam][data-motion='on'] .bp-glyph__hatch {
+		animation-delay: calc(0.5s + var(--i, 0) * 0.08s);
+	}
+
+	@media (max-width: 699px) {
+		& .bp-master .bp-sheet--cover .bp-cover {
+			display: flex;
+			flex-direction: column;
+			align-items: stretch;
+			gap: 1.4rem;
+		}
+
+		& .bp-master .bp-sheet--cover .bp-cover__copy {
+			order: -1;
+		}
+
+		& .bp-master .bp-sheet--cover .bp-sheet__in {
+			min-height: 0;
+		}
+
+		& .bp-master .bp-sheet--cover .bp-cover__identity strong {
+			font-size: clamp(2.7rem, 14vw, 4.3rem);
+		}
+
+		& .bp-master[data-motion='on'] .bp-sheet--cover .bp-glyph__line,
+		& .bp-master[data-motion='on'] .bp-sheet--cover .bp-glyph__fill,
+		& .bp-master[data-motion='on'] .bp-sheet--cover .bp-glyph__hatch {
+			animation: none;
+			opacity: 1;
+			stroke-dashoffset: 0;
+		}
+	}
+}
+
 @keyframes bp-stamp-m {
 	from {
 		opacity: 0;

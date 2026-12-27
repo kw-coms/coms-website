@@ -23,6 +23,16 @@
 		z-index: 2;
 	}
 
+	&:has(.rs-scroll, .rs-home) .apple-footer-bottom {
+		padding-bottom: 9rem;
+	}
+
+	@media (max-width: 700px) {
+		&:has(.rs-scroll, .rs-home) .apple-footer-bottom {
+			padding-bottom: 6.5rem;
+		}
+	}
+
 	/* the floating launcher and back-to-top button ride above the taskbar instead of covering its buttons */
 	&:has(.rs-scroll) .coms-ask-trigger {
 		bottom: 56px;
@@ -315,7 +325,7 @@
 		position: absolute;
 		top: calc(var(--rs-ft) + 1.5vh);
 		right: var(--rs-fr);
-		width: min(44vw, 68svh);
+		width: min(35vw, 54svh);
 		z-index: 1;
 	}
 
@@ -2116,6 +2126,15 @@
 		&:has(.rs-scroll) .coms-to-top {
 			bottom: 56px;
 		}
+	}
+
+	/* Keep the welcome actions above the fixed taskbar on short phones. */
+	@media (max-width: 699px) and (max-height: 650px) {
+		& .rs-scroll[data-mode='flow'] .rs-stage { gap: 0.3rem; }
+		& .rs-scroll[data-mode='flow'] .rs-icons { gap: 0.2rem; }
+		& .rs-scroll[data-mode='flow'] .rs-icons a { min-height: 46px; padding-block: 0.2rem; }
+		& .rs-scroll[data-mode='flow'] .rs-icons svg { width: 36px; height: 34px; }
+		& .rs-scroll[data-mode='flow'] .rs-mark { width: 60%; }
 	}
 
 	@media (prefers-reduced-motion: reduce) {

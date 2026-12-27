@@ -741,7 +741,7 @@
 			flex-direction: column;
 			height: 100%;
 			transform: translateY(calc(var(--idx, 0) * -100%));
-			transition: transform 0.6s cubic-bezier(0.7, 0, 0.2, 1);
+			transition: transform 0.26s cubic-bezier(0.32, 0.02, 0.22, 1);
 		}
 
 		& .tm-step {
@@ -2283,7 +2283,7 @@
 
 			& :is(.tm-card, .tm-ls > li, .tm-photos li, .tm-grp, .tm-join__main > *, .tm-join__side > *, .tm-lede, .tm-try__panel, .tm-empty, .tm-more, .tm-total) {
 				animation: tm-print 0.34s ease-out both;
-				animation-delay: calc(0.55s + var(--i, 0) * 0.08s);
+				animation-delay: calc(0.08s + var(--i, 0) * 0.035s);
 			}
 		}
 
@@ -2358,14 +2358,24 @@
 		}
 
 		& .tm-step {
-			padding: 2.25rem 1rem;
+			padding: 1.15rem 0.85rem;
+			gap: 0.75rem;
 			scroll-margin-top: calc(var(--tm-nav) + 0.5rem);
+		}
+
+		& #tm-intro .tm-mark {
+			margin-block: 0.25rem;
+		}
+
+		& .tm-scroll[data-motion='on'] .tm-mark rect,
+		& .tm-scroll[data-motion='on'] .tm-boot > div {
+			animation: none;
 		}
 
 		& .tm-boot > div {
 			display: grid;
-			grid-template-columns: auto 4.4rem minmax(0, 1fr);
-			gap: 0 0.8rem;
+			grid-template-columns: auto 3.6rem minmax(0, 1fr);
+			gap: 0 0.5rem;
 		}
 
 		& .tm-boot > div::before {
@@ -2373,7 +2383,7 @@
 		}
 
 		& .tm-boot dt {
-			min-width: 4.4rem;
+			min-width: 0;
 		}
 
 		& .tm-photos {
@@ -2455,7 +2465,7 @@
 		}
 
 		&:not([data-theme-mode='dark']) .tm-scroll .tm-win {
-			padding-inline: 1.9rem;
+			padding-inline: 1rem;
 		}
 	}
 
@@ -2730,5 +2740,27 @@
 		& .tm-hint button:not(:disabled):active {
 			background: var(--tm-hover);
 		}
+	}
+}
+
+/* Short phones still show the first action before the fixed status line. */
+@media (max-width: 360px) {
+	:root[data-appearance-theme='terminal'] .tm-scroll #tm-intro {
+		gap: 0.55rem;
+	}
+
+	:root[data-appearance-theme='terminal'] .tm-scroll #tm-intro .tm-label {
+		font-size: 0.7rem;
+		letter-spacing: 0.04em;
+		white-space: nowrap;
+	}
+
+	:root[data-appearance-theme='terminal'] .tm-scroll #tm-intro h1 {
+		font-size: 1.18rem;
+		line-height: 1.4;
+	}
+
+	:root[data-appearance-theme='terminal'] .tm-scroll #tm-intro .tm-cta {
+		min-height: 44px;
 	}
 }

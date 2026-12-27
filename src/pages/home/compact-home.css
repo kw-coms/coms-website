@@ -139,6 +139,7 @@
 
 .compact-home__secondary {
   border: 1px solid var(--app-hairline-strong, var(--app-hairline));
+  background: var(--app-surface-soft);
   color: var(--app-text);
 }
 

@@ -147,6 +147,8 @@ const ALLOWED_FILES = [
   /^docs\/images\/[^/]+\.png$/,
   /^lab\/public\/blockly-media\/[^/]+\.(cur|gif)$/,
   /^lab\/public\/parts\/[^/]+\.webp$/,
+  // Three reviewed interactive faces of the same mark, eight opening frames per face.
+  /^public\/cms\/open\/[0-2]-0[1-8]\.webp$/,
   // Reviewed renders of the COM’s mark: cube frames 000–047 and three plates 00–18.
   /^public\/cms\/(?:0(?:[0-3]\d|4[0-7])|[0-2]-(?:0\d|1[0-8]))\.webp$/,
   /^public\/(apple-touch-icon|coms-logo|icon-[^/]+)\.png$/,

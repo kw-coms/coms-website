@@ -388,3 +388,44 @@
 @media (prefers-reduced-motion: reduce) {
 	.appearance-popover { animation: none; }
 }
+
+/* Shared header entry. Footer-triggered settings still open at the footer. */
+.apple-global-nav .nav-preferences {
+	display: inline-grid;
+	place-items: center;
+	width: 40px;
+	height: 42px;
+	flex: none;
+	border-radius: var(--r-pill);
+	color: var(--app-text);
+}
+.apple-global-nav .nav-preferences:hover {
+	background: color-mix(in srgb, var(--app-text) 7%, transparent);
+}
+.apple-global-nav .nav-preferences:focus-visible {
+	outline: 2px solid var(--app-accent-text);
+	outline-offset: -2px;
+}
+.directory-open {
+	color: var(--app-accent-text);
+	font-size: 13px;
+	font-weight: 650;
+	padding: 8px 10px;
+}
+@media (min-width: 640px) {
+	:root body > .appearance-popover[data-from-header] {
+		position: fixed;
+		inset: calc(var(--apple-nav-height, 48px) + 12px) max(18px, (100vw - 1680px) / 2) auto auto;
+		width: min(410px, 94vw);
+		max-height: calc(100dvh - var(--apple-nav-height, 48px) - 32px);
+		z-index: 100;
+	}
+}
+@media (max-width: 1023px) {
+	.apple-global-nav .nav-preferences { width:44px; height:44px; }
+}
+@media (max-width: 379px) {
+	.apple-global-nav > .apple-topbar { gap: 4px; padding-inline: 8px; }
+	.apple-global-nav .apple-global-nav-brand { gap: 5px; }
+
+}

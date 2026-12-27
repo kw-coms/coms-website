@@ -1,3 +1,4 @@
+import Wordmark from './Wordmark'
 import FooterBottom from '../../../../components/FooterBottom'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
@@ -37,7 +38,7 @@ export default function CmsScroll({ settings, member, activity, latestNotice }: 
     <main className="cms-film theme-home" ref={root} aria-label="COM’s 소개">
       <div className="cms-pin">
         <div className="cms-cover" inert={current !== 0}>
-          <h1>COM’s</h1>
+          <h1 aria-label="COM’s"><Wordmark /></h1>
           <div className="cms-meta">
             <small>광운대학교 중앙 컴퓨터 학술동아리 · 1969</small>
             <p>배운 것을 만들고, 만든 것을 나눕니다.</p>
@@ -50,7 +51,9 @@ export default function CmsScroll({ settings, member, activity, latestNotice }: 
             </div>
           </div>
         </div>
-        <img className="cms-cube" alt="" src="/cms/000.webp" fetchPriority="high" />
+        <div className="cms-cube-stage" aria-hidden="true">
+          <img className="cms-cube" alt="" src="/cms/000.webp" fetchPriority="high" />
+        </div>
         {chapters.map(({ name, title, text, links }, i) => (
           <section className={'cms-pass cms-' + name.toLowerCase()} key={name} inert={current !== i + 1} aria-label={name}>
             <h2 aria-label={name}><img width="720" height="720" src={'/cms/' + i + '-18.webp'} alt=""/><span aria-hidden="true">{name.slice(1)}</span></h2>
@@ -77,6 +80,7 @@ export default function CmsScroll({ settings, member, activity, latestNotice }: 
           </div>
         </section>
         <footer className="cms-legal" inert={current !== 4}>
+          <button type="button" className="directory-open" popoverTarget="coms-site-directory">사이트맵 · 튜토리얼</button>
           <FooterBottom />
         </footer>
         <nav className="cms-steps" aria-label="홈 장면 이동">

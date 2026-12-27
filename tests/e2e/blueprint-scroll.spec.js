@@ -125,19 +125,16 @@ test('every region heading is complete once the camera rests on it, light and da
   }
 })
 
-test('the home is one master sheet: overview first, the camera follows scroll and focus, the stamp lands at the end', async ({ page }) => {
+test('the home is one master sheet: cover first, the camera follows scroll and focus, the stamp lands at the end', async ({ page }) => {
   await setup(page)
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
   await expect(page.locator('.bp-runway')).toBeVisible()
-  // Overview: the whole sheet is in the window, and the introduction and both buttons are real, visible, clickable controls.
-  await page.waitForTimeout(600)
-  const board = await page.locator('.bp-board').boundingBox()
-  expect(board.x).toBeGreaterThanOrEqual(-1)
-  expect(board.x + board.width).toBeLessThanOrEqual(1442)
-  expect(board.y + board.height).toBeLessThanOrEqual(902)
-  await expect(page.locator('.bp-hud__ref')).toContainText('전체 도면')
-  await expect(page.getByRole('link', { name: /지원하기|모집 알림 받기/ }).first()).toBeVisible()
+  // Start close enough to read and interact with the cover. The overview is still the last stop.
+  await expect(page.locator('#bp-cover[data-cur]')).toHaveCount(1)
+  await expect(page.locator('.bp-hud__ref')).toContainText('A-00')
+  await expect(page.locator('.bp-cover__identity')).toBeInViewport()
+  await expect(page.getByRole('link', { name: /지원하기|모집 알림 받기/ }).first()).toBeInViewport()
   // Every region is in the DOM in reading order, each with a heading.
   const ids = await page.locator('.bp-region').evaluateAll((els) => els.map((e) => e.id))
   expect(ids).toEqual(['bp-cover', 'bp-now', 'bp-club', 'bp-apps', 'bp-try', 'bp-learn', 'bp-join'])
@@ -151,6 +148,11 @@ test('the home is one master sheet: overview first, the camera follows scroll an
   await page.evaluate(() => { const rw = document.querySelector('.bp-runway'); const st = document.querySelector('.bp-stage'); window.scrollTo(0, window.scrollY + rw.getBoundingClientRect().bottom - st.offsetHeight - parseFloat(getComputedStyle(st).top) - 4) })
   await expect(page.locator('.bp-board[data-stamp]')).toHaveCount(1, { timeout: 8000 })
   await expect(page.locator('.bp-hud__ref')).toContainText('전체 도면')
+  // The HUD updates halfway through the pan. Wait for the full sheet to settle.
+  await expect.poll(async () => {
+    const board = await page.locator('.bp-board').boundingBox()
+    return Math.max(-board.x - 1, board.x + board.width - 1442, board.y + board.height - 902)
+  }).toBeLessThanOrEqual(0)
 })
 
 test('without the camera (phone, reduced motion) the regions are separate sheets, each with a grid reference and a key plan', async ({ page }) => {
