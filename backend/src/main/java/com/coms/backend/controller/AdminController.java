@@ -177,6 +177,23 @@ public class AdminController {
         return ResponseEntity.noContent().build();
     }
 
+    @GetMapping("/eligible-members/distinct-pairs")
+    public List<String> distinctRosterPairs() {
+        return eligibleMemberService.distinctPairs();
+    }
+
+    @PutMapping("/eligible-members/distinct-pairs")
+    public ResponseEntity<Void> markDistinctPair(Authentication authentication,
+            @RequestParam long first, @RequestParam long second, @RequestParam boolean excluded) {
+        if (eligibleMemberService.markDistinct(first, second, excluded)) {
+            auditLogService.record(authentication.getName(),
+                    excluded ? "ADMIN_ROSTER_PAIR_EXCLUDE" : "ADMIN_ROSTER_PAIR_RESTORE",
+                    "ELIGIBLE_MEMBER", String.valueOf(Math.min(first, second)),
+                    "peer=" + Math.max(first, second), null);
+        }
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/eligible-members/merge")
     public ResponseEntity<Void> mergeRoster(Authentication authentication,
             @RequestBody EligibleMemberService.MergeRequest request) {

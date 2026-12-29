@@ -1,4 +1,4 @@
-import { requestNoContent } from '../../services/apiClient'
+import { request, requestNoContent } from '../../services/apiClient'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { displayStudentId } from '../../utils/roleAccess'
 import { importEligibleMembers, addEligibleMember, listEligibleMembers, updateEligibleMember, deleteEligibleMember, applyEligibleMemberSuggestion } from '../../services/adminApi'
@@ -56,14 +56,55 @@ function RosterMerge({ rows, linked, refresh }: {
       const keys = ['n' + row.name.trim(), digits && !row.phoneFromAccount ? 'p' + digits : '']
       for (const key of keys.filter(k => k.length > 1)) {
         const group = groups.get(key) || []
-        for (const prev of group) found.set(prev.id + ':' + row.id, [prev, row])
+        for (const prev of group) found.set(Math.min(prev.id, row.id) + ':' + Math.max(prev.id, row.id), [prev, row])
         group.push(row)
         groups.set(key, group)
       }
     }
     return found
   }, [rows])
-  const selected = pairs.get(pair)
+  const [excluded, setExcluded] = useState<string[] | null>(null)
+  const [archive, setArchive] = useState(false)
+  const [retry, setRetry] = useState(0)
+  useEffect(() => {
+    let active = true
+    request('/api/admin/eligible-members/distinct-pairs')
+      .then(data => { if (active) setExcluded(data) })
+      .catch(() => { if (active) setError('제외 목록을 불러오지 못했습니다.') })
+    return () => { active = false }
+  }, [retry, rows])
+  const allRows = new Map(rows.map(row => [String(row.id), row] as const))
+  const hidden = new Set(excluded || [])
+  const candidates = [...pairs].filter(([key]) => !hidden.has(key))
+  const archived: [string, [MergeRow, MergeRow]][] = []
+  for (const key of hidden) {
+    const [left, right] = key.split(':')
+    const a = allRows.get(left)
+    const b = allRows.get(right)
+    if (a && b) archived.push([key, [a, b]])
+  }
+  const options = archive ? archived : candidates
+  const selected = options.find(([key]) => key === pair)?.[1]
+  async function changePair() {
+    if (!selected || busy) return
+    const [a, b] = selected
+    const action = archive ? '중복 후보로 복구' : '동명이인으로 제외'
+    setBusy(true)
+    setError('')
+    try {
+      if (!(await confirmDialog({ message: labelRow(a) + ' ↔ ' + labelRow(b) + ' 두 행을 ' + action + '하시겠습니까? 모든 관리자에게 적용되며 명부 정보는 유지됩니다.' }))) return
+      const query = new URLSearchParams({ first: String(a.id), second: String(b.id), excluded: String(!archive) })
+      await requestNoContent('/api/admin/eligible-members/distinct-pairs?' + query, { method: 'PUT' })
+      setExcluded(prev => archive ? (prev || []).filter(k => k !== pair) : [...new Set([...(prev || []), pair])])
+      reset('')
+      setRetry(v => v + 1)
+      showToast({ message: action + '했습니다.', tone: 'success' })
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '처리하지 못했습니다. 다시 시도해 주세요.')
+    } finally {
+      setBusy(false)
+    }
+  }
   const keep = selected?.[reverse ? 1 : 0]
   const remove = selected?.[reverse ? 0 : 1]
   const blocked = remove && (linked(remove) || remove.studentId || remove.suggestedMemberId)
@@ -98,16 +139,34 @@ function RosterMerge({ rows, linked, refresh }: {
     }
   }
   const labelRow = (r: MergeRow) => (r.generation || '?') + '기 ' + r.name + ' (#' + r.id + ')' + (linked(r) ? ' · 가입함' : '')
+  if (!excluded) return <div className="my-3 text-sm" role="status">{error || '중복 후보 불러오는 중…'}
+    {error && <button type="button" onClick={() => { setError(''); setRetry(v => v + 1) }}>다시 시도</button>}
+  </div>
   return (
     <details className="my-4 rounded-xl border border-current/20 p-4 text-sm">
-      <summary className="cursor-pointer font-semibold">중복 명부 비교 및 병합 · {pairs.size}쌍</summary>
+      <summary className="cursor-pointer font-semibold">중복 명부 비교 및 병합 · {candidates.length}쌍 · 제외 {archived.length}쌍</summary>
       <p className="my-3">이름 또는 전화번호가 같은 행입니다. 동명이인은 병합하지 마세요. 이름·학번·기수·재학 구분·등급은 남길 행을 따릅니다.</p>
       <fieldset disabled={busy} className="min-w-0 space-y-3">
-        <select aria-label="비교할 명부 두 행" className="w-full rounded-lg border p-2 text-black bg-white" value={pair} onChange={e => reset(e.target.value)}>
+        <div className="flex flex-wrap gap-2">
+          {[false, true].map(mode => <button type="button" key={String(mode)} aria-pressed={archive === mode}
+            className={(archive === mode ? 'apple-action-primary' : 'apple-action-secondary') + ' px-3 py-2'}
+            onClick={() => { reset(''); setArchive(mode) }}>
+            {mode ? '제외한 동명이인 (' + archived.length + ')' : '중복 후보 (' + candidates.length + ')'}
+          </button>)}
+        </div>
+        {options.length === 0 && <p>{archive ? '제외한 동명이인이 없습니다.' : '현재 중복 후보가 없습니다.'}</p>}
+        <select disabled={!options.length} aria-label="비교할 명부 두 행" className="w-full rounded-lg border p-2 text-black bg-white" value={pair} onChange={e => reset(e.target.value)}>
           <option value="">비교할 두 행 선택</option>
-          {[...pairs].map(([id, [a, b]]) => <option key={id} value={id}>{labelRow(a)} ↔ {labelRow(b)}</option>)}
+          {options.map(([id, [a, b]]) => <option key={id} value={id}>{labelRow(a)} ↔ {labelRow(b)}</option>)}
         </select>
-        {keep && remove && <>
+        {keep && remove && archive && <div className="overflow-x-auto">
+          <table aria-label="제외한 두 행 비교" className="w-full text-left [&_td]:p-2 [&_th]:p-2">
+            <thead><tr><th>항목</th><th>{labelRow(keep)}</th><th>{labelRow(remove)}</th></tr></thead>
+            <tbody>{([['studentId', '학번'], ['admissionYear', '입학연도'], ...mergeFields] as const).map(([k, label]) =>
+              <tr key={k}><th>{label}</th><td>{keep[k] || '—'}</td><td>{remove[k] || '—'}</td></tr>)}</tbody>
+          </table>
+        </div>}
+        {keep && remove && !archive && <>
           <button type="button" className="apple-action-secondary px-3 py-2" onClick={() => reset(pair, !reverse)}>남길 행 바꾸기</button>
           <div className="overflow-x-auto">
             <table aria-label="병합 전 비교" className="w-full text-left [&_td]:p-2 [&_th]:p-2 [&_tr]:border-b">
@@ -129,6 +188,9 @@ function RosterMerge({ rows, linked, refresh }: {
           {blocked && <p role="alert">학번이나 연결 계정이 있는 행은 삭제할 수 없습니다. 남길 행을 바꿔 주세요.</p>}
           <button type="button" className="apple-action-primary px-4 py-2 disabled:opacity-50" disabled={!!blocked || busy} onClick={submitMerge}>병합 내용 확인</button>
         </>}
+        {selected && <button type="button" className="apple-action-secondary px-4 py-2" onClick={changePair}>
+          {archive ? '중복 후보로 복구' : '동명이인으로 제외'}
+        </button>}
         {error && <p role="alert">{error}</p>}
       </fieldset>
     </details>

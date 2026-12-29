@@ -689,6 +689,32 @@ public class EligibleMemberService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<String> distinctPairs() {
+        return eligibleMemberRepository.distinctRosterPairs().stream()
+                .map(row -> row[0] + ":" + row[1]).sorted().toList();
+    }
+
+    public boolean markDistinct(long first, long second, boolean excluded) {
+        if (first <= 0 || second <= 0 || first == second) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "서로 다른 명부 두 행을 선택해 주세요.");
+        }
+        EligibleMember low = lockPairRow(Math.min(first, second));
+        EligibleMember high = lockPairRow(Math.max(first, second));
+        if (!excluded) return low.getDistinctPeers().remove(high.getId());
+        boolean sameName = !blank(low.getName()) && normalize(low.getName()).equals(normalize(high.getName()));
+        String digits = phoneDigits(low.getPhone());
+        if (!sameName && (digits.isEmpty() || !digits.equals(phoneDigits(high.getPhone())))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "중복 후보가 변경되었습니다. 명부를 다시 조회해 주세요.");
+        }
+        return low.getDistinctPeers().add(high.getId());
+    }
+
+    private EligibleMember lockPairRow(long id) {
+        return eligibleMemberRepository.findByIdForUpdate(id).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.CONFLICT, "명부가 변경되었습니다. 다시 조회해 주세요."));
+    }
+
     public record MergeRequest(EligibleMemberResponse keep, EligibleMemberResponse remove,
                                Set<String> take, boolean confirmed) {}
 
@@ -706,6 +732,9 @@ public class EligibleMemberService {
         for (Long id : ids) {
             locked.put(id, eligibleMemberRepository.findByIdForUpdate(id).orElseThrow(() ->
                     new ResponseStatusException(HttpStatus.CONFLICT, "명부가 변경되었습니다. 다시 조회해 주세요.")));
+        }
+        if (locked.get(ids.get(0)).getDistinctPeers().contains(ids.get(1))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "동명이인으로 제외한 쌍입니다. 먼저 후보로 복구해 주세요.");
         }
         EligibleMember keep = locked.get(target);
         EligibleMember remove = locked.get(source);

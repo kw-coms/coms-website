@@ -6,6 +6,14 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "eligible_members")
 public class EligibleMember {
+    // Store each unordered pair once, on the row with the smaller ID.
+    @ElementCollection
+    @CollectionTable(name = "roster_distinct_pairs", joinColumns = @JoinColumn(name = "lower_id"))
+    @Column(name = "upper_id", nullable = false)
+    private java.util.Set<Long> distinctPeers = new java.util.HashSet<>();
+
+    public java.util.Set<Long> getDistinctPeers() { return distinctPeers; }
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
