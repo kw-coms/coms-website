@@ -177,6 +177,16 @@ public class AdminController {
         return ResponseEntity.noContent().build();
     }
 
+    @PostMapping("/eligible-members/merge")
+    public ResponseEntity<Void> mergeRoster(Authentication authentication,
+            @RequestBody EligibleMemberService.MergeRequest request) {
+        eligibleMemberService.mergeRoster(request);
+        auditLogService.record(authentication.getName(), "ADMIN_ELIGIBLE_MEMBER_MERGE", "ELIGIBLE_MEMBER",
+                String.valueOf(request.keep().id()), "mergedFrom=" + request.remove().id()
+                        + ", fields=" + request.take(), null);
+        return ResponseEntity.noContent().build();
+    }
+
     @DeleteMapping("/eligible-members/{id}")
     public ResponseEntity<Void> deleteEligibleMember(Authentication authentication, @PathVariable Long id) {
         EligibleMemberService.DeletedEligibleMemberSnapshot deleted = eligibleMemberService.deleteEligibleMember(id);

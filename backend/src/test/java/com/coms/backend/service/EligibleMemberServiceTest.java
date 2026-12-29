@@ -43,6 +43,75 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @Transactional
 @Import(EligibleMemberServiceTest.FixedClockConfig.class)
 class EligibleMemberServiceTest {
+    private EligibleMemberService.MergeRequest mergeFixture() {
+        eligibleMemberService.addGraduateSingle("김가온", "19", null, "01011112222", null, "keep@example.com");
+        eligibleMemberService.addGraduateSingle("김나온", "19", null, "01011112222", null, "other@example.com");
+        var rows = eligibleMemberService.listRoster();
+        var keep = rows.stream().filter(r -> "김가온".equals(r.name())).findFirst().orElseThrow();
+        var remove = rows.stream().filter(r -> "김나온".equals(r.name())).findFirst().orElseThrow();
+        return new EligibleMemberService.MergeRequest(keep, remove, java.util.Set.of("email"), true);
+    }
+
+    @Test
+    void mergeOnlyCopiesSelectedFieldsAndRejectsRetry() {
+        var request = mergeFixture();
+        eligibleMemberService.mergeRoster(request);
+        var result = eligibleMemberRepository.findById(request.keep().id()).orElseThrow();
+        assertThat(result.getEmail()).isEqualTo("other@example.com");
+        assertThat(result.getName()).isEqualTo("김가온");
+        assertThat(result.getVerificationKey()).isEqualTo("김가온|2019");
+        assertThat(eligibleMemberRepository.findById(request.remove().id())).isEmpty();
+        assertThatThrownBy(() -> eligibleMemberService.mergeRoster(request))
+                .isInstanceOf(ResponseStatusException.class);
+    }
+
+    @Test
+    void mergeRejectsChangedSourceBeforeAnyWrite() {
+        var request = mergeFixture();
+        var source = eligibleMemberRepository.findById(request.remove().id()).orElseThrow();
+        source.setDepartment("변경된 학과");
+        eligibleMemberRepository.flush();
+        assertThatThrownBy(() -> eligibleMemberService.mergeRoster(request))
+                .isInstanceOf(ResponseStatusException.class).hasMessageContaining("비교 후");
+        assertThat(eligibleMemberRepository.findById(request.remove().id())).isPresent();
+        assertThat(eligibleMemberRepository.findById(request.keep().id()).orElseThrow().getEmail())
+                .isEqualTo("keep@example.com");
+    }
+
+    @Test
+    void mergeRequiresExplicitConfirmation() {
+        var request = mergeFixture();
+        var unchecked = new EligibleMemberService.MergeRequest(request.keep(), request.remove(), request.take(), false);
+        assertThatThrownBy(() -> eligibleMemberService.mergeRoster(unchecked))
+                .isInstanceOf(ResponseStatusException.class).hasMessageContaining("병합 항목");
+        assertThat(eligibleMemberRepository.findById(request.remove().id())).isPresent();
+    }
+
+    @Test
+    void conflictingGraduateRenamePreservesBothIdentities() {
+        eligibleMemberService.addGraduateSingle("김가람", "19", null);
+        eligibleMemberService.addGraduateSingle("김다람", "19", null);
+        var source = eligibleMemberRepository.findByVerificationKey("김가람|2019").orElseThrow();
+        var target = eligibleMemberRepository.findByVerificationKey("김다람|2019").orElseThrow();
+        assertThatThrownBy(() -> eligibleMemberService.updateEligibleMember(
+                source.getId(), null, "김다람", "53", null, null, null))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("같은 이름과 입학연도");
+        assertThat(source.getName()).isEqualTo("김가람");
+        assertThat(source.getVerificationKey()).isEqualTo("김가람|2019");
+        assertThat(target.getVerificationKey()).isEqualTo("김다람|2019");
+    }
+
+    @Test
+    void uniqueGraduateRenameUpdatesVerificationKey() {
+        eligibleMemberService.addGraduateSingle("박가람", "19", null);
+        var source = eligibleMemberRepository.findByVerificationKey("박가람|2019").orElseThrow();
+        eligibleMemberService.updateEligibleMember(source.getId(), null, "박다람", "53", null, null, null);
+        assertThat(eligibleMemberRepository.findByVerificationKey("박가람|2019")).isEmpty();
+        assertThat(eligibleMemberRepository.findByVerificationKey("박다람|2019").orElseThrow().getId())
+                .isEqualTo(source.getId());
+    }
+
     @Test
     void academicStatusPersistsUntilExplicitReset() {
         eligibleMemberService.addSingle("2026991101", "테스트", "60", null);

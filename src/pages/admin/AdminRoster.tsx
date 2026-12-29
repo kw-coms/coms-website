@@ -1,3 +1,4 @@
+import { requestNoContent } from '../../services/apiClient'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { displayStudentId } from '../../utils/roleAccess'
 import { importEligibleMembers, addEligibleMember, listEligibleMembers, updateEligibleMember, deleteEligibleMember, applyEligibleMemberSuggestion } from '../../services/adminApi'
@@ -27,6 +28,112 @@ const SIGNUP_FILTER_OPTIONS = [
 // Account id issued to a graduate at signup: G{입학연도}-{명부 id}. Same shape roleAccess's
 // displayStudentId() recognises.
 const GRADUATE_ACCOUNT_ID = /^G\d{4}-\d+$/
+
+type MergeRow = {
+  id: number; name: string; studentId?: string; generation?: string; admissionYear?: number
+  phone?: string; email?: string; department?: string; officerHistory?: string
+  academicStatus?: string; initialRole?: string; suggestedMemberId?: number
+  phoneFromAccount?: boolean; emailFromAccount?: boolean
+}
+
+const mergeFields = [
+  ['phone', '전화번호'], ['email', '이메일'], ['department', '학부/학과'], ['officerHistory', '회장단 이력'],
+] as const
+
+function RosterMerge({ rows, linked, refresh }: {
+  rows: MergeRow[]; linked: (row: MergeRow) => boolean; refresh: () => Promise<void>
+}) {
+  const [pair, setPair] = useState('')
+  const [reverse, setReverse] = useState(false)
+  const [take, setTake] = useState<string[]>([])
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const pairs = useMemo(() => {
+    const found = new Map<string, [MergeRow, MergeRow]>()
+    const groups = new Map<string, MergeRow[]>()
+    for (const row of rows) {
+      const digits = (row.phone || '').replace(/\D/g, '')
+      const keys = ['n' + row.name.trim(), digits && !row.phoneFromAccount ? 'p' + digits : '']
+      for (const key of keys.filter(k => k.length > 1)) {
+        const group = groups.get(key) || []
+        for (const prev of group) found.set(prev.id + ':' + row.id, [prev, row])
+        group.push(row)
+        groups.set(key, group)
+      }
+    }
+    return found
+  }, [rows])
+  const selected = pairs.get(pair)
+  const keep = selected?.[reverse ? 1 : 0]
+  const remove = selected?.[reverse ? 0 : 1]
+  const blocked = remove && (linked(remove) || remove.studentId || remove.suggestedMemberId)
+  function reset(value: string, swap = false) {
+    setPair(value)
+    setReverse(swap)
+    setTake([])
+    setError('')
+  }
+  async function submitMerge() {
+    if (!keep || !remove || busy || blocked) return
+    setBusy(true)
+    setError('')
+    try {
+      const ok = await confirmDialog({
+        tone: 'danger',
+        message: keep.name + ' (#' + keep.id + ') 행을 남기고 ' + remove.name + ' (#' + remove.id +
+          ') 행을 삭제합니다. 이전할 항목은 ' + (mergeFields.filter(([k]) => take.includes(k)).map(([, label]) => label).join(', ') || '없음') +
+          '입니다. 선택하지 않은 대상 정보는 사라집니다. 같은 사람임을 확인했으며 병합하시겠습니까?',
+      })
+      if (!ok) return
+      await requestNoContent('/api/admin/eligible-members/merge', {
+        method: 'POST', body: JSON.stringify({ keep, remove, take, confirmed: true }),
+      })
+      reset('')
+      showToast({ message: '두 명부 행을 병합했습니다.', tone: 'success' })
+      await refresh()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '병합에 실패했습니다.')
+    } finally {
+      setBusy(false)
+    }
+  }
+  const labelRow = (r: MergeRow) => (r.generation || '?') + '기 ' + r.name + ' (#' + r.id + ')' + (linked(r) ? ' · 가입함' : '')
+  return (
+    <details className="my-4 rounded-xl border border-current/20 p-4 text-sm">
+      <summary className="cursor-pointer font-semibold">중복 명부 비교 및 병합 · {pairs.size}쌍</summary>
+      <p className="my-3">이름 또는 전화번호가 같은 행입니다. 동명이인은 병합하지 마세요. 이름·학번·기수·재학 구분·등급은 남길 행을 따릅니다.</p>
+      <fieldset disabled={busy} className="min-w-0 space-y-3">
+        <select aria-label="비교할 명부 두 행" className="w-full rounded-lg border p-2 text-black bg-white" value={pair} onChange={e => reset(e.target.value)}>
+          <option value="">비교할 두 행 선택</option>
+          {[...pairs].map(([id, [a, b]]) => <option key={id} value={id}>{labelRow(a)} ↔ {labelRow(b)}</option>)}
+        </select>
+        {keep && remove && <>
+          <button type="button" className="apple-action-secondary px-3 py-2" onClick={() => reset(pair, !reverse)}>남길 행 바꾸기</button>
+          <div className="overflow-x-auto">
+            <table aria-label="병합 전 비교" className="w-full text-left [&_td]:p-2 [&_th]:p-2 [&_tr]:border-b">
+              <thead><tr><th>항목</th><th>남길 행</th><th>삭제할 행</th><th>병합 결과</th></tr></thead>
+              <tbody>
+                <tr><th>회원</th><td>{labelRow(keep)}</td><td>{labelRow(remove)}</td><td>{labelRow(keep)}</td></tr>
+                {([['studentId','학번'],['admissionYear','입학연도'],['academicStatus','재학 구분'],['initialRole','가입 등급']] as const).map(([k, label]) =>
+                  <tr key={k}><th>{label}</th><td>{keep[k] || '—'}</td><td>{remove[k] || '—'}</td><td>{keep[k] || '—'}</td></tr>)}
+                {mergeFields.map(([k, label]) => <tr key={k}>
+                  <th>{label}</th><td>{keep[k] || '—'}</td><td>{remove[k] || '—'}
+                    {remove[k] && remove[k] !== keep[k] && <label className="block whitespace-nowrap">
+                      <input type="checkbox" checked={take.includes(k)} onChange={e => setTake(e.target.checked ? [...take, k] : take.filter(x => x !== k))} /> {label} 가져오기
+                    </label>}
+                  </td><td className="font-semibold">{(take.includes(k) ? remove[k] : keep[k]) || '—'}</td>
+                </tr>)}
+              </tbody>
+            </table>
+          </div>
+          {blocked && <p role="alert">학번이나 연결 계정이 있는 행은 삭제할 수 없습니다. 남길 행을 바꿔 주세요.</p>}
+          <button type="button" className="apple-action-primary px-4 py-2 disabled:opacity-50" disabled={!!blocked || busy} onClick={submitMerge}>병합 내용 확인</button>
+        </>}
+        {error && <p role="alert">{error}</p>}
+      </fieldset>
+    </details>
+  )
+}
 
 export default function AdminRoster() {
   const fileInputRef = useRef(null)
@@ -533,6 +640,9 @@ export default function AdminRoster() {
               ))}
             </div>
           </SkeletonGroup>
+        )}
+        {signupKnown && !loadingRoster && !rosterError && editingId == null && roster.length > 0 && (
+          <RosterMerge key={JSON.stringify(roster.map(r => r.id))} rows={roster} linked={hasAccount} refresh={loadRoster} />
         )}
         {rosterError && <div className="mt-4"><ErrorState message={rosterError} onRetry={() => { setLoadingRoster(true); void loadRoster() }} /></div>}
         {!loadingRoster && !rosterError && roster.length === 0 && (

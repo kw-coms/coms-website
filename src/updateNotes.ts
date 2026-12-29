@@ -9,6 +9,12 @@ export const UPDATE_NOTE_SEEN_KEY = 'kwcoms-update-note-seen:v1'
 // Keep IDs stable and use an increasing two-digit suffix for notes on the same day.
 export const UPDATE_NOTES: readonly UpdateDay[] = [
   {
+    date: '2026-12-29',
+    notes: [
+      { id: '01', category: 'feature', text: '운영진은 명부 인증 화면에서 중복 후보를 비교하고 남길 정보를 선택한 뒤 두 행을 병합할 수 있어요.' },
+    ],
+  },
+  {
     date: '2026-12-27',
     notes: [
       { id: '07', category: 'improvement', text: '페이지 제목의 글자 간격을 넓히고, 스터디 과목과 작품 설명, 문제 난이도, 업데이트 소식을 작은 화면에서도 읽기 쉽게 다듬었어요.' },
