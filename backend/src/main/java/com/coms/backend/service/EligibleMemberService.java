@@ -689,6 +689,59 @@ public class EligibleMemberService {
                 .toList();
     }
 
+    public record MergeRequest(EligibleMemberResponse keep, EligibleMemberResponse remove,
+                               Set<String> take, boolean confirmed) {}
+
+    public void mergeRoster(MergeRequest req) {
+        if (req == null || !req.confirmed() || req.keep() == null || req.remove() == null
+                || req.keep().id() == null || req.remove().id() == null || req.take() == null
+                || req.keep().id().equals(req.remove().id())
+                || !Set.of("phone", "email", "department", "officerHistory").containsAll(req.take())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "두 명부 행과 병합 항목을 확인해 주세요.");
+        }
+        long target = req.keep().id();
+        long source = req.remove().id();
+        List<Long> ids = List.of(Math.min(target, source), Math.max(target, source));
+        Map<Long, EligibleMember> locked = new HashMap<>();
+        for (Long id : ids) {
+            locked.put(id, eligibleMemberRepository.findByIdForUpdate(id).orElseThrow(() ->
+                    new ResponseStatusException(HttpStatus.CONFLICT, "명부가 변경되었습니다. 다시 조회해 주세요.")));
+        }
+        EligibleMember keep = locked.get(target);
+        EligibleMember remove = locked.get(source);
+        List<EligibleMemberResponse> current = listRoster();
+        if (!current.contains(req.keep()) || !current.contains(req.remove())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "비교 후 명부가 변경되었습니다. 새로고침해 주세요.");
+        }
+        if (!blank(remove.getStudentId()) || req.remove().suggestedMemberId() != null
+                || memberRepository.findAll().stream().map(Member::getStudentId)
+                .anyMatch(s -> s != null && GRADUATE_ACCOUNT_ID_PATTERN.matcher(s).matches()
+                        && s.endsWith("-" + source))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "학번이나 연결 계정이 있는 행은 남겨야 합니다.");
+        }
+        if (eligibleMemberRepository.pendingRosterCount(ids) > 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "두 행에 연결된 가입 신청을 먼저 처리해 주세요.");
+        }
+        if (!blank(remove.getNote()) && !java.util.Objects.equals(keep.getNote(), remove.getNote())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "별도 메모가 있는 행은 병합할 수 없습니다.");
+        }
+        boolean samePhone = !phoneDigits(keep.getPhone()).isEmpty()
+                && phoneDigits(keep.getPhone()).equals(phoneDigits(remove.getPhone()));
+        boolean sameName = !blank(keep.getName()) && normalize(keep.getName()).equals(normalize(remove.getName()));
+        if (!samePhone && !sameName) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "이름 또는 전화번호가 일치하는 행만 병합할 수 있습니다.");
+        }
+        Set<String> take = req.take();
+        if (take.contains("email") && !blank(remove.getEmail())) keep.setEmail(remove.getEmail());
+        if (take.contains("phone") && !blank(remove.getPhone())) keep.setPhone(remove.getPhone());
+        if (take.contains("department") && !blank(remove.getDepartment())) keep.setDepartment(remove.getDepartment());
+        if (take.contains("officerHistory") && !blank(remove.getOfficerHistory())) {
+            keep.setOfficerHistory(remove.getOfficerHistory());
+        }
+        eligibleMemberRepository.delete(remove);
+        eligibleMemberRepository.flush();
+    }
+
     public boolean applyRosterSuggestion(Long rosterId, Long accountId) {
         EligibleMember row = eligibleMemberRepository.findByIdForUpdate(rosterId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "명부에서 해당 항목을 찾을 수 없습니다."));
