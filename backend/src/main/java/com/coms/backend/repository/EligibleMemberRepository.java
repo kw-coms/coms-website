@@ -41,6 +41,9 @@ public interface EligibleMemberRepository extends JpaRepository<EligibleMember, 
     List<EligibleMember> findAllByName(String name);
 
     /** 가입 신청(pending_signups)이 명부 행을 가리킨다. 행을 지우기 전에 그 행으로 낸 신청을 먼저 지운다. */
+    @Query("select count(p) from PendingSignup p where p.eligibleMember.id in :ids")
+    long pendingRosterCount(@Param("ids") Collection<Long> ids);
+
     @Modifying
     @Query("delete from PendingSignup pending where pending.eligibleMember.id = :id")
     int deletePendingSignupsFor(@Param("id") long id);
