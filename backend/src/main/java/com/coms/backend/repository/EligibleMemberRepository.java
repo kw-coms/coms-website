@@ -13,6 +13,9 @@ import java.util.List;
 import java.util.Optional;
 
 public interface EligibleMemberRepository extends JpaRepository<EligibleMember, Long> {
+    @Query("select m.id, peer from EligibleMember m join m.distinctPeers peer")
+    List<Object[]> distinctRosterPairs();
+
     List<EligibleMember> findAllByOrderByStudentIdAscNameAsc();
     Optional<EligibleMember> findByStudentId(String studentId);
     List<EligibleMember> findByStudentIdIn(Collection<String> studentIds);
