@@ -43,6 +43,39 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @Transactional
 @Import(EligibleMemberServiceTest.FixedClockConfig.class)
 class EligibleMemberServiceTest {
+    @Test
+    void distinctPairIsUnorderedIdempotentAndReversible() {
+        var request = mergeFixture();
+        long a = request.keep().id();
+        long b = request.remove().id();
+        String key = Math.min(a, b) + ":" + Math.max(a, b);
+        assertThat(eligibleMemberService.markDistinct(b, a, true)).isTrue();
+        assertThat(eligibleMemberService.markDistinct(a, b, true)).isFalse();
+        eligibleMemberRepository.flush();
+        assertThat(eligibleMemberService.distinctPairs()).containsOnlyOnce(key);
+        assertThat(eligibleMemberService.markDistinct(a, b, false)).isTrue();
+        assertThat(eligibleMemberService.markDistinct(b, a, false)).isFalse();
+        eligibleMemberRepository.flush();
+        assertThat(eligibleMemberService.distinctPairs()).doesNotContain(key);
+        eligibleMemberService.mergeRoster(request);
+        assertThat(eligibleMemberRepository.findById(a)).isPresent();
+    }
+
+    @Test
+    void staleMergeCannotRemoveAnExcludedPair() {
+        var request = mergeFixture();
+        eligibleMemberService.markDistinct(request.keep().id(), request.remove().id(), true);
+        assertThatThrownBy(() -> eligibleMemberService.mergeRoster(request))
+                .isInstanceOf(ResponseStatusException.class).hasMessageContaining("동명이인");
+        assertThat(eligibleMemberRepository.findById(request.remove().id())).isPresent();
+    }
+
+    @Test
+    void distinctPairRequiresTwoDifferentRows() {
+        assertThatThrownBy(() -> eligibleMemberService.markDistinct(1, 1, true))
+                .isInstanceOf(ResponseStatusException.class).hasMessageContaining("서로 다른");
+    }
+
     private EligibleMemberService.MergeRequest mergeFixture() {
         eligibleMemberService.addGraduateSingle("김가온", "19", null, "01011112222", null, "keep@example.com");
         eligibleMemberService.addGraduateSingle("김나온", "19", null, "01011112222", null, "other@example.com");
