@@ -43,6 +43,50 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @Transactional
 @Import(EligibleMemberServiceTest.FixedClockConfig.class)
 class EligibleMemberServiceTest {
+    private EligibleMemberService.MergeRequest mergeFixture() {
+        eligibleMemberService.addGraduateSingle("김가온", "19", null, "01011112222", null, "keep@example.com");
+        eligibleMemberService.addGraduateSingle("김나온", "19", null, "01011112222", null, "other@example.com");
+        var rows = eligibleMemberService.listRoster();
+        var keep = rows.stream().filter(r -> "김가온".equals(r.name())).findFirst().orElseThrow();
+        var remove = rows.stream().filter(r -> "김나온".equals(r.name())).findFirst().orElseThrow();
+        return new EligibleMemberService.MergeRequest(keep, remove, java.util.Set.of("email"), true);
+    }
+
+    @Test
+    void mergeOnlyCopiesSelectedFieldsAndRejectsRetry() {
+        var request = mergeFixture();
+        eligibleMemberService.mergeRoster(request);
+        var result = eligibleMemberRepository.findById(request.keep().id()).orElseThrow();
+        assertThat(result.getEmail()).isEqualTo("other@example.com");
+        assertThat(result.getName()).isEqualTo("김가온");
+        assertThat(result.getVerificationKey()).isEqualTo("김가온|2019");
+        assertThat(eligibleMemberRepository.findById(request.remove().id())).isEmpty();
+        assertThatThrownBy(() -> eligibleMemberService.mergeRoster(request))
+                .isInstanceOf(ResponseStatusException.class);
+    }
+
+    @Test
+    void mergeRejectsChangedSourceBeforeAnyWrite() {
+        var request = mergeFixture();
+        var source = eligibleMemberRepository.findById(request.remove().id()).orElseThrow();
+        source.setDepartment("변경된 학과");
+        eligibleMemberRepository.flush();
+        assertThatThrownBy(() -> eligibleMemberService.mergeRoster(request))
+                .isInstanceOf(ResponseStatusException.class).hasMessageContaining("비교 후");
+        assertThat(eligibleMemberRepository.findById(request.remove().id())).isPresent();
+        assertThat(eligibleMemberRepository.findById(request.keep().id()).orElseThrow().getEmail())
+                .isEqualTo("keep@example.com");
+    }
+
+    @Test
+    void mergeRequiresExplicitConfirmation() {
+        var request = mergeFixture();
+        var unchecked = new EligibleMemberService.MergeRequest(request.keep(), request.remove(), request.take(), false);
+        assertThatThrownBy(() -> eligibleMemberService.mergeRoster(unchecked))
+                .isInstanceOf(ResponseStatusException.class).hasMessageContaining("병합 항목");
+        assertThat(eligibleMemberRepository.findById(request.remove().id())).isPresent();
+    }
+
     @Test
     void conflictingGraduateRenamePreservesBothIdentities() {
         eligibleMemberService.addGraduateSingle("김가람", "19", null);
