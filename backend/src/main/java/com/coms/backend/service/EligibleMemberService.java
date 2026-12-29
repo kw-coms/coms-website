@@ -771,8 +771,14 @@ public class EligibleMemberService {
             if (studentIdChanged && !STUDENT_ID_PATTERN.matcher(normalizedStudentId).matches()) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "학번은 숫자 10자리여야 합니다.");
             }
+            if (studentIdChanged && eligibleMemberRepository.findByStudentId(normalizedStudentId)
+                    .filter(other -> !id.equals(other.getId())).isPresent()) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "다른 명부 행에 등록된 학번입니다. 기존 행을 확인해 주세요.");
+            }
+            checkRosterKeyChange(member, name, admissionYear(normalizedStudentId, null));
             applyExactStudentIdentity(member, normalizedStudentId, name, generation);
         } else {
+            checkRosterKeyChange(member, name, member.getAdmissionYear());
             member.setName(normalize(name));
             String explicitGeneration = normalizeGeneration(generation);
             if (!explicitGeneration.isBlank()) {
@@ -1476,6 +1482,18 @@ public class EligibleMemberService {
             return null;
         } catch (NumberFormatException e) {
             return null;
+        }
+    }
+
+    // Query before mutating the managed row, since a query can trigger an automatic flush.
+    private void checkRosterKeyChange(EligibleMember member, String name, Integer year) {
+        if (member.getVerificationKey() == null) return;
+        String key = verificationKey(name, year);
+        if (key == null || key.equals(member.getVerificationKey())) return;
+        if (eligibleMemberRepository.findByVerificationKey(key)
+                .filter(other -> !java.util.Objects.equals(member.getId(), other.getId())).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "같은 이름과 입학연도로 등록된 명부가 있습니다. 기존 행의 연락처와 가입 여부를 확인해 주세요. 동명이인이면 학번을 확인해 주세요.");
         }
     }
 
