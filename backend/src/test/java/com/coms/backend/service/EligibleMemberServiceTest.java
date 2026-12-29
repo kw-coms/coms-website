@@ -44,6 +44,31 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @Import(EligibleMemberServiceTest.FixedClockConfig.class)
 class EligibleMemberServiceTest {
     @Test
+    void conflictingGraduateRenamePreservesBothIdentities() {
+        eligibleMemberService.addGraduateSingle("김가람", "19", null);
+        eligibleMemberService.addGraduateSingle("김다람", "19", null);
+        var source = eligibleMemberRepository.findByVerificationKey("김가람|2019").orElseThrow();
+        var target = eligibleMemberRepository.findByVerificationKey("김다람|2019").orElseThrow();
+        assertThatThrownBy(() -> eligibleMemberService.updateEligibleMember(
+                source.getId(), null, "김다람", "53", null, null, null))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("같은 이름과 입학연도");
+        assertThat(source.getName()).isEqualTo("김가람");
+        assertThat(source.getVerificationKey()).isEqualTo("김가람|2019");
+        assertThat(target.getVerificationKey()).isEqualTo("김다람|2019");
+    }
+
+    @Test
+    void uniqueGraduateRenameUpdatesVerificationKey() {
+        eligibleMemberService.addGraduateSingle("박가람", "19", null);
+        var source = eligibleMemberRepository.findByVerificationKey("박가람|2019").orElseThrow();
+        eligibleMemberService.updateEligibleMember(source.getId(), null, "박다람", "53", null, null, null);
+        assertThat(eligibleMemberRepository.findByVerificationKey("박가람|2019")).isEmpty();
+        assertThat(eligibleMemberRepository.findByVerificationKey("박다람|2019").orElseThrow().getId())
+                .isEqualTo(source.getId());
+    }
+
+    @Test
     void academicStatusPersistsUntilExplicitReset() {
         eligibleMemberService.addSingle("2026991101", "테스트", "60", null);
         var member = eligibleMemberRepository.findByStudentId("2026991101").orElseThrow();
