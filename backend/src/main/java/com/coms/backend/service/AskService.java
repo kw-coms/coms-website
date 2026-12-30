@@ -25,11 +25,19 @@ import java.time.Duration;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.HexFormat;
+import java.util.regex.Pattern;
 
 @Service
 public class AskService {
     private static final Logger log = LoggerFactory.getLogger(AskService.class);
     private static final String RATE_MESSAGE = "질문 요청이 많습니다. 잠시 후 다시 시도해주세요.";
+    private static final String LINK_MESSAGE = "스팸을 막기 위해 로그인하지 않으면 링크를 보낼 수 없습니다. 링크를 빼고 다시 보내주세요.";
+    // Advertising bots fill in every visible field and leave the honeypot alone, but their message is always a link.
+    private static final Pattern LINK = Pattern.compile("https?://|\\bwww\\.|\\[url", Pattern.CASE_INSENSITIVE);
+    // A link to a page of this site is a normal part of a question. The lookahead keeps look-alikes such as
+    // coms.kw.ac.kr.example.com and coms.kw.ac.kr@example.com out.
+    private static final Pattern OWN_LINK = Pattern.compile("https?://coms\\.kw\\.ac\\.kr(?![A-Za-z0-9@:-]|\\.\\S)",
+            Pattern.CASE_INSENSITIVE);
     private static final DateTimeFormatter KST_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm '(KST)'")
             .withZone(ZoneId.of("Asia/Seoul"));
 
@@ -93,6 +101,11 @@ public class AskService {
         String reply = trimmed(rawReply);
         if (reply.isEmpty() && member != null) reply = member.getEmail();
         if (!AskEmailAddress.isValid(reply)) throw invalid();
+        if (member == null && (hasForeignLink(question) || hasForeignLink(name))) {
+            // An error the sender can read, not a silent drop: a person can take the link out and send again.
+            log.info("Guest question with a link rejected");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, LINK_MESSAGE);
+        }
 
         String ipKey = (member == null ? "guest-ip:" : "member-ip:") + ClientIpResolver.bucket(clientIp);
         String memberKey = member == null ? null : "member:" + member.getId();
@@ -157,6 +170,10 @@ public class AskService {
 
     private static String trimmed(String value) {
         return value == null ? "" : value.trim();
+    }
+
+    private static boolean hasForeignLink(String value) {
+        return LINK.matcher(OWN_LINK.matcher(value).replaceAll(" ")).find();
     }
 
     private static boolean hasControl(String value) {

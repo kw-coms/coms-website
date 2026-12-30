@@ -3,12 +3,16 @@
 // The site is one SPA with one index.html, so every shared link — /recruit in a KakaoTalk
 // chat, /apps on Slack — used to unfurl as the home page: crawlers read the HTML and never run
 // the app. The build (vite.config.js) writes one <path>.html per page below with its own
-// title, description and canonical URL, and nginx serves it before falling back to index.html.
+// title, description, canonical URL and readable text (publicPageBody.ts), and nginx serves it
+// before falling back to index.html.
 // The app itself is identical in every copy.
 
 import { STUDIES } from '../pages/study/studies.ts'
+import { STATIC_BODY_CSS, homeStructuredData, renderPublicPageBody } from './publicPageBody.ts'
 
 export const SITE_URL = 'https://coms.kw.ac.kr'
+/** What nginx serves for `/` (nginx.frontend.conf `location = /`). */
+export const HOME_HTML_FILE = '_home.html'
 
 export interface PublicPageMeta {
   path: string
@@ -103,12 +107,12 @@ export const PUBLIC_PAGE_META: PublicPageMeta[] = [
   {
     path: '/recruit',
     title: "지원하기 | KW COM's",
-    description: '로그인 없이 COM\'s 지원서를 작성하고, 학번과 이름으로 지원 현황을 확인하세요.',
+    description: '광운대 컴퓨터·코딩 동아리 COM\'s에 지원하세요. 코딩이 처음이어도 괜찮고, 로그인 없이 지원서를 낼 수 있어요.',
   },
   {
     path: '/recruit-notice',
     title: "모집 공지 | KW COM's",
-    description: 'COM\'s 신입 부원 모집 일정과 지원 안내를 확인하세요.',
+    description: '광운대 컴퓨터·코딩 동아리 COM\'s의 신입 부원 모집 일정과 지원 안내를 확인하세요.',
   },
   {
     path: '/draw',
@@ -146,5 +150,25 @@ export function renderPublicPageHtml(indexHtml: string, page: PublicPageMeta): s
   const canonical = /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/
   if (!canonical.test(html)) throw new Error('index.html has no <link rel="canonical">')
   html = html.replace(canonical, `<link rel="canonical" href="${escapeAttribute(url)}" />`)
+  return withStaticBody(html, renderPublicPageBody(page))
+}
+
+/**
+ * index.html for `/` itself. It is a separate file (nginx `location = /`) because index.html is also the
+ * fallback of every other route, where the home page's text would be wrong.
+ */
+export function renderHomePageHtml(indexHtml: string): string {
+  // `<` is escaped so no value can close the script element.
+  const data = JSON.stringify(homeStructuredData()).replace(/</g, '\\u003c')
+  const html = indexHtml.replace('</head>', () => `  <script type="application/ld+json">${data}</script>\n  </head>`)
+  return withStaticBody(html, renderPublicPageBody(null))
+}
+
+function withStaticBody(html: string, body: string) {
+  const root = '<div id="root"></div>'
+  if (!html.includes(root)) throw new Error('index.html has no empty #root')
+  // Function replacers: `$` in the copy must not be read as a replacement pattern.
   return html
+    .replace('</head>', () => `  <style>${STATIC_BODY_CSS}</style>\n  </head>`)
+    .replace(root, () => `<div id="root">${body}</div>`)
 }

@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
-import { PUBLIC_PAGE_META, SITE_URL, renderPublicPageHtml } from '../src/routes/publicPageMeta.ts'
+import { HOME_HTML_FILE, PUBLIC_PAGE_META, SITE_URL, renderHomePageHtml, renderPublicPageHtml } from '../src/routes/publicPageMeta.ts'
+import { studyOutline } from '../src/pages/study/studyOutline.ts'
+import { STUDIES } from '../src/pages/study/studies.ts'
 import { documentTitleFor } from '../src/routes/pageTitles.ts'
 
 const indexHtml = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
@@ -35,6 +37,27 @@ for (const page of PUBLIC_PAGE_META) {
   assert.ok(html.includes('<script type="module" src="/src/main.tsx"></script>'), `${page.path}: app entry kept`)
   assert.ok(html.includes(page.path === '/notices' ? 'og-notices.jpg' : 'og-image.jpg'), `${page.path}: correct og:image`)
 }
+
+// ─── Every page carries text for crawlers that do not run the app ───
+const rootOf = (html) => html.match(/<div id="root">([\s\S]*)<\/div>\s*<script type="module"/)?.[1] ?? ''
+for (const page of PUBLIC_PAGE_META) {
+  const root = rootOf(renderPublicPageHtml(indexHtml, page))
+  assert.equal((root.match(/<h1>/g) || []).length, 1, `${page.path}: one h1`)
+  assert.ok(root.includes('href="/recruit"') || page.path === '/recruit', `${page.path}: links on`)
+}
+const byPath = (path) => rootOf(renderPublicPageHtml(indexHtml, PUBLIC_PAGE_META.find((page) => page.path === path)))
+for (const study of STUDIES) assert.ok(byPath('/study').includes(`href="/study/${study.id}"`), `/study links ${study.id}`)
+assert.ok(byPath('/study/c').includes(studyOutline.c[1].title), 'a study page lists its chapters')
+
+// ─── The home page has its own file; index.html, the fallback of every other route, stays empty ───
+assert.ok(indexHtml.includes('<div id="root"></div>'))
+const home = renderHomePageHtml(indexHtml)
+assert.match(rootOf(home), /광운대학교/)
+assert.ok(home.includes(`<link rel="canonical" href="${SITE_URL}/" />`))
+const data = JSON.parse(home.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1])
+assert.equal(data['@graph'].find((item) => item['@type'] === 'Organization').url, `${SITE_URL}/`)
+const nginx = readFileSync(new URL('../nginx.frontend.conf', import.meta.url), 'utf8')
+assert.ok(nginx.includes(`try_files /${HOME_HTML_FILE} /index.html;`), 'nginx serves the home file for /')
 
 // ─── Values are escaped, and a broken index.html fails the build instead of shipping ───
 const tricky = renderPublicPageHtml(indexHtml, {

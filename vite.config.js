@@ -7,7 +7,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { sentryVitePlugin } from '@sentry/vite-plugin'
 import { visualizer } from 'rollup-plugin-visualizer'
 import { VitePWA } from 'vite-plugin-pwa'
-import { PUBLIC_PAGE_META, renderPublicPageHtml } from './src/routes/publicPageMeta.ts'
+import { HOME_HTML_FILE, PUBLIC_PAGE_META, renderHomePageHtml, renderPublicPageHtml } from './src/routes/publicPageMeta.ts'
 
 const pkg = JSON.parse(readFileSync(fileURLToPath(new URL('./package.json', import.meta.url)), 'utf8'))
 
@@ -55,6 +55,7 @@ const publicPageHtmlPlugin = {
       mkdirSync(dirname(file), { recursive: true }) // nested paths such as /study/web
       writeFileSync(file, renderPublicPageHtml(indexHtml, page))
     }
+    writeFileSync(join(outDir, HOME_HTML_FILE), renderHomePageHtml(indexHtml))
   },
 }
 

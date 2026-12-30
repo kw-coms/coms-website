@@ -31,6 +31,8 @@ import {
 import { ActivityCategory } from '../contract/enums'
 import { enumLabels } from '../contract/labels'
 
+export { activitiesDetailTopics, projectsDetailOutputs } from './publicCopy'
+
 export const activityDetails = [
   {
     title: '정기 세미나',
@@ -284,14 +286,6 @@ export const sectionStories = {
   },
 }
 
-export const activitiesDetailTopics = [
-  'HTML, CSS, JavaScript, React 기반 웹 개발',
-  'C, Python, Java 등 프로그래밍 기초와 문제 해결',
-  'Arduino와 센서를 활용한 임베디드 실습',
-  'Git, GitHub, 협업 도구를 활용한 팀 개발',
-  '공모전, 해커톤, 개인 프로젝트 준비',
-]
-
 export const calendarWeekdays = ['월', '화', '수', '목', '금', '토', '일']
 export const calendarMonthOptions = Array.from({ length: 12 }, (_, index) => ({
   value: index,
@@ -312,14 +306,6 @@ export const clubActivityCategories = Object.entries(
     [ActivityCategory.ACHIEVEMENT]: '성과',
   }),
 )
-
-export const projectsDetailOutputs = [
-  'COM\'s 공식 웹사이트와 운영 도구',
-  '아두이노 기초 교육용 실습 예제',
-  '웹 개발 스터디 결과물과 개인 포트폴리오',
-  '공모전, 해커톤, 자유 주제 제작물',
-  '동아리 자료실과 커뮤니티 개선 기능',
-]
 
 export const accentSwatches = [
   { name: 'Apple Blue', value: '#0071e3' },
