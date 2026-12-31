@@ -97,6 +97,8 @@ export const pwaOptions = {
       /^\/reward-art\//,
       // Member-uploaded media (nginx /member-media/): files, never the SPA shell.
       /^\/member-media\//,
+      // Google Search Console ownership file: Google re-checks it, so it must stay in public/.
+      /^\/google[0-9a-f]+\.html$/,
       // Submitted documents must reach the file server, including navigations in new tabs.
       /^\/hackathon-2026\//,
       /\/(share|share-data|share-image)$/,
