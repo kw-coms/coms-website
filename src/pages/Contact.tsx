@@ -53,7 +53,7 @@ export default function Contact() {
           <label className="text-sm font-semibold">답장받을 이메일<input key={user?.email ?? 'guest'} name="reply" className={field} type="email" required maxLength={254} autoComplete="email" defaultValue={user?.email} /></label>
           <label className="text-sm font-semibold">제안 내용<textarea name="detail" className={field} rows={7} required minLength={5} maxLength={1700} placeholder="함께 하고 싶은 일, 제안하는 일정, COM’s에 바라는 역할을 알려 주세요." /></label>
           <div aria-hidden="true" className="absolute left-[-10000px] h-px w-px overflow-hidden"><label>웹사이트<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
-          <p className="text-sm text-[var(--app-muted)]">제안과 연락처는 운영진의 확인과 회신에 사용됩니다.</p>
+          <p className="text-sm text-[var(--app-muted)]">제안과 연락처는 운영진의 확인과 회신에 사용됩니다.{!user && ' 스팸을 막기 위해 로그인하지 않으면 링크는 보낼 수 없어요. 필요한 링크는 답장으로 받을게요.'}</p>
           <button type="submit" className="apple-action-primary min-h-11 justify-self-start px-5 text-sm disabled:opacity-50" disabled={!enabled || pending}>{pending ? '보내는 중…' : '협업 제안 보내기'}</button>
         </fieldset>
         {error && <p role="alert" className="ui-error mt-3">{error}</p>}

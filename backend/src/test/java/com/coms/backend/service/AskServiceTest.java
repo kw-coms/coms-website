@@ -140,6 +140,43 @@ class AskServiceTest {
     }
 
     @Test
+    void guestLinksAreRejectedWithAReadableReasonAndSpendNoLimit() {
+        AskService service = service(true);
+        String[] spam = {
+                "Your prize awaits>> https://example.com",
+                "HTTP://EXAMPLE.COM 확인하세요",
+                "여기로 오세요 www.example.com",
+                "[url=example.com]click[/url]",
+                "https://coms.kw.ac.kr.example.com/login",
+                "https://coms.kw.ac.kr@example.com/login",
+                "https://coms.kw.ac.kr/?next=https://example.com"
+        };
+        for (String question : spam) {
+            assertThatThrownBy(() -> service.send(request(question, "guest@example.com", "/contact"), null, "127.0.0.1"))
+                    .isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
+                        assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+                        assertThat(ex.getReason()).contains("링크");
+                    });
+        }
+        assertStatus(HttpStatus.BAD_REQUEST, () -> service.send(
+                new AskRequest("질문을 남깁니다", "guest@example.com", "https://example.com", "", "/"), null, "127.0.0.1"));
+        verify(sender, never()).send(any(SimpleMailMessage.class));
+        service.send(request(), null, "127.0.0.1");
+        verify(sender, times(1)).send(any(SimpleMailMessage.class));
+    }
+
+    @Test
+    void ownSiteLinksAndMemberLinksAreDelivered() {
+        member();
+        AskService service = service(true);
+        service.send(request("https://coms.kw.ac.kr/study/c 이 안 열려요", "guest@example.com", "/"), null, "127.0.0.1");
+        service.send(request("https://coms.kw.ac.kr에서 오류가 나요", "guest@example.com", "/"), null, "127.0.0.1");
+        service.send(request("<a href=\"#top\"> 태그가 뭔가요", "guest@example.com", "/study/web"), null, "127.0.0.1");
+        service.send(request("https://example.com 자료를 공유해요", "", "/"), memberAuth(), "127.0.0.1");
+        verify(sender, times(4)).send(any(SimpleMailMessage.class));
+    }
+
+    @Test
     void honeypotLooksSuccessfulWithoutMailOrConsumingLimits() {
         AskService service = service(true);
         for (int i = 0; i < 8; i++) {
